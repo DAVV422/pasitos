@@ -4,9 +4,12 @@ import { eventos, reportes, withOrganizacion, type Db, type Tx } from '@pasitos/
 import {
   AppError,
   buildCsvReporte,
+  canDo,
+  toReportePublico,
   validateTramo,
   VERSION_REPORTE,
   type DatosReporte,
+  type ModoHorasExportar,
   type ReportePanel,
   type TramoReporte,
 } from '@pasitos/dominio';
@@ -126,31 +129,49 @@ export class ReportesService {
     });
   }
 
-  /** El PDF de una página, siempre del evento completo (§8). */
-  getPdf(contexto: ContextoEvento): Promise<{ contenido: Buffer; archivo: string }> {
+  /** El PDF de una página, siempre del evento completo (§8, HU-M106 §2.1). */
+  getPdf(
+    contexto: ContextoEvento,
+    horas: ModoHorasExportar = 'ocultar',
+  ): Promise<{ contenido: Buffer; archivo: string }> {
+    const modoHoras = this.resolveModoHoras(contexto, horas);
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
       const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
-      const contenido = renderPdfReporte(fila.datos as DatosReporte, stellar, this.getEnlace(fila));
-      await this.recordDescarga(tx, contexto, fila, evento.nombre, 'pdf', null);
+      const datosBase = fila.datos as DatosReporte;
+      const datosPdf = modoHoras === 'ocultar' ? toReportePublico(datosBase) : datosBase;
+      const contenido = renderPdfReporte(datosPdf, stellar, this.getEnlace(fila), {
+        horas: modoHoras,
+      });
+      await this.recordDescarga(tx, contexto, fila, evento.nombre, 'pdf', null, modoHoras);
       return { contenido, archivo: `reporte-${evento.slug}.pdf` };
     });
   }
 
-  /** El CSV, del evento completo o del tramo elegido (§3.1). */
+  /** El CSV, del evento completo o del tramo elegido (§3.1, HU-M106 §2.1). */
   getCsv(
     contexto: ContextoEvento,
     tramo: TramoReporte | null,
+    horas: ModoHorasExportar = 'ocultar',
   ): Promise<{ contenido: string; archivo: string }> {
+    const modoHoras = this.resolveModoHoras(contexto, horas);
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
       const datos = tramo
         ? await this.buildTramo(tx, evento.id, tramo)
         : (fila.datos as DatosReporte);
       const stellar = tramo ? null : await getStellarReporte(tx, evento.id, this.opciones.red);
-      await this.recordDescarga(tx, contexto, fila, evento.nombre, 'csv', tramo);
-      return { contenido: buildCsvReporte(datos, stellar), archivo: `reporte-${evento.slug}.csv` };
+      await this.recordDescarga(tx, contexto, fila, evento.nombre, 'csv', tramo, modoHoras);
+      return {
+        contenido: buildCsvReporte(datos, stellar, { horas: modoHoras }),
+        archivo: `reporte-${evento.slug}.csv`,
+      };
     });
+  }
+
+  /** Solo D y C (`reporte.regenerate`) pueden exportar las horas con menos de 5 personas. */
+  private resolveModoHoras(contexto: ContextoEvento, horas: ModoHorasExportar): ModoHorasExportar {
+    return horas === 'mostrar' && canDo(contexto.rol, 'reporte.regenerate') ? 'mostrar' : 'ocultar';
   }
 
   private async buildTramo(tx: Tx, eventoId: string, tramo: TramoReporte) {
@@ -182,6 +203,7 @@ export class ReportesService {
     nombre: string,
     formato: 'pdf' | 'csv',
     tramo: TramoReporte | null,
+    horas: ModoHorasExportar,
   ) {
     await this.bitacora.record(tx, {
       actor: toActor(contexto),
@@ -189,7 +211,7 @@ export class ReportesService {
       organizacionId: contexto.organizacionId,
       eventoId: contexto.eventoId,
       objeto: { tipo: 'reporte', id: fila.id, nombre },
-      despues: { formato, tramo },
+      despues: { formato, tramo, horas },
     });
   }
 

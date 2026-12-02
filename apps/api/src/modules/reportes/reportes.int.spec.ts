@@ -14,6 +14,7 @@ import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import type { DatosReporte, ReportePanel } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
+import { readPdf } from './leer-pdf';
 import {
   addRol,
   createEventoDePrueba,
@@ -582,5 +583,77 @@ describe('Reporte del evento (HU-402)', () => {
     ).json<DatosReporte>();
     const rATramo = tramo.participacion.porReto.find((r) => r.nombre === 'Reto repetible');
     expect(rATramo).toMatchObject({ participaciones: 1, personas: 1 });
+  });
+
+  it('horas reservadas (HU-M106): público, PDF y CSV las ocultan por defecto; D/C pueden mostrarlas y F no', async () => {
+    const { evento } = await newEventoConDatos();
+    // La hora 15:00 tiene 1 persona activa (minuto 120).
+    const compartido = await pedir('PATCH', `/eventos/${evento.eventoId}/reporte`, dueno, {
+      publico: true,
+    });
+    const token = compartido.json<ReportePanel>().enlacePublico?.split('/').at(-1) ?? '';
+
+    const publico = await pedir('GET', `/publico/reportes/${token}`, null);
+    expect(publico.statusCode).toBe(200);
+    const franjasPublicas = publico.json<{ datos: DatosReporte }>().datos.asistencia.franjas ?? [];
+    expect(franjasPublicas.some((f) => f.activos > 0 && f.activos < 5)).toBe(false);
+    expect(franjasPublicas.some((f) => f.reservada === true)).toBe(true);
+
+    // Por defecto PDF y CSV ocultan la hora de 1 persona.
+    const pdfDefecto = await pedir('GET', `/eventos/${evento.eventoId}/reporte/pdf`, dueno);
+    expect(pdfDefecto.statusCode).toBe(200);
+    const lineasPdfDefecto = readPdf(pdfDefecto.rawPayload).textos.map((t) => t.texto);
+    expect(lineasPdfDefecto).toContain('menos de 5');
+    expect(lineasPdfDefecto).not.toContain('Uso interno: muestra horas con menos de 5 personas.');
+
+    const csvDefecto = await pedir('GET', `/eventos/${evento.eventoId}/reporte/csv`, dueno);
+    expect(csvDefecto.statusCode).toBe(200);
+    expect(csvDefecto.body).toContain(',menos de 5');
+
+    // Con horas=mostrar, D y C ven el número real y el PDF lleva la marca de uso interno.
+    const pdfMostrar = await pedir(
+      'GET',
+      `/eventos/${evento.eventoId}/reporte/pdf?horas=mostrar`,
+      coorganizador,
+    );
+    expect(pdfMostrar.statusCode).toBe(200);
+    const lineasPdfMostrar = readPdf(pdfMostrar.rawPayload).textos.map((t) => t.texto);
+    expect(lineasPdfMostrar).toContain('Uso interno: muestra horas con menos de 5 personas.');
+    expect(lineasPdfMostrar).not.toContain('menos de 5');
+
+    const csvMostrar = await pedir(
+      'GET',
+      `/eventos/${evento.eventoId}/reporte/csv?horas=mostrar`,
+      dueno,
+    );
+    expect(csvMostrar.statusCode).toBe(200);
+    expect(csvMostrar.body).not.toContain(',menos de 5');
+
+    // Financiador recibe siempre oculto aunque pida horas=mostrar.
+    const csvFin = await pedir(
+      'GET',
+      `/eventos/${evento.eventoId}/reporte/csv?horas=mostrar`,
+      financiador,
+    );
+    expect(csvFin.statusCode).toBe(200);
+    expect(csvFin.body).toContain(',menos de 5');
+
+    // Valor inválido -> 400.
+    const invalido = await pedir(
+      'GET',
+      `/eventos/${evento.eventoId}/reporte/pdf?horas=cualquiera`,
+      dueno,
+    );
+    expect(invalido.statusCode).toBe(400);
+
+    // Bitácora registra la opción elegida.
+    const descargas = await base.sistema.db
+      .select({ accion: bitacora.accion, despues: bitacora.despues })
+      .from(bitacora)
+      .where(eq(bitacora.eventoId, evento.eventoId));
+    const modos = descargas
+      .filter((d) => d.accion === 'reporte.descargar')
+      .map((d) => (d.despues as { horas?: string })?.horas);
+    expect(modos).toEqual(expect.arrayContaining(['ocultar', 'mostrar']));
   });
 });

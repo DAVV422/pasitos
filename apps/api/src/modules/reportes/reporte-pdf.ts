@@ -1,5 +1,5 @@
 import type { DatosReporte, StellarReporte } from '@pasitos/dominio';
-import { buildBloquesReporte, buildPieStellar } from './pdf/bloques';
+import { buildBloquesReporte, buildPieStellar, type OpcionesPdfReporte } from './pdf/bloques';
 import { LIENZO_A4 } from './pdf/lienzo';
 import { buildPagina } from './pdf/pagina';
 
@@ -11,9 +11,10 @@ export function renderPdfReporte(
   datos: DatosReporte,
   stellar: StellarReporte,
   enlacePublico: string | null,
+  opciones: OpcionesPdfReporte = {},
 ): Buffer {
   return buildPagina(
-    buildBloquesReporte(datos),
+    buildBloquesReporte(datos, opciones),
     buildPieStellar(stellar, enlacePublico),
     LIENZO_A4,
   );

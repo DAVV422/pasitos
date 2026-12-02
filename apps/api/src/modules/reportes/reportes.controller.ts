@@ -1,5 +1,9 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Query, Res } from '@nestjs/common';
-import { esquemaCompartirReporte, esquemaTramoReporte } from '@pasitos/dominio/esquemas';
+import {
+  esquemaCompartirReporte,
+  esquemaExportarReporte,
+  esquemaTramoReporte,
+} from '@pasitos/dominio/esquemas';
 import type { FastifyReply } from 'fastify';
 import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
@@ -27,9 +31,11 @@ export class ReportesController {
   @AccionBitacoraDe('reporte.descargar')
   async getPdf(
     @Contexto() contexto: ContextoEvento,
+    @Query() query: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const { contenido, archivo } = await this.reportes.getPdf(contexto);
+    const { horas } = esquemaExportarReporte.parse(query);
+    const { contenido, archivo } = await this.reportes.getPdf(contexto, horas);
     void reply
       .header('Cache-Control', 'no-store')
       .header('Content-Type', 'application/pdf')
@@ -45,10 +51,9 @@ export class ReportesController {
     @Query() query: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    // Sin `desde` ni `hasta`, el evento completo.
-    const conTramo = typeof query === 'object' && query !== null && Object.keys(query).length > 0;
-    const tramo = conTramo ? esquemaTramoReporte.parse(query) : null;
-    const { contenido, archivo } = await this.reportes.getCsv(contexto, tramo);
+    const { horas, desde, hasta } = esquemaExportarReporte.parse(query);
+    const tramo = desde && hasta ? { desde, hasta } : null;
+    const { contenido, archivo } = await this.reportes.getCsv(contexto, tramo, horas);
     void reply
       .header('Cache-Control', 'no-store')
       .header('Content-Type', 'text/csv; charset=utf-8')

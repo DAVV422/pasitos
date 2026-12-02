@@ -24,7 +24,7 @@ describe('pagina del PDF por bloques (T-M104)', () => {
     const inicio = LIENZO_A4.alto - LIENZO_A4.margen - 18;
     expect(posiciones).toEqual([
       { clave: 'encabezado', y: inicio, yFin: inicio - 50, filas: 0 },
-      { clave: 'retos', y: inicio - 50, yFin: inicio - 50 - (20 + 10 * 14), filas: 10 },
+      { clave: 'retos', y: inicio - 50, yFin: inicio - 50 - (20 + 8 * 14), filas: 8 },
     ]);
   });
 

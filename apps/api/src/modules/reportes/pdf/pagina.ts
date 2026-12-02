@@ -29,10 +29,11 @@ export interface PosicionBloque {
   readonly filas: number;
 }
 
-/** Límites fijos de T-M104 (reproducen exactamente el PDF de HU-402 antes de HU-M107). */
+/** Límites fijos hasta que HU-M107 reparta el espacio libre en hasta 3 páginas. */
 export const LIMITES_FIJOS: Readonly<Record<string, number>> = {
-  retos: 10,
-  franjas: 12,
+  retos: 8,
+  sponsors: 3,
+  franjas: 10,
   'puntos-premios': 5,
 };
 
