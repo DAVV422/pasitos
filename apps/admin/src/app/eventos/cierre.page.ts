@@ -20,6 +20,7 @@ import {
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type VistaPreviaCierre } from './eventos-api.service';
+import { RevisionNombresComponent } from './revision-nombres.component';
 
 /** `2026-11-21T23:00:00Z` → `2026-11-21T19:00` (hora de Bolivia, como el resto del panel). */
 function toLocalBolivia(iso: string): string {
@@ -42,6 +43,7 @@ function toLocalBolivia(iso: string): string {
     EncabezadoPaginaComponent,
     EstadoComponent,
     FechaHoraDirective,
+    RevisionNombresComponent,
     TarjetaComponent,
   ],
   template: `
@@ -117,6 +119,9 @@ function toLocalBolivia(iso: string): string {
           </div>
         </px-tarjeta>
 
+        <!-- HU-M108: antes de cerrar, cómo van a salir los nombres (solo avisa). -->
+        <adm-revision-nombres [eventoId]="eventoId()" />
+
         <px-tarjeta>
           <h2 class="mb-3 text-xl font-bold">Cerrar ahora</h2>
           <form class="flex flex-col gap-3" (submit)="close($event)" novalidate>
@@ -162,7 +167,7 @@ export class CierrePage implements OnInit {
   protected readonly guardando = signal(false);
   protected readonly confirmado = computed(() => isConfirmacionCierre(this.confirmacion()));
   protected readonly nombrePuntos = computed(() => this.actual.evento()?.nombrePuntos ?? 'puntos');
-  private readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
+  protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
 
   async ngOnInit(): Promise<void> {
     await this.load();

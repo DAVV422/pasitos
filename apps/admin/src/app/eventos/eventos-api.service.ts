@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EnlaceReto, RolEvento } from '@pasitos/dominio';
+import type { EnlaceReto, RevisionNombres, RolEvento } from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
 
@@ -628,6 +628,11 @@ export class EventosApi {
 
   getCierre(id: string): Promise<EstadoCierre> {
     return firstValueFrom(this.http.get<EstadoCierre>(`${BASE}/eventos/${id}/cierre`));
+  }
+
+  /** HU-M108: cómo van a salir los nombres en el reporte, con avisos (solo el dueño). */
+  getRevisionCierre(id: string): Promise<RevisionNombres> {
+    return firstValueFrom(this.http.get<RevisionNombres>(`${BASE}/eventos/${id}/cierre/revision`));
   }
 
   getVistaPreviaCierre(id: string): Promise<VistaPreviaCierre> {

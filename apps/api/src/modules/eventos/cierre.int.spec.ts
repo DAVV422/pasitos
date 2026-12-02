@@ -11,7 +11,9 @@ import {
   outbox,
   premios,
   qrRegistro,
+  retos,
   saldos,
+  sponsors,
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { LibroService } from '@pasitos/libro';
@@ -321,5 +323,71 @@ describe('Cerrar el evento (HU-401)', () => {
         and(eq(bitacora.eventoId, evento.eventoId), eq(bitacora.accion, 'evento.cierre_programar')),
       ),
     ).toBe(2);
+  });
+
+  describe('revisar los nombres antes de cerrar (HU-M108)', () => {
+    async function armarNombres(evento: EventoDePrueba) {
+      const datosBase = { organizacionId: evento.organizacionId, eventoId: evento.eventoId };
+      const marcaTres = uuidv7();
+      await base.sistema.db
+        .insert(sponsors)
+        .values({ id: marcaTres, ...datosBase, nombre: 'Marca Tres' });
+      const retoId = uuidv7();
+      await base.sistema.db.insert(retos).values({
+        id: retoId,
+        ...datosBase,
+        nombre: 'Seguir redes sociales - Marca Tres',
+        tipo: 'otorgado',
+        puntos: 10,
+        topeTotal: 100,
+      });
+      for (const nombre of ['Botella', 'botella ']) {
+        await base.sistema.db
+          .insert(premios)
+          .values({ id: uuidv7(), ...datosBase, nombre, puntos: 20, stockTotal: 5 });
+      }
+      return { marcaTres, retoId };
+    }
+
+    it('avisa lo que conviene corregir, y se puede cerrar igual', async () => {
+      const evento = await newEvento();
+      const { marcaTres, retoId } = await armarNombres(evento);
+      const revision = await pedir('GET', `/eventos/${evento.eventoId}/cierre/revision`, dueno);
+      expect(revision.statusCode).toBe(200);
+      expect(revision.json().retos).toContainEqual({
+        id: retoId,
+        nombre: 'Seguir redes sociales - Marca Tres',
+        avisos: ['NOMBRE_DE_SPONSOR'],
+        sponsorSugerido: { id: marcaTres, nombre: 'Marca Tres' },
+      });
+      const premiosRevisados = revision.json().premios as { nombre: string; avisos: string[] }[];
+      expect(premiosRevisados.find((p) => p.nombre === 'Botella')?.avisos).toEqual(['REPETIDO']);
+      expect(premiosRevisados.find((p) => p.nombre === 'botella ')?.avisos).toEqual([
+        'ESPACIOS',
+        'REPETIDO',
+      ]);
+      expect(revision.json().lugares).toEqual([
+        expect.objectContaining({ nombre: 'Sala A', avisos: [] }),
+      ]);
+
+      // Los avisos solo avisan: el cierre sigue.
+      const cierre = await pedir('POST', `/eventos/${evento.eventoId}/cerrar`, dueno, {
+        confirmacion: 'CERRAR',
+      });
+      expect(cierre.statusCode).toBe(202);
+      // Cerrado, ya no hay nada que revisar.
+      const despues = await pedir('GET', `/eventos/${evento.eventoId}/cierre/revision`, dueno);
+      expect(despues.json().code).toBe('EVENTO_CERRADO');
+    });
+
+    it('solo el dueño: el coorganizador recibe 403', async () => {
+      const evento = await newEvento();
+      const respuesta = await pedir(
+        'GET',
+        `/eventos/${evento.eventoId}/cierre/revision`,
+        coorganizador,
+      );
+      expect(respuesta.statusCode).toBe(403);
+    });
   });
 });

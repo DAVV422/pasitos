@@ -1,6 +1,6 @@
 import { and, count, eq, gt, sql } from 'drizzle-orm';
 import { canjes, eventos, saldos, usuarios, withOrganizacion, type Db } from '@pasitos/db';
-import { AppError } from '@pasitos/dominio';
+import { AppError, getRevisionNombres, type RevisionNombres } from '@pasitos/dominio';
 import {
   CIERRE_PROGRAMADO_MIN_MIN,
   getCierreAutomatico,
@@ -12,6 +12,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { getNombreCorto } from '../puerta/check-in.service';
+import { findDatosRevision } from './revision-nombres.repository';
 
 const HORA_MS = 3_600_000;
 
@@ -46,6 +47,22 @@ export class CierreService {
         programadoAt: evento.cierreProgramadoAt?.toISOString() ?? null,
         automaticoAt: getCierreAutomatico(evento.finAt).toISOString(),
       };
+    });
+  }
+
+  /**
+   * HU-M108: cómo van a salir los nombres en el reporte, con avisos para corregir antes de cerrar.
+   * Solo informa: no bloquea el cierre. Con el evento cerrado ya no se puede corregir nada:
+   * `EVENTO_CERRADO`.
+   */
+  getRevision(contexto: ContextoEvento): Promise<RevisionNombres> {
+    return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      const evento = await this.getEvento(tx, contexto.eventoId);
+      if (evento.estado === 'cerrado') throw new AppError('EVENTO_CERRADO');
+      return getRevisionNombres({
+        ...(await findDatosRevision(tx, contexto.eventoId)),
+        ahora: this.reloj.now(),
+      });
     });
   }
 

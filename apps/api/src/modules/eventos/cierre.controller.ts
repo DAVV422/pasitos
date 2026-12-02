@@ -21,6 +21,13 @@ export class CierreController {
     return this.cierre.getVistaPrevia(contexto);
   }
 
+  /** HU-M108: los nombres que van al reporte, con avisos. Solo el dueño (cierra él). */
+  @Get('eventos/:eventoId/cierre/revision')
+  @Permiso('evento.close')
+  getRevision(@Contexto() contexto: ContextoEvento) {
+    return this.cierre.getRevision(contexto);
+  }
+
   @Post('eventos/:eventoId/cerrar')
   @Permiso('evento.close')
   @AccionBitacoraDe('evento.close')
