@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { DatosReporte, ReportePanel, TramoReporte } from '@pasitos/dominio';
+import type { DatosReporte, ModoHorasExportar, ReportePanel, TramoReporte } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
 const BASE = '/api/v1';
@@ -23,8 +23,13 @@ export class ReportesApi {
   }
 
   /** El PDF es siempre del evento completo; el CSV, del tramo si se da. */
-  download(eventoId: string, formato: 'pdf' | 'csv', tramo: TramoReporte | null): Promise<Blob> {
-    let params = new HttpParams();
+  download(
+    eventoId: string,
+    formato: 'pdf' | 'csv',
+    tramo: TramoReporte | null,
+    horas: ModoHorasExportar = 'ocultar',
+  ): Promise<Blob> {
+    let params = new HttpParams().set('horas', horas);
     if (tramo && formato === 'csv')
       params = params.set('desde', tramo.desde).set('hasta', tramo.hasta);
     return firstValueFrom(

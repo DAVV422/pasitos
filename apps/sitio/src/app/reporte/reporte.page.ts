@@ -13,7 +13,17 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import {
   FORMAS_DE_ENTRAR,
+  formatLlegadas,
+  formatMiles,
+  formatValorReto,
+  getAgrupadoVista,
+  getBalancePuntos,
+  getDescripcionRetos,
+  getFranjasVista,
   getNumerosGrandes,
+  getPremiosVista,
+  getTituloPuntos,
+  TEXTOS_REPORTE,
   UMBRAL_EVENTO_PEQUENO,
   type Reporte,
 } from '@pasitos/dominio';
@@ -28,7 +38,9 @@ interface Estado {
 interface Barra {
   readonly nombre: string;
   readonly valor: number;
-  readonly detalle: string;
+  readonly valorTexto: string;
+  readonly subtitulo?: string;
+  readonly sello?: string;
 }
 
 const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
@@ -99,51 +111,70 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                       [style.width.%]="(b.valor / maximo(porForma())) * 100"
                     ></span>
                   </span>
-                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valor }}</span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
                 </li>
               }
             </ul>
           </section>
         }
 
-        @if (porHora().length > 0) {
+        @if (franjasVista().franjas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-hora">
             <h2 id="por-hora" class="text-2xl font-extrabold">Personas activas por hora</h2>
+            @if (franjasVista().pico; as pico) {
+              <p class="text-sm font-semibold">{{ pico }}</p>
+            }
             <ul class="flex flex-col gap-2">
-              @for (b of porHora(); track b.nombre) {
-                <li class="grid grid-cols-[4rem_1fr_auto] items-center gap-3 text-sm">
-                  <span>{{ b.nombre }}</span>
-                  <span class="bg-track h-3 rounded-full" aria-hidden="true">
-                    <span
-                      class="bg-points-fill block h-3 rounded-full"
-                      [style.width.%]="(b.valor / maximo(porHora())) * 100"
-                    ></span>
-                  </span>
-                  <span class="tabular-nums">{{ b.valor }}</span>
+              @for (f of franjasVista().franjas; track f.hora) {
+                <li
+                  class="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm"
+                  [class.font-bold]="f.pico"
+                >
+                  <span>{{ f.rango }}</span>
+                  @if (f.activos !== null) {
+                    <span class="bg-track h-3 rounded-full" aria-hidden="true">
+                      <span
+                        class="bg-points-fill block h-3 rounded-full"
+                        [style.width.%]="(f.activos / maximoHora()) * 100"
+                      ></span>
+                    </span>
+                    <span class="tabular-nums">{{ textoFranja(f.activos, f.llegadas) }}</span>
+                  } @else {
+                    <span aria-hidden="true"></span>
+                    <span class="text-muted">menos de 5</span>
+                  }
                 </li>
               }
             </ul>
+            <p class="text-muted text-xs">{{ franjasVista().nota }}</p>
             @if (r.datos.asistencia.retencion; as ret) {
               <p class="text-muted text-sm">
-                Primera hora: {{ ret.primeraHora }} · última hora: {{ ret.ultimaHora }} personas
-                activas.
+                Primera hora: {{ textoRetencion(ret.primeraHora, ret.reservados, 'primeraHora') }} ·
+                última hora: {{ textoRetencion(ret.ultimaHora, ret.reservados, 'ultimaHora') }}
+                personas activas.
               </p>
             }
           </section>
         }
 
         <section class="flex flex-col gap-3" aria-labelledby="retos">
-          <h2 id="retos" class="text-2xl font-extrabold">Participación por reto</h2>
+          <h2 id="retos" class="text-2xl font-extrabold">Participaciones por reto</h2>
           <p class="text-muted text-sm">
             {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
             reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
           </p>
+          <p class="text-muted text-xs">{{ descripcionRetos() }}</p>
           <ul class="flex flex-col gap-3 sm:gap-2">
             @for (b of porReto(); track b.nombre) {
               <li
                 class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
               >
-                <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                <span class="flex min-w-0 flex-col">
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  @if (b.subtitulo) {
+                    <span class="text-muted text-xs sm:truncate">{{ b.subtitulo }}</span>
+                  }
+                </span>
                 <span
                   class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
                   aria-hidden="true"
@@ -153,41 +184,123 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                     [style.width.%]="(b.valor / maximo(porReto())) * 100"
                   ></span>
                 </span>
-                <span class="font-semibold tabular-nums sm:font-normal"
-                  >{{ b.valor }}{{ b.detalle }}</span
-                >
+                <span class="flex items-center gap-2 font-semibold tabular-nums sm:font-normal">
+                  <span>{{ b.valorTexto }}</span>
+                  @if (b.sello) {
+                    <span
+                      class="border-line text-muted rounded-full border px-2 py-0.5 text-xs font-semibold"
+                      >{{ b.sello }}</span
+                    >
+                  }
+                </span>
               </li>
             }
           </ul>
-          @if (r.datos.participacion.porSponsor.length > 0) {
-            <p class="text-sm">
-              @for (s of r.datos.participacion.porSponsor; track s.nombre; let ultimo = $last) {
-                <b>{{ s.nombre }}</b>: {{ s.participaciones }}{{ ultimo ? '' : ' · ' }}
-              }
-            </p>
-          }
         </section>
+
+        @if (porSponsor().filas.length > 0) {
+          <section class="flex flex-col gap-3" aria-labelledby="por-sponsor">
+            <h2 id="por-sponsor" class="text-2xl font-extrabold">Por sponsor</h2>
+            <ul class="flex flex-col gap-3 sm:gap-2">
+              @for (b of barrasSponsor(); track b.nombre) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                >
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  <span
+                    class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-points-fill block h-3 rounded-full"
+                      [style.width.%]="(b.valor / maximo(barrasSponsor())) * 100"
+                    ></span>
+                  </span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
+                </li>
+              }
+            </ul>
+            @if (porSponsor().notaSinAgrupar; as nota) {
+              <p class="text-muted text-xs">{{ nota }}</p>
+            }
+          </section>
+        }
+
+        @if (porLugar().filas.length > 0) {
+          <section class="flex flex-col gap-3" aria-labelledby="por-lugar">
+            <h2 id="por-lugar" class="text-2xl font-extrabold">Por lugar</h2>
+            <ul class="flex flex-col gap-3 sm:gap-2">
+              @for (b of barrasLugar(); track b.nombre) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                >
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  <span
+                    class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-points-fill block h-3 rounded-full"
+                      [style.width.%]="(b.valor / maximo(barrasLugar())) * 100"
+                    ></span>
+                  </span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
+                </li>
+              }
+            </ul>
+            @if (porLugar().notaSinAgrupar; as nota) {
+              <p class="text-muted text-xs">{{ nota }}</p>
+            }
+          </section>
+        }
 
         <section class="grid gap-4 md:grid-cols-2">
           <div class="border-line rounded-2xl border p-4">
-            <h2 class="mb-2 text-xl font-extrabold">{{ nombrePuntos() }}</h2>
-            <dl class="grid grid-cols-2 gap-1 text-sm">
-              <dt class="text-muted">Ganados</dt>
-              <dd class="tabular-nums">{{ r.datos.puntos.ganados }}</dd>
-              <dt class="text-muted">Canjeados</dt>
-              <dd class="tabular-nums">{{ r.datos.puntos.canjeados }}</dd>
-              <dt class="text-muted">Ajustados a mano</dt>
-              <dd class="tabular-nums">{{ r.datos.puntos.ajustados }}</dd>
-              <dt class="text-muted">Vencidos al cierre</dt>
-              <dd class="tabular-nums">{{ r.datos.puntos.vencidos }}</dd>
-            </dl>
+            <h2 class="mb-1 text-xl font-extrabold">{{ tituloPuntos().titulo }}</h2>
+            @if (tituloPuntos().alias; as alias) {
+              <p class="text-muted mb-2 text-sm">En el evento se llamaron «{{ alias }}».</p>
+            }
+            @if (balancePuntos(); as bal) {
+              <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                <dt class="text-muted">Ganados (check-in y retos)</dt>
+                <dd class="text-right tabular-nums">{{ miles(bal.ganados) }}</dd>
+                @if (bal.ajustados !== 0) {
+                  <dt class="text-muted">Ajustes a mano</dt>
+                  <dd class="text-right tabular-nums">{{ ajusteSigno(bal.ajustados) }}</dd>
+                }
+                <dt class="font-semibold">Repartidos</dt>
+                <dd class="text-right font-semibold tabular-nums">{{ miles(bal.repartidos) }}</dd>
+                <dt class="text-muted pl-3">Canjeados por premios</dt>
+                <dd class="text-right tabular-nums">
+                  {{ miles(bal.canjeados) }} · {{ bal.tasaCanje }}
+                </dd>
+                <dt class="text-muted pl-3">Vencidos al cierre</dt>
+                <dd class="text-right tabular-nums">
+                  {{ miles(bal.vencidos) }} · {{ bal.tasaVencidos }}
+                </dd>
+              </dl>
+              <div class="bg-track mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+                <span class="bg-points-fill block h-3" [style.width.%]="bal.porcentajeCanje"></span>
+              </div>
+            } @else {
+              <dl class="grid grid-cols-2 gap-1 text-sm">
+                <dt class="text-muted">Ganados</dt>
+                <dd class="tabular-nums">{{ miles(r.datos.puntos.ganados) }}</dd>
+                <dt class="text-muted">Canjeados</dt>
+                <dd class="tabular-nums">{{ miles(r.datos.puntos.canjeados) }}</dd>
+                <dt class="text-muted">Ajustados a mano</dt>
+                <dd class="tabular-nums">{{ miles(r.datos.puntos.ajustados) }}</dd>
+                <dt class="text-muted">Vencidos al cierre</dt>
+                <dd class="tabular-nums">{{ miles(r.datos.puntos.vencidos) }}</dd>
+              </dl>
+            }
           </div>
           <div class="border-line rounded-2xl border p-4">
             <h2 class="mb-2 text-xl font-extrabold">Premios</h2>
-            <p class="text-sm">{{ r.datos.premios.canjes }} canjes</p>
+            <p class="text-sm">{{ premiosVista().resumen }}</p>
             <ul class="mt-1 flex flex-col gap-1 text-sm">
-              @for (p of r.datos.premios.porPremio; track p.nombre) {
-                <li>{{ p.nombre }}: {{ p.entregados }} entregados</li>
+              @for (p of premiosVista().premios; track p.nombre) {
+                <li>{{ p.texto }}</li>
               }
             </ul>
           </div>
@@ -262,14 +375,39 @@ export class ReportePage {
     return [d.evento.organizacion, fecha, d.evento.lugar].filter(Boolean).join(' · ');
   });
 
-  protected readonly nombrePuntos = computed(() => {
-    const nombre = this.datos()?.evento.nombrePuntos ?? 'puntos';
-    return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  protected readonly tituloPuntos = computed(() =>
+    getTituloPuntos(this.datos()?.evento.nombrePuntos ?? 'puntos'),
+  );
+
+  protected readonly balancePuntos = computed(() => {
+    const d = this.datos();
+    return d ? getBalancePuntos(d) : null;
   });
+
+  protected readonly premiosVista = computed(() => {
+    const d = this.datos();
+    return d ? getPremiosVista(d) : { resumen: '', premios: [] };
+  });
+
+  protected readonly franjasVista = computed(() => {
+    const d = this.datos();
+    return d
+      ? getFranjasVista(d, d.evento.zonaHoraria, { ocultarReservadas: true })
+      : { franjas: [], pico: null, nota: TEXTOS_REPORTE.notaFranjas };
+  });
+
+  protected readonly maximoHora = computed(() =>
+    Math.max(1, ...this.franjasVista().franjas.map((f) => f.activos ?? 0)),
+  );
 
   protected readonly numeros = computed(() => {
     const d = this.datos();
     return d ? getNumerosGrandes(d) : [];
+  });
+
+  protected readonly descripcionRetos = computed(() => {
+    const d = this.datos();
+    return d ? getDescripcionRetos(d) : '';
   });
 
   protected readonly porForma = computed<Barra[]>(
@@ -277,32 +415,64 @@ export class ReportePage {
       this.datos()?.asistencia.porForma.map((f) => ({
         nombre: FORMAS_DE_ENTRAR[f.forma],
         valor: f.total,
-        detalle: '',
+        valorTexto: formatMiles(f.total),
       })) ?? [],
   );
 
-  protected readonly porHora = computed<Barra[]>(() => {
+  protected readonly porReto = computed<Barra[]>(() => {
     const d = this.datos();
-    if (!d?.asistencia.franjas) return [];
-    const hora = formato(d.evento.zonaHoraria, {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
+    if (!d) return [];
+    return d.participacion.porReto.map((r) => {
+      const v = formatValorReto(r, d);
+      const subtitulo = [r.sponsor, r.lugar].filter(Boolean).join(' · ');
+      return {
+        nombre: r.grupo ? `${r.nombre} · Solo ${r.grupo}` : r.nombre,
+        valor: r.participaciones,
+        valorTexto: v.texto,
+        ...(subtitulo ? { subtitulo } : {}),
+        ...(v.sello ? { sello: v.sello } : {}),
+      };
     });
-    return d.asistencia.franjas.map((f) => ({
-      nombre: hora.format(new Date(f.hora)),
-      valor: f.activos,
-      detalle: '',
-    }));
   });
 
-  protected readonly porReto = computed<Barra[]>(
-    () =>
-      this.datos()?.participacion.porReto.map((r) => ({
-        nombre: r.nombre,
-        valor: r.participaciones,
-        detalle: ` / ${r.tope}`,
-      })) ?? [],
+  protected readonly porSponsor = computed(() => {
+    const d = this.datos();
+    return d
+      ? getAgrupadoVista(
+          d.participacion.porSponsor,
+          d.asistencia.presentes,
+          d.participacion.porReto,
+          'sponsor',
+        )
+      : { filas: [], sinAgrupar: 0, notaSinAgrupar: null };
+  });
+
+  protected readonly barrasSponsor = computed<Barra[]>(() =>
+    this.porSponsor().filas.map((f) => ({
+      nombre: f.etiqueta,
+      valor: f.valor,
+      valorTexto: `${formatMiles(f.valor)}${f.detalle}`,
+    })),
+  );
+
+  protected readonly porLugar = computed(() => {
+    const d = this.datos();
+    return d
+      ? getAgrupadoVista(
+          d.participacion.porLugar,
+          d.asistencia.presentes,
+          d.participacion.porReto,
+          'lugar',
+        )
+      : { filas: [], sinAgrupar: 0, notaSinAgrupar: null };
+  });
+
+  protected readonly barrasLugar = computed<Barra[]>(() =>
+    this.porLugar().filas.map((f) => ({
+      nombre: f.etiqueta,
+      valor: f.valor,
+      valorTexto: `${formatMiles(f.valor)}${f.detalle}`,
+    })),
   );
 
   constructor() {
@@ -321,6 +491,29 @@ export class ReportePage {
 
   protected maximo(barras: readonly Barra[]): number {
     return Math.max(1, ...barras.map((b) => b.valor));
+  }
+
+  protected miles(valor: number): string {
+    return formatMiles(valor);
+  }
+
+  protected ajusteSigno(valor: number): string {
+    const abs = formatMiles(Math.abs(valor));
+    return valor > 0 ? `+${abs}` : `-${abs}`;
+  }
+
+  protected textoFranja(activos: number, llegadas: number | null): string {
+    const detalle = llegadas !== null && llegadas > 0 ? ` · ${formatLlegadas(llegadas)}` : '';
+    return `${formatMiles(activos)}${detalle}`;
+  }
+
+  protected textoRetencion(
+    valor: number,
+    reservados: readonly ('primeraHora' | 'ultimaHora')[] | undefined,
+    clave: 'primeraHora' | 'ultimaHora',
+  ): string {
+    if (reservados?.includes(clave)) return 'menos de 5';
+    return formatMiles(valor);
   }
 
   protected porcentaje(parte: number): string {

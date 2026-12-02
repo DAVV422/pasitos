@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { DatosReporte, Reporte } from '@pasitos/dominio';
-import { datosPilotoV1, stellarPiloto } from '@pasitos/dominio/testing';
+import { toReportePublico, type DatosReporte, type Reporte } from '@pasitos/dominio';
+import { datosPilotoV1, datosPilotoV2, stellarPiloto } from '@pasitos/dominio/testing';
 import { appRoutes } from '../app.routes';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
@@ -136,5 +136,22 @@ describe('reporte compartido (HU-402)', () => {
     expect(numeros).not.toContain('Tasa de asistencia');
     expect(numeros).toContain('70');
     expect(numeros).toContain('29');
+  });
+
+  it('con piloto v2 público muestra alcance, Por sponsor, Por lugar, balance de puntos, stock y menos de 5 (etapa 3)', async () => {
+    const { pagina, respuesta } = await render({
+      datos: toReportePublico(datosPilotoV2),
+      stellar: stellarPiloto,
+    });
+    expect(respuesta.status).toBe(200);
+    const texto = pagina.textContent ?? '';
+    expect(texto).toContain('15 · 47 %');
+    expect(texto).not.toContain('/ 100');
+    expect(texto).toContain('Por sponsor');
+    expect(texto).toContain('Marca Tres · 2 retos');
+    expect(texto).toContain('Por lugar');
+    expect(texto).toContain('84 %');
+    expect(texto).toContain('Botella térmica: 7 de 20 entregados');
+    expect(texto).toContain('menos de 5');
   });
 });

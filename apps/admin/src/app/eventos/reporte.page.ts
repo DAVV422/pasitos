@@ -11,10 +11,22 @@ import { RouterLink } from '@angular/router';
 import {
   canDo,
   FORMAS_DE_ENTRAR,
+  formatLlegadas,
+  formatMiles,
+  formatValorReto,
+  getAgrupadoVista,
+  getBalancePuntos,
+  getBaseAlcance,
+  getDescripcionRetos,
+  getFranjasVista,
   getNumerosGrandes,
+  getPremiosVista,
+  getTituloPuntos,
   PASO_TRAMO_MIN,
+  TEXTOS_REPORTE,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
+  type ModoHorasExportar,
   type ReportePanel,
   type TramoReporte,
 } from '@pasitos/dominio';
@@ -33,6 +45,13 @@ interface Barra {
   readonly nombre: string;
   readonly valor: number;
   readonly detalle?: string;
+  readonly valorTexto?: string;
+  readonly subtitulo?: string;
+  readonly sello?: string;
+  readonly titulo?: string;
+  readonly destacada?: boolean;
+  readonly atenuada?: boolean;
+  readonly sinBarra?: boolean;
 }
 
 /** Barras simples en CSS (HU-402 §4): sin librería de gráficos. */
@@ -44,20 +63,40 @@ interface Barra {
       @for (barra of barras(); track barra.nombre) {
         <li
           class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+          [class.text-muted]="barra.atenuada"
+          [class.font-bold]="barra.destacada"
+          [title]="barra.titulo ?? ''"
         >
-          <span class="sm:truncate" [title]="barra.nombre">{{ barra.nombre }}</span>
-          <span
-            class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
-            aria-hidden="true"
-          >
-            <span
-              class="bg-points-fill block h-3 rounded-full"
-              [style.width.%]="(barra.valor / maximo()) * 100"
-            ></span>
+          <span class="flex min-w-0 flex-col">
+            <span class="sm:truncate" [title]="barra.nombre">{{ barra.nombre }}</span>
+            @if (barra.subtitulo) {
+              <span class="text-muted text-xs font-normal sm:truncate">{{ barra.subtitulo }}</span>
+            }
           </span>
-          <span class="font-semibold tabular-nums sm:font-normal"
-            >{{ barra.valor }}{{ barra.detalle ?? '' }}</span
-          >
+          @if (!barra.sinBarra) {
+            <span
+              class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+              aria-hidden="true"
+            >
+              <span
+                class="bg-points-fill block h-3 rounded-full"
+                [style.width.%]="(barra.valor / maximo()) * 100"
+              ></span>
+            </span>
+          } @else {
+            <span class="hidden sm:block" aria-hidden="true"></span>
+          }
+          <span class="flex items-center gap-2 font-semibold tabular-nums sm:font-normal">
+            <span [class.font-bold]="barra.destacada">{{
+              barra.valorTexto ?? barra.valor + (barra.detalle ?? '')
+            }}</span>
+            @if (barra.sello) {
+              <span
+                class="border-line text-muted rounded-full border px-2 py-0.5 text-xs font-semibold"
+                >{{ barra.sello }}</span
+              >
+            }
+          </span>
         </li>
       } @empty {
         <li class="text-muted text-sm">Nada en este tramo.</li>
@@ -240,7 +279,11 @@ interface Atajo {
           @if (d.asistencia.franjas; as franjas) {
             <px-tarjeta>
               <h2 class="mb-2 text-lg font-bold">Personas activas por hora</h2>
+              @if (franjasVista().pico; as pico) {
+                <p class="mb-2 text-sm font-semibold">{{ pico }}</p>
+              }
               <adm-barras-reporte [barras]="porHora()" />
+              <p class="text-muted mt-3 text-xs">{{ franjasVista().nota }}</p>
               @if (d.asistencia.retencion; as ret) {
                 <p class="mt-3 text-sm" data-testid="retencion">
                   Primera hora: <b>{{ ret.primeraHora }}</b> · última hora:
@@ -264,19 +307,22 @@ interface Atajo {
               reto · {{ porcentaje(d.participacion.conCanje, d.asistencia.presentes) }} canjeó al
               menos un premio.
             </p>
-            <h3 class="mb-1 font-bold">Por reto (participaciones / tope)</h3>
+            <h3 class="mb-1 font-bold">Participaciones por reto</h3>
+            <p class="text-muted mb-2 text-xs">{{ descripcionRetos() }}</p>
             <adm-barras-reporte [barras]="porReto()" />
-            @if (d.participacion.porLugar.length > 0) {
+            @if (porLugar().filas.length > 0) {
               <h3 class="mt-3 mb-1 font-bold">Por lugar</h3>
-              <adm-barras-reporte
-                [barras]="toBarras(d.participacion.porLugar, 'participaciones')"
-              />
+              <adm-barras-reporte [barras]="barrasLugar()" />
+              @if (porLugar().notaSinAgrupar; as nota) {
+                <p class="text-muted mt-1 text-xs">{{ nota }}</p>
+              }
             }
-            @if (d.participacion.porSponsor.length > 0) {
+            @if (porSponsor().filas.length > 0) {
               <h3 class="mt-3 mb-1 font-bold">Por sponsor</h3>
-              <adm-barras-reporte
-                [barras]="toBarras(d.participacion.porSponsor, 'participaciones')"
-              />
+              <adm-barras-reporte [barras]="barrasSponsor()" />
+              @if (porSponsor().notaSinAgrupar; as nota) {
+                <p class="text-muted mt-1 text-xs">{{ nota }}</p>
+              }
             }
           </px-tarjeta>
 
@@ -297,17 +343,44 @@ interface Atajo {
           </px-tarjeta>
 
           <px-tarjeta>
-            <h2 class="mb-2 text-lg font-bold">{{ nombrePuntos() }}</h2>
-            <dl class="grid grid-cols-2 gap-1 text-sm" data-testid="puntos">
-              <dt class="text-muted">Ganados</dt>
-              <dd class="tabular-nums">{{ d.puntos.ganados }}</dd>
-              <dt class="text-muted">Canjeados</dt>
-              <dd class="tabular-nums">{{ d.puntos.canjeados }}</dd>
-              <dt class="text-muted">Ajustados a mano</dt>
-              <dd class="tabular-nums">{{ d.puntos.ajustados }}</dd>
-              <dt class="text-muted">Vencidos al cierre</dt>
-              <dd class="tabular-nums">{{ d.puntos.vencidos }}</dd>
-            </dl>
+            <h2 class="mb-1 text-lg font-bold">{{ tituloPuntos().titulo }}</h2>
+            @if (tituloPuntos().alias; as alias) {
+              <p class="text-muted mb-2 text-sm">En el evento se llamaron «{{ alias }}».</p>
+            }
+            @if (balancePuntos(); as bal) {
+              <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm" data-testid="puntos">
+                <dt class="text-muted">Ganados (check-in y retos)</dt>
+                <dd class="text-right tabular-nums">{{ miles(bal.ganados) }}</dd>
+                @if (bal.ajustados !== 0) {
+                  <dt class="text-muted">Ajustes a mano</dt>
+                  <dd class="text-right tabular-nums">{{ ajusteSigno(bal.ajustados) }}</dd>
+                }
+                <dt class="font-semibold">Repartidos</dt>
+                <dd class="text-right font-semibold tabular-nums">{{ miles(bal.repartidos) }}</dd>
+                <dt class="text-muted pl-3">Canjeados por premios</dt>
+                <dd class="text-right tabular-nums">
+                  {{ miles(bal.canjeados) }} · {{ bal.tasaCanje }}
+                </dd>
+                <dt class="text-muted pl-3">Vencidos al cierre</dt>
+                <dd class="text-right tabular-nums">
+                  {{ miles(bal.vencidos) }} · {{ bal.tasaVencidos }}
+                </dd>
+              </dl>
+              <div class="bg-track mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+                <span class="bg-points-fill block h-3" [style.width.%]="bal.porcentajeCanje"></span>
+              </div>
+            } @else {
+              <dl class="grid grid-cols-2 gap-1 text-sm" data-testid="puntos">
+                <dt class="text-muted">Ganados</dt>
+                <dd class="tabular-nums">{{ miles(d.puntos.ganados) }}</dd>
+                <dt class="text-muted">Canjeados</dt>
+                <dd class="tabular-nums">{{ miles(d.puntos.canjeados) }}</dd>
+                <dt class="text-muted">Ajustados a mano</dt>
+                <dd class="tabular-nums">{{ miles(d.puntos.ajustados) }}</dd>
+                <dt class="text-muted">Vencidos al cierre</dt>
+                <dd class="tabular-nums">{{ miles(d.puntos.vencidos) }}</dd>
+              </dl>
+            }
             @if (d.puntos.ajustes.length > 0 || d.puntos.anulaciones > 0) {
               <p class="text-muted mt-2 text-sm">
                 @for (a of d.puntos.ajustes; track a.categoria) {
@@ -320,13 +393,11 @@ interface Atajo {
 
           <px-tarjeta>
             <h2 class="mb-2 text-lg font-bold">Premios</h2>
-            <p class="mb-2 text-sm">
-              {{ d.premios.canjes }} canjes ({{ d.premios.gratuitos }} gratuitos)
-            </p>
+            <p class="mb-2 text-sm">{{ premiosVista().resumen }}</p>
             <ul class="flex flex-col gap-1 text-sm">
-              @for (p of d.premios.porPremio; track p.nombre) {
+              @for (p of premiosVista().premios; track p.nombre) {
                 <li>
-                  <b>{{ p.nombre }}</b>: {{ p.entregados }} entregados
+                  <b>{{ p.nombre }}</b>: {{ p.cantidadTexto }}
                   @if (p.anulados > 0) {
                     · {{ p.anulados }} anulados
                   }
@@ -388,6 +459,31 @@ interface Atajo {
           <p class="text-muted mb-3 text-sm">
             El PDF es siempre del evento completo. El CSV es de lo que estás viendo.
           </p>
+          @if (puedeRegenerar()) {
+            <fieldset class="mb-3 flex flex-col gap-1 text-sm" data-testid="opcion-horas">
+              <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="horas-exportar"
+                  value="ocultar"
+                  [checked]="horasExportar() === 'ocultar'"
+                  (change)="setHorasExportar('ocultar')"
+                />
+                Ocultar el número ("menos de 5")
+              </label>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="horas-exportar"
+                  value="mostrar"
+                  [checked]="horasExportar() === 'mostrar'"
+                  (change)="setHorasExportar('mostrar')"
+                />
+                Mostrar el número real (uso interno)
+              </label>
+            </fieldset>
+          }
           <div class="flex flex-wrap gap-2">
             <button type="button" pxBoton="secundario" (click)="download('pdf')">PDF</button>
             <button type="button" pxBoton="secundario" (click)="download('csv')">CSV</button>
@@ -472,6 +568,7 @@ export class ReportePage implements OnInit {
   protected readonly calculando = signal(false);
   protected readonly compartiendo = signal(false);
   protected readonly regenerando = signal(false);
+  protected readonly horasExportar = signal<ModoHorasExportar>(readHorasGuardadas());
 
   protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
   private readonly rol = computed(() => this.actual.evento()?.miRol ?? null);
@@ -486,9 +583,48 @@ export class ReportePage implements OnInit {
 
   protected readonly datos = computed(() => this.tramoDatos() ?? this.reporte()?.datos ?? null);
   private readonly zona = computed(() => this.reporte()?.datos.evento.zonaHoraria ?? 'UTC');
-  protected readonly nombrePuntos = computed(() => {
-    const nombre = this.reporte()?.datos.evento.nombrePuntos ?? 'puntos';
-    return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  protected readonly tituloPuntos = computed(() =>
+    getTituloPuntos(this.reporte()?.datos.evento.nombrePuntos ?? 'puntos'),
+  );
+  protected readonly balancePuntos = computed(() => {
+    const d = this.datos();
+    return d ? getBalancePuntos(d) : null;
+  });
+  protected readonly premiosVista = computed(() => {
+    const d = this.datos();
+    return d ? getPremiosVista(d) : { resumen: '', premios: [] };
+  });
+  protected readonly franjasVista = computed(() => {
+    const d = this.datos();
+    return d
+      ? getFranjasVista(d, this.zona())
+      : { franjas: [], pico: null, nota: TEXTOS_REPORTE.notaFranjas };
+  });
+  protected readonly descripcionRetos = computed(() => {
+    const d = this.datos();
+    return d ? getDescripcionRetos(d) : '';
+  });
+  protected readonly porLugar = computed(() => {
+    const d = this.datos();
+    return d
+      ? getAgrupadoVista(
+          d.participacion.porLugar,
+          d.asistencia.presentes,
+          d.participacion.porReto,
+          'lugar',
+        )
+      : { filas: [], sinAgrupar: 0, notaSinAgrupar: null };
+  });
+  protected readonly porSponsor = computed(() => {
+    const d = this.datos();
+    return d
+      ? getAgrupadoVista(
+          d.participacion.porSponsor,
+          d.asistencia.presentes,
+          d.participacion.porReto,
+          'sponsor',
+        )
+      : { filas: [], sinAgrupar: 0, notaSinAgrupar: null };
   });
 
   /** De a 15 minutos, del primer al último movimiento, en la hora del evento. */
@@ -552,21 +688,64 @@ export class ReportePage implements OnInit {
         valor: f.total,
       })) ?? [],
   );
-  protected readonly porHora = computed<Barra[]>(
-    () =>
-      this.datos()?.asistencia.franjas?.map((f) => ({
-        nombre: this.hora(f.hora),
-        valor: f.activos,
-        detalle: ` (${f.checkIns} check-ins)`,
-      })) ?? [],
+  protected readonly porHora = computed<Barra[]>(() =>
+    this.franjasVista().franjas.map((f) => {
+      const activos = f.activos ?? 0;
+      const detalleLlegadas =
+        f.llegadas !== null && f.llegadas > 0 ? ` · ${formatLlegadas(f.llegadas)}` : '';
+      return {
+        nombre: f.rango,
+        valor: activos,
+        valorTexto: f.activos === null ? 'menos de 5' : `${formatMiles(activos)}${detalleLlegadas}`,
+        destacada: f.pico,
+        atenuada: f.reservada,
+        ...(f.reservada ? { subtitulo: TEXTOS_REPORTE.notaFranjaReservadaPanel } : {}),
+        ...(f.activos === null ? { sinBarra: true } : {}),
+      };
+    }),
   );
-  protected readonly porReto = computed<Barra[]>(
-    () =>
-      this.datos()?.participacion.porReto.map((r) => ({
-        nombre: r.nombre,
+
+  protected readonly porReto = computed<Barra[]>(() => {
+    const d = this.datos();
+    if (!d) return [];
+    return d.participacion.porReto.map((r) => {
+      const v = formatValorReto(r, d);
+      const base = getBaseAlcance(r, d);
+      const subtitulo = [r.sponsor, r.lugar].filter(Boolean).join(' · ');
+      const partesTitulo: string[] = [
+        r.personas !== undefined
+          ? `${formatMiles(r.participaciones)} participaciones de ${formatMiles(r.personas)} personas`
+          : `${formatMiles(r.participaciones)} participaciones`,
+      ];
+      if (r.grupo && base?.deGrupo) {
+        partesTitulo.push(`${formatMiles(base.presentes)} presentes del grupo ${r.grupo}`);
+      }
+      if (r.tope > 0) partesTitulo.push(`tope ${formatMiles(r.tope)}`);
+      return {
+        nombre: r.grupo ? `${r.nombre} · Solo ${r.grupo}` : r.nombre,
         valor: r.participaciones,
-        detalle: ` / ${r.tope}`,
-      })) ?? [],
+        valorTexto: v.texto,
+        titulo: partesTitulo.join(' · '),
+        ...(subtitulo ? { subtitulo } : {}),
+        ...(v.sello ? { sello: v.sello } : {}),
+      };
+    });
+  });
+
+  protected readonly barrasLugar = computed<Barra[]>(() =>
+    this.porLugar().filas.map((f) => ({
+      nombre: f.etiqueta,
+      valor: f.valor,
+      valorTexto: `${formatMiles(f.valor)}${f.detalle}`,
+    })),
+  );
+
+  protected readonly barrasSponsor = computed<Barra[]>(() =>
+    this.porSponsor().filas.map((f) => ({
+      nombre: f.etiqueta,
+      valor: f.valor,
+      valorTexto: `${formatMiles(f.valor)}${f.detalle}`,
+    })),
   );
 
   async ngOnInit(): Promise<void> {
@@ -608,6 +787,24 @@ export class ReportePage implements OnInit {
       day: 'numeric',
       month: 'numeric',
     }).format(new Date(iso));
+  }
+
+  protected miles(valor: number): string {
+    return formatMiles(valor);
+  }
+
+  protected ajusteSigno(valor: number): string {
+    const abs = formatMiles(Math.abs(valor));
+    return valor > 0 ? `+${abs}` : `-${abs}`;
+  }
+
+  protected setHorasExportar(modo: ModoHorasExportar): void {
+    this.horasExportar.set(modo);
+    try {
+      window.localStorage.setItem(CLAVE_HORAS_EXPORTAR, modo);
+    } catch {
+      // Sin almacenamiento local, queda solo en memoria.
+    }
   }
 
   protected porcentaje(parte: number, total: number): string {
@@ -652,6 +849,7 @@ export class ReportePage implements OnInit {
         this.eventoId(),
         formato,
         this.tramoDatos()?.tramo ?? null,
+        this.puedeRegenerar() ? this.horasExportar() : 'ocultar',
       );
       const url = URL.createObjectURL(archivo);
       const enlace = document.createElement('a');
@@ -715,5 +913,15 @@ export class ReportePage implements OnInit {
     } finally {
       this.regenerando.set(false);
     }
+  }
+}
+
+const CLAVE_HORAS_EXPORTAR = 'pasitos.reporte.horas';
+
+function readHorasGuardadas(): ModoHorasExportar {
+  try {
+    return window.localStorage.getItem(CLAVE_HORAS_EXPORTAR) === 'mostrar' ? 'mostrar' : 'ocultar';
+  } catch {
+    return 'ocultar';
   }
 }

@@ -2,7 +2,13 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { DatosReporte, ReportePanel } from '@pasitos/dominio';
-import { conCambios, datosPequenoV1, datosPilotoV1, stellarPiloto } from '@pasitos/dominio/testing';
+import {
+  conCambios,
+  datosPequenoV1,
+  datosPilotoV1,
+  datosPilotoV2,
+  stellarPiloto,
+} from '@pasitos/dominio/testing';
 import { AvisosService } from '@pasitos/panel';
 import { EventoActualService } from './evento.layout';
 import { ReportePage } from './reporte.page';
@@ -79,7 +85,7 @@ describe('ReportePage (T-M101)', () => {
     return { fixture, html: fixture.nativeElement as HTMLElement, getTramo, regenerate };
   }
 
-  it('con datosPilotoV1 muestra los cuatro números, barras por reto con / 100, puntos y premios', async () => {
+  it('con datosPilotoV1 muestra los cuatro números, retos sin / 100, balance de puntos y premios sin ceros de relleno', async () => {
     const { fixture, html } = await render({ rol: 'dueno' });
     await flush();
     fixture.detectChanges();
@@ -92,13 +98,48 @@ describe('ReportePage (T-M101)', () => {
     expect(numeros).toContain('70');
     expect(numeros).toContain('29');
 
-    expect(html.textContent).toContain('/ 100');
+    expect(html.textContent).not.toContain('/ 100');
     const puntos = html.querySelector('[data-testid="puntos"]')?.textContent ?? '';
-    expect(puntos).toContain('2610');
-    expect(puntos).toContain('2200');
+    expect(puntos).toContain('2.610');
+    expect(puntos).toContain('2.200');
+    expect(puntos).toContain('84 %');
     expect(puntos).toContain('430');
+    expect(html.textContent).toContain('En el evento se llamaron «Puntos-dia2».');
     expect(html.textContent).toContain('Botella térmica');
-    expect(html.textContent).toContain('29 canjes (0 gratuitos)');
+    expect(html.textContent).toContain('29 canjes');
+    expect(html.textContent).not.toContain('0 gratuitos');
+  });
+
+  it('con datosPilotoV2 muestra alcance, tope en title, stock, sponsors, nota de franja reservada y opción de horas solo para D/C', async () => {
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: async () => buildPanel(datosPilotoV2),
+    });
+    await flush();
+    fixture.detectChanges();
+
+    expect(html.textContent).toContain('15 · 47 %');
+    expect(html.textContent).toContain('Marca Tres · 2 retos');
+    expect(html.textContent).toContain('2 retos sin sponsor no están en esta lista.');
+    expect(html.textContent).toContain('7 de 20 entregados');
+    expect(html.textContent).toContain('Hora pico: 13:00 a 14:00 y 16:00 a 17:00');
+    expect(html.textContent).toContain(
+      'Menos de 5 personas: al exportar se oculta, salvo que elijas mostrarlo.',
+    );
+    expect(html.querySelector('[data-testid="opcion-horas"]')).not.toBeNull();
+    const filaConTope = [...html.querySelectorAll('li')].find((li) =>
+      li.getAttribute('title')?.includes('tope 100'),
+    );
+    expect(filaConTope).toBeTruthy();
+
+    // Financiador no ve la opción de mostrar horas reservadas.
+    const { fixture: fixFin, html: htmlFin } = await render({
+      rol: 'financiador',
+      get: async () => buildPanel(datosPilotoV2),
+    });
+    await flush();
+    fixFin.detectChanges();
+    expect(htmlFin.querySelector('[data-testid="opcion-horas"]')).toBeNull();
   });
 
   it('marca Evento completo y al elegir un tramo llama a getTramo y muestra Mostrando de', async () => {
