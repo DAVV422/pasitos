@@ -603,7 +603,7 @@ describe('Reporte del evento (HU-402)', () => {
     const pdfDefecto = await pedir('GET', `/eventos/${evento.eventoId}/reporte/pdf`, dueno);
     expect(pdfDefecto.statusCode).toBe(200);
     const lineasPdfDefecto = readPdf(pdfDefecto.rawPayload).textos.map((t) => t.texto);
-    expect(lineasPdfDefecto).toContain('menos de 5');
+    expect(lineasPdfDefecto).toContain('<5');
     expect(lineasPdfDefecto).not.toContain('Uso interno: muestra horas con menos de 5 personas.');
 
     const csvDefecto = await pedir('GET', `/eventos/${evento.eventoId}/reporte/csv`, dueno);
@@ -619,7 +619,7 @@ describe('Reporte del evento (HU-402)', () => {
     expect(pdfMostrar.statusCode).toBe(200);
     const lineasPdfMostrar = readPdf(pdfMostrar.rawPayload).textos.map((t) => t.texto);
     expect(lineasPdfMostrar).toContain('Uso interno: muestra horas con menos de 5 personas.');
-    expect(lineasPdfMostrar).not.toContain('menos de 5');
+    expect(lineasPdfMostrar).not.toContain('<5');
 
     const csvMostrar = await pedir(
       'GET',

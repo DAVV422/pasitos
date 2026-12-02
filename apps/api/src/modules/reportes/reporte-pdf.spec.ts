@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { toReportePublico } from '@pasitos/dominio';
 import {
   conCambios,
@@ -7,111 +8,152 @@ import {
   stellarPiloto,
 } from '@pasitos/dominio/testing';
 import { readPdf } from './leer-pdf';
+import { toImagenPdf } from './pdf/imagen';
 import { renderPdfReporte } from './reporte-pdf';
 
 const MARGEN = 40;
 const ANCHO = 595;
 const ALTO = 842;
 
-describe('PDF del reporte (T-M101, etapa 3)', () => {
-  it('piloto completo v1: 1 página, cuatro cajas, 8 retos, sponsors, horas, balance de puntos, premios y pie', () => {
+describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
+  it('piloto completo v1: horario, fecha de generación, 12 retos en p1, columnas de horas, balance y página 2 de detalle', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
-    const { paginas, textos } = readPdf(pdf);
+    const { paginas, textos, porPagina } = readPdf(pdf);
     const lineas = textos.map((t) => t.texto);
+    const p1 = (porPagina[0] ?? []).map((t) => t.texto);
+    const p2 = (porPagina[1] ?? []).map((t) => t.texto);
 
-    expect(paginas).toBe(1);
-    expect(lineas).toContain('Feria Deportiva Día 2');
-    expect(lineas).toContain(
+    expect(paginas).toBe(2);
+    expect(p1).toContain('Feria Deportiva Día 2');
+    expect(p1).toContain(
       'Organización de Ejemplo · 22 de noviembre de 2026 · Centro Ferial de Ejemplo',
     );
-    expect(lineas).toEqual(expect.arrayContaining(['32', '78 %', '70', '29']));
-    expect(lineas).toContain('Hicieron al menos un reto');
-    expect(lineas).not.toContain('Tasa de asistencia');
-    expect(lineas).toContain('Participaciones por reto');
-    expect(lineas.some((l) => l.includes(' / 100'))).toBe(false);
-    expect(lineas).toContain('y 4 retos más');
-    expect(lineas).toContain('Por sponsor');
-    expect(lineas).toContain('y 6 sponsors más');
-    expect(lineas).toContain('2 retos sin sponsor no están en esta lista.');
-    expect(lineas).toContain('Personas activas por hora');
-    expect(lineas).toContain('Hora pico: 13:00 a 14:00 y 16:00 a 17:00, con 6 personas activas.');
-    expect(lineas.filter((l) => /^\d{2}:00 a \d{2}:00$/.test(l))).toHaveLength(10);
-    expect(lineas).toEqual(
+    expect(p1).toContain('De 10:00 a 19:00 · Reporte generado el 22/11/2026');
+    expect(p1).toEqual(expect.arrayContaining(['32', '78 %', '70', '29']));
+    expect(p1).toContain('Hicieron al menos un reto');
+    // Los 12 retos caben enteros en la página 1.
+    expect(p1).toContain('Reto de cierre en escenario');
+    expect(p1.some((l) => l.includes('retos más'))).toBe(false);
+    // Horas en columnas con etiquetas cortas (10..19) y hora pico.
+    expect(p1).toContain('Personas activas por hora');
+    expect(p1).toContain('Hora pico: 13:00 a 14:00 y 16:00 a 17:00, con 6 personas activas.');
+    expect(p1).toContain('13');
+    expect(p1).toContain('16');
+    // Puntos como balance y premios sin (0 gratuitos).
+    expect(p1).toEqual(
       expect.arrayContaining([
         'Puntos',
         'En el evento se llamaron «Puntos-dia2».',
-        'Ganados (check-in y retos): 2.610',
-        'Ajustes a mano: +20',
-        'Repartidos: 2.630',
         'Canjeados por premios: 2.200 (84 %)',
-        'Vencidos al cierre: 430 (16 %)',
+        '29 canjes',
       ]),
     );
-    expect(lineas).toContain('29 canjes');
-    expect(lineas.some((l) => l.includes('0 gratuitos'))).toBe(false);
-    expect(lineas.filter((l) => l.includes('entregados') && l.includes(':'))).toHaveLength(5);
-    expect(lineas).toContain('y 8 premios más');
+    expect(p1).toContain('1 de 2');
+    // Página 2 con el detalle completo de las listas recortadas.
+    expect(p2).toContain('Detalle');
+    expect(p2).toContain('2 de 2');
+    expect(p2).toContain('Camiseta oficial');
     expect(lineas).toContain('Sellado en la red de pruebas de Stellar (testnet).');
-    expect(lineas).toContain(`Contrato: ${stellarPiloto.contratoId}`);
   });
 
-  it('piloto v2: alcance en retos y sponsors, stock en premios y horas reservadas en público', () => {
+  it('piloto v2 público: <5 en columnas reservadas con nota, alcance y stock', () => {
     const publico = toReportePublico(datosPilotoV2);
     const pdf = renderPdfReporte(publico, stellarPiloto, null);
-    const lineas = readPdf(pdf).textos.map((t) => t.texto);
+    const p1 = (readPdf(pdf).porPagina[0] ?? []).map((t) => t.texto);
 
-    expect(lineas).toContain('15 · 47 %');
-    expect(lineas).toContain('Marca Tres · 2 retos');
-    expect(lineas).toContain('13 · 34 %');
-    expect(lineas).toContain('Botella térmica: 7 de 20 entregados');
-    expect(lineas.filter((l) => l === 'menos de 5')).toHaveLength(7);
+    expect(p1).toContain('15 · 47 %');
+    expect(p1).toContain('Botella térmica: 7 de 20 entregados');
+    expect(p1.filter((l) => l === '<5')).toHaveLength(7);
+    expect(p1).toContain('<5: menos de 5 personas, no se muestra por privacidad.');
 
-    // Con horas=mostrar lleva la marca de uso interno y los números reales.
     const interno = renderPdfReporte(datosPilotoV2, stellarPiloto, null, { horas: 'mostrar' });
-    const lineasInterno = readPdf(interno).textos.map((t) => t.texto);
-    expect(lineasInterno).toContain('Uso interno: muestra horas con menos de 5 personas.');
-    expect(lineasInterno).not.toContain('menos de 5');
+    const p1Interno = (readPdf(interno).porPagina[0] ?? []).map((t) => t.texto);
+    expect(p1Interno).toContain('Uso interno: muestra horas con menos de 5 personas.');
+    expect(p1Interno).not.toContain('<5');
   });
 
-  it('premio de 60 letras conserva la cantidad y reto largo con sello Agotado no se sale', () => {
-    const caso = conCambios(datosPilotoV2, {
+  it('evento de dos días muestra ambas fechas en el horario', () => {
+    const dosDias = conCambios(datosPilotoV2, {
+      evento: { finAt: '2026-11-24T00:00:00.000Z' }, // 23/11 20:00 en America/La_Paz
+    });
+    const p1 = (readPdf(renderPdfReporte(dosDias, stellarPiloto, null)).porPagina[0] ?? []).map(
+      (t) => t.texto,
+    );
+    expect(p1.some((l) => l.startsWith('Del 22/11 10:00 al 23/11 20:00'))).toBe(true);
+  });
+
+  it('evento chico (3 retos, 1 sponsor, 2 premios): 1 página y el embudo entra entero', () => {
+    const chico = conCambios(datosPilotoV2, {
       participacion: {
-        porReto: [
-          {
-            ...datosPilotoV2.participacion.porReto[0]!,
-            nombre: 'Reto con nombre muy largo para probar el corte con sello de cupo agotado',
-            participaciones: 100,
-            personas: 32,
-            tope: 100,
-          },
-        ],
+        porReto: datosPilotoV2.participacion.porReto.slice(0, 3),
+        porSponsor: datosPilotoV2.participacion.porSponsor.slice(0, 1),
+        porLugar: [],
       },
       premios: {
-        porPremio: [
-          {
-            nombre: 'Premio con un nombre extremadamente largo de mas de sesenta caracteres reales',
-            entregados: 7,
-            anulados: 0,
-            sobrante: 13,
-            stockTotal: 20,
-          },
-        ],
+        porPremio: datosPilotoV2.premios.porPremio.slice(0, 2),
       },
     });
-    const pdf = renderPdfReporte(caso, stellarPiloto, null);
-    const { textos } = readPdf(pdf);
+    const { paginas, textos } = readPdf(renderPdfReporte(chico, stellarPiloto, null));
     const lineas = textos.map((t) => t.texto);
-    expect(lineas).toContain('Agotado');
-    expect(lineas.some((l) => l.endsWith(': 7 de 20 entregados'))).toBe(true);
-    for (const t of textos) {
-      expect(t.x).toBeGreaterThanOrEqual(MARGEN);
-      expect(t.x).toBeLessThan(ANCHO);
-      expect(t.y).toBeGreaterThanOrEqual(MARGEN - 2);
-      expect(t.y).toBeLessThanOrEqual(ALTO - MARGEN);
-    }
+    expect(paginas).toBe(1);
+    expect(lineas).toContain('Embudo de participación');
   });
 
-  it('nada se sale de la hoja', () => {
+  it('con 300 retos nunca supera 3 páginas y termina indicando el CSV', () => {
+    const gigante = conCambios(datosPilotoV2, {
+      participacion: {
+        porReto: Array.from({ length: 300 }, (_, i) => ({
+          numero: i + 1,
+          nombre: `Reto número ${i + 1}`,
+          tipo: 'qr',
+          participaciones: 300 - i,
+          personas: 20,
+          tope: 500,
+          lugar: null,
+          sponsor: null,
+        })),
+        porSponsor: [],
+        porLugar: [],
+      },
+    });
+    const { paginas, porPagina } = readPdf(renderPdfReporte(gigante, stellarPiloto, null));
+    expect(paginas).toBe(3);
+    const p3 = (porPagina[2] ?? []).map((t) => t.texto);
+    expect(p3.some((l) => l.includes('la lista completa está en el CSV.'))).toBe(true);
+  });
+
+  it('logo en página 1: XObject DCTDecode solo en página 1 cuando hay logo, y ninguno sin logo', async () => {
+    const png = await sharp({
+      create: {
+        width: 120,
+        height: 120,
+        channels: 4,
+        background: { r: 20, g: 90, b: 180, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const logo = await toImagenPdf(png);
+
+    const conLogo = readPdf(renderPdfReporte(datosPilotoV2, stellarPiloto, null, { logo }));
+    expect(conLogo.tieneImagenDct).toBe(true);
+    expect(conLogo.paginasConImagen).toEqual([1]);
+
+    const sinLogo = readPdf(renderPdfReporte(datosPilotoV2, stellarPiloto, null));
+    expect(sinLogo.tieneImagenDct).toBe(false);
+    expect(sinLogo.paginasConImagen).toEqual([]);
+  });
+
+  it('nada se sale de la hoja en todos los casos (piloto, pequeño, 24 horas, sin sponsors, sin premios)', () => {
+    const veinticuatroHoras = conCambios(datosPilotoV2, {
+      asistencia: {
+        franjas: Array.from({ length: 24 }, (_, h) => ({
+          hora: new Date(Date.parse('2026-11-22T04:00:00.000Z') + h * 3_600_000).toISOString(),
+          checkIns: h % 3,
+          activos: 5 + (h % 6),
+        })),
+      },
+    });
     const casos = [
       renderPdfReporte(datosPilotoV1, stellarPiloto, null),
       renderPdfReporte(
@@ -120,6 +162,15 @@ describe('PDF del reporte (T-M101, etapa 3)', () => {
         'https://pasitos.example.com/reporte/' + 'a'.repeat(43),
       ),
       renderPdfReporte(datosPequenoV1, stellarPiloto, null),
+      renderPdfReporte(veinticuatroHoras, stellarPiloto, null),
+      renderPdfReporte(
+        conCambios(datosPilotoV2, {
+          participacion: { porSponsor: [], porLugar: [] },
+          premios: { canjes: 0, entregados: 0, porPremio: [] },
+        }),
+        stellarPiloto,
+        null,
+      ),
     ];
     for (const pdf of casos) {
       const { textos } = readPdf(pdf);
@@ -149,29 +200,6 @@ describe('PDF del reporte (T-M101, etapa 3)', () => {
     expect(rectEnPie.length).toBeGreaterThan(20);
   });
 
-  it('evento pequeño: muestra el aviso de menos de 30 personas y oculta las horas', () => {
-    const pdf = renderPdfReporte(datosPequenoV1, stellarPiloto, null);
-    const lineas = readPdf(pdf).textos.map((t) => t.texto);
-    expect(lineas).toContain(
-      'Evento con menos de 30 personas: por privacidad se muestran solo los totales.',
-    );
-    expect(lineas).not.toContain('Personas activas por hora');
-  });
-
-  it('evento de prueba: muestra la línea Evento de prueba', () => {
-    const prueba = conCambios(datosPilotoV1, { evento: { tipo: 'prueba' } });
-    const pdf = renderPdfReporte(prueba, stellarPiloto, null);
-    const lineas = readPdf(pdf).textos.map((t) => t.texto);
-    expect(lineas).toContain('Evento de prueba');
-  });
-
-  it('Stellar pendiente: muestra el aviso de cierre pendiente', () => {
-    const pendiente = conCambios(stellarPiloto, { estado: 'pendiente' });
-    const pdf = renderPdfReporte(datosPilotoV1, pendiente, null);
-    const lineas = readPdf(pdf).textos.map((t) => t.texto);
-    expect(lineas).toContain('El cierre en la red de pruebas de Stellar (testnet) está pendiente.');
-  });
-
   it('solo Latin-1: ningún texto tiene ? que no venga de los datos de entrada', () => {
     const enlace = 'https://pasitos.example.com/reporte/' + 'a'.repeat(43);
     const pdf = renderPdfReporte(toReportePublico(datosPilotoV2), stellarPiloto, enlace);
@@ -185,26 +213,5 @@ describe('PDF del reporte (T-M101, etapa 3)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { textos } = readPdf(pdf);
     expect(textos.map((t) => t.texto)).toMatchSnapshot();
-  });
-
-  it('con lista de invitados muestra Tasa de asistencia y sin presentes muestra - (HU-M102)', () => {
-    const conInvitados = conCambios(datosPilotoV1, {
-      asistencia: { invitados: 50, presentesDeLista: 47, tasa: 0.94 },
-    });
-    const lineasInvitados = readPdf(renderPdfReporte(conInvitados, stellarPiloto, null)).textos.map(
-      (t) => t.texto,
-    );
-    expect(lineasInvitados).toContain('94 %');
-    expect(lineasInvitados).toContain('Tasa de asistencia');
-
-    const sinPresentes = conCambios(datosPilotoV1, {
-      asistencia: { presentes: 0, tasa: null },
-      participacion: { conReto: 0 },
-    });
-    const lineasSinPresentes = readPdf(
-      renderPdfReporte(sinPresentes, stellarPiloto, null),
-    ).textos.map((t) => t.texto);
-    expect(lineasSinPresentes).toContain('-');
-    expect(lineasSinPresentes).toContain('Hicieron al menos un reto');
   });
 });

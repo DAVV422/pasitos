@@ -142,3 +142,89 @@ export function wrapPdf(contenido: string, ancho: number, alto: number): Buffer 
   pdf += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${inicioXref}\n%%EOF\n`;
   return Buffer.from(pdf, 'latin1');
 }
+
+export interface ImagenPdf {
+  readonly jpeg: Buffer;
+  readonly ancho: number;
+  readonly alto: number;
+}
+
+/**
+ * Un PDF de varias páginas (HU-M107 §4 y §1.1) con Helvetica (`/F1`, `/F2`) y una imagen JPEG
+ * opcional (`/Im1`) en los recursos de la página 1. `wrapPdf` queda intacto para HU-319.
+ */
+export function wrapPdfPaginas(
+  contenidos: readonly string[],
+  ancho: number,
+  alto: number,
+  imagenPagina1?: ImagenPdf | null,
+): Buffer {
+  const paginas = contenidos.length > 0 ? contenidos : [''];
+  const idImagen = imagenPagina1 ? 5 : null;
+  const primerIdPagina = idImagen ? 6 : 5;
+  const idsPaginas = paginas.map((_, i) => primerIdPagina + i * 2);
+
+  const objetos: Buffer[] = [
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>', 'latin1'),
+    Buffer.from(
+      `<< /Type /Pages /Kids [${idsPaginas.map((id) => `${id} 0 R`).join(' ')}] /Count ${paginas.length} >>`,
+      'latin1',
+    ),
+    Buffer.from(
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+      'latin1',
+    ),
+    Buffer.from(
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+      'latin1',
+    ),
+  ];
+
+  if (imagenPagina1) {
+    const cabeceraImg = Buffer.from(
+      `<< /Type /XObject /Subtype /Image /Width ${imagenPagina1.ancho} /Height ${imagenPagina1.alto} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imagenPagina1.jpeg.length} >>\nstream\n`,
+      'latin1',
+    );
+    objetos.push(
+      Buffer.concat([cabeceraImg, imagenPagina1.jpeg, Buffer.from('\nendstream', 'latin1')]),
+    );
+  }
+
+  paginas.forEach((contenido, i) => {
+    const idContenido = primerIdPagina + i * 2 + 1;
+    const xobject = i === 0 && idImagen ? ` /XObject << /Im1 ${idImagen} 0 R >>` : '';
+    objetos.push(
+      Buffer.from(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ancho} ${alto}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobject} >> /Contents ${idContenido} 0 R >>`,
+        'latin1',
+      ),
+    );
+    const flujo = Buffer.from(contenido, 'latin1');
+    objetos.push(
+      Buffer.concat([
+        Buffer.from(`<< /Length ${flujo.length} >>\nstream\n`, 'latin1'),
+        flujo,
+        Buffer.from('\nendstream', 'latin1'),
+      ]),
+    );
+  });
+
+  const partes: Buffer[] = [Buffer.from('%PDF-1.4\n', 'latin1')];
+  let offset = partes[0]?.length ?? 0;
+  const posiciones: number[] = [];
+
+  objetos.forEach((objeto, i) => {
+    posiciones.push(offset);
+    const inicio = Buffer.from(`${i + 1} 0 obj\n`, 'latin1');
+    const fin = Buffer.from('\nendobj\n', 'latin1');
+    partes.push(inicio, objeto, fin);
+    offset += inicio.length + objeto.length + fin.length;
+  });
+
+  const inicioXref = offset;
+  let cola = `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n`;
+  for (const pos of posiciones) cola += `${String(pos).padStart(10, '0')} 00000 n \n`;
+  cola += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${inicioXref}\n%%EOF\n`;
+  partes.push(Buffer.from(cola, 'latin1'));
+  return Buffer.concat(partes);
+}

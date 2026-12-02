@@ -1,10 +1,10 @@
 import {
-  formatLlegadas,
   formatMiles,
   formatValorReto,
   getAgrupadoVista,
   getBalancePuntos,
   getDescripcionRetos,
+  getEmbudo,
   getFranjasVista,
   getNumerosGrandes,
   getPremiosVista,
@@ -14,14 +14,17 @@ import {
   type ModoHorasExportar,
   type StellarReporte,
 } from '@pasitos/dominio';
+import type { ImagenPdf } from '../../registro/imprimible';
+import { drawLogoPdf } from './imagen';
 import type { Lienzo } from './lienzo';
 import type { Bloque, PiePagina } from './pagina';
 
 export interface OpcionesPdfReporte {
   readonly horas?: ModoHorasExportar;
+  readonly logo?: ImagenPdf | null;
 }
 
-function formatFecha(iso: string, zona: string): string {
+function formatFechaLarga(iso: string, zona: string): string {
   return new Intl.DateTimeFormat('es-BO', {
     timeZone: zona,
     day: 'numeric',
@@ -30,17 +33,60 @@ function formatFecha(iso: string, zona: string): string {
   }).format(new Date(iso));
 }
 
+function formatFechaCorta(iso: string, zona: string): string {
+  return new Intl.DateTimeFormat('es-BO', {
+    timeZone: zona,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+function formatDiaMes(iso: string, zona: string): string {
+  return new Intl.DateTimeFormat('es-BO', {
+    timeZone: zona,
+    day: '2-digit',
+    month: '2-digit',
+  }).format(new Date(iso));
+}
+
+function formatHora(iso: string, zona: string): string {
+  return new Intl.DateTimeFormat('es-BO', {
+    timeZone: zona,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(iso));
+}
+
+/** Horario del evento y fecha de generación (HU-M107 §1). */
+export function formatHorarioYGenerado(datos: DatosReporte): string {
+  const zona = datos.evento.zonaHoraria;
+  const diaInicio = formatDiaMes(datos.evento.inicioAt, zona);
+  const diaFin = formatDiaMes(datos.evento.finAt, zona);
+  const horaInicio = formatHora(datos.evento.inicioAt, zona);
+  const horaFin = formatHora(datos.evento.finAt, zona);
+  const horario =
+    diaInicio === diaFin
+      ? `De ${horaInicio} a ${horaFin}`
+      : `Del ${diaInicio} ${horaInicio} al ${diaFin} ${horaFin}`;
+  return `${horario} · Reporte generado el ${formatFechaCorta(datos.generadoAt, zona)}`;
+}
+
 function formatAjusteConSigno(valor: number): string {
   const abs = formatMiles(Math.abs(valor));
   return valor > 0 ? `+${abs}` : `-${abs}`;
 }
 
+const LADO_LOGO = 48;
+
 function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte): Bloque {
   const zona = datos.evento.zonaHoraria;
   const esPrueba = datos.evento.tipo === 'prueba';
   const avisoUsoInterno = opciones.horas === 'mostrar';
+  const conLogo = Boolean(opciones.logo);
   const altoTotal =
-    18 + 14 + (esPrueba ? 14 : 0) + (avisoUsoInterno ? 14 : 0) + (datos.pequeno ? 14 : 0) + 8;
+    18 + 14 + 13 + (esPrueba ? 14 : 0) + (avisoUsoInterno ? 14 : 0) + (datos.pequeno ? 14 : 0) + 8;
 
   return {
     clave: 'encabezado',
@@ -49,33 +95,47 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
     dibujar(lienzo, yInicial) {
       const partes: string[] = [];
       let y = yInicial;
+      const anchoTexto = lienzo.ancho - 2 * lienzo.margen - (conLogo ? LADO_LOGO + 10 : 0);
+
+      if (opciones.logo) {
+        partes.push(
+          drawLogoPdf(lienzo.ancho - lienzo.margen, yInicial + 16, LADO_LOGO, opciones.logo),
+        );
+      }
+
       partes.push(
+        lienzo.gris(0),
         lienzo.texto(
           lienzo.margen,
           y,
           20,
-          lienzo.cortar(datos.evento.nombre, 20, lienzo.ancho - 2 * lienzo.margen),
+          lienzo.cortar(datos.evento.nombre, 20, anchoTexto),
           true,
         ),
       );
       y -= 18;
       const subtitulo = [
         datos.evento.organizacion,
-        formatFecha(datos.evento.inicioAt, zona),
+        formatFechaLarga(datos.evento.inicioAt, zona),
         datos.evento.lugar,
       ]
         .filter(Boolean)
         .join(' · ');
       partes.push(
         lienzo.gris(0.3),
+        lienzo.texto(lienzo.margen, y, 10, lienzo.cortar(subtitulo, 10, anchoTexto)),
+      );
+      y -= 14;
+      partes.push(
+        lienzo.gris(0.3),
         lienzo.texto(
           lienzo.margen,
           y,
-          10,
-          lienzo.cortar(subtitulo, 10, lienzo.ancho - 2 * lienzo.margen),
+          9,
+          lienzo.cortar(formatHorarioYGenerado(datos), 9, anchoTexto),
         ),
       );
-      y -= 14;
+      y -= 13;
       if (esPrueba) {
         partes.push(
           lienzo.gris(0),
@@ -107,7 +167,7 @@ function buildBloqueNumeros(datos: DatosReporte): Bloque {
   return {
     clave: 'numeros',
     filas: { total: 0, minimo: 0 },
-    alto: () => 76,
+    alto: () => 68,
     dibujar(lienzo, y) {
       const partes: string[] = [];
       const anchoCaja = (lienzo.ancho - 2 * lienzo.margen - 3 * 10) / 4;
@@ -126,6 +186,11 @@ function buildBloqueNumeros(datos: DatosReporte): Bloque {
   };
 }
 
+function formatMas(resto: number, singular: string, plural: string, hayDetalle: boolean): string {
+  const base = `y ${resto} ${resto === 1 ? singular : plural} más`;
+  return hayDetalle ? `${base} (la lista completa, en la página 2)` : base;
+}
+
 function buildBloqueRetos(datos: DatosReporte): Bloque {
   const retos = datos.participacion.porReto;
   const total = retos.length;
@@ -133,9 +198,10 @@ function buildBloqueRetos(datos: DatosReporte): Bloque {
 
   return {
     clave: 'retos',
-    filas: { total, minimo: Math.min(total, 1) },
-    alto: (visibles) => 16 + 12 + visibles * 14 + (total > visibles ? 14 : 0) + 8,
-    dibujar(lienzo, yInicial, visibles) {
+    filas: { total, minimo: Math.min(total, 5) },
+    prioridad: 1,
+    alto: (visibles) => 14 + 14 + visibles * 14 + (total > visibles ? 14 : 0) + 8,
+    dibujar(lienzo, yInicial, visibles, hayDetalle = false) {
       const partes: string[] = [];
       let y = yInicial;
       const visiblesLista = retos.slice(0, visibles);
@@ -173,7 +239,6 @@ function buildBloqueRetos(datos: DatosReporte): Bloque {
         );
         const xValor = xBarra + anchoBarra + 6;
         if (sello) {
-          // Si valor + sello no entran juntos en 110pt, se omite el porcentaje antes que el sello (HU-M101 §4).
           const combinado = `${valorTexto}  ${sello}`;
           const cabe = combinado.length * 4.5 <= anchoValor - 4;
           const textoFinal = cabe ? valorTexto : formatMiles(reto.participaciones);
@@ -195,38 +260,61 @@ function buildBloqueRetos(datos: DatosReporte): Bloque {
       if (resto > 0) {
         partes.push(
           lienzo.gris(0.3),
-          lienzo.texto(lienzo.margen, y, 9, `y ${resto} ${resto === 1 ? 'reto' : 'retos'} más`),
+          lienzo.texto(lienzo.margen, y, 9, formatMas(resto, 'reto', 'retos', hayDetalle)),
         );
       }
       return partes;
     },
+    detalle() {
+      return {
+        clave: 'retos',
+        titulo: TEXTOS_REPORTE.participacionesPorReto,
+        filas: retos.map((r) => {
+          const { texto, sello } = formatValorReto(r, datos);
+          return {
+            nombre: r.grupo ? `${r.nombre} · Solo ${r.grupo}` : r.nombre,
+            valor: texto,
+            sello,
+          };
+        }),
+      };
+    },
   };
 }
 
-function buildBloqueSponsors(datos: DatosReporte): Bloque {
+function buildBloqueAgrupado(
+  datos: DatosReporte,
+  tipo: 'sponsor' | 'lugar',
+  prioridad: number,
+  opcional: boolean,
+): Bloque {
+  const fuente = tipo === 'sponsor' ? datos.participacion.porSponsor : datos.participacion.porLugar;
   const vista = getAgrupadoVista(
-    datos.participacion.porSponsor,
+    fuente,
     datos.asistencia.presentes,
     datos.participacion.porReto,
-    'sponsor',
+    tipo,
   );
   const total = vista.filas.length;
+  const titulo = tipo === 'sponsor' ? TEXTOS_REPORTE.porSponsor : TEXTOS_REPORTE.porLugar;
+  const clave = tipo === 'sponsor' ? 'sponsors' : 'lugares';
+  const singular = tipo === 'sponsor' ? 'sponsor' : 'lugar';
+  const plural = tipo === 'sponsor' ? 'sponsors' : 'lugares';
 
   return {
-    clave: 'sponsors',
+    clave,
     filas: { total, minimo: Math.min(total, 3) },
+    prioridad,
+    opcional,
     alto: (visibles) =>
       16 + visibles * 14 + (total > visibles ? 14 : 0) + (vista.notaSinAgrupar ? 12 : 0) + 8,
-    dibujar(lienzo, yInicial, visibles) {
+    dibujar(lienzo, yInicial, visibles, hayDetalle = false) {
       const partes: string[] = [];
       let y = yInicial;
       const lista = vista.filas.slice(0, visibles);
       const resto = Math.max(0, total - lista.length);
 
-      partes.push(
-        lienzo.gris(0),
-        lienzo.texto(lienzo.margen, y, 12, TEXTOS_REPORTE.porSponsor, true),
-      );
+      partes.push(lienzo.gris(0), lienzo.texto(lienzo.margen, y, 12, titulo, true));
       y -= 16;
 
       const max = Math.max(1, ...lista.map((f) => f.valor));
@@ -254,12 +342,7 @@ function buildBloqueSponsors(datos: DatosReporte): Bloque {
       if (resto > 0) {
         partes.push(
           lienzo.gris(0.3),
-          lienzo.texto(
-            lienzo.margen,
-            y,
-            9,
-            `y ${resto} ${resto === 1 ? 'sponsor' : 'sponsors'} más`,
-          ),
+          lienzo.texto(lienzo.margen, y, 9, formatMas(resto, singular, plural, hayDetalle)),
         );
         y -= 14;
       }
@@ -268,76 +351,150 @@ function buildBloqueSponsors(datos: DatosReporte): Bloque {
       }
       return partes;
     },
+    detalle() {
+      return {
+        clave,
+        titulo,
+        filas: vista.filas.map((f) => ({
+          nombre: f.etiqueta,
+          valor: `${formatMiles(f.valor)}${f.detalle}`,
+        })),
+      };
+    },
   };
 }
 
-function buildBloqueFranjas(datos: DatosReporte): Bloque {
+/** Horas como columnas de alto fijo (118 puntos, HU-M107 §2). */
+function buildBloqueFranjasColumnas(datos: DatosReporte): Bloque {
   const vista = getFranjasVista(datos, datos.evento.zonaHoraria);
-  const total = vista.franjas.length;
+  const lista = vista.franjas.slice(0, 24);
+  const hayReservada = lista.some((f) => f.activos === null);
+  const nota = hayReservada ? '<5: menos de 5 personas, no se muestra por privacidad.' : vista.nota;
 
   return {
     clave: 'franjas',
-    filas: { total, minimo: Math.min(total, 1) },
-    alto: (visibles) =>
-      16 + (vista.pico ? 12 : 0) + visibles * 14 + (total > visibles ? 14 : 0) + 8,
-    dibujar(lienzo, yInicial, visibles) {
+    filas: { total: 0, minimo: 0 },
+    alto: () => 118,
+    dibujar(lienzo, yInicial) {
       const partes: string[] = [];
       let y = yInicial;
-      const lista = vista.franjas.slice(0, visibles);
-      const resto = Math.max(0, total - lista.length);
+      const anchoUtil = lienzo.ancho - 2 * lienzo.margen;
 
       partes.push(
         lienzo.gris(0),
         lienzo.texto(lienzo.margen, y, 12, TEXTOS_REPORTE.personasActivasPorHora, true),
       );
-      y -= 14;
+      y -= 16;
       if (vista.pico) {
         partes.push(
           lienzo.gris(0.3),
-          lienzo.texto(
-            lienzo.margen,
-            y,
-            8,
-            lienzo.cortar(vista.pico, 8, lienzo.ancho - 2 * lienzo.margen),
-          ),
+          lienzo.texto(lienzo.margen, y, 8, lienzo.cortar(vista.pico, 8, anchoUtil)),
         );
-        y -= 14;
-      } else {
-        y -= 2;
       }
+      y -= 12;
 
+      const altoZonaColumnas = 66;
+      const altoMaximoBarra = 52;
+      const yBase = y - altoZonaColumnas + 8;
       const max = Math.max(1, ...lista.map((f) => f.activos ?? 0));
-      const xBarra = lienzo.margen + 95;
-      const anchoValor = 115;
-      const anchoBarra = lienzo.ancho - lienzo.margen - xBarra - anchoValor;
+      const n = Math.max(1, lista.length);
+      const espacio = 2;
+      const anchoCol = (anchoUtil - (n - 1) * espacio) / n;
 
-      for (const franja of lista) {
-        partes.push(lienzo.gris(0), lienzo.texto(lienzo.margen, y, 9, franja.rango, franja.pico));
+      lista.forEach((franja, i) => {
+        const x = lienzo.margen + i * (anchoCol + espacio);
+        const centroX = x + anchoCol / 2;
         if (franja.activos === null) {
-          partes.push(lienzo.gris(0.3), lienzo.texto(xBarra + anchoBarra + 6, y, 9, 'menos de 5'));
-        } else {
-          const detalleLlegadas =
-            franja.llegadas !== null && franja.llegadas > 0
-              ? ` · ${formatLlegadas(franja.llegadas)}`
-              : '';
+          const etiqueta = '<5';
           partes.push(
-            ...lienzo.barra(xBarra, y - 1, (franja.activos / max) * anchoBarra, 9, 0.45),
+            lienzo.gris(0.3),
+            lienzo.texto(
+              Math.max(lienzo.margen, centroX - etiqueta.length * 1.9),
+              yBase + 4,
+              7,
+              etiqueta,
+            ),
+          );
+        } else {
+          const h = franja.activos > 0 ? Math.max(2, (franja.activos / max) * altoMaximoBarra) : 0;
+          if (h > 0) {
+            partes.push(...lienzo.barra(x, yBase, anchoCol, h, franja.pico ? 0.2 : 0.45));
+          }
+          const num = formatMiles(franja.activos);
+          partes.push(
             lienzo.gris(0),
             lienzo.texto(
-              xBarra + anchoBarra + 6,
-              y,
-              9,
-              `${formatMiles(franja.activos)}${detalleLlegadas}`,
+              Math.max(lienzo.margen, centroX - num.length * 1.9),
+              yBase + h + 3,
+              7,
+              num,
               franja.pico,
             ),
           );
         }
+        // Eje con la hora corta debajo.
+        partes.push(
+          lienzo.gris(franja.pico ? 0 : 0.3),
+          lienzo.texto(
+            Math.max(lienzo.margen, centroX - franja.corta.length * 2.1),
+            yBase - 11,
+            8,
+            franja.corta,
+            franja.pico,
+          ),
+        );
+      });
+
+      const yNota = yBase - 23;
+      partes.push(
+        lienzo.gris(0.3),
+        lienzo.texto(lienzo.margen, yNota, 7, lienzo.cortar(nota, 7, anchoUtil)),
+      );
+      return partes;
+    },
+  };
+}
+
+function buildBloqueEmbudo(datos: DatosReporte): Bloque | null {
+  const embudo = getEmbudo(datos);
+  if (!embudo) return null;
+  const altoTotal = 16 + embudo.etapas.length * 14 + 12 + (embudo.notaPuerta ? 12 : 0) + 8;
+
+  return {
+    clave: 'embudo',
+    filas: { total: 0, minimo: 0 },
+    prioridad: 4,
+    opcional: true,
+    alto: () => altoTotal,
+    dibujar(lienzo, yInicial) {
+      const partes: string[] = [];
+      let y = yInicial;
+      partes.push(lienzo.gris(0), lienzo.texto(lienzo.margen, y, 12, TEXTOS_REPORTE.embudo, true));
+      y -= 16;
+
+      const max = Math.max(1, embudo.etapas[0]?.valor ?? 1);
+      const anchoNombre = 170;
+      const xBarra = lienzo.margen + anchoNombre + 5;
+      const anchoValor = 95;
+      const anchoBarra = lienzo.ancho - lienzo.margen - xBarra - anchoValor;
+
+      for (const etapa of embudo.etapas) {
+        const proporcion = Math.min(1, etapa.valor / max);
+        partes.push(
+          lienzo.gris(0),
+          lienzo.texto(lienzo.margen, y, 9, lienzo.cortar(etapa.etiqueta, 9, anchoNombre)),
+          ...lienzo.barra(xBarra, y - 1, proporcion * anchoBarra, 9, 0.45),
+          lienzo.gris(0),
+          lienzo.texto(xBarra + anchoBarra + 6, y, 9, etapa.texto),
+        );
         y -= 14;
       }
 
-      if (resto > 0) {
-        partes.push(lienzo.gris(0.3), lienzo.texto(lienzo.margen, y, 9, `y ${resto} horas más`));
+      if (embudo.notaPuerta) {
+        partes.push(lienzo.gris(0.3), lienzo.texto(lienzo.margen, y, 8, embudo.notaPuerta));
+        y -= 12;
       }
+      partes.push(lienzo.gris(0.3), lienzo.texto(lienzo.margen, y, 8, embudo.nota));
       return partes;
     },
   };
@@ -388,16 +545,19 @@ function buildBloquePuntosPremios(datos: DatosReporte): Bloque {
   }
 
   const totalPremios = vistaPremios.premios.length;
+  // Las filas que caben al lado del balance de puntos no cuestan espacio extra (HU-M107 §3).
+  const gratisEnColumna = Math.max(3, columnaPuntos.length - 1);
 
   return {
     clave: 'puntos-premios',
-    filas: { total: totalPremios, minimo: Math.min(totalPremios, 1) },
+    filas: { total: totalPremios, minimo: Math.min(totalPremios, gratisEnColumna) },
+    prioridad: 3,
     alto: (visibles) => {
       const resto = Math.max(0, totalPremios - visibles);
       const lineasPremios = 1 + visibles + (resto > 0 ? 1 : 0);
       return 16 + Math.max(columnaPuntos.length, lineasPremios) * 13;
     },
-    dibujar(lienzo, yInicial, visibles) {
+    dibujar(lienzo, yInicial, visibles, hayDetalle = false) {
       const partes: string[] = [];
       let y = yInicial;
       partes.push(
@@ -413,7 +573,9 @@ function buildBloquePuntosPremios(datos: DatosReporte): Bloque {
       ];
       const restoPremios = totalPremios - premios.length;
       if (restoPremios > 0) {
-        columnaPremios.push(`y ${restoPremios} ${restoPremios === 1 ? 'premio' : 'premios'} más`);
+        columnaPremios.push(
+          lienzo.cortar(formatMas(restoPremios, 'premio', 'premios', hayDetalle), 9, 250),
+        );
       }
       const lineas = Math.max(columnaPuntos.length, columnaPremios.length);
       for (let i = 0; i < lineas; i++) {
@@ -432,10 +594,20 @@ function buildBloquePuntosPremios(datos: DatosReporte): Bloque {
       }
       return partes;
     },
+    detalle() {
+      return {
+        clave: 'premios',
+        titulo: 'Premios',
+        filas: vistaPremios.premios.map((x) => ({
+          nombre: x.nombre,
+          valor: x.cantidadTexto,
+        })),
+      };
+    },
   };
 }
 
-/** Los bloques del reporte del evento en orden (T-M104, HU-M101 a HU-M106). */
+/** Los bloques del reporte del evento en orden (HU-M107 §3). */
 export function buildBloquesReporte(
   datos: DatosReporte,
   opciones: OpcionesPdfReporte = {},
@@ -447,18 +619,26 @@ export function buildBloquesReporte(
   }
 
   if (datos.participacion.porSponsor.length > 0) {
-    bloques.push(buildBloqueSponsors(datos));
+    bloques.push(buildBloqueAgrupado(datos, 'sponsor', 2, false));
   }
 
   if ((datos.asistencia.franjas ?? []).length > 0) {
-    bloques.push(buildBloqueFranjas(datos));
+    bloques.push(buildBloqueFranjasColumnas(datos));
   }
 
   bloques.push(buildBloquePuntosPremios(datos));
+
+  const embudo = buildBloqueEmbudo(datos);
+  if (embudo) bloques.push(embudo);
+
+  if (datos.participacion.porLugar.length > 0) {
+    bloques.push(buildBloqueAgrupado(datos, 'lugar', 5, true));
+  }
+
   return bloques;
 }
 
-/** El pie de Stellar, siempre abajo de la página (T-M104 §2). */
+/** El pie de Stellar, siempre abajo de la página 1 (T-M104 §2, HU-M107 §5). */
 export function buildPieStellar(stellar: StellarReporte, enlacePublico: string | null): PiePagina {
   const lado = enlacePublico ? 78 : 0;
   return {
@@ -471,28 +651,38 @@ export function buildPieStellar(stellar: StellarReporte, enlacePublico: string |
       );
       const red =
         stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
-      const lineasPie = [
-        stellar.estado === 'registrado'
-          ? `Sellado en ${red}.`
-          : `El cierre en ${red} está pendiente.`,
-        stellar.contratoId ? `Contrato: ${stellar.contratoId}` : null,
-        stellar.huellaFinal
-          ? `Huella final: ${stellar.huellaFinal.slice(0, 16)}...${stellar.huellaFinal.slice(-8)}`
-          : null,
-        enlacePublico ? `Reporte público: ${enlacePublico}` : null,
-      ].filter((l): l is string => l !== null);
+      const lineasPie: { texto: string; tamano: number }[] = [
+        {
+          texto:
+            stellar.estado === 'registrado'
+              ? `Sellado en ${red}.`
+              : `El cierre en ${red} está pendiente.`,
+          tamano: 8,
+        },
+        ...(stellar.contratoId ? [{ texto: `Contrato: ${stellar.contratoId}`, tamano: 7 }] : []),
+        ...(stellar.huellaFinal
+          ? [
+              {
+                texto: `Huella final: ${stellar.huellaFinal.slice(0, 16)}...${stellar.huellaFinal.slice(-8)}`,
+                tamano: 7,
+              },
+            ]
+          : []),
+        ...(enlacePublico ? [{ texto: `Reporte público: ${enlacePublico}`, tamano: 8 }] : []),
+      ];
       let yPie = pie - 6;
-      for (const lineaTexto of lineasPie) {
+      const anchoMax = lienzo.ancho - 2 * lienzo.margen - lado - 10;
+      for (const linea of lineasPie) {
         partes.push(
           lienzo.gris(0.2),
           lienzo.texto(
             lienzo.margen,
             yPie,
-            8,
-            lienzo.cortar(lineaTexto, 8, lienzo.ancho - 2 * lienzo.margen - lado - 10),
+            linea.tamano,
+            lienzo.cortar(linea.texto, linea.tamano, anchoMax),
           ),
         );
-        yPie -= 12;
+        yPie -= 11;
       }
       if (enlacePublico) {
         partes.push(...lienzo.qr(enlacePublico, lienzo.ancho - lienzo.margen - lado, pie, lado));

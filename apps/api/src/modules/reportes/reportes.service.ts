@@ -1,6 +1,9 @@
 import { createHash, createHmac } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { normalize, resolve, sep } from 'node:path';
+import { Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { eventos, reportes, withOrganizacion, type Db, type Tx } from '@pasitos/db';
+import { archivos, eventos, reportes, withOrganizacion, type Db, type Tx } from '@pasitos/db';
 import {
   AppError,
   buildCsvReporte,
@@ -20,6 +23,8 @@ import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
+import { toImagenPdf } from './pdf/imagen';
+import type { ImagenPdf } from '../registro/imprimible';
 import { renderPdfReporte } from './reporte-pdf';
 
 export interface OpcionesReportes {
@@ -27,6 +32,8 @@ export interface OpcionesReportes {
   readonly publicUrl: string;
   /** Para calcular el token del enlace público (HMAC): así se puede volver a mostrar. */
   readonly llaveDatos: string;
+  /** Directorio base del volumen de archivos (para embeber el logo en el PDF, HU-M107 §1.1). */
+  readonly archivosDir?: string;
 }
 
 type FilaReporte = typeof reportes.$inferSelect;
@@ -46,6 +53,7 @@ export function hashTokenReporte(token: string): Buffer {
  * momento.
  */
 export class ReportesService {
+  private readonly logger = new Logger(ReportesService.name);
   private readonly bitacora = new BitacoraService();
 
   constructor(
@@ -129,7 +137,7 @@ export class ReportesService {
     });
   }
 
-  /** El PDF de una página, siempre del evento completo (§8, HU-M106 §2.1). */
+  /** El PDF de 1 a 3 páginas, siempre del evento completo (§8, HU-M106 §2.1, HU-M107). */
   getPdf(
     contexto: ContextoEvento,
     horas: ModoHorasExportar = 'ocultar',
@@ -138,14 +146,37 @@ export class ReportesService {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
       const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
+      const logo = await this.loadLogoPdf(tx, evento.logoArchivoId);
       const datosBase = fila.datos as DatosReporte;
       const datosPdf = modoHoras === 'ocultar' ? toReportePublico(datosBase) : datosBase;
       const contenido = renderPdfReporte(datosPdf, stellar, this.getEnlace(fila), {
         horas: modoHoras,
+        logo,
       });
       await this.recordDescarga(tx, contexto, fila, evento.nombre, 'pdf', null, modoHoras);
       return { contenido, archivo: `reporte-${evento.slug}.pdf` };
     });
+  }
+
+  /** Carga la variante `400` del logo del evento para el PDF; si falla, solo registra un aviso. */
+  private async loadLogoPdf(tx: Tx, archivoId: string | null): Promise<ImagenPdf | null> {
+    if (!archivoId || !this.opciones.archivosDir) return null;
+    try {
+      const [archivo] = await tx
+        .select({ estado: archivos.estado, variantes: archivos.variantes })
+        .from(archivos)
+        .where(eq(archivos.id, archivoId));
+      const relativa = (archivo?.variantes as Record<string, string> | null)?.['400'];
+      if (!archivo || archivo.estado !== 'aprobado' || !relativa) return null;
+      const carpeta = resolve(this.opciones.archivosDir, 'eventos');
+      const ruta = normalize(resolve(this.opciones.archivosDir, relativa));
+      if (!ruta.startsWith(carpeta + sep)) return null;
+      const buffer = await readFile(ruta);
+      return await toImagenPdf(buffer);
+    } catch {
+      this.logger.warn({ archivoId }, 'No se pudo cargar el logo del evento para el PDF');
+      return null;
+    }
   }
 
   /** El CSV, del evento completo o del tramo elegido (§3.1, HU-M106 §2.1). */
@@ -223,6 +254,7 @@ export class ReportesService {
         slug: eventos.slug,
         tipo: eventos.tipo,
         estado: eventos.estado,
+        logoArchivoId: eventos.logoArchivoId,
       })
       .from(eventos)
       .where(eq(eventos.id, eventoId));
