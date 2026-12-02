@@ -16,6 +16,7 @@ import { archivos } from './archivos';
 import { eventos } from './eventos';
 import { grupos, retos } from './libro';
 import { organizaciones } from './plataforma';
+import { bytea } from './tipos';
 
 /** Contenido del evento para asistentes y la página pública (HU-206 §2, Modelo §3). Con RLS. */
 const base = () => ({
@@ -72,6 +73,39 @@ export const sponsors = pgTable(
   (t) => [
     check('sponsors_enlace', sql`${t.enlace} is null or ${t.enlace} like 'https://%'`),
     index('sponsors_evento').on(t.eventoId, t.orden),
+  ],
+);
+
+/**
+ * Enlace público del reporte de un sponsor (HU-M114), uno por sponsor del evento, con RLS. No
+ * guarda los datos: el reporte se calcula al pedirlo desde `reportes.datos`.
+ */
+export const reportesSponsor = pgTable(
+  'reportes_sponsor',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: uuid('organizacion_id')
+      .notNull()
+      .references(() => organizaciones.id),
+    eventoId: uuid('evento_id')
+      .notNull()
+      .references(() => eventos.id),
+    sponsorId: uuid('sponsor_id')
+      .notNull()
+      .references(() => sponsors.id),
+    publico: boolean('publico').notNull().default(false),
+    tokenPublicoHash: bytea('token_publico_hash').unique(),
+    enlaceVersion: integer('enlace_version').notNull().default(0),
+    publicadoAt: timestamp('publicado_at', { withTimezone: true }),
+    publicadoPor: uuid('publicado_por'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('reportes_sponsor_evento_sponsor').on(t.eventoId, t.sponsorId),
+    check(
+      'reportes_sponsor_publico_token',
+      sql`(not ${t.publico} or ${t.tokenPublicoHash} is not null)`,
+    ),
   ],
 );
 

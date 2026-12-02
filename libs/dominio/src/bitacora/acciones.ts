@@ -20,6 +20,10 @@ export const ACCIONES_BITACORA = {
   'reporte.cambiar_enlace': 'Cambió el enlace público del reporte',
   'reporte.descargar': 'Descargó el reporte',
   'reporte.regenerar': 'Regeneró el reporte',
+  // Reporte por sponsor (HU-M114)
+  'reporte_sponsor.publicar': 'Compartió el reporte de un sponsor',
+  'reporte_sponsor.despublicar': 'Dejó de compartir el reporte de un sponsor',
+  'reporte_sponsor.cambiar_enlace': 'Cambió el enlace público del reporte de un sponsor',
   // Contenido
   'lugar.create': 'Creó un lugar',
   'lugar.update': 'Editó un lugar',

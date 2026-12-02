@@ -460,6 +460,11 @@ export const CATALOGO_ERRORES = {
     title: 'Máximo por persona',
     mensaje: 'Ya canjeaste el máximo de este premio.',
   },
+  DEMASIADOS_SPONSORS: {
+    status: 409,
+    title: 'Demasiados sponsors',
+    mensaje: 'Baja los PDF de a uno.',
+  },
 } as const satisfies Record<string, DefinicionError>;
 
 export interface DefinicionError {

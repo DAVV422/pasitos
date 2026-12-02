@@ -27,6 +27,7 @@ export * from './app/estado-reto';
 export * from './app/agenda';
 export * from './reporte/reporte';
 export * from './reporte/presentacion';
+export * from './reporte/sponsor';
 export * from './reporte/revision';
 export * from './registro/celular';
 export * from './premios/horario';
