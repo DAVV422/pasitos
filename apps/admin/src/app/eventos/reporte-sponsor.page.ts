@@ -1,0 +1,458 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  type OnInit,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  canDo,
+  formatComparacionSponsor,
+  formatMiles,
+  formatPorcentaje,
+  getAlcance,
+  getSelloCupo,
+  toSlugArchivoSponsor,
+  UMBRAL_EVENTO_PEQUENO,
+  UMBRAL_FRANJA,
+  type ModoHorasExportar,
+  type ReporteSponsorPanel,
+  type RetoReporte,
+} from '@pasitos/dominio';
+import { AvisosService, EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
+import {
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+  QrComponent,
+  TarjetaComponent,
+} from '@pasitos/ui';
+import { EventoActualService } from './evento.layout';
+import { BarrasReporteComponent } from './reporte.page';
+import { ReportesApi } from './reportes-api.service';
+
+interface BarraSimple {
+  readonly nombre: string;
+  readonly valor: number;
+  readonly valorTexto?: string;
+  readonly sello?: string;
+  readonly destacada?: boolean;
+  readonly atenuada?: boolean;
+  readonly sinBarra?: boolean;
+}
+
+/**
+ * Reporte individual de un sponsor en el panel (HU-M113 §5, HU-M114 §5): tres números grandes, sus
+ * retos, sus horas (con "menos de 5" en reservadas), frente a los demás sponsors, premios, fotos
+ * (solo cantidades), descarga de PDF y enlace público (solo dueño).
+ */
+@Component({
+  selector: 'adm-reporte-sponsor-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AvisoComponent,
+    BarrasReporteComponent,
+    BotonDirective,
+    EncabezadoPaginaComponent,
+    EstadoComponent,
+    QrComponent,
+    RouterLink,
+    TarjetaComponent,
+  ],
+  template: `
+    <p class="mb-2 text-sm">
+      <a class="underline" [routerLink]="['/eventos', eventoId(), 'reporte']"
+        >← Volver al reporte</a
+      >
+    </p>
+    @if (error(); as e) {
+      <px-aviso variante="peligro" role="alert">{{ e }}</px-aviso>
+    }
+    @if (reporte(); as r) {
+      <div class="mb-4 flex items-center gap-3">
+        @if (r.datos.sponsor.logo) {
+          <img
+            [src]="r.datos.sponsor.logo"
+            alt=""
+            width="48"
+            height="48"
+            class="h-12 w-12 rounded-xl object-contain"
+          />
+        }
+        <pnl-encabezado-pagina
+          [titulo]="r.datos.sponsor.nombre + ' en ' + r.datos.evento.nombre"
+          [descripcion]="subtitulo()"
+        />
+      </div>
+
+      @if (r.datos.evento.tipo === 'prueba') {
+        <px-aviso variante="info">Evento de prueba</px-aviso>
+      }
+      @if (r.datos.evento.pequeno) {
+        <px-aviso variante="info">
+          Evento con menos de {{ umbralPequeno }} personas: por privacidad se muestran solo los
+          totales.
+        </px-aviso>
+      }
+
+      <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="numeros-sponsor">
+        <px-tarjeta>
+          <p class="text-3xl font-bold tabular-nums">
+            {{ r.datos.resumen.personas !== null ? miles(r.datos.resumen.personas) : '—' }}
+          </p>
+          <p class="text-muted text-sm">Personas alcanzadas</p>
+        </px-tarjeta>
+        <px-tarjeta>
+          <p class="text-3xl font-bold tabular-nums">
+            {{
+              r.datos.resumen.alcancePorcentaje !== null
+                ? r.datos.resumen.alcancePorcentaje + ' %'
+                : '—'
+            }}
+          </p>
+          <p class="text-muted text-sm">De los presentes</p>
+        </px-tarjeta>
+        <px-tarjeta>
+          <p class="text-3xl font-bold tabular-nums">
+            {{ miles(r.datos.resumen.participaciones) }}
+          </p>
+          <p class="text-muted text-sm">Participaciones</p>
+        </px-tarjeta>
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <px-tarjeta data-testid="retos-sponsor">
+          <h2 class="mb-2 text-lg font-bold">Sus retos</h2>
+          @if (barrasReto().length > 0) {
+            <adm-barras-reporte [barras]="barrasReto()" />
+          } @else {
+            <p class="text-muted text-sm">Este sponsor no tuvo retos en el evento.</p>
+          }
+        </px-tarjeta>
+
+        @if (barrasHora().length > 0) {
+          <px-tarjeta data-testid="horas-sponsor">
+            <h2 class="mb-2 text-lg font-bold">Sus participaciones por hora</h2>
+            <adm-barras-reporte [barras]="barrasHora()" />
+            <p class="text-muted mt-3 text-xs">
+              Las horas con menos de 5 personas se muestran como «menos de 5» por privacidad.
+            </p>
+          </px-tarjeta>
+        }
+
+        @if (comparacionTexto(); as comp) {
+          <px-tarjeta data-testid="comparacion-sponsor">
+            <h2 class="mb-2 text-lg font-bold">Frente a los demás sponsors</h2>
+            <p class="text-lg font-bold">{{ comp.puesto }}</p>
+            <p class="text-muted text-sm">{{ comp.promedio }}</p>
+          </px-tarjeta>
+        }
+
+        @if (r.datos.premios.length > 0) {
+          <px-tarjeta data-testid="premios-sponsor">
+            <h2 class="mb-2 text-lg font-bold">Sus premios</h2>
+            <ul class="flex flex-col gap-1 text-sm">
+              @for (p of r.datos.premios; track p.nombre) {
+                <li>
+                  <b>{{ p.nombre }}</b>:
+                  @if (p.stockTotal > 0) {
+                    {{ miles(p.entregados) }} de {{ miles(p.stockTotal) }} entregados
+                    @if (p.entregados >= p.stockTotal) {
+                      · agotado
+                    }
+                  } @else {
+                    {{ miles(p.entregados) }} entregados
+                  }
+                </li>
+              }
+            </ul>
+          </px-tarjeta>
+        }
+
+        @if (r.datos.fotos; as fotos) {
+          <px-tarjeta data-testid="fotos-sponsor">
+            <h2 class="mb-2 text-lg font-bold">Sus fotos</h2>
+            <p class="text-sm">
+              {{ miles(fotos.enviadas) }} enviadas · {{ miles(fotos.aprobadas) }} aprobadas ·
+              {{ miles(fotos.conAutorizacion) }} con autorización de uso
+            </p>
+          </px-tarjeta>
+        }
+      </div>
+
+      <px-tarjeta class="mt-4">
+        <h2 class="mb-2 text-lg font-bold">Descargar PDF</h2>
+        @if (puedeRegenerar()) {
+          <fieldset class="mb-3 flex flex-col gap-1 text-sm">
+            <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                name="horas-sponsor"
+                value="ocultar"
+                [checked]="horasExportar() === 'ocultar'"
+                (change)="horasExportar.set('ocultar')"
+              />
+              Ocultar el número ("menos de 5")
+            </label>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                name="horas-sponsor"
+                value="mostrar"
+                [checked]="horasExportar() === 'mostrar'"
+                (change)="horasExportar.set('mostrar')"
+              />
+              Mostrar el número real (uso interno)
+            </label>
+          </fieldset>
+        }
+        <button type="button" pxBoton="secundario" (click)="downloadPdf()">Descargar PDF</button>
+      </px-tarjeta>
+
+      @if (puedeCompartir()) {
+        <px-tarjeta class="mt-4" data-testid="compartir-sponsor">
+          <h2 class="mb-2 text-lg font-bold">Compartir con el sponsor</h2>
+          @if (!r.compartible) {
+            <p class="text-muted text-sm">El reporte de un evento demo no se puede compartir.</p>
+          } @else if (r.publico && r.enlacePublico) {
+            <div class="flex flex-col items-start gap-3">
+              <p class="text-sm">
+                Cualquiera con el enlace ve solo los números de {{ r.datos.sponsor.nombre }}.
+              </p>
+              <code
+                class="bg-track rounded px-2 py-1 text-sm break-all"
+                data-testid="enlace-sponsor"
+                >{{ r.enlacePublico }}</code
+              >
+              <px-qr [texto]="r.enlacePublico" [tamano]="160" descripcion="QR del sponsor" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" pxBoton="secundario" (click)="copy(r.enlacePublico)">
+                  Copiar
+                </button>
+                <button
+                  type="button"
+                  pxBoton="fantasma"
+                  [cargando]="compartiendo()"
+                  (click)="share(true, true)"
+                >
+                  Cambiar el enlace
+                </button>
+                <button
+                  type="button"
+                  pxBoton="fantasma"
+                  [cargando]="compartiendo()"
+                  (click)="share(false)"
+                >
+                  Dejar de compartir
+                </button>
+              </div>
+            </div>
+          } @else {
+            <p class="text-muted mb-3 text-sm">
+              Crea un enlace para {{ r.datos.sponsor.nombre }}. No muestra nombres de personas ni
+              números de otros sponsors.
+            </p>
+            <button type="button" pxBoton [cargando]="compartiendo()" (click)="share(true)">
+              Crear enlace del sponsor
+            </button>
+          }
+        </px-tarjeta>
+      }
+    } @else if (!error()) {
+      <px-estado tipo="cargando" titulo="Cargando reporte del sponsor…" />
+    }
+  `,
+})
+export class ReporteSponsorPage implements OnInit {
+  private readonly api = inject(ReportesApi);
+  private readonly actual = inject(EventoActualService);
+  private readonly avisos = inject(AvisosService);
+  private readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
+
+  protected readonly umbralPequeno = UMBRAL_EVENTO_PEQUENO;
+  protected readonly reporte = signal<ReporteSponsorPanel | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly compartiendo = signal(false);
+  protected readonly horasExportar = signal<ModoHorasExportar>('ocultar');
+
+  protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
+  private readonly rol = computed(() => this.actual.evento()?.miRol ?? null);
+  protected readonly puedeCompartir = computed(() => {
+    const rol = this.rol();
+    return rol !== null && canDo(rol, 'reporte.share');
+  });
+  protected readonly puedeRegenerar = computed(() => {
+    const rol = this.rol();
+    return rol !== null && canDo(rol, 'reporte.regenerate');
+  });
+
+  protected readonly subtitulo = computed(() => {
+    const d = this.reporte()?.datos;
+    if (!d) return '';
+    const fecha = new Intl.DateTimeFormat('es-BO', {
+      timeZone: d.evento.zonaHoraria,
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(d.evento.inicioAt));
+    const stand = d.sponsor.stand
+      ? d.sponsor.stand.numeroMapa
+        ? `${d.sponsor.stand.nombre} (#${d.sponsor.stand.numeroMapa})`
+        : d.sponsor.stand.nombre
+      : null;
+    return [d.evento.organizacion, fecha, stand].filter(Boolean).join(' · ');
+  });
+
+  protected readonly comparacionTexto = computed(() => {
+    const comp = this.reporte()?.datos.comparacion;
+    return comp ? formatComparacionSponsor(comp) : null;
+  });
+
+  protected readonly barrasReto = computed<BarraSimple[]>(() => {
+    const d = this.reporte()?.datos;
+    if (!d) return [];
+    return d.porReto.map((r) => {
+      const { texto, sello } = this.formatReto(r);
+      return {
+        nombre: r.grupo ? `${r.nombre} · Solo ${r.grupo}` : r.nombre,
+        valor: r.participaciones,
+        valorTexto: texto,
+        ...(sello ? { sello } : {}),
+      };
+    });
+  });
+
+  protected readonly barrasHora = computed<BarraSimple[]>(() => {
+    const d = this.reporte()?.datos;
+    const franjas = d?.franjas;
+    if (!d || !franjas || franjas.length === 0) return [];
+    const formato = new Intl.DateTimeFormat('es-BO', {
+      timeZone: d.evento.zonaHoraria,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    const maxNoRes = franjas.reduce(
+      (m, f) => (!f.reservada && f.activos >= UMBRAL_FRANJA && f.activos > m ? f.activos : m),
+      0,
+    );
+    return franjas.map((f) => {
+      const ms = Date.parse(f.hora);
+      const rango = `${formato.format(new Date(ms))} a ${formato.format(new Date(ms + 3_600_000))}`;
+      const oculta = Boolean(f.reservada) || (f.activos > 0 && f.activos < UMBRAL_FRANJA);
+      return {
+        nombre: rango,
+        valor: oculta ? 0 : f.activos,
+        valorTexto: oculta ? 'menos de 5' : formatMiles(f.activos),
+        destacada: !oculta && maxNoRes > 0 && f.activos === maxNoRes,
+        atenuada: oculta,
+        sinBarra: oculta,
+      };
+    });
+  });
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.reporte.set(await this.api.getSponsor(this.eventoId(), this.sponsorId));
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    }
+  }
+
+  protected miles(valor: number): string {
+    return formatMiles(valor);
+  }
+
+  protected async downloadPdf(): Promise<void> {
+    const r = this.reporte();
+    if (!r) return;
+    try {
+      const archivo = await this.api.downloadSponsorPdf(
+        this.eventoId(),
+        this.sponsorId,
+        this.puedeRegenerar() ? this.horasExportar() : 'ocultar',
+      );
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `reporte-${this.actual.evento()?.slug ?? 'evento'}-${toSlugArchivoSponsor(r.datos.sponsor.nombre)}.pdf`;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    }
+  }
+
+  protected async share(publico: boolean, cambiarEnlace = false): Promise<void> {
+    const r = this.reporte();
+    if (!r) return;
+    if (
+      publico &&
+      !cambiarEnlace &&
+      !window.confirm(
+        `Cualquiera con el enlace va a ver los números de ${r.datos.sponsor.nombre} en este evento. No muestra nombres ni datos de las personas, ni los números de los otros sponsors.`,
+      )
+    ) {
+      return;
+    }
+    if (
+      cambiarEnlace &&
+      !window.confirm('El enlace anterior va a dejar de funcionar. ¿Cambiarlo?')
+    ) {
+      return;
+    }
+    this.compartiendo.set(true);
+    this.error.set(null);
+    try {
+      const res = await this.api.shareSponsor(
+        this.eventoId(),
+        this.sponsorId,
+        publico,
+        cambiarEnlace,
+      );
+      this.reporte.set({ ...r, publico: res.publico, enlacePublico: res.enlacePublico });
+      this.avisos.ok(
+        !publico
+          ? 'Dejamos de compartir el reporte del sponsor.'
+          : cambiarEnlace
+            ? 'Cambiamos el enlace del sponsor.'
+            : 'Creamos el enlace público del sponsor.',
+      );
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.compartiendo.set(false);
+    }
+  }
+
+  protected async copy(enlace: string): Promise<void> {
+    await navigator.clipboard.writeText(enlace);
+    this.avisos.ok('Copiamos el enlace.');
+  }
+
+  private formatReto(r: RetoReporte): { texto: string; sello: string | null } {
+    const d = this.reporte()?.datos;
+    const sello = getSelloCupo(r.participaciones, r.tope);
+    if (!d || r.participaciones === 0) return { texto: '0', sello };
+    if (r.personas === undefined) return { texto: formatMiles(r.participaciones), sello };
+    const base = !r.grupo
+      ? { presentes: d.evento.presentes, deGrupo: false }
+      : (() => {
+          const g = d.porGrupo?.find((x) => x.nombre === r.grupo);
+          return g && g.presentes > 0 ? { presentes: g.presentes, deGrupo: true } : null;
+        })();
+    const alcance = getAlcance(r.personas, base);
+    const partes = [formatMiles(r.participaciones)];
+    if (r.personas < r.participaciones) {
+      partes.push(`${formatMiles(r.personas)} ${r.personas === 1 ? 'persona' : 'personas'}`);
+    }
+    if (base && alcance.porcentaje !== null) {
+      const pct = formatPorcentaje(Math.min(r.personas, base.presentes), base.presentes);
+      partes.push(base.deGrupo ? `${pct} del grupo` : pct);
+    }
+    return { texto: partes.join(' · '), sello };
+  }
+}

@@ -26,10 +26,12 @@ import {
   getTituloPuntos,
   PASO_TRAMO_MIN,
   TEXTOS_REPORTE,
+  toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
   type ModoHorasExportar,
   type ReportePanel,
+  type ResumenSponsorLista,
   type TramoReporte,
 } from '@pasitos/dominio';
 import { AvisosService, EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
@@ -333,8 +335,39 @@ interface Atajo {
               }
             }
             @if (porSponsor().filas.length > 0) {
-              <h3 class="mt-3 mb-1 font-bold">Por sponsor</h3>
+              <div class="mt-3 mb-1 flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold">Por sponsor</h3>
+                @if (sponsorsReporte().length > 0) {
+                  <button
+                    type="button"
+                    pxBoton="fantasma"
+                    [chico]="true"
+                    (click)="downloadSponsorsZip()"
+                  >
+                    Bajar los PDF de todos (ZIP)
+                  </button>
+                }
+              </div>
               <adm-barras-reporte [barras]="barrasSponsor()" />
+              @if (sponsorsReporte().length > 0) {
+                <ul class="mt-2 flex flex-wrap gap-2 text-xs" data-testid="enlaces-sponsors">
+                  @for (s of sponsorsReporte(); track s.id) {
+                    <li
+                      class="border-line flex items-center gap-1.5 rounded-full border px-2.5 py-1"
+                    >
+                      <span>{{ s.nombre }}</span>
+                      @if (s.publico) {
+                        <span class="text-success font-semibold">Compartido</span>
+                      }
+                      <a
+                        class="underline"
+                        [routerLink]="['/eventos', eventoId(), 'reporte', 'sponsor', s.id]"
+                        >Ver su reporte</a
+                      >
+                    </li>
+                  }
+                </ul>
+              }
               @if (porSponsor().notaSinAgrupar; as nota) {
                 <p class="text-muted mt-1 text-xs">{{ nota }}</p>
               }
@@ -521,9 +554,75 @@ interface Atajo {
               </label>
             </fieldset>
           }
-          <div class="flex flex-wrap gap-2">
-            <button type="button" pxBoton="secundario" (click)="download('pdf')">PDF</button>
-            <button type="button" pxBoton="secundario" (click)="download('csv')">CSV</button>
+          @if (sponsorsReporte().length > 0) {
+            <fieldset class="mb-3 flex flex-col gap-1 text-sm" data-testid="que-reporte">
+              <legend class="mb-1 font-semibold">Qué reporte</legend>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="que-reporte"
+                  value="general"
+                  [checked]="tipoDescarga() === 'general'"
+                  (change)="tipoDescarga.set('general')"
+                />
+                General (todo el evento)
+              </label>
+              <label class="flex flex-wrap items-center gap-2">
+                <input
+                  type="radio"
+                  name="que-reporte"
+                  value="sponsor"
+                  [checked]="tipoDescarga() === 'sponsor'"
+                  (change)="tipoDescarga.set('sponsor')"
+                />
+                De un sponsor:
+                <select
+                  class="bg-surface rounded border px-2 py-0.5 text-sm"
+                  data-testid="select-sponsor-descarga"
+                  [value]="sponsorDescarga()"
+                  (change)="sponsorDescarga.set(valorSelect($event)); tipoDescarga.set('sponsor')"
+                >
+                  @for (s of sponsorsReporte(); track s.id) {
+                    <option [value]="s.id" [selected]="s.id === sponsorDescarga()">
+                      {{ s.nombre }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <label class="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="que-reporte"
+                  value="todos"
+                  [checked]="tipoDescarga() === 'todos'"
+                  (change)="tipoDescarga.set('todos')"
+                />
+                De todos los sponsors (un PDF por sponsor, en un ZIP)
+              </label>
+            </fieldset>
+          }
+          <div class="flex flex-wrap items-center gap-2">
+            @if (tipoDescarga() === 'todos') {
+              <button type="button" pxBoton="secundario" (click)="downloadSponsorsZip()">
+                Descargar ZIP
+              </button>
+            } @else {
+              <button type="button" pxBoton="secundario" (click)="downloadSeleccionado('pdf')">
+                PDF
+              </button>
+              <button
+                type="button"
+                pxBoton="secundario"
+                [deshabilitado]="tipoDescarga() === 'sponsor'"
+                [title]="tipoDescarga() === 'sponsor' ? 'El CSV es del reporte general.' : ''"
+                (click)="download('csv')"
+              >
+                CSV
+              </button>
+              @if (tipoDescarga() === 'sponsor') {
+                <span class="text-muted text-xs">El CSV es del reporte general.</span>
+              }
+            }
             @if (puedeRegenerar()) {
               <button
                 type="button"
@@ -606,6 +705,9 @@ export class ReportePage implements OnInit {
   protected readonly compartiendo = signal(false);
   protected readonly regenerando = signal(false);
   protected readonly horasExportar = signal<ModoHorasExportar>(readHorasGuardadas());
+  protected readonly sponsorsReporte = signal<readonly ResumenSponsorLista[]>([]);
+  protected readonly tipoDescarga = signal<'general' | 'sponsor' | 'todos'>('general');
+  protected readonly sponsorDescarga = signal('');
 
   protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
   private readonly rol = computed(() => this.actual.evento()?.miRol ?? null);
@@ -803,7 +905,18 @@ export class ReportePage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.setReporte(await this.api.get(this.eventoId()));
+      const eventoId = this.eventoId();
+      const [reporte, sponsors] = await Promise.all([
+        this.api.get(eventoId),
+        this.api.listSponsors
+          ? this.api.listSponsors(eventoId).catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      this.setReporte(reporte);
+      this.sponsorsReporte.set(sponsors);
+      if (sponsors[0] && !this.sponsorDescarga()) {
+        this.sponsorDescarga.set(sponsors[0].id);
+      }
     } catch (error) {
       this.error.set(getMensajeError(error));
     }
@@ -896,6 +1009,41 @@ export class ReportePage implements OnInit {
     }
   }
 
+  protected async downloadSeleccionado(formato: 'pdf' | 'csv'): Promise<void> {
+    if (this.tipoDescarga() === 'sponsor' && formato === 'pdf') {
+      const sponsorId = this.sponsorDescarga();
+      if (!sponsorId) return;
+      try {
+        const archivo = await this.api.downloadSponsorPdf(
+          this.eventoId(),
+          sponsorId,
+          this.puedeRegenerar() ? this.horasExportar() : 'ocultar',
+        );
+        const nombre = this.sponsorsReporte().find((s) => s.id === sponsorId)?.nombre ?? 'sponsor';
+        this.saveBlob(
+          archivo,
+          `reporte-${this.actual.evento()?.slug ?? 'evento'}-${toSlugArchivoSponsor(nombre)}.pdf`,
+        );
+      } catch (error) {
+        this.error.set(getMensajeError(error));
+      }
+      return;
+    }
+    await this.download(formato);
+  }
+
+  protected async downloadSponsorsZip(): Promise<void> {
+    try {
+      const archivo = await this.api.downloadSponsorsZip(
+        this.eventoId(),
+        this.puedeRegenerar() ? this.horasExportar() : 'ocultar',
+      );
+      this.saveBlob(archivo, `reportes-sponsors-${this.actual.evento()?.slug ?? 'evento'}.zip`);
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    }
+  }
+
   protected async download(formato: 'pdf' | 'csv'): Promise<void> {
     try {
       const archivo = await this.api.download(
@@ -904,15 +1052,19 @@ export class ReportePage implements OnInit {
         this.tramoDatos()?.tramo ?? null,
         this.puedeRegenerar() ? this.horasExportar() : 'ocultar',
       );
-      const url = URL.createObjectURL(archivo);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `reporte-${this.actual.evento()?.slug ?? 'evento'}.${formato}`;
-      enlace.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      this.saveBlob(archivo, `reporte-${this.actual.evento()?.slug ?? 'evento'}.${formato}`);
     } catch (error) {
       this.error.set(getMensajeError(error));
     }
+  }
+
+  private saveBlob(archivo: Blob, nombre: string): void {
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   protected async share(publico: boolean, cambiarEnlace = false): Promise<void> {

@@ -17,6 +17,12 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server,
     headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' },
   },
+  // HU-M114: el reporte compartido de un sponsor.
+  {
+    path: 'reporte/sponsor/:token',
+    renderMode: RenderMode.Server,
+    headers: { 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'noindex' },
+  },
   // HU-402: el reporte compartido. 5 minutos, como el API; sin enlace válido, 404.
   {
     path: 'reporte/:token',

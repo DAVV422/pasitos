@@ -1,6 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { DatosReporte, ModoHorasExportar, ReportePanel, TramoReporte } from '@pasitos/dominio';
+import type {
+  DatosReporte,
+  ModoHorasExportar,
+  ReportePanel,
+  ReporteSponsorPanel,
+  ResumenSponsorLista,
+  TramoReporte,
+} from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
 const BASE = '/api/v1';
@@ -52,6 +59,57 @@ export class ReportesApi {
   regenerate(eventoId: string): Promise<ReportePanel> {
     return firstValueFrom(
       this.http.post<ReportePanel>(`${BASE}/eventos/${eventoId}/reporte/regenerar`, {}),
+    );
+  }
+
+  /** Lista de sponsors del evento cerrado con su resumen y estado del enlace (HU-M113, HU-M114). */
+  listSponsors(eventoId: string): Promise<ResumenSponsorLista[]> {
+    return firstValueFrom(
+      this.http.get<ResumenSponsorLista[]>(`${BASE}/eventos/${eventoId}/reporte/sponsors`),
+    );
+  }
+
+  getSponsor(eventoId: string, sponsorId: string): Promise<ReporteSponsorPanel> {
+    return firstValueFrom(
+      this.http.get<ReporteSponsorPanel>(
+        `${BASE}/eventos/${eventoId}/reporte/sponsors/${sponsorId}`,
+      ),
+    );
+  }
+
+  downloadSponsorPdf(
+    eventoId: string,
+    sponsorId: string,
+    horas: ModoHorasExportar = 'ocultar',
+  ): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(`${BASE}/eventos/${eventoId}/reporte/sponsors/${sponsorId}/pdf`, {
+        params: new HttpParams().set('horas', horas),
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  downloadSponsorsZip(eventoId: string, horas: ModoHorasExportar = 'ocultar'): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(`${BASE}/eventos/${eventoId}/reporte/sponsors/pdf.zip`, {
+        params: new HttpParams().set('horas', horas),
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  shareSponsor(
+    eventoId: string,
+    sponsorId: string,
+    publico: boolean,
+    cambiarEnlace = false,
+  ): Promise<{ publico: boolean; enlacePublico: string | null }> {
+    return firstValueFrom(
+      this.http.patch<{ publico: boolean; enlacePublico: string | null }>(
+        `${BASE}/eventos/${eventoId}/reporte/sponsors/${sponsorId}`,
+        { publico, ...(cambiarEnlace ? { cambiarEnlace: true } : {}) },
+      ),
     );
   }
 }

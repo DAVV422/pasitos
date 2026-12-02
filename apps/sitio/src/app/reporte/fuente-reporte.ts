@@ -1,8 +1,9 @@
 import { InjectionToken } from '@angular/core';
-import type { Reporte } from '@pasitos/dominio';
+import type { Reporte, ReporteSponsor } from '@pasitos/dominio';
 
 /** `null`: el enlace no existe o se dejó de compartir (`404`). */
 export type BuscarReporte = (token: string) => Promise<Reporte | null>;
+export type BuscarReporteSponsor = (token: string) => Promise<ReporteSponsor | null>;
 
 /**
  * De dónde sale el reporte compartido (HU-402 §5): en el servidor, el API por la red interna
@@ -12,10 +13,26 @@ export const FUENTE_REPORTE = new InjectionToken<BuscarReporte>('FUENTE_REPORTE'
   factory: () => (token) => fetchReporte('', token),
 });
 
+export const FUENTE_REPORTE_SPONSOR = new InjectionToken<BuscarReporteSponsor>(
+  'FUENTE_REPORTE_SPONSOR',
+  { factory: () => (token) => fetchReporteSponsor('', token) },
+);
+
 export async function fetchReporte(base: string, token: string): Promise<Reporte | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const respuesta = await fetch(`${base}/api/v1/publico/reportes/${token}`);
   if (respuesta.status === 404) return null;
   if (!respuesta.ok) throw new Error(`GET /publico/reportes: ${respuesta.status}`);
   return (await respuesta.json()) as Reporte;
+}
+
+export async function fetchReporteSponsor(
+  base: string,
+  token: string,
+): Promise<ReporteSponsor | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const respuesta = await fetch(`${base}/api/v1/publico/reportes-sponsor/${token}`);
+  if (respuesta.status === 404) return null;
+  if (!respuesta.ok) throw new Error(`GET /publico/reportes-sponsor: ${respuesta.status}`);
+  return (await respuesta.json()) as ReporteSponsor;
 }

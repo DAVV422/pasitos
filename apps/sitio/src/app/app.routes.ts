@@ -32,6 +32,12 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./eventos/evento.page').then((m) => m.EventoPage),
   },
   {
+    // HU-M114: el reporte compartido de un sponsor, aparte del paquete inicial.
+    path: 'reporte/sponsor/:token',
+    title: 'Reporte del sponsor · Pasitos',
+    loadComponent: () => import('./reporte/reporte-sponsor.page').then((m) => m.ReporteSponsorPage),
+  },
+  {
     // HU-402: el reporte compartido con un enlace, aparte del paquete inicial.
     path: 'reporte/:token',
     title: 'Reporte del evento · Pasitos',

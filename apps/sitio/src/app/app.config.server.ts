@@ -6,7 +6,12 @@ import { API_INTERNO_URL } from './config/servidor';
 import { FUENTE_EVENTO, fetchEvento } from './eventos/fuente-evento';
 import { FUENTE_EVENTOS, fetchEventos } from './eventos/fuente-eventos';
 import { FUENTE_LEGAL } from './fuente-legal';
-import { FUENTE_REPORTE, fetchReporte } from './reporte/fuente-reporte';
+import {
+  FUENTE_REPORTE,
+  FUENTE_REPORTE_SPONSOR,
+  fetchReporte,
+  fetchReporteSponsor,
+} from './reporte/fuente-reporte';
 import { serverRoutes } from './app.routes.server';
 
 const serverConfig: ApplicationConfig = {
@@ -26,6 +31,11 @@ const serverConfig: ApplicationConfig = {
     {
       provide: FUENTE_REPORTE,
       useValue: (token: string) => fetchReporte(API_INTERNO_URL, token),
+    },
+    // HU-M114: el reporte compartido de un sponsor.
+    {
+      provide: FUENTE_REPORTE_SPONSOR,
+      useValue: (token: string) => fetchReporteSponsor(API_INTERNO_URL, token),
     },
   ],
 };

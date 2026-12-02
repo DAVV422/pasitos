@@ -129,6 +129,14 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./eventos/reporte.page').then((m) => m.ReportePage),
       },
       {
+        // HU-M113: reporte individual de cada sponsor.
+        path: 'reporte/sponsor/:sponsorId',
+        canActivate: [canDoActivate('reporte.read')],
+        title: 'Reporte del sponsor · Pasitos',
+        loadComponent: () =>
+          import('./eventos/reporte-sponsor.page').then((m) => m.ReporteSponsorPage),
+      },
+      {
         path: 'carnets',
         canActivate: [canDoActivate('ci.verify')],
         title: 'Verificar carnet · Pasitos',
