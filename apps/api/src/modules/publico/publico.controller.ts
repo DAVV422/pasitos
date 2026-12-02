@@ -118,4 +118,22 @@ export class PublicoController {
     void reply.header('Cache-Control', CACHE_REPORTE).header('X-Robots-Tag', 'noindex');
     return reporte;
   }
+
+  /** El reporte compartido de un sponsor (HU-M114 §3). Sin él: `404 NO_ENCONTRADO`. */
+  @Get('reportes-sponsor/:token')
+  @Publica()
+  async getReporteSponsor(
+    @Param('token') token: string,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const espera = this.porIp.hit(request.ip);
+    if (espera > 0) {
+      throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
+    }
+    const reporte = await this.eventos.getReporteSponsor(token);
+    if (!reporte) throw new AppError('NO_ENCONTRADO');
+    void reply.header('Cache-Control', CACHE_REPORTE).header('X-Robots-Tag', 'noindex');
+    return reporte;
+  }
 }

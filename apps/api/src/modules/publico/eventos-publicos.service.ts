@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, inArray, lt, or, sql, type SQL } from 'drizzle-
 import { eventos, organizaciones, type Db } from '@pasitos/db';
 import type { Reloj } from '../auth/sesiones.service';
 import { getEventoPublico, getIdEventoPublico } from './evento-publico';
-import { getReportePublico } from './reporte-publico';
+import { getReportePublico, getReporteSponsorPublico } from './reporte-publico';
 
 export type MomentoEvento = 'proximos' | 'en_curso' | 'pasados';
 
@@ -42,6 +42,11 @@ export class EventosPublicosService {
   /** El reporte compartido con un enlace (HU-402 §5). `null`: no existe o ya no se comparte. */
   getReporte(token: string) {
     return getReportePublico(this.sistema, token, this.opciones.red);
+  }
+
+  /** El reporte compartido de un sponsor (HU-M114 §3). `null`: no existe o ya no se comparte. */
+  getReporteSponsor(token: string) {
+    return getReporteSponsorPublico(this.sistema, token, this.opciones.red);
   }
 
   /** El id del evento si tiene página pública; si no, `null` (HU-406, *Ir a mi entrada*). */

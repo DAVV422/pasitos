@@ -1,7 +1,13 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { eventos, reportes, type Db } from '@pasitos/db';
-import { toReportePublico, type DatosReporte, type Reporte } from '@pasitos/dominio';
-import { getStellarReporte } from '@pasitos/libro';
+import { eventos, reportes, reportesSponsor, type Db } from '@pasitos/db';
+import {
+  toReportePublico,
+  toReporteSponsorPublico,
+  type DatosReporte,
+  type Reporte,
+  type ReporteSponsor,
+} from '@pasitos/dominio';
+import { buildDatosReporte, buildDatosSponsor, getStellarReporte } from '@pasitos/libro';
 import { getTokenReporte, hashTokenReporte } from '../reportes/reportes.service';
 
 /** El token es base64url de 32 bytes (43 letras). */
@@ -47,4 +53,49 @@ export async function getCaminoReporte(
     .from(reportes)
     .where(eq(reportes.eventoId, eventoId));
   return fila?.publico ? `/reporte/${getTokenReporte(llave, fila.id, fila.version)}` : null;
+}
+
+/**
+ * El reporte público de un sponsor (HU-M114 §3): solo sus totales, sin identificadores internos
+ * y con las horas menores de 5 siempre ocultas.
+ */
+export async function getReporteSponsorPublico(
+  sistema: Db,
+  token: string,
+  red: 'local' | 'testnet',
+): Promise<ReporteSponsor | null> {
+  if (!FORMATO_TOKEN_REPORTE.test(token)) return null;
+  const [fila] = await sistema
+    .select({
+      eventoId: reportesSponsor.eventoId,
+      sponsorId: reportesSponsor.sponsorId,
+    })
+    .from(reportesSponsor)
+    .innerJoin(eventos, eq(eventos.id, reportesSponsor.eventoId))
+    .where(
+      and(
+        eq(reportesSponsor.tokenPublicoHash, hashTokenReporte(token)),
+        eq(reportesSponsor.publico, true),
+        eq(eventos.estado, 'cerrado'),
+        ne(eventos.tipo, 'demo'),
+      ),
+    );
+  if (!fila) return null;
+
+  const [reporteEvento] = await sistema
+    .select({ datos: reportes.datos })
+    .from(reportes)
+    .where(eq(reportes.eventoId, fila.eventoId));
+  const datosEvento =
+    (reporteEvento?.datos as DatosReporte | undefined) ??
+    (await buildDatosReporte(sistema, fila.eventoId, null));
+  if (!datosEvento) return null;
+
+  const datosSponsor = await buildDatosSponsor(sistema, fila.eventoId, fila.sponsorId, datosEvento);
+  if (!datosSponsor) return null;
+
+  return {
+    datos: toReporteSponsorPublico(datosSponsor),
+    stellar: await getStellarReporte(sistema, fila.eventoId, red),
+  };
 }
