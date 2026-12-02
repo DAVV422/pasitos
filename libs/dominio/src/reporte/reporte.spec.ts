@@ -112,4 +112,140 @@ describe('reporte (HU-402)', () => {
     expect(getFormaDeEntrar('autoregistro_tablet')).toBe('autorregistro');
     expect(getFormaDeEntrar('verificacion_ci')).toBe('carnet');
   });
+
+  it('el CSV de v1 no agrega filas nuevas; el de v2 agrega personas, grupo, retos y stock_total', () => {
+    const csvV1 = buildCsvReporte(DATOS, null);
+    expect(csvV1).not.toContain('retos,personas,');
+    expect(csvV1).not.toContain('premios,stock_total,');
+
+    const v2: DatosReporte = {
+      ...DATOS,
+      version: 2,
+      participacion: {
+        ...DATOS.participacion,
+        porReto: [
+          {
+            ...DATOS.participacion.porReto[0]!,
+            personas: 4,
+            grupo: 'VIP',
+            sponsorId: '01950000-0000-7000-8000-000000000001',
+            lugarId: '01950000-0000-7000-8000-000000000002',
+          },
+        ],
+        porLugar: [
+          {
+            id: '01950000-0000-7000-8000-000000000002',
+            nombre: 'Stand 1',
+            participaciones: 5,
+            personas: 4,
+          },
+        ],
+        porSponsor: [
+          {
+            id: '01950000-0000-7000-8000-000000000001',
+            nombre: 'Marca Uno',
+            participaciones: 5,
+            personas: 4,
+            retos: 2,
+            lugarId: '01950000-0000-7000-8000-000000000002',
+          },
+        ],
+      },
+      premios: {
+        ...DATOS.premios,
+        porPremio: [{ nombre: 'Botella', entregados: 2, anulados: 0, sobrante: 8, stockTotal: 10 }],
+      },
+    };
+    const csvV2 = buildCsvReporte(v2, null);
+    expect(csvV2).toContain("retos,personas,'=Charla de apertura,4");
+    expect(csvV2).toContain("retos,grupo,'=Charla de apertura,VIP");
+    expect(csvV2).toContain('lugares,personas,Stand 1,4');
+    expect(csvV2).toContain('sponsors,personas,Marca Uno,4');
+    expect(csvV2).toContain('sponsors,retos,Marca Uno,2');
+    expect(csvV2).toContain('premios,stock_total,Botella,10');
+  });
+
+  it('toReportePublico quita identificadores internos, planoUrl y marcas del mapa (T-M102 §3)', () => {
+    const uuid1 = '01950000-0000-7000-8000-000000000001';
+    const uuid2 = '01950000-0000-7000-8000-000000000002';
+    const v2: DatosReporte = {
+      ...DATOS,
+      version: 2,
+      evento: {
+        ...DATOS.evento,
+        planoUrl: `/api/v1/archivos/${uuid1}/1200`,
+        slug: 'feria-ejemplo',
+      },
+      participacion: {
+        ...DATOS.participacion,
+        porReto: [
+          {
+            ...DATOS.participacion.porReto[0]!,
+            personas: 4,
+            sponsorId: uuid1,
+            lugarId: uuid2,
+          },
+        ],
+        porLugar: [
+          {
+            id: uuid2,
+            nombre: 'Stand 1',
+            participaciones: 5,
+            personas: 4,
+            tipo: 'stand',
+            numeroMapa: 1,
+            mapaX: 0.4,
+            mapaY: 0.6,
+          },
+        ],
+        porSponsor: [
+          {
+            id: uuid1,
+            nombre: 'Marca Uno',
+            participaciones: 5,
+            personas: 4,
+            retos: 1,
+            lugarId: uuid2,
+          },
+        ],
+        lugaresMapa: [
+          { id: uuid2, nombre: 'Stand 1', tipo: 'stand', numeroMapa: 1, mapaX: 0.4, mapaY: 0.6 },
+        ],
+      },
+    };
+    const publico = toReportePublico(v2);
+    expect(publico.evento.planoUrl).toBeNull();
+    expect(publico.participacion.lugaresMapa).toBeUndefined();
+    expect(publico.participacion.porLugar[0]).toEqual({
+      nombre: 'Stand 1',
+      participaciones: 5,
+      personas: 4,
+      tipo: 'stand',
+    });
+    expect(publico.participacion.porSponsor[0]).toEqual({
+      nombre: 'Marca Uno',
+      participaciones: 5,
+      personas: 4,
+      retos: 1,
+    });
+
+    const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+    const recorrer = (valor: unknown): void => {
+      if (typeof valor === 'string') {
+        expect(valor).not.toMatch(uuidRegex);
+        return;
+      }
+      if (Array.isArray(valor)) {
+        for (const item of valor) recorrer(item);
+        return;
+      }
+      if (valor && typeof valor === 'object') {
+        for (const [clave, sub] of Object.entries(valor)) {
+          expect(['id', 'sponsorId', 'lugarId']).not.toContain(clave);
+          recorrer(sub);
+        }
+      }
+    };
+    recorrer(publico);
+  });
 });

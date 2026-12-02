@@ -4,7 +4,7 @@
  */
 
 /** Versión del formato de `reportes.datos`. Si cambia, *Regenerar* lo vuelve a armar. */
-export const VERSION_REPORTE = 1;
+export const VERSION_REPORTE = 2;
 
 /** Con menos presentes, el evento es *pequeño*: solo totales (§6, igual que los lotes públicos). */
 export const UMBRAL_EVENTO_PEQUENO = 30;
@@ -55,6 +55,49 @@ export interface RetoReporte {
   readonly tope: number;
   readonly lugar: string | null;
   readonly sponsor: string | null;
+  /** Personas distintas con un movimiento `reto` no anulado (v2). */
+  readonly personas?: number;
+  /** Nombre del grupo si el reto es solo para un grupo (v2). */
+  readonly grupo?: string | null;
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly sponsorId?: string | null;
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly lugarId?: string | null;
+}
+
+export interface LugarMapaReporte {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: string;
+  readonly numeroMapa: number | null;
+  readonly mapaX: number | null;
+  readonly mapaY: number | null;
+}
+
+export interface LugarReporte {
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly id?: string;
+  readonly nombre: string;
+  readonly participaciones: number;
+  readonly personas?: number;
+  readonly tipo?: string;
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly numeroMapa?: number | null;
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly mapaX?: number | null;
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly mapaY?: number | null;
+}
+
+export interface SponsorReporte {
+  /** Solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly id?: string;
+  readonly nombre: string;
+  readonly participaciones: number;
+  readonly personas?: number;
+  readonly retos?: number;
+  /** Stand del sponsor (`sponsors.lugar_id`), solo en el panel (v2); `toReportePublico` lo quita. */
+  readonly lugarId?: string | null;
 }
 
 export interface DatosReporte {
@@ -70,6 +113,10 @@ export interface DatosReporte {
     readonly cerradoAt: string | null;
     readonly lugar: string | null;
     readonly logo: string | null;
+    /** `/api/v1/archivos/<plano_archivo_id>/1200`, solo en el panel (v2). */
+    readonly planoUrl?: string | null;
+    /** Slug del evento (v2). */
+    readonly slug?: string;
     readonly nombrePuntos: string;
     /** Para los atajos del tramo: una por actividad de la agenda. */
     readonly agenda: readonly {
@@ -109,8 +156,10 @@ export interface DatosReporte {
     readonly conReto: number;
     readonly conCanje: number;
     readonly porReto: readonly RetoReporte[];
-    readonly porLugar: readonly { readonly nombre: string; readonly participaciones: number }[];
-    readonly porSponsor: readonly { readonly nombre: string; readonly participaciones: number }[];
+    readonly porLugar: readonly LugarReporte[];
+    readonly porSponsor: readonly SponsorReporte[];
+    /** Todos los lugares con su marca en el plano, solo en el panel (v2). */
+    readonly lugaresMapa?: readonly LugarMapaReporte[];
     readonly fotos: {
       readonly enviadas: number;
       readonly aprobadas: number;
@@ -142,6 +191,7 @@ export interface DatosReporte {
       readonly entregados: number;
       readonly anulados: number;
       readonly sobrante: number;
+      readonly stockTotal?: number;
     }[];
   };
 }
@@ -177,18 +227,41 @@ export interface ReportePanel extends Reporte {
   readonly compartible: boolean;
 }
 
+function omitKeys<T extends object, K extends keyof T>(
+  objeto: T,
+  claves: readonly K[],
+): Omit<T, K> {
+  const copia = { ...objeto };
+  for (const clave of claves) delete copia[clave];
+  return copia;
+}
+
 /**
- * Lo que ve cualquiera con el enlace (§5): sin los nombres de los registradores.
+ * Lo que ve cualquiera con el enlace (§5, T-M102 §3): sin los nombres de los registradores, sin
+ * identificadores internos (`id`, `sponsorId`, `lugarId`) y sin el plano ni las marcas del mapa.
  */
 export function toReportePublico(datos: DatosReporte): DatosReporte {
   const registradores = datos.asistencia.porRegistrador;
+  const participacionBase = omitKeys(datos.participacion, ['lugaresMapa']);
   return {
     ...datos,
+    evento: {
+      ...datos.evento,
+      planoUrl: null,
+    },
     asistencia: {
       ...datos.asistencia,
       porRegistrador: registradores
         ? registradores.map((r, i) => ({ nombre: `Registrador ${i + 1}`, total: r.total }))
         : null,
+    },
+    participacion: {
+      ...participacionBase,
+      porReto: datos.participacion.porReto.map((r) => omitKeys(r, ['sponsorId', 'lugarId'])),
+      porLugar: datos.participacion.porLugar.map((l) =>
+        omitKeys(l, ['id', 'numeroMapa', 'mapaX', 'mapaY']),
+      ),
+      porSponsor: datos.participacion.porSponsor.map((s) => omitKeys(s, ['id', 'lugarId'])),
     },
   };
 }
@@ -271,9 +344,18 @@ export function buildCsvReporte(datos: DatosReporte, stellar: StellarReporte | n
   for (const r of p.porReto) {
     fila('retos', 'participaciones', r.nombre, r.participaciones);
     fila('retos', 'tope', r.nombre, r.tope);
+    if (r.personas !== undefined) fila('retos', 'personas', r.nombre, r.personas);
+    if (r.grupo) fila('retos', 'grupo', r.nombre, r.grupo);
   }
-  for (const l of p.porLugar) fila('lugares', 'participaciones', l.nombre, l.participaciones);
-  for (const s of p.porSponsor) fila('sponsors', 'participaciones', s.nombre, s.participaciones);
+  for (const l of p.porLugar) {
+    fila('lugares', 'participaciones', l.nombre, l.participaciones);
+    if (l.personas !== undefined) fila('lugares', 'personas', l.nombre, l.personas);
+  }
+  for (const s of p.porSponsor) {
+    fila('sponsors', 'participaciones', s.nombre, s.participaciones);
+    if (s.personas !== undefined) fila('sponsors', 'personas', s.nombre, s.personas);
+    if (s.retos !== undefined) fila('sponsors', 'retos', s.nombre, s.retos);
+  }
   fila('fotos', 'enviadas', '', p.fotos.enviadas);
   fila('fotos', 'aprobadas', '', p.fotos.aprobadas);
   fila('fotos', 'rechazadas', '', p.fotos.rechazadas);
@@ -297,6 +379,7 @@ export function buildCsvReporte(datos: DatosReporte, stellar: StellarReporte | n
     fila('premios', 'entregados', x.nombre, x.entregados);
     fila('premios', 'anulados', x.nombre, x.anulados);
     fila('premios', 'sobrante', x.nombre, x.sobrante);
+    if (x.stockTotal !== undefined) fila('premios', 'stock_total', x.nombre, x.stockTotal);
   }
   if (stellar) {
     fila('stellar', 'red', '', stellar.red);

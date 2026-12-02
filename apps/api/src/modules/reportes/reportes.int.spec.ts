@@ -1,5 +1,15 @@
-import { eq } from 'drizzle-orm';
-import { asistentes, bitacora, checkIns, eventos, movimientos } from '@pasitos/db';
+import { eq, sql } from 'drizzle-orm';
+import {
+  asistentes,
+  bitacora,
+  canjes,
+  checkIns,
+  eventos,
+  lugares,
+  movimientos,
+  retos,
+  sponsors,
+} from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import type { DatosReporte, ReportePanel } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
@@ -182,7 +192,7 @@ describe('Reporte del evento (HU-402)', () => {
       tope: 100,
       lugar: 'Sala A',
     });
-    expect(datos.participacion.porLugar).toEqual([{ nombre: 'Sala A', participaciones: 10 }]);
+    expect(datos.participacion.porLugar).toMatchObject([{ nombre: 'Sala A', participaciones: 10 }]);
     expect(datos.puntos).toMatchObject({
       ganados: 35 * 5 + 11 * 10,
       ajustados: 7 - 10,
@@ -362,9 +372,215 @@ describe('Reporte del evento (HU-402)', () => {
     const url = `/eventos/${evento.eventoId}/reporte`;
     const antes = (await pedir('GET', url, dueno)).json<ReportePanel>().datos;
     expect((await pedir('POST', `${url}/regenerar`, financiador)).statusCode).toBe(403);
-    const regenerado = await pedir('POST', `${url}/regenerar`, coorganizador);
-    expect(regenerado.statusCode).toBe(200);
-    const despues = regenerado.json<ReportePanel>().datos;
-    expect({ ...despues, generadoAt: '' }).toEqual({ ...antes, generadoAt: '' });
+    const primera = await pedir('POST', `${url}/regenerar`, coorganizador);
+    expect(primera.statusCode).toBe(200);
+    const segunda = await pedir('POST', `${url}/regenerar`, dueno);
+    expect(segunda.statusCode).toBe(200);
+    const d1 = primera.json<ReportePanel>().datos;
+    const d2 = segunda.json<ReportePanel>().datos;
+    expect({ ...d1, generadoAt: '' }).toEqual({ ...antes, generadoAt: '' });
+    expect({ ...d2, generadoAt: '' }).toEqual({ ...d1, generadoAt: '' });
+  });
+
+  it('los totales del reporte son los del cierre', async () => {
+    const evento = await newEvento('cerrado');
+    const a1 = await addPresente(evento, 10);
+    const a2 = await addPresente(evento, 15);
+    const a3 = await addPresente(evento, 20);
+
+    // Retos (uno anulado), un ajuste, un canje y vencimientos del cierre.
+    const r1 = await addMovimiento(evento, a1, 'reto', 20, 30, { retoId: evento.retoId });
+    await addMovimiento(evento, a2, 'reto', 20, 35, { retoId: evento.retoId });
+    await addMovimiento(evento, a3, 'reto', 20, 40, { retoId: evento.retoId });
+    await addMovimiento(evento, a1, 'anulacion', -20, 45, {
+      anulaMovimientoId: r1,
+      motivo: 'Error',
+      autorId: dueno.usuarioId,
+    });
+    await addMovimiento(evento, a2, 'ajuste', 10, 50, {
+      motivo: 'Compensación',
+      autorId: dueno.usuarioId,
+    });
+    const canjeId = uuidv7();
+    await base.sistema.db.insert(canjes).values({
+      id: canjeId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      asistenteId: a2,
+      tokenHash: Buffer.from(canjeId),
+      comprobante: 'C-9001',
+      totalPuntos: 15,
+      estado: 'confirmado',
+      registradoPor: dueno.usuarioId,
+      expiraAt: at(62),
+      confirmadoAt: at(60),
+      createdAt: at(60),
+    });
+    await addMovimiento(evento, a2, 'canje', -15, 60, { canjeId });
+    // Vencimientos de lo que sobró (a1: 5, a2: 20, a3: 25).
+    await addMovimiento(evento, a1, 'vencimiento', -5, 8 * 60 + 30);
+    await addMovimiento(evento, a2, 'vencimiento', -20, 8 * 60 + 30);
+    await addMovimiento(evento, a3, 'vencimiento', -25, 8 * 60 + 30);
+
+    const { datos } = (
+      await pedir('GET', `/eventos/${evento.eventoId}/reporte`, dueno)
+    ).json<ReportePanel>();
+
+    // Misma consulta que `SelladorRepository.getTotales` (Contrato §2.1).
+    const totalesLibro = await base.sistema.db.execute<{
+      ganados: number;
+      canjeados: number;
+      ajustados: number;
+      vencidos: number;
+    }>(sql`
+      select coalesce(sum(puntos) filter (where tipo in ('checkin', 'reto')), 0)::int as ganados,
+             coalesce(-sum(puntos) filter (where tipo = 'canje'), 0)::int as canjeados,
+             coalesce(sum(puntos) filter (where tipo in ('ajuste', 'anulacion')), 0)::int as ajustados,
+             coalesce(-sum(puntos) filter (where tipo = 'vencimiento'), 0)::int as vencidos
+        from movimientos where evento_id = ${evento.eventoId}`);
+    const t = totalesLibro.rows[0];
+    expect(datos.puntos.ganados).toBe(t?.ganados);
+    expect(datos.puntos.canjeados).toBe(t?.canjeados);
+    expect(datos.puntos.ajustados).toBe(t?.ajustados);
+    expect(datos.puntos.vencidos).toBe(t?.vencidos);
+    expect(
+      datos.puntos.ganados +
+        datos.puntos.ajustados -
+        datos.puntos.canjeados -
+        datos.puntos.vencidos,
+    ).toBe(0);
+
+    const porRetoLibro = await base.sistema.db.execute<{ numero: number; total: number }>(sql`
+      select r.numero, count(*)::int as total
+        from movimientos m join retos r on r.id = m.reto_id
+       where m.evento_id = ${evento.eventoId} and m.tipo = 'reto'
+         and not exists (select 1 from movimientos x where x.anula_movimiento_id = m.id)
+       group by r.numero order by r.numero`);
+    for (const fila of porRetoLibro.rows) {
+      const retoReporte = datos.participacion.porReto.find((r) => r.numero === fila.numero);
+      expect(retoReporte?.participaciones).toBe(fila.total);
+    }
+  });
+
+  it('v2 (T-M102): personas sin doble conteo, sponsors con mismo nombre separados, lugaresMapa y tramo', async () => {
+    const evento = await newEvento('cerrado');
+    const a1 = await addPresente(evento, 10);
+    const a2 = await addPresente(evento, 15);
+
+    const lugarSinRetosId = uuidv7();
+    await base.sistema.db.insert(lugares).values({
+      id: lugarSinRetosId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      tipo: 'stand',
+      nombre: 'Stand Vacío',
+      numeroMapa: 9,
+      mapaX: 0.25,
+      mapaY: 0.75,
+    });
+
+    const sponsor1Id = uuidv7();
+    const sponsor2Id = uuidv7();
+    await base.sistema.db.insert(sponsors).values([
+      {
+        id: sponsor1Id,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        nombre: 'Marca Repetida',
+        lugarId: lugarSinRetosId,
+      },
+      {
+        id: sponsor2Id,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        nombre: 'Marca Repetida',
+      },
+    ]);
+
+    const retoAId = uuidv7();
+    const retoBId = uuidv7();
+    const retoCId = uuidv7();
+    await base.sistema.db.insert(retos).values([
+      {
+        id: retoAId,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        numero: 10,
+        nombre: 'Reto repetible',
+        tipo: 'qr',
+        puntos: 10,
+        topeTotal: 100,
+        vecesPorPersona: 2,
+        sponsorId: sponsor1Id,
+      },
+      {
+        id: retoBId,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        numero: 11,
+        nombre: 'Segundo reto del sponsor 1',
+        tipo: 'qr',
+        puntos: 10,
+        topeTotal: 100,
+        sponsorId: sponsor1Id,
+      },
+      {
+        id: retoCId,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        numero: 12,
+        nombre: 'Reto del sponsor 2',
+        tipo: 'qr',
+        puntos: 10,
+        topeTotal: 100,
+        sponsorId: sponsor2Id,
+      },
+    ]);
+
+    // a1 hace retoA dos veces (min 20 y min 80) y retoB una vez (min 30):
+    // retoA -> participaciones 2, personas 1; sponsor1 -> participaciones 3, personas 1, retos 2.
+    await addMovimiento(evento, a1, 'reto', 10, 20, { retoId: retoAId });
+    await addMovimiento(evento, a1, 'reto', 10, 80, { retoId: retoAId });
+    await addMovimiento(evento, a1, 'reto', 10, 30, { retoId: retoBId });
+    // a2 hace retoC una vez (min 40): sponsor2 sale separado aunque tenga el mismo nombre.
+    await addMovimiento(evento, a2, 'reto', 10, 40, { retoId: retoCId });
+
+    const { datos } = (
+      await pedir('GET', `/eventos/${evento.eventoId}/reporte`, dueno)
+    ).json<ReportePanel>();
+
+    expect(datos.version).toBe(2);
+    expect(datos.evento.slug).toBeTruthy();
+    const rA = datos.participacion.porReto.find((r) => r.nombre === 'Reto repetible');
+    expect(rA).toMatchObject({ participaciones: 2, personas: 1, sponsorId: sponsor1Id });
+
+    const sp1 = datos.participacion.porSponsor.find((s) => s.id === sponsor1Id);
+    const sp2 = datos.participacion.porSponsor.find((s) => s.id === sponsor2Id);
+    expect(sp1).toMatchObject({
+      nombre: 'Marca Repetida',
+      participaciones: 3,
+      personas: 1,
+      retos: 2,
+      lugarId: lugarSinRetosId,
+    });
+    expect(sp2).toMatchObject({
+      nombre: 'Marca Repetida',
+      participaciones: 1,
+      personas: 1,
+      retos: 1,
+      lugarId: null,
+    });
+    expect(datos.participacion.lugaresMapa?.some((l) => l.id === lugarSinRetosId)).toBe(true);
+
+    // En tramo 0..60 solo entra 1 participación de retoA (la de min 80 queda fuera).
+    const tramo = (
+      await pedir(
+        'GET',
+        `/eventos/${evento.eventoId}/reporte/tramo?desde=${at(0).toISOString()}&hasta=${at(60).toISOString()}`,
+        dueno,
+      )
+    ).json<DatosReporte>();
+    const rATramo = tramo.participacion.porReto.find((r) => r.nombre === 'Reto repetible');
+    expect(rATramo).toMatchObject({ participaciones: 1, personas: 1 });
   });
 });

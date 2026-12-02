@@ -31,6 +31,7 @@
     "stellar:verificar": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/verificar.ts",
     "plataforma": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/api/src/cli/plataforma.ts",
     "sellador:rearmar": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/rearmar-lote.ts",
+    "reportes:regenerar": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/regenerar-reportes.ts",
     "contrato:instalar": "node tools/stellar.mjs instalar",
     "contrato:probar": "node tools/stellar.mjs probar",
     "vectores": "python tools/vectores/generar.py",

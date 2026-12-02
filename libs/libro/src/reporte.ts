@@ -54,6 +54,7 @@ const noAnulado = sql`not exists (select 1 from movimientos x where x.anula_movi
 const actividad = sql`m.tipo in ('checkin', 'reto', 'canje')`;
 
 interface EventoBase {
+  slug: string;
   nombre: string;
   organizacion: string;
   tipo: string;
@@ -63,6 +64,7 @@ interface EventoBase {
   cerrado_at: string | null;
   lugar_nombre: string | null;
   logo: string | null;
+  plano_url: string | null;
   nombre_puntos: string;
   primero: string | null;
   ultimo: string | null;
@@ -71,10 +73,12 @@ interface EventoBase {
 async function getEventoBase(tx: ConsultaReporte, eventoId: string): Promise<EventoBase | null> {
   const [fila] = await filas<EventoBase & Fila>(
     tx,
-    sql`select e.nombre, o.nombre as organizacion, e.tipo, e.zona_horaria, e.inicio_at, e.fin_at,
+    sql`select e.slug, e.nombre, o.nombre as organizacion, e.tipo, e.zona_horaria, e.inicio_at, e.fin_at,
                e.cerrado_at, e.lugar_nombre, e.nombre_puntos,
                case when e.logo_archivo_id is null then null
                     else '/api/v1/archivos/' || e.logo_archivo_id::text || '/400' end as logo,
+               case when e.plano_archivo_id is null then null
+                    else '/api/v1/archivos/' || e.plano_archivo_id::text || '/1200' end as plano_url,
                (select min(created_at) from movimientos where evento_id = e.id) as primero,
                (select max(created_at) from movimientos where evento_id = e.id) as ultimo
           from eventos e join organizaciones o on o.id = e.organizacion_id
@@ -263,18 +267,26 @@ export async function buildDatosReporte(
     tipo: string;
     tope: number;
     lugar: string | null;
+    lugar_id: string | null;
     sponsor: string | null;
+    sponsor_id: string | null;
+    grupo: string | null;
     participaciones: number;
+    personas: number;
   }>(
     tx,
-    sql`select r.numero, r.nombre, r.tipo, r.tope_total as tope, l.nombre as lugar,
-               s.nombre as sponsor,
+    sql`select r.numero, r.nombre, r.tipo, r.tope_total as tope, l.nombre as lugar, r.lugar_id,
+               s.nombre as sponsor, r.sponsor_id, g.nombre as grupo,
                (select count(*)::int from movimientos m
                  where m.evento_id = ${eventoId} and m.reto_id = r.id and m.tipo = 'reto'
-                       and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}) as participaciones
+                       and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}) as participaciones,
+               (select count(distinct m.asistente_id)::int from movimientos m
+                 where m.evento_id = ${eventoId} and m.reto_id = r.id and m.tipo = 'reto'
+                       and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}) as personas
           from retos r
           left join lugares l on l.id = r.lugar_id
           left join sponsors s on s.id = r.sponsor_id
+          left join grupos g on g.id = r.grupo_id
          where r.evento_id = ${eventoId}
          order by participaciones desc, r.numero`,
   );
@@ -286,17 +298,119 @@ export async function buildDatosReporte(
     tope: n(r.tope),
     lugar: r.lugar,
     sponsor: r.sponsor,
+    personas: n(r.personas),
+    grupo: r.grupo,
+    sponsorId: r.sponsor_id,
+    lugarId: r.lugar_id,
   }));
-  const sumarPor = (clave: 'lugar' | 'sponsor') => {
-    const mapa = new Map<string, number>();
+
+  // Personas distintas por lugar y por sponsor (sin doble conteo entre retos).
+  const personasPorLugarFilas = await filas<{
+    id: string;
+    tipo: string;
+    numero_mapa: number | null;
+    mapa_x: number | null;
+    mapa_y: number | null;
+    personas: number;
+  }>(
+    tx,
+    sql`select r.lugar_id as id, l.tipo, l.numero_mapa, l.mapa_x, l.mapa_y,
+               count(distinct m.asistente_id)::int as personas
+          from retos r
+          join lugares l on l.id = r.lugar_id
+          left join movimientos m on m.reto_id = r.id and m.evento_id = ${eventoId}
+                                 and m.tipo = 'reto' and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}
+         where r.evento_id = ${eventoId} and r.lugar_id is not null
+         group by r.lugar_id, l.tipo, l.numero_mapa, l.mapa_x, l.mapa_y`,
+  );
+  const infoLugar = new Map(personasPorLugarFilas.map((f) => [f.id, f]));
+
+  const personasPorSponsorFilas = await filas<{
+    id: string;
+    lugar_id: string | null;
+    personas: number;
+    retos: number;
+  }>(
+    tx,
+    sql`select r.sponsor_id as id, s.lugar_id,
+               count(distinct m.asistente_id)::int as personas,
+               count(distinct r.id)::int as retos
+          from retos r
+          join sponsors s on s.id = r.sponsor_id
+          left join movimientos m on m.reto_id = r.id and m.evento_id = ${eventoId}
+                                 and m.tipo = 'reto' and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}
+         where r.evento_id = ${eventoId} and r.sponsor_id is not null
+         group by r.sponsor_id, s.lugar_id`,
+  );
+  const infoSponsor = new Map(personasPorSponsorFilas.map((f) => [f.id, f]));
+
+  const sumarPorId = (claveId: 'lugarId' | 'sponsorId', claveNombre: 'lugar' | 'sponsor') => {
+    const mapa = new Map<string, { nombre: string; participaciones: number }>();
     for (const r of porReto) {
-      const nombre = r[clave];
-      if (nombre) mapa.set(nombre, (mapa.get(nombre) ?? 0) + r.participaciones);
+      const id = r[claveId];
+      const nombre = r[claveNombre];
+      if (!id || !nombre) continue;
+      const previo = mapa.get(id);
+      if (previo) {
+        previo.participaciones += r.participaciones;
+      } else {
+        mapa.set(id, { nombre, participaciones: r.participaciones });
+      }
     }
     return [...mapa]
-      .map(([nombre, participaciones]) => ({ nombre, participaciones }))
+      .map(([id, datos]) => ({ id, ...datos }))
       .sort((a, b) => b.participaciones - a.participaciones || a.nombre.localeCompare(b.nombre));
   };
+
+  const porLugar = sumarPorId('lugarId', 'lugar').map((l) => {
+    const info = infoLugar.get(l.id);
+    return {
+      id: l.id,
+      nombre: l.nombre,
+      participaciones: l.participaciones,
+      personas: n(info?.personas),
+      tipo: info?.tipo ?? 'stand',
+      numeroMapa:
+        info?.numero_mapa === null || info?.numero_mapa === undefined ? null : n(info.numero_mapa),
+      mapaX: info?.mapa_x === null || info?.mapa_x === undefined ? null : Number(info.mapa_x),
+      mapaY: info?.mapa_y === null || info?.mapa_y === undefined ? null : Number(info.mapa_y),
+    };
+  });
+
+  const porSponsor = sumarPorId('sponsorId', 'sponsor').map((s) => {
+    const info = infoSponsor.get(s.id);
+    return {
+      id: s.id,
+      nombre: s.nombre,
+      participaciones: s.participaciones,
+      personas: n(info?.personas),
+      retos: n(info?.retos),
+      lugarId: info?.lugar_id ?? null,
+    };
+  });
+
+  const lugaresMapaFilas = await filas<{
+    id: string;
+    nombre: string;
+    tipo: string;
+    numero_mapa: number | null;
+    mapa_x: number | null;
+    mapa_y: number | null;
+  }>(
+    tx,
+    sql`select id, nombre, tipo, numero_mapa, mapa_x, mapa_y
+          from lugares
+         where evento_id = ${eventoId}
+         order by numero_mapa nulls last, nombre`,
+  );
+  const lugaresMapa = lugaresMapaFilas.map((l) => ({
+    id: l.id,
+    nombre: l.nombre,
+    tipo: l.tipo,
+    numeroMapa: l.numero_mapa === null ? null : n(l.numero_mapa),
+    mapaX: l.mapa_x === null ? null : Number(l.mapa_x),
+    mapaY: l.mapa_y === null ? null : Number(l.mapa_y),
+  }));
 
   const [personas] = await filas<{ con_reto: number; con_canje: number }>(
     tx,
@@ -380,12 +494,14 @@ export async function buildDatosReporte(
     entregados: number;
     anulados: number;
     sobrante: number;
+    stock_total: number;
   }>(
     tx,
     sql`select p.nombre,
                coalesce(sum(i.cantidad) filter (where c.estado = 'confirmado'), 0)::int as entregados,
                coalesce(sum(i.cantidad) filter (where c.estado = 'anulado'), 0)::int as anulados,
-               greatest(p.stock_total - p.stock_entregado, 0)::int as sobrante
+               greatest(p.stock_total - p.stock_entregado, 0)::int as sobrante,
+               p.stock_total
           from premios p
           left join canje_items i on i.premio_id = p.id
           left join canjes c on c.id = i.canje_id ${enTramo(sql`c.created_at`, tramo)}
@@ -404,6 +520,7 @@ export async function buildDatosReporte(
     entregados: n(p.entregados),
     anulados: n(p.anulados),
     sobrante: n(p.sobrante),
+    stockTotal: n(p.stock_total),
   }));
 
   const agenda = await filas<{ titulo: string; inicio_at: string; fin_at: string }>(
@@ -425,6 +542,8 @@ export async function buildDatosReporte(
       cerradoAt: iso(evento.cerrado_at),
       lugar: evento.lugar_nombre,
       logo: evento.logo,
+      planoUrl: evento.plano_url,
+      slug: evento.slug,
       nombrePuntos: evento.nombre_puntos,
       agenda: agenda.map((x) => ({
         titulo: x.titulo,
@@ -456,8 +575,9 @@ export async function buildDatosReporte(
       conReto: n(personas?.con_reto),
       conCanje: n(personas?.con_canje),
       porReto,
-      porLugar: sumarPor('lugar'),
-      porSponsor: sumarPor('sponsor'),
+      porLugar,
+      porSponsor,
+      lugaresMapa,
       fotos: {
         enviadas: n(fotos?.enviadas),
         aprobadas: n(fotos?.aprobadas),
