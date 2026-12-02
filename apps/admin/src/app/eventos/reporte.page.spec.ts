@@ -1,0 +1,213 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { DatosReporte, ReportePanel } from '@pasitos/dominio';
+import { conCambios, datosPequenoV1, datosPilotoV1, stellarPiloto } from '@pasitos/dominio/testing';
+import { AvisosService } from '@pasitos/panel';
+import { EventoActualService } from './evento.layout';
+import { ReportePage } from './reporte.page';
+import { ReportesApi } from './reportes-api.service';
+
+function buildPanel(datos: DatosReporte = datosPilotoV1): ReportePanel {
+  return {
+    datos,
+    stellar: stellarPiloto,
+    publico: false,
+    enlacePublico: null,
+    compartible: true,
+  };
+}
+
+describe('ReportePage (T-M101)', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function render(opciones: {
+    rol?: 'dueno' | 'coorganizador' | 'financiador';
+    get?: () => Promise<ReportePanel>;
+    getTramo?: ReturnType<typeof vi.fn>;
+    regenerate?: ReturnType<typeof vi.fn>;
+  }) {
+    const get = opciones.get ?? vi.fn(async () => buildPanel());
+    const getTramo =
+      opciones.getTramo ??
+      vi.fn(async () =>
+        conCambios(datosPilotoV1, {
+          tramo: {
+            desde: '2026-11-22T14:00:00.000Z',
+            hasta: '2026-11-22T16:00:00.000Z',
+          },
+          participacion: { participaciones: 12 },
+        }),
+      );
+    const regenerate = opciones.regenerate ?? vi.fn(async () => buildPanel());
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ReportePage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ReportesApi,
+          useValue: {
+            get,
+            getTramo,
+            regenerate,
+            download: vi.fn(),
+            share: vi.fn(),
+          },
+        },
+        {
+          provide: EventoActualService,
+          useValue: {
+            evento: signal({
+              id: 'ev-1',
+              slug: 'feria-dia-2',
+              estado: 'cerrado',
+              miRol: opciones.rol ?? 'dueno',
+            }),
+          },
+        },
+        {
+          provide: AvisosService,
+          useValue: { ok: vi.fn(), error: vi.fn() },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ReportePage);
+    fixture.detectChanges();
+    return { fixture, html: fixture.nativeElement as HTMLElement, getTramo, regenerate };
+  }
+
+  it('con datosPilotoV1 muestra los cuatro números, barras por reto con / 100, puntos y premios', async () => {
+    const { fixture, html } = await render({ rol: 'dueno' });
+    await flush();
+    fixture.detectChanges();
+
+    const numeros = html.querySelector('[data-testid="numeros"]')?.textContent ?? '';
+    expect(numeros).toContain('32');
+    expect(numeros).toContain('78 %');
+    expect(numeros).toContain('Hicieron al menos un reto');
+    expect(numeros).not.toContain('Tasa de asistencia');
+    expect(numeros).toContain('70');
+    expect(numeros).toContain('29');
+
+    expect(html.textContent).toContain('/ 100');
+    const puntos = html.querySelector('[data-testid="puntos"]')?.textContent ?? '';
+    expect(puntos).toContain('2610');
+    expect(puntos).toContain('2200');
+    expect(puntos).toContain('430');
+    expect(html.textContent).toContain('Botella térmica');
+    expect(html.textContent).toContain('29 canjes (0 gratuitos)');
+  });
+
+  it('marca Evento completo y al elegir un tramo llama a getTramo y muestra Mostrando de', async () => {
+    const { fixture, html, getTramo } = await render({ rol: 'dueno' });
+    await flush();
+    fixture.detectChanges();
+
+    const atajos = [...html.querySelectorAll<HTMLButtonElement>('[data-testid="atajos"] button')];
+    const completo = atajos.find((b) => b.textContent?.includes('Evento completo'));
+    expect(completo).toBeTruthy();
+    expect(html.querySelector('[data-testid="mostrando"]')?.textContent).toContain(
+      'Mostrando el evento completo.',
+    );
+
+    const apertura = atajos.find((b) => b.textContent?.includes('Apertura'));
+    expect(apertura).toBeTruthy();
+    apertura?.click();
+    await flush();
+    fixture.detectChanges();
+
+    expect(getTramo).toHaveBeenCalledWith('ev-1', {
+      desde: '2026-11-22T14:00:00.000Z',
+      hasta: '2026-11-22T16:00:00.000Z',
+    });
+    expect(html.querySelector('[data-testid="mostrando"]')?.textContent).toContain('Mostrando de');
+  });
+
+  it('evento pequeño: muestra el aviso y oculta Personas activas por hora', async () => {
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: async () => buildPanel(datosPequenoV1),
+    });
+    await flush();
+    fixture.detectChanges();
+
+    expect(html.textContent).toContain('Evento con menos de 30 personas');
+    expect(html.textContent).not.toContain('Personas activas por hora');
+  });
+
+  it('muestra el estado de carga mientras carga', async () => {
+    let resolver: ((valor: ReportePanel) => void) | undefined;
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: () =>
+        new Promise<ReportePanel>((resolve) => {
+          resolver = resolve;
+        }),
+    });
+    expect(html.querySelector('px-estado')).not.toBeNull();
+    expect(html.textContent).toContain('Cargando…');
+    resolver?.(buildPanel());
+    await flush();
+    fixture.detectChanges();
+    expect(html.querySelector('px-estado')).toBeNull();
+  });
+
+  it('en error muestra Regenerar para dueño y coorganizador, pero no para financiador', async () => {
+    for (const rol of ['dueno', 'coorganizador'] as const) {
+      const { fixture, html } = await render({
+        rol,
+        get: async () => {
+          throw new Error('Fallo de prueba');
+        },
+      });
+      await flush();
+      fixture.detectChanges();
+      const botones = [...html.querySelectorAll('button')].map((b) => b.textContent?.trim());
+      expect(botones).toContain('Regenerar');
+    }
+
+    const { fixture, html } = await render({
+      rol: 'financiador',
+      get: async () => {
+        throw new Error('Fallo de prueba');
+      },
+    });
+    await flush();
+    fixture.detectChanges();
+    const botones = [...html.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(botones).not.toContain('Regenerar');
+  });
+
+  it('Compartir solo aparece para el dueño', async () => {
+    const { fixture: fixDueno, html: htmlDueno } = await render({ rol: 'dueno' });
+    await flush();
+    fixDueno.detectChanges();
+    expect(htmlDueno.querySelector('[data-testid="compartir"]')).not.toBeNull();
+
+    for (const rol of ['coorganizador', 'financiador'] as const) {
+      const { fixture, html } = await render({ rol });
+      await flush();
+      fixture.detectChanges();
+      expect(html.querySelector('[data-testid="compartir"]')).toBeNull();
+    }
+  });
+
+  it('con lista de invitados muestra Tasa de asistencia (HU-M102)', async () => {
+    const conInvitados = conCambios(datosPilotoV1, {
+      asistencia: { invitados: 50, presentesDeLista: 47, tasa: 0.94 },
+    });
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: async () => buildPanel(conInvitados),
+    });
+    await flush();
+    fixture.detectChanges();
+
+    const numeros = html.querySelector('[data-testid="numeros"]')?.textContent ?? '';
+    expect(numeros).toContain('94 %');
+    expect(numeros).toContain('Tasa de asistencia');
+  });
+});

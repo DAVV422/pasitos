@@ -11,7 +11,12 @@ import {
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { FORMAS_DE_ENTRAR, UMBRAL_EVENTO_PEQUENO, type Reporte } from '@pasitos/dominio';
+import {
+  FORMAS_DE_ENTRAR,
+  getNumerosGrandes,
+  UMBRAL_EVENTO_PEQUENO,
+  type Reporte,
+} from '@pasitos/dominio';
 import { BotonDirective } from '@pasitos/ui';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
@@ -68,7 +73,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
         }
 
         <section class="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Los números">
-          @for (n of numeros(); track n.etiqueta) {
+          @for (n of numeros(); track n.clave) {
             <div class="border-line bg-surface rounded-2xl border p-4">
               <p class="text-3xl font-extrabold tabular-nums">{{ n.valor }}</p>
               <p class="text-muted text-sm">{{ n.etiqueta }}</p>
@@ -264,16 +269,7 @@ export class ReportePage {
 
   protected readonly numeros = computed(() => {
     const d = this.datos();
-    if (!d) return [];
-    return [
-      { etiqueta: 'Presentes', valor: String(d.asistencia.presentes) },
-      {
-        etiqueta: 'Tasa de asistencia',
-        valor: d.asistencia.tasa === null ? '—' : `${Math.round(d.asistencia.tasa * 100)} %`,
-      },
-      { etiqueta: 'Participaciones', valor: String(d.participacion.participaciones) },
-      { etiqueta: 'Premios entregados', valor: String(d.premios.entregados) },
-    ];
+    return d ? getNumerosGrandes(d) : [];
   });
 
   protected readonly porForma = computed<Barra[]>(

@@ -4,6 +4,7 @@ import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { DatosReporte, Reporte } from '@pasitos/dominio';
+import { datosPilotoV1, stellarPiloto } from '@pasitos/dominio/testing';
 import { appRoutes } from '../app.routes';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
@@ -120,5 +121,20 @@ describe('reporte compartido (HU-402)', () => {
     const { pagina, respuesta } = await render(null);
     expect(pagina.querySelector('h1')?.textContent).toContain('Este reporte no está disponible');
     expect(respuesta.status).toBe(404);
+  });
+
+  it('sin lista de invitados (piloto) muestra Hicieron al menos un reto en vez de Tasa de asistencia (HU-M102)', async () => {
+    const { pagina, respuesta } = await render({
+      datos: datosPilotoV1,
+      stellar: stellarPiloto,
+    });
+    expect(respuesta.status).toBe(200);
+    const numeros = pagina.querySelector('[aria-label="Los números"]')?.textContent ?? '';
+    expect(numeros).toContain('32');
+    expect(numeros).toContain('78 %');
+    expect(numeros).toContain('Hicieron al menos un reto');
+    expect(numeros).not.toContain('Tasa de asistencia');
+    expect(numeros).toContain('70');
+    expect(numeros).toContain('29');
   });
 });

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import {
   canDo,
   FORMAS_DE_ENTRAR,
+  getNumerosGrandes,
   PASO_TRAMO_MIN,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
@@ -205,7 +206,7 @@ interface Atajo {
 
         <!-- Los cuatro números grandes. -->
         <section class="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="numeros">
-          @for (n of numeros(); track n.etiqueta) {
+          @for (n of numeros(); track n.clave) {
             <px-tarjeta>
               <p class="text-3xl font-bold tabular-nums">{{ n.valor }}</p>
               <p class="text-muted text-sm">{{ n.etiqueta }}</p>
@@ -541,16 +542,7 @@ export class ReportePage implements OnInit {
 
   protected readonly numeros = computed(() => {
     const d = this.datos();
-    if (!d) return [];
-    return [
-      { etiqueta: 'Presentes', valor: String(d.asistencia.presentes) },
-      {
-        etiqueta: 'Tasa de asistencia',
-        valor: d.asistencia.tasa === null ? '—' : `${Math.round(d.asistencia.tasa * 100)} %`,
-      },
-      { etiqueta: 'Participaciones', valor: String(d.participacion.participaciones) },
-      { etiqueta: 'Premios entregados', valor: String(d.premios.entregados) },
-    ];
+    return d ? getNumerosGrandes(d) : [];
   });
 
   protected readonly porForma = computed<Barra[]>(
