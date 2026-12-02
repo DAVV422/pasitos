@@ -7,7 +7,9 @@ import {
   getAlcance,
   getBalancePuntos,
   getBaseAlcance,
+  getEmbudo,
   getFranjasVista,
+  getMapaCalor,
   getNumerosGrandes,
   getPremiosVista,
   getSelloCupo,
@@ -346,5 +348,134 @@ describe('presentación compartida del reporte (T-M103)', () => {
       'sponsor',
     );
     expect(sponsorsV1.filas[0]).toMatchObject({ valor: 15, detalle: '', detallePdf: '' });
+  });
+
+  it('getEmbudo (HU-M109): sin invitados, con invitados, sin presentes y con más canjes que retos', () => {
+    // Piloto sin invitados: 3 etapas empezando en Presentes.
+    const piloto = getEmbudo(datosPilotoV1);
+    expect(piloto).not.toBeNull();
+    expect(piloto?.etapas).toHaveLength(3);
+    expect(piloto?.etapas[0]).toMatchObject({ etiqueta: 'Presentes', valor: 32, texto: '32' });
+    expect(piloto?.etapas[1]).toMatchObject({ valor: 25, texto: '25 · 78 %' });
+    expect(piloto?.etapas[2]).toMatchObject({ valor: 18, texto: '18 · 56 %' });
+    expect(piloto?.notaPuerta).toBeNull();
+
+    // Con invitados y registros en puerta: 4 etapas + notaPuerta.
+    const conInvitados = getEmbudo(
+      conCambios(datosPilotoV1, {
+        asistencia: { invitados: 50, presentes: 45, presentesDeLista: 40, tasa: 0.8 },
+        participacion: { conReto: 20, conCanje: 30 },
+      }),
+    );
+    expect(conInvitados?.etapas).toHaveLength(4);
+    expect(conInvitados?.etapas[1]).toMatchObject({
+      etiqueta: 'Vinieron',
+      valor: 40,
+      texto: '40 · 80 %',
+    });
+    expect(conInvitados?.etapas[3]).toMatchObject({ valor: 30, texto: '30 · 67 %' });
+    expect(conInvitados?.notaPuerta).toBe('y 5 más se registraron en la puerta.');
+
+    // Sin presentes -> null.
+    expect(getEmbudo(conCambios(datosPilotoV1, { asistencia: { presentes: 0 } }))).toBeNull();
+  });
+
+  it('getMapaCalor (HU-M112): lugar directo, stand del sponsor, sin lugar, sin marca y radio', () => {
+    expect(getMapaCalor(datosPilotoV2)).toBeNull();
+
+    const conPlano = conCambios(datosPilotoV2, {
+      evento: { planoUrl: '/api/v1/archivos/plano-1/1200' },
+      participacion: {
+        porReto: [
+          {
+            numero: 1,
+            nombre: 'Reto en Stand 1',
+            tipo: 'qr',
+            participaciones: 16,
+            personas: 16,
+            tope: 100,
+            lugar: 'Stand 1',
+            lugarId: 'lg-1',
+            sponsor: 'Marca Uno',
+            sponsorId: 'sp-1',
+          },
+          {
+            numero: 2,
+            nombre: 'Reto sin lugar pero sponsor con stand',
+            tipo: 'otorgado',
+            participaciones: 4,
+            personas: 4,
+            tope: 100,
+            lugar: null,
+            lugarId: null,
+            sponsor: 'Marca Dos',
+            sponsorId: 'sp-2',
+          },
+          {
+            numero: 3,
+            nombre: 'Reto sin lugar ni sponsor',
+            tipo: 'qr',
+            participaciones: 5,
+            personas: 5,
+            tope: 100,
+            lugar: null,
+            lugarId: null,
+            sponsor: null,
+            sponsorId: null,
+          },
+        ],
+        porSponsor: [
+          {
+            id: 'sp-1',
+            nombre: 'Marca Uno',
+            participaciones: 16,
+            personas: 16,
+            retos: 1,
+            lugarId: 'lg-1',
+          },
+          {
+            id: 'sp-2',
+            nombre: 'Marca Dos',
+            participaciones: 4,
+            personas: 4,
+            retos: 1,
+            lugarId: 'lg-2',
+          },
+        ],
+        lugaresMapa: [
+          { id: 'lg-1', nombre: 'Stand 1', tipo: 'stand', numeroMapa: 1, mapaX: 0.2, mapaY: 0.3 },
+          { id: 'lg-2', nombre: 'Stand 2', tipo: 'stand', numeroMapa: 2, mapaX: 0.7, mapaY: 0.5 },
+          { id: 'lg-3', nombre: 'Stand 3', tipo: 'stand', numeroMapa: 3, mapaX: 0.5, mapaY: 0.8 },
+          {
+            id: 'lg-4',
+            nombre: 'Stand sin marca',
+            tipo: 'stand',
+            numeroMapa: null,
+            mapaX: null,
+            mapaY: null,
+          },
+        ],
+      },
+    });
+
+    const mapa = getMapaCalor(conPlano);
+    expect(mapa).not.toBeNull();
+    expect(mapa?.marcados).toHaveLength(3);
+    expect(mapa?.marcados[0]).toMatchObject({
+      nombre: 'Stand 1',
+      participaciones: 16,
+      radio: 36,
+      opacidad: 0.85,
+    });
+    expect(mapa?.marcados[1]).toMatchObject({
+      nombre: 'Stand 2',
+      participaciones: 4,
+      sponsors: ['Marca Dos'],
+      radio: 23, // 10 + 26 * sqrt(4/16) = 23
+    });
+    expect(mapa?.marcados[2]).toMatchObject({ nombre: 'Stand 3', participaciones: 0, radio: 6 });
+    expect(mapa?.sinMarca).toHaveLength(1);
+    expect(mapa?.participacionesSinLugar).toBe(5);
+    expect(mapa?.descripcionAccesible).toContain('Stand 1');
   });
 });

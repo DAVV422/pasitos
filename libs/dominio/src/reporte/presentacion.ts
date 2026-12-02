@@ -36,6 +36,7 @@ export const TEXTOS_REPORTE = {
   usoInternoHoras: 'Uso interno: muestra horas con menos de 5 personas.',
   porSponsor: 'Por sponsor',
   porLugar: 'Por lugar',
+  embudo: 'Embudo de participación',
 } as const;
 
 const FORMATO_MILES = new Intl.NumberFormat('es-BO');
@@ -465,4 +466,267 @@ export function getAgrupadoVista(
   }
 
   return { filas: resultado, sinAgrupar, notaSinAgrupar };
+}
+
+export interface EtapaEmbudo {
+  readonly clave: 'invitados' | 'vinieron' | 'con-reto' | 'con-canje';
+  readonly etiqueta: string;
+  readonly valor: number;
+  readonly porcentaje: string | null;
+  readonly texto: string;
+}
+
+export interface EmbudoVista {
+  readonly etapas: readonly EtapaEmbudo[];
+  readonly nota: string;
+  readonly notaPuerta: string | null;
+}
+
+/** Embudo de participación (HU-M109): `null` si no hubo presentes. */
+export function getEmbudo(datos: DatosReporte): EmbudoVista | null {
+  const { invitados, presentes, presentesDeLista } = datos.asistencia;
+  if (presentes <= 0) return null;
+  const { conReto, conCanje } = datos.participacion;
+
+  const pctReto = formatPorcentaje(conReto, presentes);
+  const pctCanje = formatPorcentaje(conCanje, presentes);
+
+  if (invitados > 0) {
+    const pctVinieron = formatPorcentaje(presentesDeLista, invitados);
+    const enPuerta = Math.max(0, presentes - presentesDeLista);
+    const notaPuerta =
+      enPuerta > 0
+        ? enPuerta === 1
+          ? 'y 1 más se registró en la puerta.'
+          : `y ${formatMiles(enPuerta)} más se registraron en la puerta.`
+        : null;
+    return {
+      etapas: [
+        {
+          clave: 'invitados',
+          etiqueta: 'Invitados',
+          valor: invitados,
+          porcentaje: null,
+          texto: formatMiles(invitados),
+        },
+        {
+          clave: 'vinieron',
+          etiqueta: 'Vinieron',
+          valor: presentesDeLista,
+          porcentaje: pctVinieron,
+          texto: `${formatMiles(presentesDeLista)} · ${pctVinieron}`,
+        },
+        {
+          clave: 'con-reto',
+          etiqueta: 'Hicieron al menos un reto',
+          valor: conReto,
+          porcentaje: pctReto,
+          texto: `${formatMiles(conReto)} · ${pctReto}`,
+        },
+        {
+          clave: 'con-canje',
+          etiqueta: 'Canjearon al menos un premio',
+          valor: conCanje,
+          porcentaje: pctCanje,
+          texto: `${formatMiles(conCanje)} · ${pctCanje}`,
+        },
+      ],
+      nota: 'Vinieron se mide sobre invitados; retos y canjes, sobre todos los presentes.',
+      notaPuerta,
+    };
+  }
+
+  return {
+    etapas: [
+      {
+        clave: 'vinieron',
+        etiqueta: 'Presentes',
+        valor: presentes,
+        porcentaje: null,
+        texto: formatMiles(presentes),
+      },
+      {
+        clave: 'con-reto',
+        etiqueta: 'Hicieron al menos un reto',
+        valor: conReto,
+        porcentaje: pctReto,
+        texto: `${formatMiles(conReto)} · ${pctReto}`,
+      },
+      {
+        clave: 'con-canje',
+        etiqueta: 'Canjearon al menos un premio',
+        valor: conCanje,
+        porcentaje: pctCanje,
+        texto: `${formatMiles(conCanje)} · ${pctCanje}`,
+      },
+    ],
+    nota: 'Los porcentajes son sobre los presentes.',
+    notaPuerta: null,
+  };
+}
+
+export interface PuntoMapaCalor {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: string;
+  readonly numeroMapa: number | null;
+  readonly mapaX: number;
+  readonly mapaY: number;
+  readonly participaciones: number;
+  readonly retos: number;
+  readonly sponsors: readonly string[];
+  readonly radio: number;
+  readonly opacidad: number;
+  readonly titulo: string;
+}
+
+export interface LugarSinMarcaMapa {
+  readonly id: string;
+  readonly nombre: string;
+  readonly participaciones: number;
+  readonly retos: number;
+  readonly sponsors: readonly string[];
+}
+
+export interface MapaCalorVista {
+  readonly planoUrl: string;
+  readonly marcados: readonly PuntoMapaCalor[];
+  readonly sinMarca: readonly LugarSinMarcaMapa[];
+  readonly participacionesSinLugar: number;
+  readonly maximo: number;
+  readonly descripcionAccesible: string;
+}
+
+const RADIO_MIN_MAPA = 10;
+const RADIO_MAX_MAPA = 36;
+const OPACIDAD_MIN_MAPA = 0.35;
+const OPACIDAD_MAX_MAPA = 0.85;
+
+/**
+ * Mapa de calor de stands (HU-M112): solo para el panel (`evento.planoUrl` + `lugaresMapa`).
+ * Un reto suma en su `lugarId`, o si no tiene, en el `lugarId` de su sponsor.
+ */
+export function getMapaCalor(datos: DatosReporte): MapaCalorVista | null {
+  const planoUrl = datos.evento.planoUrl;
+  const lugares = datos.participacion.lugaresMapa;
+  if (!planoUrl || !lugares || lugares.length === 0) return null;
+
+  const sponsorLugar = new Map<string, string>();
+  for (const s of datos.participacion.porSponsor) {
+    if (s.id && s.lugarId) sponsorLugar.set(s.id, s.lugarId);
+  }
+
+  const acumulados = new Map<
+    string,
+    { participaciones: number; retos: number; sponsors: Set<string> }
+  >();
+  for (const l of lugares) {
+    acumulados.set(l.id, { participaciones: 0, retos: 0, sponsors: new Set() });
+  }
+
+  let participacionesSinLugar = 0;
+  for (const r of datos.participacion.porReto) {
+    const lugarId =
+      (r.lugarId && acumulados.has(r.lugarId) ? r.lugarId : null) ??
+      (r.sponsorId ? (sponsorLugar.get(r.sponsorId) ?? null) : null);
+    const destino = lugarId ? acumulados.get(lugarId) : undefined;
+    if (destino) {
+      destino.participaciones += r.participaciones;
+      destino.retos += 1;
+      if (r.sponsor) destino.sponsors.add(r.sponsor);
+    } else {
+      participacionesSinLugar += r.participaciones;
+    }
+  }
+
+  const marcadosBase: {
+    id: string;
+    nombre: string;
+    tipo: string;
+    numeroMapa: number | null;
+    mapaX: number;
+    mapaY: number;
+    participaciones: number;
+    retos: number;
+    sponsors: string[];
+  }[] = [];
+  const sinMarca: LugarSinMarcaMapa[] = [];
+
+  for (const l of lugares) {
+    const acc = acumulados.get(l.id) ?? {
+      participaciones: 0,
+      retos: 0,
+      sponsors: new Set<string>(),
+    };
+    const sponsorsOrdenados = [...acc.sponsors].sort((a, b) => a.localeCompare(b));
+    if (l.mapaX !== null && l.mapaY !== null) {
+      marcadosBase.push({
+        id: l.id,
+        nombre: l.nombre,
+        tipo: l.tipo,
+        numeroMapa: l.numeroMapa,
+        mapaX: l.mapaX,
+        mapaY: l.mapaY,
+        participaciones: acc.participaciones,
+        retos: acc.retos,
+        sponsors: sponsorsOrdenados,
+      });
+    } else {
+      sinMarca.push({
+        id: l.id,
+        nombre: l.nombre,
+        participaciones: acc.participaciones,
+        retos: acc.retos,
+        sponsors: sponsorsOrdenados,
+      });
+    }
+  }
+
+  if (marcadosBase.length === 0) return null;
+
+  const maximo = marcadosBase.reduce((m, x) => Math.max(m, x.participaciones), 0);
+  const marcados: PuntoMapaCalor[] = marcadosBase
+    .map((m) => {
+      const proporcion = maximo > 0 && m.participaciones > 0 ? m.participaciones / maximo : 0;
+      const radio =
+        m.participaciones > 0
+          ? Math.round(
+              (RADIO_MIN_MAPA + (RADIO_MAX_MAPA - RADIO_MIN_MAPA) * Math.sqrt(proporcion)) * 10,
+            ) / 10
+          : 6;
+      const opacidad =
+        m.participaciones > 0
+          ? Math.round(
+              (OPACIDAD_MIN_MAPA + (OPACIDAD_MAX_MAPA - OPACIDAD_MIN_MAPA) * proporcion) * 100,
+            ) / 100
+          : 0;
+      const partesTitulo = [m.nombre];
+      if (m.sponsors.length > 0) partesTitulo.push(m.sponsors.join(', '));
+      partesTitulo.push(
+        `${formatMiles(m.participaciones)} ${m.participaciones === 1 ? 'participación' : 'participaciones'}${
+          m.retos > 0 ? ` (${m.retos} ${m.retos === 1 ? 'reto' : 'retos'})` : ''
+        }`,
+      );
+      return { ...m, radio, opacidad, titulo: partesTitulo.join(' · ') };
+    })
+    .sort((a, b) => b.participaciones - a.participaciones || a.nombre.localeCompare(b.nombre));
+
+  sinMarca.sort(
+    (a, b) => b.participaciones - a.participaciones || a.nombre.localeCompare(b.nombre),
+  );
+
+  const lider = marcados[0];
+  const descripcionAccesible =
+    maximo > 0 && lider
+      ? `Mapa de calor: el lugar con más participaciones es ${lider.nombre}, con ${formatMiles(lider.participaciones)}.`
+      : 'Mapa de calor: sin participaciones registradas en los lugares marcados.';
+
+  return {
+    planoUrl,
+    marcados,
+    sinMarca,
+    participacionesSinLugar,
+    maximo,
+    descripcionAccesible,
+  };
 }
