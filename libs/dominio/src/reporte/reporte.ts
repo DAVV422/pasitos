@@ -45,7 +45,12 @@ export interface FranjaReporte {
   readonly hora: string;
   readonly checkIns: number;
   readonly activos: number;
+  /** `true` en el reporte público cuando había 1 a 4 personas activas (HU-M106 §2). */
+  readonly reservada?: boolean;
 }
+
+/** Cómo exportar las horas con menos de 5 personas activas (HU-M106 §2.1). */
+export type ModoHorasExportar = 'ocultar' | 'mostrar';
 
 export interface RetoReporte {
   readonly numero: number;
@@ -147,6 +152,8 @@ export interface DatosReporte {
     readonly retencion: {
       readonly primeraHora: number;
       readonly ultimaHora: number;
+      /** Qué extremos tenían 1 a 4 personas activas y quedaron ocultos en lo público (HU-M106 §2). */
+      readonly reservados?: readonly ('primeraHora' | 'ultimaHora')[];
       readonly apertura: { readonly titulo: string; readonly participantes: number } | null;
       readonly cierre: { readonly titulo: string; readonly participantes: number } | null;
     } | null;
@@ -236,13 +243,42 @@ function omitKeys<T extends object, K extends keyof T>(
   return copia;
 }
 
+function isFranjaReservada(franja: FranjaReporte): boolean {
+  return Boolean(franja.reservada) || (franja.activos > 0 && franja.activos < UMBRAL_TRAMO);
+}
+
 /**
- * Lo que ve cualquiera con el enlace (§5, T-M102 §3): sin los nombres de los registradores, sin
- * identificadores internos (`id`, `sponsorId`, `lugarId`) y sin el plano ni las marcas del mapa.
+ * Lo que ve cualquiera con el enlace (§5, T-M102 §3, HU-M106 §2): sin los nombres de los
+ * registradores, sin identificadores internos (`id`, `sponsorId`, `lugarId`), sin el plano ni las
+ * marcas del mapa, y ocultando las franjas y extremos de retención con menos de 5 personas activas.
  */
 export function toReportePublico(datos: DatosReporte): DatosReporte {
   const registradores = datos.asistencia.porRegistrador;
+  const franjas = datos.asistencia.franjas;
+  const retencion = datos.asistencia.retencion;
   const participacionBase = omitKeys(datos.participacion, ['lugaresMapa']);
+
+  let retencionPublica = retencion;
+  if (retencion) {
+    const previos = new Set(retencion.reservados ?? []);
+    const reservados: ('primeraHora' | 'ultimaHora')[] = [];
+    const primeraReservada =
+      previos.has('primeraHora') ||
+      (retencion.primeraHora > 0 && retencion.primeraHora < UMBRAL_TRAMO);
+    const ultimaReservada =
+      previos.has('ultimaHora') ||
+      (retencion.ultimaHora > 0 && retencion.ultimaHora < UMBRAL_TRAMO);
+    if (primeraReservada) reservados.push('primeraHora');
+    if (ultimaReservada) reservados.push('ultimaHora');
+    retencionPublica = {
+      primeraHora: primeraReservada ? 0 : retencion.primeraHora,
+      ultimaHora: ultimaReservada ? 0 : retencion.ultimaHora,
+      ...(reservados.length > 0 ? { reservados } : {}),
+      apertura: retencion.apertura,
+      cierre: retencion.cierre,
+    };
+  }
+
   return {
     ...datos,
     evento: {
@@ -254,6 +290,14 @@ export function toReportePublico(datos: DatosReporte): DatosReporte {
       porRegistrador: registradores
         ? registradores.map((r, i) => ({ nombre: `Registrador ${i + 1}`, total: r.total }))
         : null,
+      franjas: franjas
+        ? franjas.map((f) =>
+            isFranjaReservada(f)
+              ? { hora: f.hora, checkIns: 0, activos: 0, reservada: true }
+              : { hora: f.hora, checkIns: f.checkIns, activos: f.activos },
+          )
+        : null,
+      retencion: retencionPublica,
     },
     participacion: {
       ...participacionBase,
@@ -292,10 +336,16 @@ function toCeldaCsv(valor: string | number): string {
 }
 
 /**
- * El CSV del reporte (§8): UTF-8 con BOM, formato largo `seccion,indicador,detalle,valor`. Lleva lo
- * mismo que el reporte privado.
+ * El CSV del reporte (§8, HU-M106 §2.1): UTF-8 con BOM, formato largo
+ * `seccion,indicador,detalle,valor`. Por defecto oculta las franjas y extremos de retención con
+ * menos de 5 personas activas (`horas = 'ocultar'`).
  */
-export function buildCsvReporte(datos: DatosReporte, stellar: StellarReporte | null): string {
+export function buildCsvReporte(
+  datos: DatosReporte,
+  stellar: StellarReporte | null,
+  opciones: { readonly horas?: ModoHorasExportar } = {},
+): string {
+  const ocultarHoras = (opciones.horas ?? 'ocultar') === 'ocultar';
   const filas: (string | number)[][] = [['seccion', 'indicador', 'detalle', 'valor']];
   const fila = (seccion: string, indicador: string, detalle: string, valor: string | number) =>
     filas.push([seccion, indicador, detalle, valor]);
@@ -319,12 +369,32 @@ export function buildCsvReporte(datos: DatosReporte, stellar: StellarReporte | n
   for (const f of a.porForma) fila('asistencia', 'por_forma', FORMAS_DE_ENTRAR[f.forma], f.total);
   for (const r of a.porRegistrador ?? []) fila('asistencia', 'por_registrador', r.nombre, r.total);
   for (const f of a.franjas ?? []) {
-    fila('franjas', 'check_ins', f.hora, f.checkIns);
-    fila('franjas', 'activos', f.hora, f.activos);
+    const reservada = ocultarHoras && isFranjaReservada(f);
+    fila('franjas', 'check_ins', f.hora, reservada ? 'menos de 5' : f.checkIns);
+    fila('franjas', 'activos', f.hora, reservada ? 'menos de 5' : f.activos);
   }
   if (a.retencion) {
-    fila('retencion', 'activos_primera_hora', '', a.retencion.primeraHora);
-    fila('retencion', 'activos_ultima_hora', '', a.retencion.ultimaHora);
+    const reservados = new Set(a.retencion.reservados ?? []);
+    const primeraOculta =
+      ocultarHoras &&
+      (reservados.has('primeraHora') ||
+        (a.retencion.primeraHora > 0 && a.retencion.primeraHora < UMBRAL_TRAMO));
+    const ultimaOculta =
+      ocultarHoras &&
+      (reservados.has('ultimaHora') ||
+        (a.retencion.ultimaHora > 0 && a.retencion.ultimaHora < UMBRAL_TRAMO));
+    fila(
+      'retencion',
+      'activos_primera_hora',
+      '',
+      primeraOculta ? 'menos de 5' : a.retencion.primeraHora,
+    );
+    fila(
+      'retencion',
+      'activos_ultima_hora',
+      '',
+      ultimaOculta ? 'menos de 5' : a.retencion.ultimaHora,
+    );
     if (a.retencion.apertura) {
       fila(
         'retencion',

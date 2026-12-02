@@ -248,4 +248,48 @@ describe('reporte (HU-402)', () => {
     };
     recorrer(publico);
   });
+
+  it('toReportePublico y CSV ocultan franjas y retención con menos de 5 personas (HU-M106)', () => {
+    const conHoras: DatosReporte = {
+      ...DATOS,
+      asistencia: {
+        ...DATOS.asistencia,
+        franjas: [
+          { hora: '2026-12-05T14:00:00.000Z', checkIns: 2, activos: 2 },
+          { hora: '2026-12-05T15:00:00.000Z', checkIns: 6, activos: 6 },
+          { hora: '2026-12-05T16:00:00.000Z', checkIns: 0, activos: 0 },
+        ],
+        retencion: { primeraHora: 2, ultimaHora: 6, apertura: null, cierre: null },
+      },
+    };
+
+    const publico = toReportePublico(conHoras);
+    expect(publico.asistencia.franjas).toEqual([
+      { hora: '2026-12-05T14:00:00.000Z', checkIns: 0, activos: 0, reservada: true },
+      { hora: '2026-12-05T15:00:00.000Z', checkIns: 6, activos: 6 },
+      { hora: '2026-12-05T16:00:00.000Z', checkIns: 0, activos: 0 },
+    ]);
+    expect(publico.asistencia.retencion).toEqual({
+      primeraHora: 0,
+      ultimaHora: 6,
+      reservados: ['primeraHora'],
+      apertura: null,
+      cierre: null,
+    });
+    expect(publico.asistencia.porRegistrador).toEqual([
+      { nombre: 'Registrador 1', total: 3 },
+      { nombre: 'Registrador 2', total: 1 },
+    ]);
+
+    const csvOculto = buildCsvReporte(conHoras, null);
+    expect(csvOculto).toContain('franjas,activos,2026-12-05T14:00:00.000Z,menos de 5');
+    expect(csvOculto).toContain('franjas,check_ins,2026-12-05T14:00:00.000Z,menos de 5');
+    expect(csvOculto).toContain('franjas,activos,2026-12-05T15:00:00.000Z,6');
+    expect(csvOculto).toContain('retencion,activos_primera_hora,,menos de 5');
+    expect(csvOculto).toContain('retencion,activos_ultima_hora,,6');
+
+    const csvMostrar = buildCsvReporte(conHoras, null, { horas: 'mostrar' });
+    expect(csvMostrar).toContain('franjas,activos,2026-12-05T14:00:00.000Z,2');
+    expect(csvMostrar).toContain('retencion,activos_primera_hora,,2');
+  });
 });

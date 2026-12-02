@@ -348,3 +348,48 @@ export const datosPequenoV1: DatosReporte = conCambios(datosPilotoV1, {
     })),
   },
 });
+
+/** Piloto del 22/11 regenerado en versión 2: con `personas`, `retos`, `stockTotal` y `slug`. */
+export const datosPilotoV2: DatosReporte = {
+  ...datosPilotoV1,
+  version: 2,
+  evento: {
+    ...datosPilotoV1.evento,
+    planoUrl: null,
+    slug: 'feria-deportiva-dia-2',
+  },
+  participacion: {
+    ...datosPilotoV1.participacion,
+    porReto: datosPilotoV1.participacion.porReto.map((r) => ({
+      ...r,
+      personas: r.participaciones,
+      grupo: null,
+      sponsorId: r.sponsor ? `sp-${r.numero}` : null,
+      lugarId: r.lugar ? `lg-${r.numero}` : null,
+    })),
+    porLugar: datosPilotoV1.participacion.porLugar.map((l, i) => ({
+      ...l,
+      id: `lg-${i + 1}`,
+      personas: l.nombre === 'Stand 3' ? 11 : l.participaciones,
+      tipo: l.nombre.startsWith('Stand') ? 'stand' : 'sala',
+      numeroMapa: i + 1,
+      mapaX: null,
+      mapaY: null,
+    })),
+    porSponsor: datosPilotoV1.participacion.porSponsor.map((s, i) => ({
+      ...s,
+      id: `sp-${i + 1}`,
+      personas: s.nombre === 'Marca Tres' ? 11 : s.participaciones,
+      retos: s.nombre === 'Marca Tres' ? 2 : 1,
+      lugarId: `lg-${i + 1}`,
+    })),
+    lugaresMapa: [],
+  },
+  premios: {
+    ...datosPilotoV1.premios,
+    porPremio: datosPilotoV1.premios.porPremio.map((p) => ({
+      ...p,
+      stockTotal: p.entregados + p.sobrante,
+    })),
+  },
+};

@@ -1,4 +1,11 @@
-import { UMBRAL_EVENTO_PEQUENO, UMBRAL_TRAMO, type DatosReporte } from './reporte';
+import {
+  UMBRAL_EVENTO_PEQUENO,
+  UMBRAL_TRAMO,
+  type DatosReporte,
+  type LugarReporte,
+  type RetoReporte,
+  type SponsorReporte,
+} from './reporte';
 
 /**
  * Funciones puras y textos compartidos para mostrar el reporte igual en el panel, el sitio público
@@ -22,6 +29,13 @@ export const TEXTOS_REPORTE = {
   eventoDePrueba: 'Evento de prueba',
   avisoEventoPequeno: `Evento con menos de ${UMBRAL_EVENTO_PEQUENO} personas: por privacidad se muestran solo los totales.`,
   avisoTramoPequeno: `En este tramo hubo menos de ${UMBRAL_TRAMO} personas activas: por privacidad se muestran solo los totales.`,
+  notaFranjas:
+    'Personas activas: hicieron check-in, un reto o un canje en esa hora. Una persona cuenta en cada hora en que hizo algo.',
+  notaFranjaReservadaPanel:
+    'Menos de 5 personas: al exportar se oculta, salvo que elijas mostrarlo.',
+  usoInternoHoras: 'Uso interno: muestra horas con menos de 5 personas.',
+  porSponsor: 'Por sponsor',
+  porLugar: 'Por lugar',
 } as const;
 
 const FORMATO_MILES = new Intl.NumberFormat('es-BO');
@@ -123,4 +137,332 @@ export function getNumerosGrandes(datos: DatosReporte): readonly NumeroGrande[] 
       valor: formatMiles(premios.entregados),
     },
   ];
+}
+
+/** La base de alcance de un reto (HU-M101 §1): sobre el grupo si es de grupo (`null` sin `porGrupo`). */
+export function getBaseAlcance(reto: RetoReporte, datos: DatosReporte): BaseAlcance | null {
+  if (!reto.grupo) {
+    return { presentes: datos.asistencia.presentes, deGrupo: false };
+  }
+  const grupos = datos.participacion.porGrupo;
+  if (!grupos) return null;
+  const grupo = grupos.find((g) => g.nombre === reto.grupo);
+  if (!grupo || grupo.presentes <= 0) return null;
+  return { presentes: grupo.presentes, deGrupo: true };
+}
+
+export interface ValorRetoVista {
+  readonly texto: string;
+  readonly sello: string | null;
+  readonly alcance: Alcance;
+}
+
+/** Valor formateado de un reto (HU-M101 §2): `15 · 47 %`, `15 · 9 personas · 28 %`, `4 · 67 % del grupo`, etc. */
+export function formatValorReto(reto: RetoReporte, datos: DatosReporte): ValorRetoVista {
+  const sello = getSelloCupo(reto.participaciones, reto.tope);
+  const base = getBaseAlcance(reto, datos);
+  const alcance = getAlcance(reto.personas, base);
+
+  if (reto.participaciones === 0) {
+    return { texto: '0', sello, alcance };
+  }
+  if (reto.personas === undefined) {
+    return { texto: formatMiles(reto.participaciones), sello, alcance };
+  }
+
+  const partes: string[] = [formatMiles(reto.participaciones)];
+  if (reto.personas < reto.participaciones) {
+    partes.push(`${formatMiles(reto.personas)} ${reto.personas === 1 ? 'persona' : 'personas'}`);
+  }
+  if (base && alcance.porcentaje !== null) {
+    const limitado = Math.max(0, Math.min(reto.personas, base.presentes));
+    const pct = formatPorcentaje(limitado, base.presentes);
+    partes.push(base.deGrupo ? `${pct} del grupo` : pct);
+  }
+  return { texto: partes.join(' · '), sello, alcance };
+}
+
+/** Subtítulo explicativo de la sección de retos (HU-M101 §2). */
+export function getDescripcionRetos(datos: DatosReporte): string {
+  const conGrupo = datos.participacion.porReto.some((r) => Boolean(r.grupo));
+  return conGrupo
+    ? 'Cuántas veces se hizo cada reto y qué parte de los presentes lo hizo (en los retos de un grupo, qué parte de los presentes de ese grupo).'
+    : 'Cuántas veces se hizo cada reto y qué parte de los presentes lo hizo.';
+}
+
+/** El título de la sección de puntos (HU-M104 §1). */
+export function getTituloPuntos(nombrePuntos: string): { titulo: string; alias: string | null } {
+  const limpio = nombrePuntos.trim();
+  if (!limpio || limpio.toLowerCase() === 'puntos') {
+    return { titulo: 'Puntos', alias: null };
+  }
+  return { titulo: 'Puntos', alias: limpio.charAt(0).toUpperCase() + limpio.slice(1) };
+}
+
+export interface BalancePuntos {
+  readonly ganados: number;
+  readonly ajustados: number;
+  readonly repartidos: number;
+  readonly canjeados: number;
+  readonly vencidos: number;
+  readonly tasaCanje: string;
+  readonly tasaVencidos: string;
+  readonly porcentajeCanje: number;
+  readonly porcentajeVencidos: number;
+}
+
+/** Balance de puntos (HU-M104 §2): `null` con tramo, si no cierra o si `repartidos <= 0`. */
+export function getBalancePuntos(datos: DatosReporte): BalancePuntos | null {
+  if (datos.tramo !== null) return null;
+  const { ganados, ajustados, canjeados, vencidos } = datos.puntos;
+  const repartidos = ganados + ajustados;
+  if (repartidos <= 0 || repartidos !== canjeados + vencidos) return null;
+  const porcentajeCanje = Math.max(0, Math.min(100, (canjeados / repartidos) * 100));
+  const porcentajeVencidos = Math.max(0, 100 - porcentajeCanje);
+  return {
+    ganados,
+    ajustados,
+    repartidos,
+    canjeados,
+    vencidos,
+    tasaCanje: formatPorcentaje(canjeados, repartidos),
+    tasaVencidos: formatPorcentaje(vencidos, repartidos),
+    porcentajeCanje,
+    porcentajeVencidos,
+  };
+}
+
+export interface PremioVista {
+  readonly nombre: string;
+  readonly entregados: number;
+  readonly anulados: number;
+  readonly sobrante: number;
+  readonly stockTotal: number | null;
+  readonly agotado: boolean;
+  /** Solo cantidades: `'7 de 10 entregados'`, `'5 de 5 entregados · agotado'` o `'7 entregados'`. */
+  readonly cantidadTexto: string;
+  /** Línea completa: `'Botella térmica: 7 de 10 entregados'`. */
+  readonly texto: string;
+}
+
+/** Resumen y lista de premios con su stock (HU-M105). */
+export function getPremiosVista(datos: DatosReporte): {
+  resumen: string;
+  premios: readonly PremioVista[];
+} {
+  const { canjes, gratuitos, porPremio } = datos.premios;
+  let resumen: string;
+  if (canjes === 0) {
+    resumen = 'Nadie canjeó premios.';
+  } else if (gratuitos > 0) {
+    resumen = `${formatMiles(canjes)} ${canjes === 1 ? 'canje' : 'canjes'} · ${formatMiles(gratuitos)} ${gratuitos === 1 ? 'gratuito' : 'gratuitos'} (de un grupo)`;
+  } else {
+    resumen = `${formatMiles(canjes)} ${canjes === 1 ? 'canje' : 'canjes'}`;
+  }
+
+  const premios = porPremio.map<PremioVista>((p) => {
+    const stock =
+      datos.tramo === null && p.stockTotal !== undefined && p.stockTotal > 0 ? p.stockTotal : null;
+    const agotado = stock !== null && p.entregados >= stock;
+    const cantidadTexto =
+      stock !== null
+        ? `${formatMiles(p.entregados)} de ${formatMiles(stock)} entregados${agotado ? ' · agotado' : ''}`
+        : `${formatMiles(p.entregados)} entregados`;
+    return {
+      nombre: p.nombre,
+      entregados: p.entregados,
+      anulados: p.anulados,
+      sobrante: p.sobrante,
+      stockTotal: stock,
+      agotado,
+      cantidadTexto,
+      texto: `${p.nombre}: ${cantidadTexto}`,
+    };
+  });
+
+  return { resumen, premios };
+}
+
+export interface FranjaVista {
+  readonly hora: string;
+  readonly rango: string;
+  readonly corta: string;
+  /** `null` si la franja está oculta por privacidad. */
+  readonly activos: number | null;
+  /** Check-ins de esa hora; `null` si la franja está oculta por privacidad. */
+  readonly llegadas: number | null;
+  readonly reservada: boolean;
+  readonly pico: boolean;
+}
+
+export function formatLlegadas(cantidad: number): string {
+  return `${formatMiles(cantidad)} ${cantidad === 1 ? 'llegada' : 'llegadas'}`;
+}
+
+const HORA_MS = 3_600_000;
+
+/** Franjas por hora con rangos, huecos en 0, hora pico y privacidad (HU-M106). */
+export function getFranjasVista(
+  datos: DatosReporte,
+  zona: string,
+  opciones: { readonly ocultarReservadas?: boolean } = {},
+): {
+  franjas: readonly FranjaVista[];
+  pico: string | null;
+  nota: string;
+} {
+  const nota = TEXTOS_REPORTE.notaFranjas;
+  const crudas = datos.asistencia.franjas;
+  if (!crudas || crudas.length === 0) {
+    return { franjas: [], pico: null, nota };
+  }
+
+  const formato = new Intl.DateTimeFormat('es-BO', {
+    timeZone: zona,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  const porMs = new Map<number, (typeof crudas)[number]>();
+  let minMs = Infinity;
+  let maxMs = -Infinity;
+  for (const f of crudas) {
+    const ms = Date.parse(f.hora);
+    if (!Number.isFinite(ms)) continue;
+    porMs.set(ms, f);
+    if (ms < minMs) minMs = ms;
+    if (ms > maxMs) maxMs = ms;
+  }
+  if (!Number.isFinite(minMs)) {
+    return { franjas: [], pico: null, nota };
+  }
+
+  const filas: {
+    hora: string;
+    rango: string;
+    corta: string;
+    activos: number | null;
+    llegadas: number | null;
+    reservada: boolean;
+    activosReales: number;
+  }[] = [];
+
+  for (let ms = minMs; ms <= maxMs; ms += HORA_MS) {
+    const f = porMs.get(ms);
+    const inicio = formato.format(new Date(ms));
+    const fin = formato.format(new Date(ms + HORA_MS));
+    const activosReales = f?.activos ?? 0;
+    const llegadasReales = f?.checkIns ?? 0;
+    const reservada = Boolean(f?.reservada) || (activosReales > 0 && activosReales < UMBRAL_FRANJA);
+    const oculta = Boolean(f?.reservada) || (Boolean(opciones.ocultarReservadas) && reservada);
+    filas.push({
+      hora: f?.hora ?? new Date(ms).toISOString(),
+      rango: `${inicio} a ${fin}`,
+      corta: inicio.slice(0, 2),
+      activos: oculta ? null : activosReales,
+      llegadas: oculta ? null : llegadasReales,
+      reservada,
+      activosReales,
+    });
+  }
+
+  const maxNoReservado = filas.reduce(
+    (max, f) => (!f.reservada && f.activosReales > max ? f.activosReales : max),
+    0,
+  );
+  const franjas: FranjaVista[] = filas.map((f) => ({
+    hora: f.hora,
+    rango: f.rango,
+    corta: f.corta,
+    activos: f.activos,
+    llegadas: f.llegadas,
+    reservada: f.reservada,
+    pico: maxNoReservado > 0 && !f.reservada && f.activosReales === maxNoReservado,
+  }));
+
+  const picos = franjas.filter((f) => f.pico).map((f) => f.rango);
+  let pico: string | null = null;
+  if (picos.length === 1) {
+    pico = `Hora pico: ${picos[0]}, con ${formatMiles(maxNoReservado)} personas activas.`;
+  } else if (picos.length > 1) {
+    pico = `Hora pico: ${picos.slice(0, -1).join(', ')} y ${picos.at(-1)}, con ${formatMiles(maxNoReservado)} personas activas.`;
+  }
+
+  return { franjas, pico, nota };
+}
+
+export interface FilaAgrupadaVista {
+  readonly nombre: string;
+  /** `'Marca Tres · 2 retos'` o `'Marca Uno'`. */
+  readonly etiqueta: string;
+  readonly valor: number;
+  readonly personas: number | null;
+  /** `' · 12 personas · 38 %'` | `' · 50 %'` | `''` (v1 o 0). */
+  readonly detalle: string;
+  /** Para el PDF (omite `'N personas'`): `' · 38 %'` | `''`. */
+  readonly detallePdf: string;
+  readonly alcance: Alcance;
+}
+
+/** Presentación compartida para *Por sponsor* y *Por lugar* (HU-M103 §6). No depende de IDs. */
+export function getAgrupadoVista(
+  filas: readonly (SponsorReporte | LugarReporte)[],
+  presentes: number,
+  porReto: readonly RetoReporte[],
+  tipo: 'sponsor' | 'lugar',
+): {
+  filas: readonly FilaAgrupadaVista[];
+  sinAgrupar: number;
+  notaSinAgrupar: string | null;
+} {
+  const resultado = filas.map<FilaAgrupadaVista>((fila) => {
+    const retos =
+      'retos' in fila && fila.retos !== undefined
+        ? fila.retos
+        : porReto.filter((r) => (tipo === 'sponsor' ? r.sponsor : r.lugar) === fila.nombre).length;
+    const etiqueta = retos > 1 ? `${fila.nombre} · ${retos} retos` : fila.nombre;
+    const alcance = getAlcance(fila.personas, { presentes, deGrupo: false });
+
+    let detalle = '';
+    let detallePdf = '';
+    if (fila.participaciones > 0 && fila.personas !== undefined) {
+      const partes: string[] = [];
+      if (fila.personas < fila.participaciones) {
+        partes.push(
+          `${formatMiles(fila.personas)} ${fila.personas === 1 ? 'persona' : 'personas'}`,
+        );
+      }
+      if (alcance.porcentaje !== null && presentes > 0) {
+        const pct = formatPorcentaje(Math.min(fila.personas, presentes), presentes);
+        partes.push(pct);
+        detallePdf = ` · ${pct}`;
+      }
+      if (partes.length > 0) {
+        detalle = ` · ${partes.join(' · ')}`;
+      }
+    }
+
+    return {
+      nombre: fila.nombre,
+      etiqueta,
+      valor: fila.participaciones,
+      personas: alcance.personas,
+      detalle,
+      detallePdf,
+      alcance,
+    };
+  });
+
+  const sinAgrupar = porReto.filter((r) => (tipo === 'sponsor' ? !r.sponsor : !r.lugar)).length;
+  let notaSinAgrupar: string | null = null;
+  if (sinAgrupar > 0) {
+    const entidad = tipo === 'sponsor' ? 'sponsor' : 'lugar';
+    notaSinAgrupar =
+      sinAgrupar === 1
+        ? `1 reto sin ${entidad} no está en esta lista.`
+        : `${sinAgrupar} retos sin ${entidad} no están en esta lista.`;
+  }
+
+  return { filas: resultado, sinAgrupar, notaSinAgrupar };
 }

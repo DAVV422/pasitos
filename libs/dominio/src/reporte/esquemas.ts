@@ -15,3 +15,24 @@ export const esquemaCompartirReporte = z.object({
   cambiarEnlace: z.boolean().optional(),
 });
 export type DatosCompartirReporte = z.infer<typeof esquemaCompartirReporte>;
+
+/** `GET /eventos/:eventoId/reporte/pdf` y `/csv` (HU-M106 §2.1). */
+export const esquemaExportarReporte = z
+  .object({
+    horas: z.enum(['ocultar', 'mostrar']).optional().default('ocultar'),
+    desde: z.iso.datetime({ offset: true }).optional(),
+    hasta: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((q) => (q.desde === undefined) === (q.hasta === undefined), {
+    message: 'Desde y Hasta tienen que ir juntos.',
+    path: ['hasta'],
+  })
+  .refine(
+    (q) =>
+      q.desde === undefined || q.hasta === undefined || Date.parse(q.hasta) > Date.parse(q.desde),
+    {
+      message: 'Hasta tiene que ser después de Desde.',
+      path: ['hasta'],
+    },
+  );
+export type DatosExportarReporte = z.infer<typeof esquemaExportarReporte>;

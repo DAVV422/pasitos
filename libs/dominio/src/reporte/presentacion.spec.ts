@@ -1,14 +1,22 @@
-import { conCambios, datosPequenoV1, datosPilotoV1 } from './datos-prueba';
+import { conCambios, datosPequenoV1, datosPilotoV1, datosPilotoV2 } from './datos-prueba';
 import {
   formatMiles,
   formatPorcentaje,
+  formatValorReto,
+  getAgrupadoVista,
   getAlcance,
+  getBalancePuntos,
+  getBaseAlcance,
+  getFranjasVista,
   getNumerosGrandes,
+  getPremiosVista,
   getSelloCupo,
+  getTituloPuntos,
   TEXTOS_REPORTE,
   UMBRAL_CUPO_VISIBLE,
   UMBRAL_FRANJA,
 } from './presentacion';
+import { toReportePublico } from './reporte';
 
 describe('presentación compartida del reporte (T-M103)', () => {
   it('formatPorcentaje: 0, <1 %, 100 %, redondeo normal y sin total', () => {
@@ -132,5 +140,211 @@ describe('presentación compartida del reporte (T-M103)', () => {
       etiqueta: 'Hicieron al menos un reto',
       valor: '50 %',
     });
+  });
+
+  it('getBaseAlcance y formatValorReto (HU-M101): general, repetible, 0, grupo, soloTotales y v1', () => {
+    const reto1 = datosPilotoV2.participacion.porReto[0]!;
+    expect(getBaseAlcance(reto1, datosPilotoV2)).toEqual({ presentes: 32, deGrupo: false });
+    expect(formatValorReto(reto1, datosPilotoV2).texto).toBe('15 · 47 %');
+
+    // Más participaciones que personas.
+    const repetible = { ...reto1, participaciones: 15, personas: 9 };
+    expect(formatValorReto(repetible, datosPilotoV2).texto).toBe('15 · 9 personas · 28 %');
+
+    // Sin participaciones.
+    const cero = { ...reto1, participaciones: 0, personas: 0 };
+    expect(formatValorReto(cero, datosPilotoV2).texto).toBe('0');
+
+    // Reporte v1 (sin personas).
+    expect(formatValorReto(datosPilotoV1.participacion.porReto[0]!, datosPilotoV1).texto).toBe(
+      '15',
+    );
+
+    // Reto de un grupo con porGrupo.
+    const conGrupo = conCambios(datosPilotoV2, {
+      participacion: {
+        porGrupo: [
+          { nombre: 'VIP', presentes: 6, participaciones: 4 },
+          { nombre: 'Vacío', presentes: 0, participaciones: 0 },
+        ],
+      },
+    });
+    const retoVip = { ...reto1, participaciones: 4, personas: 4, grupo: 'VIP' };
+    expect(getBaseAlcance(retoVip, conGrupo)).toEqual({ presentes: 6, deGrupo: true });
+    expect(formatValorReto(retoVip, conGrupo).texto).toBe('4 · 67 % del grupo');
+
+    // Grupo con 0 presentes o ausente.
+    expect(getBaseAlcance({ ...retoVip, grupo: 'Vacío' }, conGrupo)).toBeNull();
+    expect(getBaseAlcance({ ...retoVip, grupo: 'Borrado' }, conGrupo)).toBeNull();
+
+    // Grupo con soloTotales (porGrupo: null): sin porcentaje.
+    const soloTotales = conCambios(datosPilotoV2, {
+      soloTotales: true,
+      participacion: { porGrupo: null },
+    });
+    expect(getBaseAlcance(retoVip, soloTotales)).toBeNull();
+    expect(formatValorReto(retoVip, soloTotales).texto).toBe('4');
+    expect(formatValorReto({ ...retoVip, personas: 3 }, soloTotales).texto).toBe('4 · 3 personas');
+  });
+
+  it('getTituloPuntos y getBalancePuntos (HU-M104)', () => {
+    expect(getTituloPuntos('puntos')).toEqual({ titulo: 'Puntos', alias: null });
+    expect(getTituloPuntos('Puntos')).toEqual({ titulo: 'Puntos', alias: null });
+    expect(getTituloPuntos(' puntos ')).toEqual({ titulo: 'Puntos', alias: null });
+    expect(getTituloPuntos('puntos-dia2')).toEqual({ titulo: 'Puntos', alias: 'Puntos-dia2' });
+
+    const balance = getBalancePuntos(datosPilotoV1);
+    expect(balance).toMatchObject({
+      ganados: 2610,
+      ajustados: 20,
+      repartidos: 2630,
+      canjeados: 2200,
+      vencidos: 430,
+      tasaCanje: '84 %',
+      tasaVencidos: '16 %',
+    });
+
+    // Ajustes negativos.
+    const negativo = conCambios(datosPilotoV1, {
+      puntos: { ganados: 100, ajustados: -20, canjeados: 60, vencidos: 20 },
+    });
+    expect(getBalancePuntos(negativo)).toMatchObject({
+      repartidos: 80,
+      tasaCanje: '75 %',
+      tasaVencidos: '25 %',
+    });
+
+    // Con tramo, no cierra o repartidos 0 -> null.
+    expect(
+      getBalancePuntos(
+        conCambios(datosPilotoV1, {
+          tramo: { desde: '2026-11-22T14:00:00.000Z', hasta: '2026-11-22T16:00:00.000Z' },
+        }),
+      ),
+    ).toBeNull();
+    expect(getBalancePuntos(conCambios(datosPilotoV1, { puntos: { vencidos: 999 } }))).toBeNull();
+    expect(
+      getBalancePuntos(
+        conCambios(datosPilotoV1, {
+          puntos: { ganados: 0, ajustados: 0, canjeados: 0, vencidos: 0 },
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it('getPremiosVista (HU-M105): sin gratuitos, con gratuitos, sin canjes, stock, agotado, v1 y tramo', () => {
+    const v2 = getPremiosVista(datosPilotoV2);
+    expect(v2.resumen).toBe('29 canjes');
+    expect(v2.premios[0]?.texto).toBe('Botella térmica: 7 de 20 entregados');
+
+    const agotado = getPremiosVista(
+      conCambios(datosPilotoV2, {
+        premios: {
+          canjes: 5,
+          gratuitos: 2,
+          porPremio: [
+            { nombre: 'Llavero', entregados: 5, anulados: 0, sobrante: 0, stockTotal: 5 },
+          ],
+        },
+      }),
+    );
+    expect(agotado.resumen).toBe('5 canjes · 2 gratuitos (de un grupo)');
+    expect(agotado.premios[0]?.texto).toBe('Llavero: 5 de 5 entregados · agotado');
+
+    const sinCanjes = getPremiosVista(
+      conCambios(datosPilotoV2, { premios: { canjes: 0, gratuitos: 0, entregados: 0 } }),
+    );
+    expect(sinCanjes.resumen).toBe('Nadie canjeó premios.');
+
+    // Reporte v1 o con tramo: sin "de Y".
+    expect(getPremiosVista(datosPilotoV1).premios[0]?.texto).toBe('Botella térmica: 7 entregados');
+    const conTramo = conCambios(datosPilotoV2, {
+      tramo: { desde: '2026-11-22T14:00:00.000Z', hasta: '2026-11-22T16:00:00.000Z' },
+    });
+    expect(getPremiosVista(conTramo).premios[0]?.texto).toBe('Botella térmica: 7 entregados');
+  });
+
+  it('getFranjasVista (HU-M106): rangos, empate en pico, huecos en 0, reservadas y todas reservadas', () => {
+    const vista = getFranjasVista(datosPilotoV1, 'America/La_Paz');
+    expect(vista.franjas).toHaveLength(10);
+    expect(vista.franjas[0]).toMatchObject({
+      rango: '10:00 a 11:00',
+      corta: '10',
+      activos: 2,
+      llegadas: 2,
+      reservada: true,
+      pico: false,
+    });
+    expect(vista.pico).toBe('Hora pico: 13:00 a 14:00 y 16:00 a 17:00, con 6 personas activas.');
+
+    // En público las reservadas tienen activos y llegadas en null.
+    const vistaPublica = getFranjasVista(toReportePublico(datosPilotoV1), 'America/La_Paz');
+    expect(vistaPublica.franjas[0]).toMatchObject({
+      rango: '10:00 a 11:00',
+      activos: null,
+      llegadas: null,
+      reservada: true,
+    });
+    expect(vistaPublica.franjas[3]).toMatchObject({
+      rango: '13:00 a 14:00',
+      activos: 6,
+      reservada: false,
+      pico: true,
+    });
+
+    // Hueco entre 10:00 y 12:00: aparece 11:00 a 12:00 con 0 y no reservada.
+    const conHueco = conCambios(datosPilotoV1, {
+      asistencia: {
+        franjas: [
+          { hora: '2026-11-22T14:00:00.000Z', checkIns: 5, activos: 5 },
+          { hora: '2026-11-22T16:00:00.000Z', checkIns: 8, activos: 8 },
+        ],
+      },
+    });
+    const vistaHueco = getFranjasVista(conHueco, 'America/La_Paz');
+    expect(vistaHueco.franjas).toHaveLength(3);
+    expect(vistaHueco.franjas[1]).toMatchObject({
+      rango: '11:00 a 12:00',
+      activos: 0,
+      llegadas: 0,
+      reservada: false,
+    });
+
+    // Todas reservadas: pico es null.
+    const todasReservadas = conCambios(datosPilotoV1, {
+      asistencia: {
+        franjas: [{ hora: '2026-11-22T14:00:00.000Z', checkIns: 2, activos: 2 }],
+      },
+    });
+    expect(getFranjasVista(todasReservadas, 'America/La_Paz').pico).toBeNull();
+  });
+
+  it('getAgrupadoVista (HU-M103): un reto, dos retos, retos sin sponsor y v1', () => {
+    const sponsorsV2 = getAgrupadoVista(
+      datosPilotoV2.participacion.porSponsor,
+      datosPilotoV2.asistencia.presentes,
+      datosPilotoV2.participacion.porReto,
+      'sponsor',
+    );
+    expect(sponsorsV2.sinAgrupar).toBe(2);
+    expect(sponsorsV2.notaSinAgrupar).toBe('2 retos sin sponsor no están en esta lista.');
+    const marcaUno = sponsorsV2.filas.find((f) => f.nombre === 'Marca Uno');
+    expect(marcaUno).toMatchObject({ etiqueta: 'Marca Uno', valor: 15, detalle: ' · 47 %' });
+    const marcaTres = sponsorsV2.filas.find((f) => f.nombre === 'Marca Tres');
+    expect(marcaTres).toMatchObject({
+      etiqueta: 'Marca Tres · 2 retos',
+      valor: 13,
+      detalle: ' · 11 personas · 34 %',
+      detallePdf: ' · 34 %',
+    });
+
+    // Reporte v1: sin detalle de personas/alcance.
+    const sponsorsV1 = getAgrupadoVista(
+      datosPilotoV1.participacion.porSponsor,
+      datosPilotoV1.asistencia.presentes,
+      datosPilotoV1.participacion.porReto,
+      'sponsor',
+    );
+    expect(sponsorsV1.filas[0]).toMatchObject({ valor: 15, detalle: '', detallePdf: '' });
   });
 });
