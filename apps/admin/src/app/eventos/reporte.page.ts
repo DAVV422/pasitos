@@ -18,7 +18,9 @@ import {
   getBalancePuntos,
   getBaseAlcance,
   getDescripcionRetos,
+  getEmbudo,
   getFranjasVista,
+  getMapaCalor,
   getNumerosGrandes,
   getPremiosVista,
   getTituloPuntos,
@@ -39,6 +41,7 @@ import {
   TarjetaComponent,
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
+import { MapaCalorComponent } from './mapa-calor.component';
 import { ReportesApi } from './reportes-api.service';
 
 interface Barra {
@@ -132,6 +135,7 @@ interface Atajo {
     BotonDirective,
     EncabezadoPaginaComponent,
     EstadoComponent,
+    MapaCalorComponent,
     QrComponent,
     RouterLink,
     TarjetaComponent,
@@ -300,6 +304,17 @@ interface Atajo {
             </px-tarjeta>
           }
 
+          @if (embudo(); as emb) {
+            <px-tarjeta data-testid="embudo">
+              <h2 class="mb-2 text-lg font-bold">Embudo de participación</h2>
+              <adm-barras-reporte [barras]="barrasEmbudo()" />
+              @if (emb.notaPuerta) {
+                <p class="text-muted mt-2 text-xs">{{ emb.notaPuerta }}</p>
+              }
+              <p class="text-muted mt-1 text-xs">{{ emb.nota }}</p>
+            </px-tarjeta>
+          }
+
           <px-tarjeta>
             <h2 class="mb-2 text-lg font-bold">Participación</h2>
             <p class="mb-3 text-sm">
@@ -408,6 +423,10 @@ interface Atajo {
           </px-tarjeta>
         </div>
 
+        @if (mapaCalor(); as mapa) {
+          <adm-mapa-calor [mapa]="mapa" [eventoId]="eventoId()" />
+        }
+
         <!-- Stellar: siempre del evento completo. -->
         <px-tarjeta data-testid="stellar">
           <h2 class="mb-2 text-lg font-bold">Stellar</h2>
@@ -459,6 +478,24 @@ interface Atajo {
           <p class="text-muted mb-3 text-sm">
             El PDF es siempre del evento completo. El CSV es de lo que estás viendo.
           </p>
+          @if (!r.publico && r.compartible) {
+            <div class="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="aviso-sin-qr">
+              <p class="text-muted">
+                El PDF sale sin el QR para verificarlo, porque el reporte no se comparte.
+              </p>
+              @if (puedeCompartir()) {
+                <button
+                  type="button"
+                  pxBoton="secundario"
+                  [chico]="true"
+                  [cargando]="compartiendo()"
+                  (click)="share(true)"
+                >
+                  Crear el enlace público
+                </button>
+              }
+            </div>
+          }
           @if (puedeRegenerar()) {
             <fieldset class="mb-3 flex flex-col gap-1 text-sm" data-testid="opcion-horas">
               <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
@@ -603,6 +640,22 @@ export class ReportePage implements OnInit {
   protected readonly descripcionRetos = computed(() => {
     const d = this.datos();
     return d ? getDescripcionRetos(d) : '';
+  });
+  protected readonly embudo = computed(() => {
+    const d = this.datos();
+    return d ? getEmbudo(d) : null;
+  });
+  protected readonly barrasEmbudo = computed<Barra[]>(
+    () =>
+      this.embudo()?.etapas.map((e) => ({
+        nombre: e.etiqueta,
+        valor: e.valor,
+        valorTexto: e.texto,
+      })) ?? [],
+  );
+  protected readonly mapaCalor = computed(() => {
+    const d = this.datos();
+    return d ? getMapaCalor(d) : null;
   });
   protected readonly porLugar = computed(() => {
     const d = this.datos();

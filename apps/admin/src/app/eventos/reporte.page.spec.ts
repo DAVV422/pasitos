@@ -251,4 +251,45 @@ describe('ReportePage (T-M101)', () => {
     expect(numeros).toContain('94 %');
     expect(numeros).toContain('Tasa de asistencia');
   });
+
+  it('muestra el embudo, el aviso sin QR (botón solo dueño) y el mapa de calor cuando hay plano (etapa 4)', async () => {
+    const conPlano = conCambios(datosPilotoV2, {
+      evento: { planoUrl: '/api/v1/archivos/plano-1/1200' },
+      participacion: {
+        lugaresMapa: [
+          { id: 'lg-1', nombre: 'Stand 1', tipo: 'stand', numeroMapa: 1, mapaX: 0.3, mapaY: 0.4 },
+          { id: 'lg-2', nombre: 'Stand 2', tipo: 'stand', numeroMapa: 2, mapaX: 0.6, mapaY: 0.5 },
+        ],
+      },
+    });
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: async () => buildPanel(conPlano),
+    });
+    await flush();
+    fixture.detectChanges();
+
+    expect(html.querySelector('[data-testid="embudo"]')?.textContent).toContain(
+      'Embudo de participación',
+    );
+    const avisoQr = html.querySelector('[data-testid="aviso-sin-qr"]');
+    expect(avisoQr?.textContent).toContain('sin el QR para verificarlo');
+    expect(avisoQr?.querySelector('button')?.textContent).toContain('Crear el enlace público');
+
+    const mapa = html.querySelector('[data-testid="mapa-calor"]');
+    expect(mapa).not.toBeNull();
+    expect(mapa?.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain(
+      'Mapa de calor',
+    );
+
+    // Para coorganizador, el aviso sin QR aparece sin el botón de crear enlace.
+    const { fixture: fixC, html: htmlC } = await render({
+      rol: 'coorganizador',
+      get: async () => buildPanel(datosPilotoV2),
+    });
+    await flush();
+    fixC.detectChanges();
+    expect(htmlC.querySelector('[data-testid="aviso-sin-qr"]')?.querySelector('button')).toBeNull();
+    expect(htmlC.querySelector('[data-testid="mapa-calor"]')).toBeNull();
+  });
 });

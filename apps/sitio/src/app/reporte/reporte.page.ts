@@ -19,6 +19,7 @@ import {
   getAgrupadoVista,
   getBalancePuntos,
   getDescripcionRetos,
+  getEmbudo,
   getFranjasVista,
   getNumerosGrandes,
   getPremiosVista,
@@ -154,6 +155,35 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                 personas activas.
               </p>
             }
+          </section>
+        }
+
+        @if (embudo(); as emb) {
+          <section class="flex flex-col gap-3" aria-labelledby="embudo" data-testid="embudo">
+            <h2 id="embudo" class="text-2xl font-extrabold">Embudo de participación</h2>
+            <ul class="flex flex-col gap-3 sm:gap-2">
+              @for (b of barrasEmbudo(); track b.nombre) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                >
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  <span
+                    class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-points-fill block h-3 rounded-full"
+                      [style.width.%]="(b.valor / maximo(barrasEmbudo())) * 100"
+                    ></span>
+                  </span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
+                </li>
+              }
+            </ul>
+            @if (emb.notaPuerta) {
+              <p class="text-muted text-xs">{{ emb.notaPuerta }}</p>
+            }
+            <p class="text-muted text-xs">{{ emb.nota }}</p>
           </section>
         }
 
@@ -409,6 +439,20 @@ export class ReportePage {
     const d = this.datos();
     return d ? getDescripcionRetos(d) : '';
   });
+
+  protected readonly embudo = computed(() => {
+    const d = this.datos();
+    return d ? getEmbudo(d) : null;
+  });
+
+  protected readonly barrasEmbudo = computed<Barra[]>(
+    () =>
+      this.embudo()?.etapas.map((e) => ({
+        nombre: e.etiqueta,
+        valor: e.valor,
+        valorTexto: e.texto,
+      })) ?? [],
+  );
 
   protected readonly porForma = computed<Barra[]>(
     () =>

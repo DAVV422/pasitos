@@ -153,5 +153,9 @@ describe('reporte compartido (HU-402)', () => {
     expect(texto).toContain('84 %');
     expect(texto).toContain('Botella térmica: 7 de 20 entregados');
     expect(texto).toContain('menos de 5');
+    expect(pagina.querySelector('[data-testid="embudo"]')?.textContent).toContain(
+      'Embudo de participación',
+    );
+    expect(pagina.querySelector('[data-testid="mapa-calor"]')).toBeNull();
   });
 });
