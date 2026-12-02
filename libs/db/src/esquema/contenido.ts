@@ -6,6 +6,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -130,8 +131,20 @@ export const premios = pgTable(
     // HU-413: cuándo se puede canjear. Sin horario, todo el evento.
     disponibleDesde: timestamp('disponible_desde', { withTimezone: true }),
     disponibleHasta: timestamp('disponible_hasta', { withTimezone: true }),
+    // T-M105: de qué sponsor es (opcional).
+    sponsorId: uuid('sponsor_id').references(() => sponsors.id),
+    // HU-M117: qué pide para canjearlo. `retos`: los de `premio_retos`, todos.
+    requisito: text('requisito').notNull().default('ninguno'),
   },
   (t) => [
+    check('premios_requisito', sql`${t.requisito} in ('ninguno', 'reto_del_sponsor', 'retos')`),
+    check(
+      'premios_requisito_sponsor',
+      sql`${t.requisito} <> 'reto_del_sponsor' or ${t.sponsorId} is not null`,
+    ),
+    index('premios_sponsor')
+      .on(t.eventoId, t.sponsorId)
+      .where(sql`${t.sponsorId} is not null`),
     check(
       'premios_horario',
       sql`${t.disponibleDesde} is null or ${t.disponibleHasta} is null or ${t.disponibleDesde} < ${t.disponibleHasta}`,
@@ -152,4 +165,24 @@ export const premios = pgTable(
     check('premios_estado', sql`${t.estado} in ('activo', 'oculto')`),
     index('premios_evento').on(t.eventoId, t.orden),
   ],
+);
+
+/**
+ * HU-M117: los retos que pide un premio con `requisito = 'retos'` (de 1 a 5; hay que cumplirlos
+ * todos). Sin `on delete` hacia el reto: un reto que pide un premio no se borra (`RETO_EN_USO`).
+ */
+export const premioRetos = pgTable(
+  'premio_retos',
+  {
+    organizacionId: uuid('organizacion_id')
+      .notNull()
+      .references(() => organizaciones.id),
+    premioId: uuid('premio_id')
+      .notNull()
+      .references(() => premios.id, { onDelete: 'cascade' }),
+    retoId: uuid('reto_id')
+      .notNull()
+      .references(() => retos.id),
+  },
+  (t) => [primaryKey({ columns: [t.premioId, t.retoId] }), index('premio_retos_reto').on(t.retoId)],
 );

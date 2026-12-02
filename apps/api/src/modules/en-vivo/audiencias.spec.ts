@@ -92,6 +92,20 @@ describe('Audiencias de los avisos en vivo (T-301)', () => {
     expect(toAvisoEnVivo(canje, asistente())).toBeNull();
   });
 
+  it('HU-M117: un canje rechazado por falta de un reto llega solo a su mesa', () => {
+    const rechazo = aviso('canje.rechazado', {
+      mesaId: 'm-1',
+      canjeId: 'c-1',
+      code: 'RETO_REQUERIDO',
+      detail: 'Para canjear Botella, completa un reto de Marca Tres.',
+    });
+    expect(toAvisoEnVivo(rechazo, mesa('m-1'))?.datos).toMatchObject({
+      detail: 'Para canjear Botella, completa un reto de Marca Tres.',
+    });
+    expect(toAvisoEnVivo(rechazo, mesa('m-2'))).toBeNull();
+    expect(toAvisoEnVivo(rechazo, asistente())).toBeNull();
+  });
+
   it('el registrador recibe solo los avisos No fui yo', () => {
     expect(
       toAvisoEnVivo(aviso('alerta.creada', { tipo: 'no_fui_yo' }), equipo('registrador')),

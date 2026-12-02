@@ -1,6 +1,11 @@
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EnlaceReto, EstadoRetoAsistente, TipoAcceso } from '@pasitos/dominio';
+import type {
+  EnlaceReto,
+  EstadoRetoAsistente,
+  RequisitoPremio,
+  TipoAcceso,
+} from '@pasitos/dominio';
 import type { LlavePublicaEc } from '@pasitos/firmas';
 import { CLAVE_IDEMPOTENCIA, FIRMAR } from '@pasitos/web-core';
 import { firstValueFrom } from 'rxjs';
@@ -102,6 +107,9 @@ export interface EventoApp {
     /** HU-413: cuándo se puede canjear. */
     readonly disponibleDesde: string | null;
     readonly disponibleHasta: string | null;
+    /** T-M105 y HU-M117: de qué sponsor es y qué reto pide (un API viejo no los manda). */
+    readonly sponsorId?: string | null;
+    readonly requisito?: RequisitoPremio;
   }[];
   readonly agenda: readonly ActividadApp[];
 }

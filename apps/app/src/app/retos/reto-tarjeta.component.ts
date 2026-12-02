@@ -14,6 +14,25 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
     <article class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
       <div class="flex items-start justify-between gap-3">
         <h3 class="text-lg leading-snug font-bold">
+          <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
+          @if (enlace() && r.sponsor; as sponsor) {
+            <span
+              class="text-muted mb-0.5 flex items-center gap-2 text-sm font-semibold"
+              data-testid="sponsor-reto"
+            >
+              @if (sponsor.logoUrl) {
+                <img
+                  class="h-6 w-6 shrink-0 rounded object-contain"
+                  [src]="sponsor.logoUrl"
+                  alt=""
+                  width="24"
+                  height="24"
+                  loading="lazy"
+                />
+              }
+              {{ sponsor.nombre }}
+            </span>
+          }
           @if (enlace()) {
             <a [routerLink]="['/retos', r.id]" class="hover:underline">{{ r.nombre }}</a>
           } @else {

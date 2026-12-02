@@ -4,13 +4,15 @@ import {
   Component,
   computed,
   inject,
+  input,
   type OnInit,
   signal,
 } from '@angular/core';
-import { NOMBRES_ROL, canDo } from '@pasitos/dominio';
+import { NOMBRES_ROL, canDo, findSponsorEnNombre } from '@pasitos/dominio';
 import { MODOS_QR, NOMBRES_MODO_QR, ROTACIONES_QR } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
+  DialogoComponent,
   EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
@@ -34,6 +36,15 @@ import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import { EventosApi, type FilaContenido, type RetoPanel } from './eventos-api.service';
 
 const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
+
+/** El valor del filtro para los retos sin sponsor (los ids son uuid: no choca). */
+const SIN_SPONSOR = 'sin';
+
+/** HU-M116: un reto que nombra a un sponsor sin tenerlo asignado. */
+interface RetoSinAsignar {
+  readonly reto: RetoPanel;
+  readonly sponsor: { readonly id: string; readonly nombre: string };
+}
 
 interface EnlaceForm {
   url: string;
@@ -105,6 +116,7 @@ function toIso(local: string): string | null {
     ChipComponent,
     EstadoComponent,
     TarjetaComponent,
+    DialogoComponent,
     EncabezadoPaginaComponent,
     MenuAccionesComponent,
     PanelLateralComponent,
@@ -141,6 +153,41 @@ function toIso(local: string): string | null {
               (input)="set('nombre', valorDe($event))"
             />
           </px-campo>
+          <!-- HU-M116: a la vista (en Avanzado terminaba escrito en el nombre). -->
+          <px-campo
+            etiqueta="Sponsor"
+            [opcional]="true"
+            ayuda="Así sale en la app y en el reporte. No hace falta escribirlo en el nombre."
+            [error]="errores()['sponsorId'] ?? null"
+            #f10="pxCampo"
+          >
+            <select
+              [id]="f10.idControl"
+              [attr.aria-describedby]="f10.idDescripcion"
+              data-testid="reto-sponsor"
+              (change)="set('sponsorId', valorDe($event))"
+            >
+              <option value="">Ninguno</option>
+              @for (s of sponsors(); track s.id) {
+                <option [value]="s.id" [selected]="form().sponsorId === s.id">
+                  {{ s['nombre'] }}
+                </option>
+              }
+            </select>
+          </px-campo>
+          @if (sugerencia(); as sugerido) {
+            <p class="flex flex-wrap items-center gap-2 text-sm" data-testid="sugerencia-sponsor">
+              ¿Es de {{ sugerido.nombre }}?
+              <button
+                type="button"
+                pxBoton="secundario"
+                [chico]="true"
+                (click)="set('sponsorId', sugerido.id)"
+              >
+                Asignar
+              </button>
+            </p>
+          }
           <px-campo
             etiqueta="Cómo se completa"
             [opcional]="true"
@@ -485,30 +532,7 @@ function toIso(local: string): string | null {
             </px-campo>
           </div>
         </pnl-seccion>
-        <pnl-seccion
-          titulo="Avanzado"
-          [plegable]="true"
-          [abierta]="!!form().sponsorId || !!form().grupoId"
-        >
-          <px-campo
-            etiqueta="Sponsor"
-            [opcional]="true"
-            ayuda="Para el reporte por sponsor."
-            #f10="pxCampo"
-          >
-            <select
-              [id]="f10.idControl"
-              [attr.aria-describedby]="f10.idDescripcion"
-              (change)="set('sponsorId', valorDe($event))"
-            >
-              <option value="">Ninguno</option>
-              @for (s of sponsors(); track s.id) {
-                <option [value]="s.id" [selected]="form().sponsorId === s.id">
-                  {{ s['nombre'] }}
-                </option>
-              }
-            </select>
-          </px-campo>
+        <pnl-seccion titulo="Avanzado" [plegable]="true" [abierta]="!!form().grupoId">
           <px-campo
             etiqueta="Solo para el grupo"
             [opcional]="true"
@@ -539,13 +563,47 @@ function toIso(local: string): string | null {
         <px-estado tipo="error" titulo="No pudimos cargar los retos" [traceId]="traceId()" />
       }
       @default {
-        @for (reto of retos(); track reto.id) {
+        @if (puedeEditar() && sinAsignar().length > 0) {
+          <px-aviso variante="advertencia" data-testid="aviso-sin-sponsor">
+            {{
+              sinAsignar().length === 1
+                ? '1 reto nombra a un sponsor y no lo tiene asignado.'
+                : sinAsignar().length + ' retos nombran a un sponsor y no lo tienen asignado.'
+            }}
+            <button type="button" class="underline" (click)="openRevision()">Revisar</button>
+          </px-aviso>
+        }
+        @if (sponsors().length > 0 && retos().length > 0) {
+          <div class="flex flex-wrap gap-2">
+            <select
+              aria-label="Sponsor"
+              data-testid="filtro-sponsor"
+              (change)="filtroSponsor.set(valorDe($event))"
+            >
+              <option value="">Todos los sponsors</option>
+              @for (s of sponsors(); track s.id) {
+                <option [value]="s.id" [selected]="filtroSponsor() === s.id">
+                  {{ s['nombre'] }}
+                </option>
+              }
+              <option [value]="sinSponsor" [selected]="filtroSponsor() === sinSponsor">
+                Sin sponsor
+              </option>
+            </select>
+          </div>
+        }
+        @for (reto of retosFiltrados(); track reto.id) {
           <px-tarjeta>
             <div class="flex flex-wrap items-start justify-between gap-2">
               <span>
                 <b>{{ reto.nombre }}</b> · {{ reto.puntos }} {{ nombrePuntos() }}
                 @if (nombreGrupo(reto.grupoId); as g) {
                   <px-chip variante="puntos">{{ g }}</px-chip>
+                }
+                @if (nombreSponsor(reto.sponsorId); as sponsor) {
+                  <span class="text-muted block text-sm" data-testid="sponsor-reto">{{
+                    sponsor
+                  }}</span>
                 }
                 <span class="text-muted block text-sm">
                   {{
@@ -606,15 +664,66 @@ function toIso(local: string): string | null {
             }
           </px-tarjeta>
         } @empty {
-          <px-estado tipo="vacio" titulo="Todavía no hay retos"
-            >Crea retos para premiar la participación en charlas y stands.</px-estado
-          >
+          @if (retos().length > 0) {
+            <px-estado tipo="vacio" titulo="Ningún reto con ese sponsor"
+              >Elige otro sponsor o «Todos los sponsors».</px-estado
+            >
+          } @else {
+            <px-estado tipo="vacio" titulo="Todavía no hay retos"
+              >Crea retos para premiar la participación en charlas y stands.</px-estado
+            >
+          }
         }
       }
     }
+
+    <!-- HU-M116: asignar el sponsor a los retos que lo tienen solo en el nombre. -->
+    <pnl-dialogo
+      titulo="Retos que nombran a un sponsor"
+      [abierto]="revisando()"
+      (cerrado)="revisando.set(false)"
+    >
+      <div class="flex flex-col gap-3" data-testid="dialogo-sponsors">
+        <p class="text-muted text-sm">
+          Marca los que son de ese sponsor. El nombre no cambia: solo se asigna el sponsor.
+        </p>
+        @for (item of revision(); track item.reto.id) {
+          <label class="flex items-start gap-2">
+            <input
+              type="checkbox"
+              [checked]="marcados().has(item.reto.id)"
+              (change)="toggleMarcado(item.reto.id)"
+            />
+            <span>
+              {{ item.reto.nombre }}
+              <span class="text-muted block text-sm">→ {{ item.sponsor.nombre }}</span>
+            </span>
+          </label>
+        }
+        @if (noGuardados().length > 0) {
+          <px-aviso variante="peligro" role="alert" data-testid="no-guardados">
+            No se guardaron: {{ noGuardados().join(', ') }}.
+          </px-aviso>
+        }
+      </div>
+      <div pnlPie>
+        <button
+          type="button"
+          pxBoton
+          data-testid="asignar-marcados"
+          [cargando]="asignando()"
+          [deshabilitado]="marcados().size === 0"
+          (click)="assignSponsors()"
+        >
+          Asignar a los marcados
+        </button>
+      </div>
+    </pnl-dialogo>
   `,
 })
 export class RetosPage implements OnInit {
+  /** HU-M108: `?revisar=sponsors` (desde el cierre) abre el diálogo de asignar sponsors. */
+  readonly revisar = input<string | undefined>();
   private readonly api = inject(EventosApi);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
@@ -633,6 +742,39 @@ export class RetosPage implements OnInit {
   protected readonly retos = signal<readonly RetoPanel[]>([]);
   protected readonly lugares = signal<readonly FilaContenido[]>([]);
   protected readonly sponsors = signal<readonly FilaContenido[]>([]);
+  /** HU-M116: `{ id, nombre }` de cada sponsor, para buscarlo en los nombres. */
+  private readonly sponsorsPorNombre = computed(() =>
+    this.sponsors().map((s) => ({ id: s.id, nombre: String(s['nombre']) })),
+  );
+  /** HU-M116: el sponsor que nombra el reto que se edita, si todavía no tiene uno. */
+  protected readonly sugerencia = computed(() =>
+    this.form().sponsorId
+      ? null
+      : findSponsorEnNombre(this.form().nombre, this.sponsorsPorNombre()),
+  );
+  /** Vacío = todos; `SIN_SPONSOR` = los que no tienen; si no, el id del sponsor. */
+  protected readonly filtroSponsor = signal('');
+  protected readonly sinSponsor = SIN_SPONSOR;
+  protected readonly retosFiltrados = computed(() => {
+    const filtro = this.filtroSponsor();
+    if (!filtro) return this.retos();
+    const sponsorId = filtro === SIN_SPONSOR ? null : filtro;
+    return this.retos().filter((r) => r.sponsorId === sponsorId);
+  });
+  /** Los retos sin sponsor cuyo nombre nombra a uno (el del carnet se configura en otra parte). */
+  protected readonly sinAsignar = computed<readonly RetoSinAsignar[]>(() =>
+    this.retos().flatMap((reto) => {
+      if (reto.sponsorId || reto.tipo === 'verificacion_ci') return [];
+      const sponsor = findSponsorEnNombre(reto.nombre, this.sponsorsPorNombre());
+      return sponsor ? [{ reto, sponsor }] : [];
+    }),
+  );
+  protected readonly revisando = signal(false);
+  /** Lo que muestra el diálogo: fijo mientras está abierto, aunque la lista se recargue. */
+  protected readonly revision = signal<readonly RetoSinAsignar[]>([]);
+  protected readonly marcados = signal<ReadonlySet<string>>(new Set());
+  protected readonly asignando = signal(false);
+  protected readonly noGuardados = signal<readonly string[]>([]);
   protected readonly grupos = signal<readonly GrupoPanel[]>([]);
   /** HU-322: el equipo que puede revisar fotos (los miembros que aceptaron). */
   protected readonly revisores = signal<readonly { id: string; nombre: string }[]>([]);
@@ -651,7 +793,11 @@ export class RetosPage implements OnInit {
   protected readonly valorDe = valorDe;
 
   ngOnInit(): void {
-    void this.load();
+    void this.load().then(() => {
+      if (this.revisar() === 'sponsors' && this.puedeEditar() && this.sinAsignar().length > 0) {
+        this.openRevision();
+      }
+    });
   }
 
   protected modoTexto(modo: (typeof MODOS_QR)[number]) {
@@ -781,6 +927,7 @@ export class RetosPage implements OnInit {
     } catch (error) {
       const campos = [
         'nombre',
+        'sponsorId',
         'puntos',
         'topeTotal',
         'lugarId',
@@ -830,6 +977,50 @@ export class RetosPage implements OnInit {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
     await this.load();
+  }
+
+  protected nombreSponsor(id: string | null): string | null {
+    return id ? (this.sponsorsPorNombre().find((s) => s.id === id)?.nombre ?? null) : null;
+  }
+
+  protected openRevision(): void {
+    this.revision.set(this.sinAsignar());
+    this.marcados.set(new Set(this.sinAsignar().map((i) => i.reto.id)));
+    this.noGuardados.set([]);
+    this.revisando.set(true);
+  }
+
+  protected toggleMarcado(id: string): void {
+    const marcados = new Set(this.marcados());
+    if (marcados.has(id)) marcados.delete(id);
+    else marcados.add(id);
+    this.marcados.set(marcados);
+  }
+
+  /**
+   * Un `PATCH` por reto, en serie (cada uno deja su `reto.update` en la bitácora). Si uno falla, se
+   * sigue con los demás y al final se dice cuáles no se guardaron.
+   */
+  protected async assignSponsors(): Promise<void> {
+    const elegidos = this.revision().filter((i) => this.marcados().has(i.reto.id));
+    this.asignando.set(true);
+    const fallidos: RetoSinAsignar[] = [];
+    for (const item of elegidos) {
+      try {
+        await this.api.updateReto(item.reto.id, { sponsorId: item.sponsor.id });
+      } catch {
+        fallidos.push(item);
+      }
+    }
+    this.asignando.set(false);
+    this.noGuardados.set(fallidos.map((i) => i.reto.nombre));
+    await this.load();
+    if (fallidos.length === 0) {
+      this.revisando.set(false);
+      this.avisos.ok(elegidos.length === 1 ? 'Sponsor asignado.' : 'Sponsors asignados.');
+    } else {
+      this.revision.set(fallidos);
+    }
   }
 
   protected nombreGrupo(id: string | null): string | null {

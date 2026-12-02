@@ -7,6 +7,7 @@ import {
   outbox,
   pantallas,
   preguntasFrecuentes,
+  premios,
   retos,
   sponsors,
   withOrganizacion,
@@ -329,6 +330,9 @@ export class ContenidoService {
     }
     if (recurso === 'sponsors') {
       await sumar('actividad', actividades, actividades.sponsorId, actividades.titulo);
+      // T-M105: los retos y los premios del sponsor tampoco lo dejan borrar (la FK lo impide).
+      await sumar('reto', retos, retos.sponsorId, retos.nombre);
+      await sumar('premio', premios, premios.sponsorId, premios.nombre);
       if (usos.length > 0) {
         throw new AppError('RECURSO_EN_USO', { meta: { usadoPor: usos } });
       }

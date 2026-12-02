@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type EstadoApp, type VistaCobro } from '../asistente-api.service';
 import { SesionAsistente } from '../sesion-asistente';
 import { CobroPage } from './cobro.page';
@@ -77,5 +78,26 @@ describe('CobroPage (HU-313)', () => {
       b.textContent?.includes('Confirmar canje'),
     );
     expect(boton?.disabled || boton?.getAttribute('aria-disabled') === 'true').toBe(true);
+  });
+
+  it('HU-M117: si falta el reto, el motivo y «Ver el reto»', async () => {
+    api.getCobro.mockResolvedValue(VISTA);
+    api.confirmCobro.mockRejectedValue(
+      new ErrorApi(
+        'RETO_REQUERIDO',
+        409,
+        'Para canjear Taza, completa «Selfie en el stand».',
+        null,
+        [],
+        { faltan: [{ id: 'r1', nombre: 'Selfie en el stand' }] },
+      ),
+    );
+    const fixture = await render();
+    const html = fixture.nativeElement as HTMLElement;
+    [...html.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmar'))?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    fixture.detectChanges();
+    expect(html.textContent).toContain('Para canjear Taza, completa «Selfie en el stand».');
+    expect(html.querySelector('[data-testid="ver-reto"]')?.getAttribute('href')).toBe('/retos/r1');
   });
 });

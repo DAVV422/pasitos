@@ -17,6 +17,12 @@ export const CATALOGO_ERRORES = {
     title: 'Premio fuera de horario',
     mensaje: 'Este premio no se puede canjear a esta hora.',
   },
+  // HU-M117: el premio pide cumplir un reto (de su sponsor o uno elegido).
+  RETO_REQUERIDO: {
+    status: 409,
+    title: 'Falta un reto',
+    mensaje: 'Para canjear este premio primero tienes que cumplir un reto.',
+  },
   REPORTE_NO_DISPONIBLE: {
     status: 409,
     title: 'Reporte no disponible',
@@ -406,6 +412,12 @@ export const CATALOGO_ERRORES = {
     status: 409,
     title: 'Reto con participaciones',
     mensaje: 'Este reto ya tiene participaciones. Puedes desactivarlo.',
+  },
+  // HU-M117: un reto que pide un premio no se borra.
+  RETO_EN_USO: {
+    status: 409,
+    title: 'Reto en uso',
+    mensaje: 'Este reto lo pide un premio. Quítalo del premio antes de borrarlo.',
   },
   TOPE_NO_BAJA: {
     status: 422,

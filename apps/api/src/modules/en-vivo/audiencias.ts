@@ -148,8 +148,10 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         : null;
     }
 
+    // HU-M117: `canje.rechazado`, el celular no pudo confirmar porque falta un reto.
     case 'canje.confirmado':
     case 'canje.vencido':
+    case 'canje.rechazado':
       return veLaMesa(suscriptor, texto(payload, 'mesaId')) ? { evento: aviso.tipo, datos } : null;
 
     case 'stock.bajo':

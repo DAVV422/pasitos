@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
-import { bitacora, canjes, mesas, premios } from '@pasitos/db';
+import { bitacora, canjes, mesas, premioRetos, premios, retos, sponsors } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
+import { uuidv7 } from 'uuidv7';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
   addRol,
@@ -145,6 +146,204 @@ describe('Catálogo de canje (HU-208)', () => {
     expect(filas.find((f) => f.accion === 'premio.update')).toMatchObject({
       antes: { puntos: 120 },
       despues: { puntos: 150 },
+    });
+  });
+
+  describe('el sponsor del premio (T-M105)', () => {
+    async function createSponsor(eventoId: string, organizacionId: string, nombre: string) {
+      const id = uuidv7();
+      await base.sistema.db.insert(sponsors).values({ id, organizacionId, eventoId, nombre });
+      return id;
+    }
+
+    it('se guarda con un sponsor del evento, se cambia y se quita, con su bitácora', async () => {
+      const marcaUno = await createSponsor(evento.eventoId, evento.organizacionId, 'Marca Uno');
+      const creado = await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        sponsorId: marcaUno,
+      });
+      expect(creado.statusCode).toBe(201);
+      expect(creado.json()).toMatchObject({ sponsorId: marcaUno });
+      const lista = await pedir('GET', `/eventos/${evento.eventoId}/premios`);
+      expect(
+        lista.json().items.find((p: { id: string }) => p.id === creado.json().id),
+      ).toMatchObject({ sponsorId: marcaUno });
+
+      const quitado = await pedir('PATCH', `/premios/${creado.json().id}`, { sponsorId: null });
+      expect(quitado.json()).toMatchObject({ sponsorId: null });
+      const [cambio] = await base.sistema.db
+        .select()
+        .from(bitacora)
+        .where(eq(bitacora.objetoId, creado.json().id))
+        .then((filas) => filas.filter((f) => f.accion === 'premio.update'));
+      expect(cambio).toMatchObject({
+        antes: { sponsorId: marcaUno },
+        despues: { sponsorId: null },
+      });
+    });
+
+    it('sin sponsor queda en null (los premios de antes no cambian)', async () => {
+      const creado = await pedir('POST', `/eventos/${evento.eventoId}/premios`, gorra());
+      expect(creado.json()).toMatchObject({ sponsorId: null });
+    });
+
+    it('un sponsor de otro evento da el error de campo', async () => {
+      const otro = await createEventoDePrueba(base);
+      const ajeno = await createSponsor(otro.eventoId, otro.organizacionId, 'Marca Dos');
+      const creado = await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        sponsorId: ajeno,
+      });
+      expect(creado.statusCode).toBe(400);
+      expect(creado.json()).toMatchObject({
+        code: 'VALIDACION',
+        errors: [{ field: 'sponsorId', message: 'El sponsor no es de este evento.' }],
+      });
+      const premio = (await pedir('POST', `/eventos/${evento.eventoId}/premios`, gorra())).json();
+      const editado = await pedir('PATCH', `/premios/${premio.id}`, { sponsorId: ajeno });
+      expect(editado.json()).toMatchObject({ errors: [{ field: 'sponsorId' }] });
+    });
+
+    it('borrar un sponsor con premios responde 409, no 500', async () => {
+      const marcaTres = await createSponsor(evento.eventoId, evento.organizacionId, 'Marca Tres');
+      await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        nombre: 'Botella',
+        sponsorId: marcaTres,
+      });
+      const borrar = await pedir('DELETE', `/sponsors/${marcaTres}`);
+      expect(borrar.statusCode).toBe(409);
+      expect(borrar.json()).toMatchObject({
+        code: 'RECURSO_EN_USO',
+        meta: { usadoPor: [{ tipo: 'premio', nombre: 'Botella' }] },
+      });
+    });
+  });
+
+  describe('lo que pide para canjearlo (HU-M117)', () => {
+    async function newSponsor(nombre: string) {
+      const id = uuidv7();
+      await base.sistema.db.insert(sponsors).values({
+        id,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        nombre,
+      });
+      return id;
+    }
+
+    async function newReto(nombre: string, sponsorId: string | null = null, eventoId?: string) {
+      const id = uuidv7();
+      const otro = eventoId ? await createEventoDePrueba(base) : null;
+      await base.sistema.db.insert(retos).values({
+        id,
+        organizacionId: otro?.organizacionId ?? evento.organizacionId,
+        eventoId: otro?.eventoId ?? evento.eventoId,
+        nombre,
+        tipo: 'otorgado',
+        puntos: 10,
+        topeTotal: 100,
+        sponsorId,
+      });
+      return id;
+    }
+
+    it('por defecto no pide nada', async () => {
+      const creado = await pedir('POST', `/eventos/${evento.eventoId}/premios`, gorra());
+      expect(creado.json()).toMatchObject({ requisito: 'ninguno', retosRequeridos: [] });
+    });
+
+    it('un reto de su sponsor: pide el sponsor, y que tenga retos', async () => {
+      const marcaSiete = await newSponsor('Marca Siete');
+      const sinSponsor = await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        requisito: 'reto_del_sponsor',
+      });
+      expect(sinSponsor.json()).toMatchObject({
+        code: 'VALIDACION',
+        errors: [{ field: 'requisito' }],
+      });
+      const sinRetos = await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        sponsorId: marcaSiete,
+        requisito: 'reto_del_sponsor',
+      });
+      expect(sinRetos.json()).toMatchObject({
+        errors: [
+          { field: 'requisito', message: 'Marca Siete no tiene retos. Asígnale uno en Retos.' },
+        ],
+      });
+      await newReto('Selfie en el stand', marcaSiete);
+      const bien = await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        sponsorId: marcaSiete,
+        requisito: 'reto_del_sponsor',
+      });
+      expect(bien.statusCode).toBe(201);
+      expect(bien.json()).toMatchObject({ requisito: 'reto_del_sponsor', sponsorId: marcaSiete });
+      // Quitarle el sponsor deja el requisito sin sentido: no se puede.
+      const sinElSponsor = await pedir('PATCH', `/premios/${bien.json().id}`, { sponsorId: null });
+      expect(sinElSponsor.json()).toMatchObject({ errors: [{ field: 'requisito' }] });
+    });
+
+    it('estos retos: de 1 a 5, del evento y sin repetir; al cambiar de opción se borran', async () => {
+      const a = await newReto('Charla de apertura');
+      const b = await newReto('Encuesta de salida');
+      const ajeno = await newReto('De otro evento', null, 'otro');
+      const crear = (retosRequeridos: string[]) =>
+        pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+          ...gorra(),
+          requisito: 'retos',
+          retosRequeridos,
+        });
+      expect((await crear([])).json()).toMatchObject({
+        errors: [{ field: 'retosRequeridos', message: 'Elige al menos un reto.' }],
+      });
+      expect((await crear([a, a])).json()).toMatchObject({
+        errors: [{ field: 'retosRequeridos', message: 'Cada reto va una sola vez.' }],
+      });
+      expect((await crear([a, ajeno])).json()).toMatchObject({
+        errors: [{ field: 'retosRequeridos' }],
+      });
+      expect((await crear([a, a, a, a, a, a])).json().code).toBe('VALIDACION');
+
+      const premio = (await crear([a, b])).json();
+      expect(premio).toMatchObject({ requisito: 'retos' });
+      expect([...premio.retosRequeridos].sort()).toEqual([a, b].sort());
+      expect(await base.sistema.db.$count(premioRetos, eq(premioRetos.premioId, premio.id))).toBe(
+        2,
+      );
+
+      const cambiado = await pedir('PATCH', `/premios/${premio.id}`, { requisito: 'ninguno' });
+      expect(cambiado.json()).toMatchObject({ requisito: 'ninguno', retosRequeridos: [] });
+      expect(await base.sistema.db.$count(premioRetos, eq(premioRetos.premioId, premio.id))).toBe(
+        0,
+      );
+      const [cambio] = await base.sistema.db
+        .select()
+        .from(bitacora)
+        .where(eq(bitacora.objetoId, premio.id))
+        .then((filas) => filas.filter((f) => f.accion === 'premio.update'));
+      expect(cambio).toMatchObject({
+        antes: { requisito: 'retos' },
+        despues: { requisito: 'ninguno', retosRequeridos: [] },
+      });
+    });
+
+    it('un reto que pide un premio no se borra (RETO_EN_USO)', async () => {
+      const reto = await newReto('Visitar el stand');
+      await pedir('POST', `/eventos/${evento.eventoId}/premios`, {
+        ...gorra(),
+        nombre: 'Taza',
+        requisito: 'retos',
+        retosRequeridos: [reto],
+      });
+      const borrar = await pedir('DELETE', `/retos/${reto}`);
+      expect(borrar.statusCode).toBe(409);
+      expect(borrar.json()).toMatchObject({
+        code: 'RETO_EN_USO',
+        meta: { usadoPor: [{ tipo: 'premio', nombre: 'Taza' }] },
+      });
     });
   });
 

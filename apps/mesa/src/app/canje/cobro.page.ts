@@ -50,6 +50,18 @@ const VOLVER_MS = 10_000;
                 nuevo.</px-aviso
               >
             }
+            @if (rechazo(); as motivo) {
+              <!-- HU-M117: el celular no pudo confirmar porque falta un reto. -->
+              <px-aviso
+                variante="advertencia"
+                role="alert"
+                data-testid="rechazo"
+                class="w-full text-left"
+              >
+                <span class="font-bold">No se pudo confirmar:</span> {{ motivo }} El cobro sigue
+                abierto: cuando lo cumpla, que vuelva a escanear. Si no, cancélalo.
+              </px-aviso>
+            }
             <p class="text-xl">Pide que lo escaneen con Pasitos.</p>
             <px-cuenta-regresiva [hasta]="expira(e)" (vencio)="void refresh()" />
             <ul class="w-full text-left">
@@ -141,6 +153,8 @@ export class CobroPage implements OnInit {
   );
   protected readonly cancelando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** HU-M117: por qué el celular no pudo confirmar (falta un reto), si pasó. */
+  protected readonly rechazo = signal<string | null>(null);
   private sondeo: ReturnType<typeof setInterval> | undefined;
   private volver: ReturnType<typeof setTimeout> | undefined;
   private candado: WakeLockSentinel | null = null;
@@ -149,9 +163,15 @@ export class CobroPage implements OnInit {
     const destroy = inject(DestroyRef);
     const canal = inject(EnVivoService).connect(
       '/api/v1/mesa/en-vivo',
-      ['canje.confirmado', 'canje.vencido'],
+      ['canje.confirmado', 'canje.vencido', 'canje.rechazado'],
       destroy,
     );
+    canal.on('canje.rechazado', (aviso) => {
+      const datos = aviso.datos as { canjeId?: string; detail?: string | null } | null;
+      if (datos?.canjeId === this.id()) {
+        this.rechazo.set(datos.detail ?? 'A la persona le falta cumplir un reto.');
+      }
+    });
     for (const tipo of ['canje.confirmado', 'canje.vencido', 'reiniciar']) {
       canal.on(tipo, (aviso) => {
         const canjeId = (aviso.datos as { canjeId?: string } | null)?.canjeId;

@@ -9,6 +9,8 @@ import {
   outbox,
   pantallas,
   participaciones,
+  premioRetos,
+  premios,
   retos,
   sponsors,
   withOrganizacion,
@@ -203,6 +205,18 @@ export class RetosService {
       if (enAgenda) {
         throw new AppError('RECURSO_EN_USO', {
           meta: { usadoPor: [{ tipo: 'actividad', nombre: enAgenda.titulo }] },
+        });
+      }
+      // HU-M117: un reto que pide un premio no se borra (la FK de `premio_retos` lo impide).
+      const [pedidoPor] = await tx
+        .select({ nombre: premios.nombre })
+        .from(premioRetos)
+        .innerJoin(premios, eq(premios.id, premioRetos.premioId))
+        .where(eq(premioRetos.retoId, id))
+        .limit(1);
+      if (pedidoPor) {
+        throw new AppError('RETO_EN_USO', {
+          meta: { usadoPor: [{ tipo: 'premio', nombre: pedidoPor.nombre }] },
         });
       }
       await tx.delete(retos).where(eq(retos.id, id));

@@ -3,6 +3,8 @@ import type { DefinicionReto, EstadoApp, EstadoRetoApp, EventoApp } from './asis
 /** Un reto como lo ve la persona: su definición (`/app/evento`) y su estado (`/app/estado`). */
 export interface RetoVista extends DefinicionReto {
   readonly estadoPersona: EstadoRetoApp;
+  /** HU-M116: el sponsor del reto, para mostrarlo en su tarjeta. */
+  readonly sponsor?: { readonly nombre: string; readonly logoUrl: string | null } | null;
 }
 
 /**
@@ -12,9 +14,19 @@ export interface RetoVista extends DefinicionReto {
 export function getRetosVista(estado: EstadoApp | null, evento: EventoApp | null): RetoVista[] {
   if (!estado || !evento) return [];
   const porId = new Map(estado.retos.map((reto) => [reto.id, reto]));
+  const sponsors = new Map(evento.sponsors.map((s) => [s.id, s]));
   return evento.retos.flatMap((definicion) => {
     const estadoPersona = porId.get(definicion.id);
-    return estadoPersona ? [{ ...definicion, estadoPersona }] : [];
+    const sponsor = definicion.sponsorId ? sponsors.get(definicion.sponsorId) : undefined;
+    return estadoPersona
+      ? [
+          {
+            ...definicion,
+            estadoPersona,
+            sponsor: sponsor ? { nombre: sponsor.nombre, logoUrl: sponsor.logoUrl } : null,
+          },
+        ]
+      : [];
   });
 }
 

@@ -22,6 +22,7 @@ import { hashToken } from '../auth/auth.repository';
 import type { Reloj } from '../auth/sesiones.service';
 import type { TerminalConectada } from '../terminales/conexion.service';
 import { mapGruposDelEvento } from '../grupos/grupos-de';
+import { mapTextosRequisito } from './requisitos';
 
 /** El cobro vale 2 minutos (HU-316 §2). */
 export const VIGENCIA_COBRO_MS = 2 * 60 * 1000;
@@ -125,11 +126,15 @@ export class MesaService {
           grupoId: premios.grupoId,
           disponibleDesde: premios.disponibleDesde,
           disponibleHasta: premios.disponibleHasta,
+          requisito: premios.requisito,
+          sponsorId: premios.sponsorId,
         })
         .from(premios)
         .where(and(eq(premios.eventoId, terminal.evento.id), eq(premios.estado, 'activo')))
         .orderBy(premios.orden, premios.id);
       const delEvento = await mapGruposDelEvento(tx, terminal.evento.id);
+      // HU-M117: solo informa (la mesa no sabe quién va a escanear); lo revisa el celular.
+      const pideReto = await mapTextosRequisito(tx, terminal.evento.id, filas);
       const [evento] = await tx
         .select({ zonaHoraria: eventos.zonaHoraria })
         .from(eventos)
@@ -138,9 +143,11 @@ export class MesaService {
       return {
         items: filas.map(({ imagenArchivoId, total, reservado, entregado, grupoId, ...p }) => {
           const disponible = Math.max(0, total - reservado - entregado);
-          const { disponibleDesde, disponibleHasta, ...resto } = p;
+          const { disponibleDesde, disponibleHasta, requisito, ...resto } = p;
           return {
             ...resto,
+            // HU-M117: *"Pide un reto de Marca Tres"*; `null` si no pide nada.
+            pideReto: requisito === 'ninguno' ? null : (pideReto.get(p.id) ?? null),
             // HU-413: *"Desde las 15:00"* o *"Ya no está disponible"*; `null` si se puede ahora.
             fueraDeHorario: describeHorarioPremio(
               { disponibleDesde, disponibleHasta },

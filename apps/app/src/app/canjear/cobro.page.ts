@@ -17,6 +17,7 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type CanjeConfirmado, type VistaCobro } from '../asistente-api.service';
 import { SesionAsistente } from '../sesion-asistente';
+import { getEnlaceRequisito, type EnlaceRequisito } from './enlace-requisito';
 
 /** Los textos de Flujos §5.5. */
 const MENSAJES: Readonly<Record<string, string>> = {
@@ -93,6 +94,16 @@ const MENSAJES: Readonly<Record<string, string>> = {
         @if (error(); as e) {
           <px-aviso variante="peligro">{{ e }}</px-aviso>
         }
+        @if (enlaceReto(); as enlace) {
+          <!-- HU-M117: el premio pide un reto que todavía no cumplió. -->
+          <a
+            pxBoton="secundario"
+            [routerLink]="enlace.ruta"
+            [queryParams]="enlace.query"
+            data-testid="ver-reto"
+            >Ver el reto</a
+          >
+        }
       </section>
     } @else if (error(); as e) {
       <section class="flex flex-col gap-4 pt-4">
@@ -113,6 +124,8 @@ export class CobroPage implements OnInit {
   protected readonly confirmado = signal<CanjeConfirmado | null>(null);
   protected readonly confirmando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** HU-M117: a dónde ir a cumplir el reto que pide el premio. */
+  protected readonly enlaceReto = signal<EnlaceRequisito | null>(null);
   protected readonly mensajes = MENSAJES;
   /** La misma clave para un doble toque o un reintento: cobra una sola vez (V8). */
   private readonly clave = crypto.randomUUID();
@@ -141,6 +154,7 @@ export class CobroPage implements OnInit {
     if (this.confirmando()) return;
     this.confirmando.set(true);
     this.error.set(null);
+    this.enlaceReto.set(null);
     try {
       const confirmado = await this.api.confirmCobro(this.token(), this.clave);
       this.confirmado.set(confirmado);
@@ -149,6 +163,13 @@ export class CobroPage implements OnInit {
       void this.sesion.refresh();
     } catch (error) {
       this.error.set(this.toMensaje(error));
+      if (error instanceof ErrorApi && error.code === 'RETO_REQUERIDO') {
+        const faltan = (error.meta['faltan'] as { id: string }[] | undefined) ?? [];
+        const sponsorId = error.meta['sponsorId'];
+        this.enlaceReto.set(
+          getEnlaceRequisito(faltan, typeof sponsorId === 'string' ? sponsorId : null),
+        );
+      }
     } finally {
       this.confirmando.set(false);
     }

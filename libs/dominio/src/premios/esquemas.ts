@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { MAXIMO_RETOS_REQUERIDOS, TIPOS_REQUISITO } from './requisito';
 
 /** Catálogo de canje (HU-208 §1). Lo usan el API y el panel. */
 export const esquemaPremio = z.object({
@@ -16,11 +17,21 @@ export const esquemaPremio = z.object({
   stockTotal: z.number().int().min(0).max(100_000),
   maxPorPersona: z.number().int().min(1).max(100).nullable().default(null),
   grupoId: z.uuid().nullable().default(null),
+  // T-M105: de qué sponsor es. Sin sponsor, del organizador.
+  sponsorId: z.uuid().nullable().default(null),
   // HU-321: la mesa pide el carnet para entregarlo.
   requiereCi: z.boolean().default(false),
   // HU-413: cuándo se puede canjear (cada uno opcional). Sin horario, todo el evento.
   disponibleDesde: z.iso.datetime({ offset: true }).nullable().default(null),
   disponibleHasta: z.iso.datetime({ offset: true }).nullable().default(null),
+  // HU-M117: qué pide para canjearlo. Los retos, solo con `retos` (los revisa el servicio).
+  requisito: z.enum(TIPOS_REQUISITO).default('ninguno'),
+  retosRequeridos: z
+    .array(z.uuid())
+    .max(MAXIMO_RETOS_REQUERIDOS, {
+      error: `Elige hasta ${MAXIMO_RETOS_REQUERIDOS} retos.`,
+    })
+    .default([]),
 });
 
 export type DatosPremio = z.infer<typeof esquemaPremio>;

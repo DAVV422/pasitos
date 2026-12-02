@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { EstadoComponent } from '@pasitos/ui';
 import { getRetosVista, groupRetos } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
@@ -11,7 +12,7 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
 @Component({
   selector: 'app-retos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EstadoComponent, RetoTarjetaComponent],
+  imports: [EstadoComponent, RetoTarjetaComponent, RouterLink],
   template: `
     <h1 class="text-2xl font-extrabold">Retos</h1>
     @if (sesion.errorEvento()) {
@@ -23,6 +24,13 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
     } @else {
       @let zona = sesion.estado()?.evento?.zonaHoraria ?? 'America/La_Paz';
       @let g = grupos();
+      @if (nombreSponsor(); as sponsor) {
+        <!-- HU-M117: llega desde un premio que pide un reto de este sponsor. -->
+        <p class="flex flex-wrap items-center gap-2" data-testid="filtro-sponsor">
+          Retos de <b>{{ sponsor }}</b>
+          <a routerLink="/retos" class="text-sm underline">Ver todos</a>
+        </p>
+      }
       <p class="text-muted">{{ g.completados.length }} de {{ retos().length }} completados</p>
       @for (grupo of secciones(); track grupo.titulo) {
         @if (grupo.retos.length > 0) {
@@ -39,9 +47,16 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
 })
 export class RetosPage {
   protected readonly sesion = inject(SesionAsistente);
-  protected readonly retos = computed(() =>
-    getRetosVista(this.sesion.estado(), this.sesion.evento()),
-  );
+  /** HU-M117: `?sponsor=` muestra solo los retos de ese sponsor. */
+  readonly sponsor = input<string | undefined>();
+  protected readonly nombreSponsor = computed(() => {
+    const id = this.sponsor();
+    return id ? (this.sesion.evento()?.sponsors.find((s) => s.id === id)?.nombre ?? null) : null;
+  });
+  protected readonly retos = computed(() => {
+    const todos = getRetosVista(this.sesion.estado(), this.sesion.evento());
+    return this.nombreSponsor() ? todos.filter((r) => r.sponsorId === this.sponsor()) : todos;
+  });
   protected readonly grupos = computed(() => groupRetos(this.retos()));
   protected readonly secciones = computed(() => {
     const g = this.grupos();

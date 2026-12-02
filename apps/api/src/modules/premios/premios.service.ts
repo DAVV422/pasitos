@@ -1,5 +1,14 @@
-import { and, asc, eq, max } from 'drizzle-orm';
-import { grupos, premios, withOrganizacion, type Db, type Tx } from '@pasitos/db';
+import { and, asc, eq, inArray, max } from 'drizzle-orm';
+import {
+  grupos,
+  premioRetos,
+  premios,
+  retos,
+  sponsors,
+  withOrganizacion,
+  type Db,
+  type Tx,
+} from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
 import type { DatosPremio } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
@@ -10,6 +19,17 @@ import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
 
 type Premio = typeof premios.$inferSelect;
+
+/** HU-M117: lo que decide el requisito, ya combinado con lo que había. */
+interface Requisito {
+  readonly requisito: DatosPremio['requisito'];
+  readonly sponsorId: string | null;
+  readonly retosRequeridos: readonly string[];
+}
+
+function errorCampo(field: string, message: string): AppError {
+  return new AppError('VALIDACION', { errors: [{ field, code: 'NO_VALIDO', message }] });
+}
 type Accion = 'premio.create' | 'premio.update' | 'premio.delete' | 'premio.hide' | 'premio.show';
 
 /**
@@ -33,7 +53,11 @@ export class PremiosService {
         .from(premios)
         .where(eq(premios.eventoId, contexto.eventoId))
         .orderBy(asc(premios.orden), asc(premios.nombre));
-      return filas.map((p) => this.toPremio(p));
+      const requeridos = await this.listRetosRequeridos(
+        tx,
+        filas.map((p) => p.id),
+      );
+      return filas.map((p) => this.toPremio(p, requeridos.get(p.id)));
     });
   }
 
@@ -41,6 +65,8 @@ export class PremiosService {
     await this.checkImagen(contexto, datos.imagenArchivoId);
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       await this.checkGrupo(tx, contexto, datos.puntos, datos.grupoId);
+      await this.checkSponsor(tx, contexto, datos.sponsorId);
+      const retosRequeridos = await this.checkRequisito(tx, contexto, datos);
       checkHorario(datos.disponibleDesde, datos.disponibleHasta);
       const [ultimo] = await tx
         .select({ orden: max(premios.orden) })
@@ -54,8 +80,12 @@ export class PremiosService {
         ...toColumnas(datos),
         orden: Number(ultimo?.orden ?? -1) + 1,
       });
-      await this.record(tx, contexto, 'premio.create', id, datos.nombre, undefined, datos);
-      return this.toPremio(await this.getPremio(tx, contexto, id));
+      await this.setRetosRequeridos(tx, contexto, id, retosRequeridos);
+      await this.record(tx, contexto, 'premio.create', id, datos.nombre, undefined, {
+        ...datos,
+        retosRequeridos,
+      });
+      return this.toPremio(await this.getPremio(tx, contexto, id), retosRequeridos);
     });
   }
 
@@ -69,6 +99,22 @@ export class PremiosService {
         cambios.puntos ?? actual.puntos,
         cambios.grupoId === undefined ? actual.grupoId : cambios.grupoId,
       );
+      if (cambios.sponsorId !== undefined) {
+        await this.checkSponsor(tx, contexto, cambios.sponsorId);
+      }
+      // HU-M117: el requisito se revisa con lo que queda (cambiar el sponsor también lo afecta).
+      const retosAntes = (await this.listRetosRequeridos(tx, [id])).get(id) ?? [];
+      const cambiaRequisito =
+        cambios.requisito !== undefined ||
+        cambios.sponsorId !== undefined ||
+        cambios.retosRequeridos !== undefined;
+      const retosDespues = cambiaRequisito
+        ? await this.checkRequisito(tx, contexto, {
+            requisito: cambios.requisito ?? (actual.requisito as DatosPremio['requisito']),
+            sponsorId: cambios.sponsorId === undefined ? actual.sponsorId : cambios.sponsorId,
+            retosRequeridos: cambios.retosRequeridos ?? retosAntes,
+          })
+        : retosAntes;
       checkHorario(
         cambios.disponibleDesde === undefined
           ? (actual.disponibleDesde?.toISOString() ?? null)
@@ -88,7 +134,11 @@ export class PremiosService {
         .update(premios)
         .set({ ...toColumnas(cambios), updatedAt: this.reloj.now() })
         .where(eq(premios.id, id));
-      const recortado = diff(this.toDatos(actual), { ...this.toDatos(actual), ...cambios });
+      if (!isMismaLista(retosAntes, retosDespues)) {
+        await this.setRetosRequeridos(tx, contexto, id, retosDespues);
+      }
+      const antes = this.toDatos(actual, retosAntes);
+      const recortado = diff(antes, { ...antes, ...cambios, retosRequeridos: retosDespues });
       if (Object.keys(recortado.despues).length > 0) {
         await this.record(
           tx,
@@ -102,7 +152,7 @@ export class PremiosService {
       }
       return {
         anterior: actual.imagenArchivoId,
-        premio: this.toPremio(await this.getPremio(tx, contexto, id)),
+        premio: this.toPremio(await this.getPremio(tx, contexto, id), retosDespues),
       };
     });
     if (cambios.imagenArchivoId !== undefined && cambios.imagenArchivoId !== resultado.anterior) {
@@ -118,6 +168,8 @@ export class PremiosService {
       if (actual.stockReservado + actual.stockEntregado > 0) {
         throw new AppError('PREMIO_CON_CANJES');
       }
+      const requeridos = (await this.listRetosRequeridos(tx, [id])).get(id) ?? [];
+      // `premio_retos` se borra con el premio (`on delete cascade`).
       await tx.delete(premios).where(eq(premios.id, id));
       await this.record(
         tx,
@@ -125,7 +177,7 @@ export class PremiosService {
         'premio.delete',
         id,
         actual.nombre,
-        this.toDatos(actual),
+        this.toDatos(actual, requeridos),
         undefined,
       );
     });
@@ -151,7 +203,8 @@ export class PremiosService {
           { estado },
         );
       }
-      return this.toPremio(await this.getPremio(tx, contexto, id));
+      const requeridos = (await this.listRetosRequeridos(tx, [id])).get(id);
+      return this.toPremio(await this.getPremio(tx, contexto, id), requeridos);
     });
   }
 
@@ -175,7 +228,7 @@ export class PremiosService {
     return premio;
   }
 
-  private toDatos(p: Premio): DatosPremio {
+  private toDatos(p: Premio, retosRequeridos: readonly string[] = []): DatosPremio {
     return {
       nombre: p.nombre,
       descripcion: p.descripcion,
@@ -184,10 +237,96 @@ export class PremiosService {
       stockTotal: p.stockTotal,
       maxPorPersona: p.maxPorPersona,
       grupoId: p.grupoId,
+      sponsorId: p.sponsorId,
       requiereCi: p.requiereCi,
       disponibleDesde: p.disponibleDesde?.toISOString() ?? null,
       disponibleHasta: p.disponibleHasta?.toISOString() ?? null,
+      requisito: p.requisito as DatosPremio['requisito'],
+      retosRequeridos: [...retosRequeridos],
     };
+  }
+
+  /**
+   * HU-M117: *Un reto de su sponsor* pide el sponsor y que tenga al menos un reto; *Estos retos*,
+   * de 1 a 5 retos del evento, sin repetir. Devuelve los retos que quedan en `premio_retos`
+   * (ninguno si el requisito no es `retos`: al pasar a otra opción, se borran).
+   */
+  private async checkRequisito(
+    tx: Tx,
+    contexto: ContextoEvento,
+    final: Requisito,
+  ): Promise<readonly string[]> {
+    if (final.requisito === 'reto_del_sponsor') {
+      if (!final.sponsorId) {
+        throw errorCampo('requisito', 'Elige el sponsor del premio para pedir un reto suyo.');
+      }
+      const [conReto] = await tx
+        .select({ id: retos.id })
+        .from(retos)
+        .where(and(eq(retos.eventoId, contexto.eventoId), eq(retos.sponsorId, final.sponsorId)))
+        .limit(1);
+      if (!conReto) {
+        const [sponsor] = await tx
+          .select({ nombre: sponsors.nombre })
+          .from(sponsors)
+          .where(eq(sponsors.id, final.sponsorId));
+        throw errorCampo(
+          'requisito',
+          `${sponsor?.nombre ?? 'El sponsor'} no tiene retos. Asígnale uno en Retos.`,
+        );
+      }
+      return [];
+    }
+    if (final.requisito !== 'retos') return [];
+    const unicos = [...new Set(final.retosRequeridos)];
+    if (unicos.length === 0) {
+      throw errorCampo('retosRequeridos', 'Elige al menos un reto.');
+    }
+    if (unicos.length !== final.retosRequeridos.length) {
+      throw errorCampo('retosRequeridos', 'Cada reto va una sola vez.');
+    }
+    const delEvento = await tx
+      .select({ id: retos.id })
+      .from(retos)
+      .where(and(eq(retos.eventoId, contexto.eventoId), inArray(retos.id, unicos)));
+    if (delEvento.length !== unicos.length) {
+      throw errorCampo('retosRequeridos', 'Algún reto no es de este evento.');
+    }
+    // En el mismo orden que `listRetosRequeridos`: el orden no cambia nada en la bitácora.
+    return unicos.sort();
+  }
+
+  /** HU-M117: los retos que pide cada premio (el orden no importa: hay que cumplirlos todos). */
+  private async listRetosRequeridos(
+    tx: Tx,
+    premioIds: readonly string[],
+  ): Promise<Map<string, string[]>> {
+    const porPremio = new Map<string, string[]>();
+    if (premioIds.length === 0) return porPremio;
+    const filas = await tx
+      .select({ premioId: premioRetos.premioId, retoId: premioRetos.retoId })
+      .from(premioRetos)
+      .where(inArray(premioRetos.premioId, [...premioIds]))
+      .orderBy(asc(premioRetos.retoId));
+    for (const fila of filas) {
+      porPremio.set(fila.premioId, [...(porPremio.get(fila.premioId) ?? []), fila.retoId]);
+    }
+    return porPremio;
+  }
+
+  private async setRetosRequeridos(
+    tx: Tx,
+    contexto: ContextoEvento,
+    premioId: string,
+    retoIds: readonly string[],
+  ): Promise<void> {
+    await tx.delete(premioRetos).where(eq(premioRetos.premioId, premioId));
+    if (retoIds.length === 0) return;
+    await tx
+      .insert(premioRetos)
+      .values(
+        retoIds.map((retoId) => ({ organizacionId: contexto.organizacionId, premioId, retoId })),
+      );
   }
 
   /** HU-325: el grupo es del evento, y el precio 0 solo vale con grupo (un souvenir). */
@@ -221,10 +360,30 @@ export class PremiosService {
     }
   }
 
-  private toPremio(p: Premio) {
+  /** T-M105: el sponsor es del mismo evento (igual que `retos.sponsor_id`). */
+  private async checkSponsor(
+    tx: Tx,
+    contexto: ContextoEvento,
+    sponsorId: string | null,
+  ): Promise<void> {
+    if (!sponsorId) return;
+    const [sponsor] = await tx
+      .select({ id: sponsors.id })
+      .from(sponsors)
+      .where(and(eq(sponsors.id, sponsorId), eq(sponsors.eventoId, contexto.eventoId)));
+    if (!sponsor) {
+      throw new AppError('VALIDACION', {
+        errors: [
+          { field: 'sponsorId', code: 'NO_VALIDO', message: 'El sponsor no es de este evento.' },
+        ],
+      });
+    }
+  }
+
+  private toPremio(p: Premio, retosRequeridos: readonly string[] = []) {
     return {
       id: p.id,
-      ...this.toDatos(p),
+      ...this.toDatos(p, retosRequeridos),
       stockReservado: p.stockReservado,
       stockEntregado: p.stockEntregado,
       disponible: p.stockTotal - p.stockReservado - p.stockEntregado,
@@ -254,9 +413,18 @@ export class PremiosService {
   }
 }
 
-/** HU-413: el horario llega como texto ISO; la base guarda fechas. */
+/** ¿Los mismos retos, sin importar el orden? */
+function isMismaLista(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+}
+
+/** HU-413: el horario llega como texto ISO; la base guarda fechas. HU-M117: los retos, aparte. */
 function toColumnas<T extends Partial<DatosPremio>>(datos: T) {
-  const { disponibleDesde, disponibleHasta, ...resto } = datos;
+  const { disponibleDesde, disponibleHasta, ...conRetos } = datos;
+  const resto: Omit<typeof conRetos, 'retosRequeridos'> & { retosRequeridos?: unknown } = {
+    ...conRetos,
+  };
+  delete resto.retosRequeridos;
   return {
     ...resto,
     ...(disponibleDesde === undefined

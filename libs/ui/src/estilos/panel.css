@@ -770,6 +770,14 @@ input[type='checkbox'][role='switch']:disabled {
   background: var(--pts-bg);
 }
 
+/* HU-M117: una opción que todavía no se puede elegir (por ejemplo, sin sponsor). */
+.pnl-opcion:has(input:disabled) {
+  border-style: dashed;
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .pnl-opcion:has(input:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

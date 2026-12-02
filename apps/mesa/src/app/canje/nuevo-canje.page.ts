@@ -86,6 +86,10 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
               @if (p.grupo) {
                 <px-chip variante="puntos">Solo {{ p.grupo }}</px-chip>
               }
+              @if (p.pideReto; as pide) {
+                <!-- HU-M117: el + no se deshabilita (la mesa no sabe quién va a escanear). -->
+                <px-chip variante="atenuado" data-testid="pide-reto">{{ pide }}</px-chip>
+              }
               <p class="text-muted text-sm">
                 @if (p.fueraDeHorario; as horario) {
                   <!-- HU-413. -->

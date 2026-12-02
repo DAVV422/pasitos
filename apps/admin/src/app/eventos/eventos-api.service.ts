@@ -268,6 +268,11 @@ export interface PremioPanel {
   readonly estado: 'activo' | 'oculto';
   /** HU-325: solo para un grupo. */
   readonly grupoId: string | null;
+  /** T-M105: de qué sponsor es (null: del organizador). */
+  readonly sponsorId: string | null;
+  /** HU-M117: qué pide para canjearlo; los retos, con `retos` (hay que cumplirlos todos). */
+  readonly requisito?: 'ninguno' | 'reto_del_sponsor' | 'retos';
+  readonly retosRequeridos?: readonly string[];
   /** HU-321: la mesa pide el carnet para entregarlo. */
   readonly requiereCi: boolean;
   /** HU-413: cuándo se puede canjear. */

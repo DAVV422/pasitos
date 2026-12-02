@@ -18,6 +18,8 @@ export interface PremioMesa {
   readonly maxPorPersona: number | null;
   /** HU-325: solo para un grupo. */
   readonly grupo: string | null;
+  /** HU-M117: *"Pide un reto de Marca Tres"*. Solo informa: lo revisa el celular al confirmar. */
+  readonly pideReto?: string | null;
 }
 
 export interface ItemCobro {

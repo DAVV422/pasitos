@@ -23,6 +23,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { checkHorarioPremios, createComprobante } from '../canjes/mesa.service';
+import { loadCheckRequisito } from '../canjes/requisitos';
 import { listGruposDe, mapGruposDelEvento } from '../grupos/grupos-de';
 
 type Pedido = Parameters<typeof runIdempotente>[2];
@@ -92,6 +93,8 @@ export class CanjesManualesService {
             grupoId: premios.grupoId,
             disponibleDesde: premios.disponibleDesde,
             disponibleHasta: premios.disponibleHasta,
+            requisito: premios.requisito,
+            sponsorId: premios.sponsorId,
           })
           .from(premios)
           .where(and(eq(premios.eventoId, contexto.eventoId), inArray(premios.id, ids)))
@@ -106,6 +109,9 @@ export class CanjesManualesService {
         checkHorarioPremios(filas, this.reloj.now(), evento?.zonaHoraria ?? 'America/La_Paz');
         const grupos = await mapGruposDelEvento(tx, contexto.eventoId);
         const mios = new Set((await listGruposDe(tx, persona.id)).map((g) => g.id));
+        // HU-M117: la misma regla que al confirmar en el celular. Si corresponde, el equipo puede
+        // dar el reto a mano antes (HU-412).
+        const checkRequisito = await loadCheckRequisito(tx, contexto.eventoId, persona.id, filas);
         for (const premio of filas) {
           const cantidad = cantidades.get(premio.id) ?? 0;
           if (premio.estado !== 'activo') throw new AppError('NO_ENCONTRADO');
@@ -124,6 +130,7 @@ export class CanjesManualesService {
               meta: { premio: { id: premio.id, nombre: premio.nombre }, grupo },
             });
           }
+          await checkRequisito(premio);
           if (premio.maxPorPersona !== null) {
             const [previos] = await tx
               .select({ cantidad: sum(canjeItems.cantidad) })

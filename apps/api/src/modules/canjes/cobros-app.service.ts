@@ -21,6 +21,7 @@ import { hashToken } from '../auth/auth.repository';
 import { Limitador } from '../auth/limitador';
 import type { Reloj } from '../auth/sesiones.service';
 import { checkHorarioPremios, listItems, notifyCanje, type ItemCobro } from './mesa.service';
+import { loadCheckRequisito } from './requisitos';
 import { listGruposDe, mapGruposDelEvento } from '../grupos/grupos-de';
 
 export interface VistaCobro {
@@ -106,6 +107,22 @@ export class CobrosAppService {
     if (espera > 0) {
       throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
     }
+    try {
+      return await this.confirmPendiente(asistente, token, firma);
+    } catch (error) {
+      // HU-M117: la mesa no sabe quién escanea; si falta el reto, se lo avisa en vivo.
+      if (error instanceof AppError && error.code === 'RETO_REQUERIDO') {
+        await this.notifyRechazo(asistente, token, error);
+      }
+      throw error;
+    }
+  }
+
+  private confirmPendiente(
+    asistente: ContextoAsistente,
+    token: string,
+    firma: FirmaVerificada,
+  ): Promise<CanjeConfirmado> {
     return withOrganizacion(this.db, asistente.organizacionId, (tx) =>
       runIdempotente(tx, `asistente:${asistente.asistenteId}`, firma, async () => {
         // 2. Saldo, después el canje y después los premios.
@@ -144,6 +161,8 @@ export class CobrosAppService {
             grupoId: premios.grupoId,
             disponibleDesde: premios.disponibleDesde,
             disponibleHasta: premios.disponibleHasta,
+            requisito: premios.requisito,
+            sponsorId: premios.sponsorId,
           })
           .from(premios)
           .where(inArray(premios.id, premiosIds))
@@ -165,6 +184,18 @@ export class CobrosAppService {
               meta: { premio: { id: ajeno.id, nombre: ajeno.nombre }, grupo: nombre },
             });
           }
+        }
+
+        // 4c. HU-M117: el premio pide un reto (de su sponsor o los elegidos). Sin requisito, no
+        // consulta nada.
+        const checkRequisito = await loadCheckRequisito(
+          tx,
+          asistente.eventoId,
+          asistente.asistenteId,
+          filas,
+        );
+        for (const premio of filas) {
+          await checkRequisito(premio);
         }
 
         // 5. El máximo por persona: lo ya canjeado (sin anular) más lo de este cobro.
@@ -262,6 +293,44 @@ export class CobrosAppService {
         };
       }),
     );
+  }
+
+  /**
+   * HU-M117: `canje.rechazado` a la mesa del cobro, con el texto del error. La confirmación se
+   * deshizo entera: el cobro sigue pendiente (lo reservado se libera al cancelarlo o al vencer) y
+   * la persona puede cumplir el reto y volver a escanear. Si el aviso falla, el error original
+   * sigue su camino.
+   */
+  private async notifyRechazo(
+    asistente: ContextoAsistente,
+    token: string,
+    error: AppError,
+  ): Promise<void> {
+    try {
+      await withOrganizacion(this.db, asistente.organizacionId, async (tx) => {
+        const [canje] = await tx
+          .select({ id: canjes.id, mesaId: canjes.mesaId })
+          .from(canjes)
+          .where(
+            and(eq(canjes.tokenHash, hashToken(token)), eq(canjes.eventoId, asistente.eventoId)),
+          );
+        if (!canje?.mesaId) return;
+        await tx.insert(outbox).values({
+          id: uuidv7(),
+          tipo: 'canje.rechazado',
+          eventoId: asistente.eventoId,
+          payload: {
+            eventoId: asistente.eventoId,
+            mesaId: canje.mesaId,
+            canjeId: canje.id,
+            code: error.code,
+            detail: error.detail ?? null,
+          },
+        });
+      });
+    } catch {
+      // Solo un aviso: la mesa igual ve el cobro pendiente y el celular, el error.
+    }
   }
 
   /** El cobro por el hash del token, solo del evento de la persona. */

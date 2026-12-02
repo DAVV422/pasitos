@@ -9,8 +9,9 @@ import {
   sponsors,
   type Tx,
 } from '@pasitos/db';
-import { AppError, type EnlaceReto } from '@pasitos/dominio';
+import { AppError, type EnlaceReto, type RequisitoPremio } from '@pasitos/dominio';
 import { getUrlArchivo } from '../archivos/archivos.service';
+import { mapRequisitos } from '../canjes/requisitos';
 import { mapGruposDelEvento, whereParaLaPersona } from '../grupos/grupos-de';
 
 /** HU-325: el grupo de un reto o premio exclusivo (*VIP*). */
@@ -93,6 +94,9 @@ export interface EventoApp {
     /** HU-413: cuándo se puede canjear. */
     readonly disponibleDesde: string | null;
     readonly disponibleHasta: string | null;
+    /** T-M105 y HU-M117: de qué sponsor es y qué reto pide (la app vieja los ignora). */
+    readonly sponsorId: string | null;
+    readonly requisito: RequisitoPremio;
   }[];
   readonly agenda: readonly {
     readonly id: string;
@@ -172,6 +176,8 @@ export async function getEventoApp(
           requiereCi: premios.requiereCi,
           disponibleDesde: premios.disponibleDesde,
           disponibleHasta: premios.disponibleHasta,
+          sponsorId: premios.sponsorId,
+          requisito: premios.requisito,
         })
         .from(premios)
         .where(
@@ -233,6 +239,8 @@ export async function getEventoApp(
         .orderBy(preguntasFrecuentes.orden, preguntasFrecuentes.id),
     ]);
   const delEvento = await mapGruposDelEvento(tx, eventoId);
+  // HU-M117: sin premios con requisito, no consulta nada.
+  const requisitos = await mapRequisitos(tx, filasPremios);
   const toGrupo = (id: string | null): GrupoApp | null => {
     const grupo = id ? delEvento.get(id) : undefined;
     return grupo ? { nombre: grupo.nombre, color: grupo.color } : null;
@@ -268,6 +276,7 @@ export async function getEventoApp(
     })),
     premios: filasPremios.map(({ imagenArchivoId, grupoId, ...premio }) => ({
       ...premio,
+      requisito: requisitos.get(premio.id) ?? { tipo: 'ninguno' },
       grupo: toGrupo(grupoId),
       imagenUrl: imagenArchivoId ? getUrlArchivo(imagenArchivoId, '400') : null,
       disponibleDesde: premio.disponibleDesde?.toISOString() ?? null,
