@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   EnlaceReto,
+  EstadoEnvioFoto,
   EstadoRetoAsistente,
   RequisitoPremio,
   TipoAcceso,
@@ -307,18 +308,23 @@ export interface DatosRegistro {
   readonly terminos: { readonly version: string; readonly privacidad: string };
 }
 
-/** *Mis datos* (HU-320 §4). */
-/** Una foto de la persona (HU-324). */
+/** Una foto de la persona, en *Mis fotos* (HU-324 y la galería). */
 export interface MiFoto {
   readonly id: string;
   readonly reto: string;
-  readonly estado: string;
+  readonly estado: EstadoEnvioFoto;
   readonly motivo: string | null;
   readonly autorizaUso: boolean;
+  /** Las tres son `null` si no hay imagen: se procesa, no se pudo leer, es inapropiada. */
   readonly miniatura: string | null;
+  /** 1200 px, para la pantalla completa. */
+  readonly imagen: string | null;
+  /** La original (WebP sin metadatos), para bajarla. */
+  readonly descarga: string | null;
   readonly enviadaAt: string;
 }
 
+/** *Mis datos* (HU-320 §4). */
 export interface MisDatos {
   readonly nombre: string;
   readonly email: string | null;
@@ -369,6 +375,11 @@ export class AsistenteApi {
     return firstValueFrom(
       this.http.get<{ readonly items: readonly MiFoto[] }>(`${BASE}/app/fotos`),
     );
+  }
+
+  /** El archivo de una foto propia, para guardarlo en el celular. */
+  getArchivoFoto(url: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(url, { responseType: 'blob' }));
   }
 
   /** Firmado: la foto sale de las descargas siguientes; los puntos no cambian. */

@@ -172,6 +172,11 @@ export const ICONOS = {
     { t: 'circle', cx: '9', cy: '9', r: '2' },
     { t: 'path', d: 'm21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21' },
   ],
+  download: [
+    { t: 'path', d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' },
+    { t: 'path', d: 'm7 10 5 5 5-5' },
+    { t: 'path', d: 'M12 15V3' },
+  ],
   camoff: [
     { t: 'path', d: 'm2 2 20 20' },
     { t: 'path', d: 'M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16' },

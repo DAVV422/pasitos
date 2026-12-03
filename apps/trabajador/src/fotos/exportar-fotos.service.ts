@@ -11,7 +11,7 @@ import {
   retos,
   type Db,
 } from '@pasitos/db';
-import { getDiasBorradoFoto } from '@pasitos/dominio';
+import { DIAS_BORRADO_INAPROPIADAS } from '@pasitos/dominio';
 import { buildCsv } from '@pasitos/dominio/esquemas';
 import type { Reloj } from '../comun/reloj';
 import { buildZip } from './zip';
@@ -171,35 +171,25 @@ export class ExportarFotosService {
   }
 
   /**
-   * `borrar-fotos` (diario): después del cierre, las inapropiadas a los 7 días, las que no tienen
-   * autorización (o la retiraron) a los 30 y las autorizadas a los 90. Se borran los archivos y el
+   * `borrar-fotos` (diario): las inapropiadas, 7 días después del cierre. Las demás no se borran
+   * (ajuste del 02/12/2026): la persona las sigue viendo en *Mis fotos*. Se borran los archivos y el
    * archivo queda `borrado`; la fila de `envios_foto` se queda, sin la imagen.
    */
   async deleteVencidas(): Promise<number> {
-    const ahora = this.reloj.now().getTime();
-    const candidatas = await this.db
-      .select({
-        archivoId: archivos.id,
-        variantes: archivos.variantes,
-        cerradoAt: eventos.cerradoAt,
-        motivoRechazo: enviosFoto.motivoRechazo,
-        autorizaUso: enviosFoto.autorizaUso,
-        autorizaUsoRetiradaAt: enviosFoto.autorizaUsoRetiradaAt,
-      })
+    const limite = new Date(this.reloj.now().getTime() - DIAS_BORRADO_INAPROPIADAS * DIA_MS);
+    const vencidas = await this.db
+      .select({ archivoId: archivos.id, variantes: archivos.variantes })
       .from(enviosFoto)
       .innerJoin(archivos, eq(archivos.id, enviosFoto.archivoId))
       .innerJoin(eventos, eq(eventos.id, enviosFoto.eventoId))
       .where(
         and(
+          eq(enviosFoto.motivoRechazo, 'inapropiada'),
           isNotNull(eventos.cerradoAt),
           ne(archivos.estado, 'borrado'),
-          // Al menos 7 días: antes no se borra ninguna.
-          sql`${eventos.cerradoAt} < ${new Date(ahora - 7 * DIA_MS)}`,
+          sql`${eventos.cerradoAt} < ${limite}`,
         ),
       );
-    const vencidas = candidatas.filter(
-      (c) => c.cerradoAt && c.cerradoAt.getTime() + getDiasBorradoFoto(c) * DIA_MS < ahora,
-    );
     const carpeta = resolve(this.archivosDir, 'eventos');
     for (const foto of vencidas) {
       for (const relativa of Object.values(

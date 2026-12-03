@@ -11,8 +11,8 @@ import {
 /**
  * Las fotos de los retos de punta a punta (HU-322 a HU-324): la persona manda una foto desde el
  * celular, el responsable del reto la rechaza, la persona la vuelve a mandar y el responsable la
- * aprueba; los puntos llegan a la app, la foto aparece en *Mis fotos* y la persona retira la
- * autorización. Solo en el proyecto de escritorio: el celular se emula en un contexto propio.
+ * aprueba; los puntos llegan a la app, la foto aparece en la galería de *Mis fotos* y la persona
+ * la abre en pantalla completa y retira la autorización. Solo en el proyecto de escritorio: el celular se emula en un contexto propio.
  */
 const PASSWORD = 'una frase larga para las fotos';
 
@@ -117,14 +117,26 @@ test('mandar, rechazar, reenviar, aprobar y retirar la autorización', async ({ 
   await celular.goto(`/app/retos/${evento.retoId}`);
   await expect(celular.getByText('¡Aprobada! +20')).toBeVisible();
 
-  // 6. *Mis fotos*: retira la autorización.
+  // 6. *Mis fotos* (galería): la aprobada y la rechazada; abre la aprobada en pantalla completa
+  // y retira la autorización.
   await celular.goto('/app/cuenta/fotos');
   const misFotos = celular.getByTestId('mis-fotos');
   await expect(misFotos.getByRole('listitem')).toHaveCount(2);
+  const filtros = celular.getByTestId('filtros-fotos');
+  await expect(filtros).toContainText('Aprobadas · 1');
+  await expect(filtros).toContainText('Rechazadas · 1');
+  await misFotos.getByRole('button', { name: /: Aprobada$/ }).click();
+  const visor = celular.getByTestId('visor-foto');
+  await expect(visor).toBeVisible();
+  await expect(visor.getByRole('button', { name: 'Descargar' })).toBeVisible();
   celular.once('dialog', (dialogo) => void dialogo.accept());
-  await misFotos.getByRole('button', { name: 'Retirar autorización' }).first().click();
-  await expect(celular.getByText('Retiramos tu autorización.')).toBeVisible();
-  await expect(misFotos.getByRole('button', { name: 'Retirar autorización' })).toHaveCount(1);
+  await visor.getByRole('button', { name: 'Retirar autorización' }).click();
+  await expect(visor.getByText('Retiramos tu autorización.')).toBeVisible();
+  await expect(visor.getByRole('button', { name: 'Retirar autorización' })).toHaveCount(0);
+  // *Atrás* cierra la foto y deja a la persona en *Mis fotos*.
+  await celular.goBack();
+  await expect(visor).toBeHidden();
+  await expect(celular).toHaveURL(/\/app\/cuenta\/fotos$/);
 
   await contexto.close();
 });

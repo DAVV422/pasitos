@@ -59,24 +59,13 @@ export function getIntentosRestantes(intentosMax: number, rechazadas: number): n
   return Math.max(0, intentosMax - rechazadas);
 }
 
-/** Cuándo se borran las fotos después del cierre (HU-324 §3). */
-export const DIAS_BORRADO_FOTOS = {
-  /** Sin autorización, o con la autorización retirada. */
-  sinAutorizacion: 30,
-  /** Con la autorización vigente. */
-  autorizadas: 90,
-  /** Rechazadas como inapropiadas. */
-  inapropiadas: 7,
-} as const;
+/**
+ * Cuándo se borran las fotos después del cierre (HU-324 §3, ajustado el 02/12/2026): solo las
+ * inapropiadas, a los 7 días. Las demás se conservan, para que la persona las vea en *Mis fotos*.
+ */
+export const DIAS_BORRADO_INAPROPIADAS = 7;
 
-/** Qué plazo le toca a una foto. */
-export function getDiasBorradoFoto(foto: {
-  readonly motivoRechazo: string | null;
-  readonly autorizaUso: boolean;
-  readonly autorizaUsoRetiradaAt: Date | string | null;
-}): number {
-  if (foto.motivoRechazo === 'inapropiada') return DIAS_BORRADO_FOTOS.inapropiadas;
-  return foto.autorizaUso && !foto.autorizaUsoRetiradaAt
-    ? DIAS_BORRADO_FOTOS.autorizadas
-    : DIAS_BORRADO_FOTOS.sinAutorizacion;
+/** Qué plazo le toca a una foto: `null` si no se borra. */
+export function getDiasBorradoFoto(foto: { readonly motivoRechazo: string | null }): number | null {
+  return foto.motivoRechazo === 'inapropiada' ? DIAS_BORRADO_INAPROPIADAS : null;
 }

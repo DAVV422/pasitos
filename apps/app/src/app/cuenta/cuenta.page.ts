@@ -160,7 +160,7 @@ export class CuentaPage {
       ruta: '/cuenta/fotos',
       icono: 'image',
       texto: 'Mis fotos',
-      detalle: 'Las fotos de tus retos y su autorización',
+      detalle: 'Tus fotos aprobadas, rechazadas y en revisión',
     },
     {
       ruta: '/cuenta/dispositivo',

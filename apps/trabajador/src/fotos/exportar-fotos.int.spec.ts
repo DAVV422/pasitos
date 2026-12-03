@@ -171,7 +171,7 @@ describe('exportar y borrar fotos', () => {
     expect(sinNumero(await exportar({ retoId: otroReto }))).toEqual(['foto-en-la-charla']);
   });
 
-  it('el borrado respeta los 7, 30 y 90 días después del cierre, y deja la fila sin la imagen', async () => {
+  it('el borrado: las inapropiadas a los 7 días del cierre; las demás no se borran', async () => {
     const reloj = createReloj();
     const ahora = reloj.now().getTime();
     const servicio = new ExportarFotosService(base.sistema.db, archivosDir, reloj);
@@ -191,19 +191,21 @@ describe('exportar y borrar fotos', () => {
     const estado = async (archivoId: string) =>
       (await base.sistema.db.select().from(archivos).where(eq(archivos.id, archivoId)))[0]?.estado;
 
+    await cerrarHace(6);
+    expect(await servicio.deleteVencidas()).toBe(0);
+    expect(await estado(inapropiada.archivoId)).toBe('aprobado');
+
     await cerrarHace(8);
     expect(await servicio.deleteVencidas()).toBe(1);
     expect(await estado(inapropiada.archivoId)).toBe('borrado');
     await expect(stat(inapropiada.ruta)).rejects.toThrow();
 
-    await cerrarHace(31);
-    expect(await servicio.deleteVencidas()).toBe(1);
-    expect(await estado(sinAutorizar.archivoId)).toBe('borrado');
+    // Ni a los 30 ni a los 365 días se borran las demás.
+    await cerrarHace(365);
+    expect(await servicio.deleteVencidas()).toBe(0);
+    expect(await estado(sinAutorizar.archivoId)).toBe('aprobado');
     expect(await estado(autorizada.archivoId)).toBe('aprobado');
-
-    await cerrarHace(91);
-    expect(await servicio.deleteVencidas()).toBe(1);
-    expect(await estado(autorizada.archivoId)).toBe('borrado');
+    await expect(stat(autorizada.ruta)).resolves.toBeDefined();
     // La fila de la foto se queda, para el historial y el reporte.
     expect(await base.sistema.db.$count(enviosFoto, eq(enviosFoto.eventoId, eventoId))).toBe(3);
   });

@@ -58,11 +58,6 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
           </button>
         }
       </header>
-      @if (avisoBorrado(); as fecha) {
-        <px-aviso variante="info" data-testid="aviso-borrado">
-          Las fotos autorizadas se borran el {{ fecha }}. Descárgalas antes si las vas a usar.
-        </px-aviso>
-      }
       @if (mensaje(); as m) {
         <px-aviso [variante]="m.variante" role="alert">{{ m.texto }}</px-aviso>
       }
@@ -210,17 +205,6 @@ export class FotosPage implements OnInit {
   protected readonly puedeDeshacer = computed(() => {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'puntos.ajustar');
-  });
-  /** *"Las fotos autorizadas se borran el 21/02"*, desde 7 días antes (HU-324 §3). */
-  protected readonly avisoBorrado = computed(() => {
-    const iso = this.lista()?.borradoAutorizadas;
-    if (!iso) return null;
-    const falta = Date.parse(iso) - Date.now();
-    if (falta > 7 * 86_400_000) return null;
-    const fecha = new Date(iso);
-    const dd = String(fecha.getDate()).padStart(2, '0');
-    const mm = String(fecha.getMonth() + 1).padStart(2, '0');
-    return `${dd}/${mm}`;
   });
   /** Quienes revisaron, de lo que ya se cargó. */
   protected readonly revisores = computed(() => {

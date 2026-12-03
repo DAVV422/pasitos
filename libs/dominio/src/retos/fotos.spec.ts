@@ -13,11 +13,9 @@ describe('retos con foto (HU-322)', () => {
     expect(getIntentosRestantes(3, 5)).toBe(0);
   });
 
-  it('el plazo de borrado: 7 las inapropiadas, 90 las autorizadas y 30 las demás', () => {
-    const base = { motivoRechazo: null, autorizaUso: true, autorizaUsoRetiradaAt: null };
-    expect(getDiasBorradoFoto(base)).toBe(90);
-    expect(getDiasBorradoFoto({ ...base, autorizaUsoRetiradaAt: new Date() })).toBe(30);
-    expect(getDiasBorradoFoto({ ...base, autorizaUso: false })).toBe(30);
-    expect(getDiasBorradoFoto({ ...base, motivoRechazo: 'inapropiada' })).toBe(7);
+  it('el plazo de borrado: 7 días las inapropiadas; las demás no se borran', () => {
+    expect(getDiasBorradoFoto({ motivoRechazo: 'inapropiada' })).toBe(7);
+    expect(getDiasBorradoFoto({ motivoRechazo: null })).toBeNull();
+    expect(getDiasBorradoFoto({ motivoRechazo: 'no_se_ve' })).toBeNull();
   });
 });

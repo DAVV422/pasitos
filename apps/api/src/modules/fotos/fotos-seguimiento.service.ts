@@ -6,7 +6,6 @@ import {
   archivos,
   asistentes,
   enviosFoto,
-  eventos,
   operaciones,
   retos,
   usuarios,
@@ -14,7 +13,7 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError, canDo, DIAS_BORRADO_FOTOS, type VarianteImagen } from '@pasitos/dominio';
+import { AppError, canDo, type VarianteImagen } from '@pasitos/dominio';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { ContextoAsistente } from '../../common/sesion/asistente';
 import type { Reloj } from '../auth/sesiones.service';
@@ -23,7 +22,6 @@ import { getNombreCorto } from '../puerta/check-in.service';
 import type { FotosRevisionService } from './fotos-revision.service';
 
 const POR_PAGINA = 50;
-const DIA_MS = 86_400_000;
 
 export interface FiltrosFotos {
   readonly reto?: string | undefined;
@@ -77,7 +75,6 @@ export class FotosSeguimientoService {
           items: [],
           pagination: { nextCursor: null },
           contadores: null,
-          borradoAutorizadas: null,
         };
       }
       const condiciones: SQL[] = [
@@ -117,10 +114,6 @@ export class FotosSeguimientoService {
         .where(and(eq(enviosFoto.eventoId, contexto.eventoId), inArray(enviosFoto.retoId, mios)));
       const aprobadas = todas.filter((t) => t.estado === 'aprobada');
       const conAutorizacion = aprobadas.filter((a) => a.autoriza && !a.retirada);
-      const [evento] = await tx
-        .select({ cerradoAt: eventos.cerradoAt })
-        .from(eventos)
-        .where(eq(eventos.id, contexto.eventoId));
       return {
         items,
         pagination: {
@@ -134,12 +127,6 @@ export class FotosSeguimientoService {
             ? conAutorizacion.filter((a) => a.retoId === filtros.reto).length
             : conAutorizacion.length,
         },
-        // *"Las fotos autorizadas se borran el 21/02"* (HU-324 §3).
-        borradoAutorizadas: evento?.cerradoAt
-          ? new Date(
-              evento.cerradoAt.getTime() + DIAS_BORRADO_FOTOS.autorizadas * DIA_MS,
-            ).toISOString()
-          : null,
       };
     });
   }
@@ -157,7 +144,7 @@ export class FotosSeguimientoService {
     });
   }
 
-  /** *Mis fotos* en la app. */
+  /** *Mis fotos* en la app (la galería de la persona): todas las que mandó, con su estado. */
   listMias(asistente: ContextoAsistente) {
     return withOrganizacion(this.db, asistente.organizacionId, async (tx) => {
       const filas = await tx
@@ -177,18 +164,25 @@ export class FotosSeguimientoService {
         .where(eq(enviosFoto.asistenteId, asistente.asistenteId))
         .orderBy(desc(enviosFoto.createdAt));
       return {
-        items: filas.map((f) => ({
-          id: f.id,
-          reto: f.reto,
-          estado: f.estado,
-          motivo: f.motivo === 'inapropiada' ? 'No es apropiada' : f.motivo,
-          autorizaUso: f.autorizaUso && !f.retiradaAt,
-          miniatura:
-            f.archivoEstado === 'aprobado' && f.motivo !== 'inapropiada'
-              ? `/api/v1/app/fotos/${f.id}/imagen/400`
-              : null,
-          enviadaAt: f.enviadaAt.toISOString(),
-        })),
+        items: filas.map((f) => {
+          // Sin imagen: todavía se procesa, no se pudo leer, es inapropiada o se borró.
+          const conImagen = f.archivoEstado === 'aprobado' && f.motivo !== 'inapropiada';
+          const imagen = (variante: VarianteImagen) =>
+            conImagen ? `/api/v1/app/fotos/${f.id}/imagen/${variante}` : null;
+          return {
+            id: f.id,
+            reto: f.reto,
+            estado: f.estado,
+            motivo: f.motivo === 'inapropiada' ? 'No es apropiada' : f.motivo,
+            autorizaUso: f.autorizaUso && !f.retiradaAt,
+            miniatura: imagen('400'),
+            /** Para verla en pantalla completa (galería). */
+            imagen: imagen('1200'),
+            /** Para bajarla al celular: WebP sin metadatos ni GPS. */
+            descarga: imagen('original'),
+            enviadaAt: f.enviadaAt.toISOString(),
+          };
+        }),
       };
     });
   }

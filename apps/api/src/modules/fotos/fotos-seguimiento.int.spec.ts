@@ -157,7 +157,9 @@ describe('Seguimiento de fotos y descarga (HU-324)', () => {
     const archivoId = uuidv7();
     const relativa = `eventos/${evento.organizacionId}/${evento.eventoId}/${archivoId}`;
     await mkdir(join(archivosDir, relativa), { recursive: true });
-    await writeFile(join(archivosDir, relativa, '400.webp'), Buffer.from('miniatura'));
+    for (const variante of ['original', '1200', '400']) {
+      await writeFile(join(archivosDir, relativa, `${variante}.webp`), Buffer.from(variante));
+    }
     await base.sistema.db.insert(archivos).values({
       id: archivoId,
       organizacionId: evento.organizacionId,
@@ -166,7 +168,11 @@ describe('Seguimiento de fotos y descarga (HU-324)', () => {
       nombreOriginal: 'foto',
       tamanoBytes: 9,
       estado: 'aprobado',
-      variantes: { '400': `${relativa}/400.webp` },
+      variantes: {
+        original: `${relativa}/original.webp`,
+        '1200': `${relativa}/1200.webp`,
+        '400': `${relativa}/400.webp`,
+      },
     });
     const id = uuidv7();
     await base.sistema.db.insert(enviosFoto).values({
@@ -269,7 +275,13 @@ describe('Seguimiento de fotos y descarga (HU-324)', () => {
         headers: { cookie: celular.cookie },
       })
     ).json();
-    expect(mias.items[0]).toMatchObject({ id: fotoDelCelular, autorizaUso: false });
+    expect(mias.items[0]).toMatchObject({
+      id: fotoDelCelular,
+      autorizaUso: false,
+      miniatura: `/api/v1/app/fotos/${fotoDelCelular}/imagen/400`,
+      imagen: `/api/v1/app/fotos/${fotoDelCelular}/imagen/1200`,
+      descarga: `/api/v1/app/fotos/${fotoDelCelular}/imagen/original`,
+    });
     const lista = (await pedir('GET', `/eventos/${evento.eventoId}/fotos`, duena)).json();
     expect(
       lista.items.find((f: { id: string }) => f.id === fotoDelCelular).retiradaDespuesDe,
@@ -294,12 +306,61 @@ describe('Seguimiento de fotos y descarga (HU-324)', () => {
         })
       ).statusCode,
     ).toBe(200);
+    // La de pantalla completa y la de descargar (galería).
+    for (const variante of ['1200', 'original']) {
+      const imagen = await api.app.inject({
+        method: 'GET',
+        url: `/api/v1/app/fotos/${fotoDelCelular}/imagen/${variante}`,
+        headers: { cookie: celular.cookie },
+      });
+      expect(imagen.statusCode).toBe(200);
+      expect(imagen.body).toBe(variante);
+    }
     const ajena = lista.items.find((f: { id: string }) => f.id !== fotoDelCelular).id;
     expect(
       (
         await api.app.inject({
           method: 'GET',
           url: `/api/v1/app/fotos/${ajena}/imagen/400`,
+          headers: { cookie: celular.cookie },
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('la galería: una rechazada se ve con su motivo; una inapropiada, sin imagen ni descarga', async () => {
+    const rechazada = await newFoto(retoOtro, celular.asistenteId, {
+      estado: 'rechazada',
+      motivoRechazo: 'No se ve bien',
+    });
+    const inapropiada = await newFoto(retoOtro, celular.asistenteId, {
+      estado: 'rechazada',
+      motivoRechazo: 'inapropiada',
+      intento: 2,
+    });
+    const mias = (
+      await api.app.inject({
+        method: 'GET',
+        url: '/api/v1/app/fotos',
+        headers: { cookie: celular.cookie },
+      })
+    ).json() as { items: { id: string }[] };
+    expect(mias.items.find((f) => f.id === rechazada)).toMatchObject({
+      estado: 'rechazada',
+      motivo: 'No se ve bien',
+      descarga: `/api/v1/app/fotos/${rechazada}/imagen/original`,
+    });
+    expect(mias.items.find((f) => f.id === inapropiada)).toMatchObject({
+      motivo: 'No es apropiada',
+      miniatura: null,
+      imagen: null,
+      descarga: null,
+    });
+    expect(
+      (
+        await api.app.inject({
+          method: 'GET',
+          url: `/api/v1/app/fotos/${inapropiada}/imagen/original`,
           headers: { cookie: celular.cookie },
         })
       ).statusCode,

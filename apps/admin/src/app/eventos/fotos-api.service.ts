@@ -66,7 +66,6 @@ export interface ListaFotos {
     /** Las que bajaría *Descargar* con el filtro de reto actual. */
     readonly descargables: number;
   } | null;
-  readonly borradoAutorizadas: string | null;
 }
 
 export type MotivoRechazo = 'no_corresponde' | 'no_se_ve' | 'repetida' | 'inapropiada' | 'otro';
