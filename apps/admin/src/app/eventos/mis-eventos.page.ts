@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { NOMBRES_ROL } from '@pasitos/dominio';
+import { canDo, NOMBRES_ROL } from '@pasitos/dominio';
 import { esquemaCrearEvento, NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getErrorCampo, getMensajeError, LayoutComponent, valorDe } from '@pasitos/panel';
 import {
@@ -43,10 +43,44 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
     <pnl-layout contexto="Panel" [menu]="[{ ruta: '/eventos', texto: 'Mis eventos' }]">
       <header class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="font-display text-3xl font-extrabold">Mis eventos</h1>
-        @if (organizaciones().length > 0 && !creando()) {
-          <button type="button" pxBoton (click)="creando.set(true)">Crear evento</button>
-        }
+        <div class="flex flex-wrap gap-2">
+          @if (puedeComparar() && !creando()) {
+            <button
+              type="button"
+              pxBoton="secundario"
+              data-testid="modo-comparar"
+              (click)="toggleComparar()"
+            >
+              {{ comparando() ? 'Cancelar comparación' : 'Comparar' }}
+            </button>
+          }
+          @if (organizaciones().length > 0 && !creando() && !comparando()) {
+            <button type="button" pxBoton (click)="creando.set(true)">Crear evento</button>
+          }
+        </div>
       </header>
+
+      @if (comparando()) {
+        <px-tarjeta>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm">
+              Marca entre 2 y 4 eventos cerrados de la misma organización ({{
+                seleccionados().length
+              }}/4).
+            </p>
+            <button
+              type="button"
+              pxBoton
+              [chico]="true"
+              [deshabilitado]="seleccionados().length < 2 || seleccionados().length > 4"
+              data-testid="ir-comparar"
+              (click)="goComparar()"
+            >
+              Comparar seleccionados
+            </button>
+          </div>
+        </px-tarjeta>
+      }
 
       @if (creando()) {
         <px-tarjeta>
@@ -128,28 +162,65 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
         }
         @default {
           @for (evento of eventos(); track evento.id) {
-            <a [routerLink]="['/eventos', evento.id]" class="group block">
-              <px-tarjeta class="group-hover:border-line-strong transition-colors">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <b>{{ evento.nombre }}</b>
-                  <span class="flex gap-2">
-                    @if (evento.tipo !== 'real') {
-                      <px-chip variante="puntos">{{
-                        evento.tipo === 'demo' ? 'Demo' : 'Prueba'
+            @if (comparando()) {
+              <label
+                class="block"
+                [class.cursor-pointer]="isComparable(evento) && !isBloqueadoComparar(evento)"
+                [class.opacity-50]="!isComparable(evento) || isBloqueadoComparar(evento)"
+              >
+                <px-tarjeta>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        [checked]="seleccionados().includes(evento.id)"
+                        [disabled]="!isComparable(evento) || isBloqueadoComparar(evento)"
+                        (change)="toggleSeleccionado(evento.id)"
+                      />
+                      <b>{{ evento.nombre }}</b>
+                    </span>
+                    <span class="flex gap-2">
+                      @if (evento.tipo !== 'real') {
+                        <px-chip variante="puntos">{{
+                          evento.tipo === 'demo' ? 'Demo' : 'Prueba'
+                        }}</px-chip>
+                      }
+                      <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
+                        nombreEstado(evento.estado)
                       }}</px-chip>
-                    }
-                    <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
-                      nombreEstado(evento.estado)
-                    }}</px-chip>
-                  </span>
-                </div>
-                <p class="text-muted text-sm">
-                  {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
-                  {{ evento.organizacion.nombre }} ·
-                  {{ nombreRol(evento.miRol) }}
-                </p>
-              </px-tarjeta>
-            </a>
+                    </span>
+                  </div>
+                  <p class="text-muted text-sm">
+                    {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                    {{ evento.organizacion.nombre }} ·
+                    {{ nombreRol(evento.miRol) }}
+                  </p>
+                </px-tarjeta>
+              </label>
+            } @else {
+              <a [routerLink]="['/eventos', evento.id]" class="group block">
+                <px-tarjeta class="group-hover:border-line-strong transition-colors">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <b>{{ evento.nombre }}</b>
+                    <span class="flex gap-2">
+                      @if (evento.tipo !== 'real') {
+                        <px-chip variante="puntos">{{
+                          evento.tipo === 'demo' ? 'Demo' : 'Prueba'
+                        }}</px-chip>
+                      }
+                      <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
+                        nombreEstado(evento.estado)
+                      }}</px-chip>
+                    </span>
+                  </div>
+                  <p class="text-muted text-sm">
+                    {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                    {{ evento.organizacion.nombre }} ·
+                    {{ nombreRol(evento.miRol) }}
+                  </p>
+                </px-tarjeta>
+              </a>
+            }
           } @empty {
             <px-estado tipo="vacio" titulo="Todavía no tienes eventos">
               @if (organizaciones().length > 0) {
@@ -174,6 +245,8 @@ export class MisEventosPage implements OnInit {
   protected readonly organizaciones = signal<readonly { id: string; nombre: string }[]>([]);
 
   protected readonly creando = signal(false);
+  protected readonly comparando = signal(false);
+  protected readonly seleccionados = signal<readonly string[]>([]);
   protected readonly organizacionId = signal('');
   protected readonly nombre = signal('');
   protected readonly inicio = signal('');
@@ -184,10 +257,59 @@ export class MisEventosPage implements OnInit {
   protected readonly valido = computed(
     () => esquemaCrearEvento.safeParse(this.buildDatos()).success,
   );
+  /** HU-M111: hay al menos dos eventos cerrados comparables en la misma organización. */
+  protected readonly puedeComparar = computed(() => {
+    const porOrg = new Map<string, number>();
+    for (const e of this.eventos()) {
+      if (!this.isComparable(e)) continue;
+      const total = (porOrg.get(e.organizacion.id) ?? 0) + 1;
+      if (total >= 2) return true;
+      porOrg.set(e.organizacion.id, total);
+    }
+    return false;
+  });
   protected readonly valorDe = valorDe;
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  protected isComparable(evento: EventoResumen): boolean {
+    return (
+      evento.estado === 'cerrado' && canDo(evento.miRol, 'reporte.read') && !evento.miSponsorAlcance
+    );
+  }
+
+  protected isBloqueadoComparar(evento: EventoResumen): boolean {
+    const sel = this.seleccionados();
+    if (sel.includes(evento.id)) return false;
+    if (sel.length >= 4) return true;
+    const primero = sel[0];
+    if (!primero) return false;
+    const org = this.eventos().find((e) => e.id === primero)?.organizacion.id;
+    return org !== undefined && evento.organizacion.id !== org;
+  }
+
+  protected toggleComparar(): void {
+    this.comparando.set(!this.comparando());
+    this.seleccionados.set([]);
+  }
+
+  protected toggleSeleccionado(id: string): void {
+    const actual = this.seleccionados();
+    if (actual.includes(id)) {
+      this.seleccionados.set(actual.filter((x) => x !== id));
+    } else if (actual.length < 4) {
+      this.seleccionados.set([...actual, id]);
+    }
+  }
+
+  protected goComparar(): void {
+    const ids = this.seleccionados();
+    if (ids.length < 2 || ids.length > 4) return;
+    void this.router.navigate(['/eventos/comparar'], {
+      queryParams: { eventos: ids.join(',') },
+    });
   }
 
   protected nombreRol(rol: EventoResumen['miRol']): string {

@@ -292,4 +292,22 @@ describe('ReportePage (T-M101)', () => {
     expect(htmlC.querySelector('[data-testid="aviso-sin-qr"]')?.querySelector('button')).toBeNull();
     expect(htmlC.querySelector('[data-testid="mapa-calor"]')).toBeNull();
   });
+
+  it('muestra la pestaña Operación solo a dueño y coorganizador, no al financiador (HU-M110)', async () => {
+    const { fixture, html } = await render({
+      rol: 'dueno',
+      get: async () => buildPanel(datosPilotoV2),
+    });
+    await flush();
+    fixture.detectChanges();
+    expect(html.querySelector('[data-testid="tab-operacion"]')).not.toBeNull();
+
+    const { fixture: fixF, html: htmlF } = await render({
+      rol: 'financiador',
+      get: async () => buildPanel(datosPilotoV2),
+    });
+    await flush();
+    fixF.detectChanges();
+    expect(htmlF.querySelector('[data-testid="tab-operacion"]')).toBeNull();
+  });
 });

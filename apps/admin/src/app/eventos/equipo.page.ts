@@ -132,6 +132,26 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
             />
           </px-campo>
         }
+        @if (rol() === 'financiador') {
+          <px-campo
+            etiqueta="Qué reporte ve"
+            ayuda="Si eliges un sponsor, solo va a ver el reporte de esa marca cuando termine el evento."
+            #cs="pxCampo"
+          >
+            <select
+              [id]="cs.idControl"
+              [attr.aria-describedby]="cs.idDescripcion"
+              (change)="sponsorId.set(valorDe($event))"
+            >
+              <option value="" [selected]="sponsorId() === ''">Reporte general del evento</option>
+              @for (s of sponsors(); track s.id) {
+                <option [value]="s.id" [selected]="sponsorId() === s.id">
+                  Solo el de {{ s.nombre }}
+                </option>
+              }
+            </select>
+          </px-campo>
+        }
         @if (rol() === 'operador_stand' || rol() === 'operador_mesa') {
           <fieldset class="flex flex-col gap-2">
             <legend class="mb-1 font-bold">
@@ -169,7 +189,10 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
           <px-tarjeta>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <b>{{ miembro.nombre ?? miembro.email }}</b> · {{ nombreRol(miembro.rol) }}
+                <b>{{ miembro.nombre ?? miembro.email }}</b> · {{ nombreRol(miembro.rol)
+                }}{{
+                  miembro.rol === 'financiador' ? ' · ' + (miembro.sponsorNombre ?? 'General') : ''
+                }}
                 <span class="text-muted block text-sm">
                   {{ miembro.email
                   }}{{ miembro.invitadoPor ? ' · invitó ' + miembro.invitadoPor : '' }}
@@ -224,6 +247,22 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                     }
                   </select>
                 </label>
+                @if (miembro.rol === 'financiador') {
+                  <label class="flex items-center gap-2 text-sm">
+                    Qué reporte ve
+                    <select
+                      [attr.aria-label]="'Alcance de ' + (miembro.nombre ?? miembro.email)"
+                      (change)="updateSponsorAlcance(miembro, valorDe($event))"
+                    >
+                      <option value="" [selected]="!miembro.sponsorId">General</option>
+                      @for (s of sponsors(); track s.id) {
+                        <option [value]="s.id" [selected]="miembro.sponsorId === s.id">
+                          Solo {{ s.nombre }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
               </div>
               @if (miembro.rol !== 'registrador' && miembro.rol !== 'coorganizador') {
                 <label class="mt-3 flex items-center gap-2 text-sm">
@@ -283,9 +322,11 @@ export class EquipoPage implements OnInit {
   protected readonly nombre = signal('');
   protected readonly rol = signal<RolInvitable>('registrador');
   protected readonly tope = signal('');
+  protected readonly sponsorId = signal('');
   protected readonly enviando = signal(false);
   protected readonly errorEmail = signal<string | null>(null);
   protected readonly asignadas = signal<readonly string[]>([]);
+  protected readonly sponsors = signal<readonly { id: string; nombre: string }[]>([]);
   private readonly pantallas = signal<readonly TerminalPanel[]>([]);
   private readonly mesas = signal<readonly TerminalPanel[]>([]);
 
@@ -305,6 +346,9 @@ export class EquipoPage implements OnInit {
   protected setRol(rol: string): void {
     this.rol.set(rol as RolInvitable);
     this.asignadas.set([]);
+    if (rol !== 'financiador') {
+      this.sponsorId.set('');
+    }
   }
 
   protected opcionesTerminal(rol: RolEvento): readonly TerminalPanel[] {
@@ -374,6 +418,9 @@ export class EquipoPage implements OnInit {
         ...(this.nombre().trim() ? { nombre: this.nombre().trim() } : {}),
         rol: this.rol(),
         ...(tope ? { topeRegistrosPuerta: tope } : {}),
+        ...(this.rol() === 'financiador' && this.sponsorId()
+          ? { sponsorId: this.sponsorId() }
+          : {}),
         ...(this.rol() === 'operador_stand'
           ? { terminales: { pantallas: this.asignadas() } }
           : this.rol() === 'operador_mesa'
@@ -381,6 +428,7 @@ export class EquipoPage implements OnInit {
             : {}),
       });
       this.asignadas.set([]);
+      this.sponsorId.set('');
       this.avisos.ok(`Enviamos la invitación a ${this.email().trim()}. Vale 7 días.`);
       this.invitando.set(false);
       this.email.set('');
@@ -424,6 +472,19 @@ export class EquipoPage implements OnInit {
     );
   }
 
+  protected async updateSponsorAlcance(miembro: MiembroEquipo, sponsorId: string): Promise<void> {
+    const nuevo = sponsorId || null;
+    if (nuevo === (miembro.sponsorId ?? null)) {
+      return;
+    }
+    await this.run(
+      () => this.api.updateMiembro(miembro.id, { sponsorId: nuevo }),
+      nuevo
+        ? `Limitamos a ${miembro.nombre ?? miembro.email} al reporte de ese sponsor.`
+        : `${miembro.nombre ?? miembro.email} ahora ve el reporte general.`,
+    );
+  }
+
   protected async remove(miembro: MiembroEquipo): Promise<void> {
     const quien = miembro.nombre ?? miembro.email;
     if (!window.confirm(`${quien} va a perder el acceso a este evento al instante. ¿Quitar?`)) {
@@ -447,14 +508,16 @@ export class EquipoPage implements OnInit {
     const actual = this.actual.evento();
     if (!actual) return;
     try {
-      const [miembros, pantallas, mesas] = await Promise.all([
+      const [miembros, pantallas, mesas, sponsors] = await Promise.all([
         this.api.listMiembros(actual.id),
         this.api.listTerminales(actual.id, 'pantalla'),
         this.api.listTerminales(actual.id, 'mesa'),
+        this.api.listContenido(actual.id, 'sponsors').catch(() => []),
       ]);
       this.miembros.set(miembros);
       this.pantallas.set(pantallas);
       this.mesas.set(mesas);
+      this.sponsors.set(sponsors.map((s) => ({ id: s.id, nombre: String(s['nombre'] ?? '') })));
       this.estado.set('listo');
     } catch (error) {
       this.traceId.set(error instanceof ErrorApi ? error.traceId : null);

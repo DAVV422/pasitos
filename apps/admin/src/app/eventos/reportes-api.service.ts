@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  DatosComparativo,
+  DatosOperacion,
   DatosReporte,
   ModoHorasExportar,
   ReportePanel,
@@ -110,6 +112,30 @@ export class ReportesApi {
         `${BASE}/eventos/${eventoId}/reporte/sponsors/${sponsorId}`,
         { publico, ...(cambiarEnlace ? { cambiarEnlace: true } : {}) },
       ),
+    );
+  }
+
+  /** Reporte interno de operación (HU-M110): solo D y C. */
+  getOperacion(eventoId: string): Promise<DatosOperacion> {
+    return firstValueFrom(
+      this.http.get<DatosOperacion>(`${BASE}/eventos/${eventoId}/reporte/operacion`),
+    );
+  }
+
+  downloadOperacionCsv(eventoId: string): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get(`${BASE}/eventos/${eventoId}/reporte/operacion/csv`, {
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  /** Comparativo entre 2 y 4 eventos cerrados de la misma organización (HU-M111). */
+  compareEventos(eventoIds: readonly string[]): Promise<DatosComparativo> {
+    return firstValueFrom(
+      this.http.get<DatosComparativo>(`${BASE}/reportes/comparar`, {
+        params: new HttpParams().set('eventos', eventoIds.join(',')),
+      }),
     );
   }
 }

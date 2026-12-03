@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { canDoActivate, RUTAS_ACCESO, sesionGuard } from '@pasitos/panel';
-import { eventoGuard } from './eventos/evento.layout';
+import { eventoGuard, resumenSponsorGuard } from './eventos/evento.layout';
 
 declare const ngDevMode: boolean | undefined;
 
@@ -19,6 +19,14 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./eventos/mis-eventos.page').then((m) => m.MisEventosPage),
   },
   {
+    // HU-M111: va antes de `eventos/:id` para que `comparar` no se tome como `:id`.
+    path: 'eventos/comparar',
+    canActivate: [sesionGuard],
+    title: 'Comparar eventos · Pasitos',
+    loadComponent: () =>
+      import('./eventos/comparar-eventos.page').then((m) => m.CompararEventosPage),
+  },
+  {
     path: 'eventos/:id',
     canActivate: [sesionGuard, eventoGuard],
     loadComponent: () => import('./eventos/evento.layout').then((m) => m.EventoLayout),
@@ -26,6 +34,7 @@ export const appRoutes: Route[] = [
       {
         path: '',
         pathMatch: 'full',
+        canActivate: [resumenSponsorGuard],
         title: 'Resumen · Pasitos',
         loadComponent: () => import('./eventos/resumen.page').then((m) => m.ResumenPage),
       },

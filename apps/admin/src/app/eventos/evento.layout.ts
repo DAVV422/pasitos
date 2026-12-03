@@ -8,7 +8,7 @@ import {
   Injectable,
   signal,
 } from '@angular/core';
-import { RouterOutlet, type CanActivateFn } from '@angular/router';
+import { Router, RouterOutlet, type CanActivateFn } from '@angular/router';
 import { canDo, type AccionEvento } from '@pasitos/dominio';
 import { ContextoEventoService, LayoutComponent, type ItemMenu } from '@pasitos/panel';
 import { AvisoComponent } from '@pasitos/ui';
@@ -44,6 +44,19 @@ export const eventoGuard: CanActivateFn = async (ruta) => {
   } catch {
     return false;
   }
+};
+
+/**
+ * HU-M115: el financiador limitado a un sponsor no ve Resumen en vivo; entra directo a su reporte
+ * (si el evento ya cerró) o al aviso de espera en `/eventos/:id/reporte`.
+ */
+export const resumenSponsorGuard: CanActivateFn = () => {
+  const evento = inject(EventoActualService).evento();
+  if (!evento?.miSponsorAlcance) return true;
+  const router = inject(Router);
+  return evento.estado === 'cerrado'
+    ? router.createUrlTree(['/eventos', evento.id, 'reporte', 'sponsor', evento.miSponsorAlcance])
+    : router.createUrlTree(['/eventos', evento.id, 'reporte']);
 };
 
 /**
@@ -134,7 +147,8 @@ export class EventoLayout {
       if (evento && canDo(evento.miRol, 'bitacora.read'))
         this.alertas.watch(evento.id, this.destroy);
       // HU-323: las fotos por revisar, para quien revisa (D, C o responsable de un reto).
-      if (evento) this.fotos.watch(evento.id, this.destroy);
+      // HU-M115: un financiador limitado a un sponsor no accede a fotos ni alertas.
+      if (evento && !evento.miSponsorAlcance) this.fotos.watch(evento.id, this.destroy);
     });
   }
 
@@ -143,9 +157,22 @@ export class EventoLayout {
     if (!evento) {
       return [];
     }
+    const cerrado = evento.estado === 'cerrado';
+    // HU-M115: financiador limitado a un sponsor ve solo Información y su Reporte.
+    if (evento.miSponsorAlcance) {
+      return [
+        { texto: 'Información', ruta: `/eventos/${evento.id}/sponsors`, grupo: 'Evento' },
+        {
+          texto: 'Reporte',
+          ruta: cerrado
+            ? `/eventos/${evento.id}/reporte/sponsor/${evento.miSponsorAlcance}`
+            : `/eventos/${evento.id}/reporte`,
+          grupo: 'Evento',
+        },
+      ];
+    }
     const abiertas = this.alertas.abiertas();
     const fotos = this.fotos.pendientes();
-    const cerrado = evento.estado === 'cerrado';
     return MENU_EVENTO.filter(
       (item) =>
         canDo(evento.miRol, item.accion) &&

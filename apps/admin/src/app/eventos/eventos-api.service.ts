@@ -15,6 +15,7 @@ export interface EventoResumen {
   readonly zonaHoraria: string;
   readonly organizacion: { readonly id: string; readonly nombre: string };
   readonly miRol: RolEvento;
+  readonly miSponsorAlcance?: string | null;
 }
 
 /** Reglas de la puerta y de los puntos (HU-212). */
@@ -89,6 +90,7 @@ export interface EventoDetalle {
     readonly mapaEstaticoArchivoId: string | null;
   };
   readonly miRol: RolEvento;
+  readonly miSponsorAlcance?: string | null;
   readonly stellar: { readonly contratoId: string | null; readonly enlace: string | null };
   /** HU-401. */
   readonly cierre: {
@@ -135,6 +137,8 @@ export interface MiembroEquipo {
   readonly rol: Exclude<RolEvento, 'dueno'>;
   readonly estado: 'invitado' | 'activo' | 'vencido' | 'revocado';
   readonly topeRegistrosPuerta: number | null;
+  readonly sponsorId?: string | null;
+  readonly sponsorNombre?: string | null;
   readonly invitadoPor: string | null;
   readonly aceptadoAt: string | null;
   readonly terminales: { readonly pantallas: readonly string[]; readonly mesas: readonly string[] };
@@ -682,6 +686,7 @@ export class EventosApi {
       nombre?: string;
       rol: string;
       topeRegistrosPuerta?: number | null;
+      sponsorId?: string | null;
       terminales?: { pantallas?: readonly string[]; mesas?: readonly string[] };
     },
   ): Promise<{ id: string }> {
@@ -696,6 +701,7 @@ export class EventosApi {
       rol?: string;
       topeRegistrosPuerta?: number | null;
       verificaCi?: boolean;
+      sponsorId?: string | null;
       terminales?: { pantallas?: readonly string[]; mesas?: readonly string[] };
     },
   ): Promise<void> {
