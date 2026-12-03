@@ -229,9 +229,11 @@ interface BarraSponsor {
             <p>El cierre del evento en Stellar todavía está pendiente.</p>
           }
           @if (r.stellar.enlaceContrato; as enlace) {
-            <a class="underline" [href]="enlace" target="_blank" rel="noopener"
-              >Ver el contrato en stellar.expert</a
-            >
+            <div>
+              <a pxBoton="secundario" [href]="enlace" target="_blank" rel="noopener"
+                >Ver el contrato en stellar.expert</a
+              >
+            </div>
           }
         </section>
       } @else {

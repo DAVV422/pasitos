@@ -1,4 +1,4 @@
-import { RESPONSE_INIT } from '@angular/core';
+import { ApplicationRef, RESPONSE_INIT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -114,6 +114,21 @@ describe('reporte compartido (HU-402)', () => {
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
     expect(TestBed.inject(Meta).getTag('property="og:title"')?.content).toBe(
       'Feria de Ejemplo · 150 presentes · Reporte verificable',
+    );
+  });
+
+  it('Copiar huella la copia y lo avisa; el contrato es un botón', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { pagina } = await render(REPORTE);
+    const boton = pagina.querySelector<HTMLButtonElement>('[data-testid="copiar-huella"]');
+    boton?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    TestBed.inject(ApplicationRef).tick();
+    expect(writeText).toHaveBeenCalledWith('ab'.repeat(32));
+    expect(boton?.textContent?.trim()).toBe('Huella copiada');
+    expect(pagina.querySelector('[data-testid="ver-contrato"]')?.className).toContain(
+      'px-boton--secundario',
     );
   });
 

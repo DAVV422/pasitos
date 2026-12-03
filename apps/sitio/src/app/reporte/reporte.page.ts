@@ -354,18 +354,41 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           } @else {
             <p>El cierre en Stellar todavía está pendiente.</p>
           }
-          @if (r.stellar.enlaceContrato; as enlace) {
-            <a class="underline" [href]="enlace" target="_blank" rel="noopener"
-              >Ver el contrato en stellar.expert</a
-            >
-          }
           @if (r.stellar.huellaFinal; as huella) {
-            <p class="text-muted text-sm">
-              Huella final:
-              <code class="px-codigo bg-code-bg mt-1 block rounded-lg p-2 text-xs break-all">{{
-                huella
-              }}</code>
-            </p>
+            <div class="text-muted flex flex-col gap-1 text-sm">
+              <span id="titulo-huella">Huella final</span>
+              <code
+                class="px-codigo bg-code-bg block rounded-lg p-2 text-xs break-all"
+                aria-labelledby="titulo-huella"
+                >{{ huella }}</code
+              >
+            </div>
+          }
+          @if (r.stellar.enlaceContrato || r.stellar.huellaFinal) {
+            <!-- UI/UX §2.5: comprobar es la acción de esta sección, así que va en botones. -->
+            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              @if (r.stellar.huellaFinal; as huella) {
+                <button
+                  type="button"
+                  pxBoton="secundario"
+                  data-testid="copiar-huella"
+                  (click)="copyHuella(huella)"
+                >
+                  {{ copiada() ? 'Huella copiada' : 'Copiar huella' }}
+                </button>
+              }
+              @if (r.stellar.enlaceContrato; as enlace) {
+                <a
+                  pxBoton="secundario"
+                  [href]="enlace"
+                  target="_blank"
+                  rel="noopener"
+                  data-testid="ver-contrato"
+                  >Ver el contrato en stellar.expert</a
+                >
+              }
+            </div>
+            <p class="px-sr-only" aria-live="polite">{{ copiada() ? 'Huella copiada' : '' }}</p>
           }
           <p class="text-muted text-sm">
             {{ r.stellar.lotes.length }}
@@ -392,6 +415,8 @@ export class ReportePage {
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<Estado | null>(null);
+  /** *Huella copiada* por dos segundos después de copiarla. */
+  protected readonly copiada = signal(false);
   private readonly datos = computed(() => this.estado()?.reporte?.datos ?? null);
 
   protected readonly subtitulo = computed(() => {
@@ -589,5 +614,16 @@ export class ReportePage {
     this.meta.updateTag({ property: 'og:title', content: titulo });
     this.meta.updateTag({ property: 'og:description', content: this.subtitulo() });
     if (evento.logo) this.meta.updateTag({ property: 'og:image', content: evento.logo });
+  }
+
+  protected async copyHuella(huella: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(huella);
+    } catch {
+      // Sin permiso para el portapapeles: la huella sigue a la vista para copiarla a mano.
+      return;
+    }
+    this.copiada.set(true);
+    setTimeout(() => this.copiada.set(false), 2000);
   }
 }
