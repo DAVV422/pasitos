@@ -300,11 +300,12 @@ describe('Cerrar el evento (HU-401)', () => {
 
   it('programar el cierre: dentro del rango, se puede quitar y queda en la bitácora', async () => {
     const evento = await newEvento();
-    const [fila] = await base.sistema.db
-      .select({ finAt: eventos.finAt })
-      .from(eventos)
+    // El fin, relativo a ahora: con una fecha fija, "dentro del rango" deja de serlo con el tiempo.
+    const fin = new Date(Date.now() + 2 * 3_600_000);
+    await base.sistema.db
+      .update(eventos)
+      .set({ inicioAt: new Date(fin.getTime() - 8 * 3_600_000), finAt: fin })
       .where(eq(eventos.id, evento.eventoId));
-    const fin = fila?.finAt ?? new Date();
     const url = `/eventos/${evento.eventoId}/cierre/programado`;
     const fuera = await pedir('PUT', url, dueno, {
       at: new Date(fin.getTime() + 25 * 3_600_000).toISOString(),
