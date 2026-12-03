@@ -64,7 +64,7 @@ export const TEXTOS_LANDING = {
     titulo: 'Números que nadie puede inflar',
     texto:
       'Cada participación queda sellada en Stellar, una red pública que nadie controla ni puede modificar. Por eso cualquiera puede comprobar, con un botón, que el reporte del evento es el mismo que se registró en el momento.',
-    nota: 'En el piloto usamos la red de pruebas de Stellar.',
+    nota: 'Durante la beta usamos la red de pruebas de Stellar.',
   },
   preguntas: {
     titulo: 'Preguntas frecuentes',
@@ -72,7 +72,7 @@ export const TEXTOS_LANDING = {
       {
         pregunta: '¿Cuánto cuesta?',
         respuesta:
-          'Durante el piloto, nada. Lo usamos gratis con los primeros eventos para aprender con ellos.',
+          'Para los asistentes, nada. Con cada organizador lo conversamos según su evento: escríbenos y lo armamos juntos.',
       },
       {
         pregunta: '¿Los asistentes tienen que instalar una app?',
@@ -99,5 +99,5 @@ export const TEXTOS_LANDING = {
     titulo: '¿Quieres usar Pasitos en tu evento?',
     bajada: 'Cuéntanos de tu evento y te escribimos para armarlo juntos.',
   },
-  pie: 'Hecho en Bolivia sobre la red Stellar · Piloto en su red de pruebas.',
+  pie: 'Hecho en Bolivia sobre la red Stellar · Beta en su red de pruebas.',
 } as const;

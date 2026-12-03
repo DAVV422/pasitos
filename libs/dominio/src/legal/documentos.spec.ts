@@ -28,8 +28,8 @@ describe('términos y privacidad (HU-407)', () => {
       expect(html).not.toContain('Textos cortos');
       expect(html).not.toContain('.md');
       expect(titulo).toMatch(/Pasitos$/);
-      // HU-411: la privacidad pasó a la 1.2 (el celular); los términos siguen en la 1.1.
-      expect(version).toBe(tipo === 'privacidad' ? 'piloto 1.2' : 'piloto 1.1');
+      // 02/12/2026: beta, y las fotos se conservan (privacidad 1.3 y términos 1.2).
+      expect(version).toBe(tipo === 'privacidad' ? 'beta 1.3' : 'beta 1.2');
     }
   });
 

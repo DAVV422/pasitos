@@ -1,13 +1,14 @@
 # Política de privacidad de Pasitos
 
-> **Estado:** 📝 versión para el piloto, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-11-19
-> 📝 **1.2 (21/11/2026), por aprobar:** suma el **número de celular** del asistente (HU-411): solo si el evento lo pide, para que el organizador lo contacte; Pasitos no manda mensajes. Cambian §2, §4, §6, §7, §8 y §11.
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-02
+> ✅ **1.3 aprobada el 02/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-02'`): Pasitos pasa de **piloto a beta** (§1 y donde decía *"en el piloto"*); las fotos de los retos **ya no se borran a los 30 o 90 días**; se guardan para que la persona las vea y las descargue en *Mi cuenta → Mis fotos*. Solo las inapropiadas se siguen borrando a los 7 días. Cambian §2 (fotos), §7, §8 y el anexo.
+> ✅ **1.2 vigente desde el 21/11/2026:** suma el **número de celular** del asistente (HU-411): solo si el evento lo pide, para que el organizador lo contacte; Pasitos no manda mensajes. Cambian §2, §4, §6, §7, §8 y §11.
 > ✅ **1.1 aprobada el 19/11/2026.** Puesta al día con lo que la app hace desde la fase 3: el **carnet**, las **fotos de los retos**, el **autorregistro**, los **grupos** y el formulario de contacto. El responsable es el equipo del proyecto (ver los [Términos §13](03-terminos-y-condiciones.md#13-si-pasitos-se-constituye-como-empresa)). Las notas para el equipo están en el [anexo](#anexo-notas-para-el-equipo-no-se-publica), que no se publica.
 > **Lo que va entre llaves** (`{correoPrivacidad}`, `{sitio}`, `{vigenteDesde}`) se completa solo con [`libs/dominio/src/legal/config.ts`](../../libs/dominio/src/legal/config.ts). Después de cambiar este texto: `pnpm legal`.
 
 ---
 
-**Versión:** piloto 1.2 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.3 · **Vigente desde:** {vigenteDesde}
 
 En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo y qué puedes hacer con ellos. Lo escribimos en palabras simples.
 
@@ -15,7 +16,7 @@ En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo 
 
 **Pasitos** es una plataforma para eventos en la que los asistentes ganan puntos por participar y los canjean por productos dentro del evento.
 
-Es un **proyecto en etapa piloto**, desarrollado por un equipo de personas en Bolivia, que **todavía no es una empresa constituida**. Mientras dure el piloto, el responsable de tus datos es **el equipo del proyecto Pasitos** ("Pasitos" o "nosotros"). Cuando Pasitos se constituya como empresa, esa empresa asumirá esta política y te lo avisaremos.
+Es un **proyecto en etapa beta**: ya se usa en eventos reales y sigue en desarrollo. Lo hace un equipo de personas en Bolivia y **todavía no es una empresa constituida**. Mientras dure la beta, el responsable de tus datos es **el equipo del proyecto Pasitos** ("Pasitos" o "nosotros"). Cuando Pasitos se constituya como empresa, esa empresa asumirá esta política y te lo avisaremos.
 
 Contacto para temas de privacidad: **{correoPrivacidad}**.
 
@@ -53,7 +54,8 @@ Algunos eventos piden el carnet para **comprobar que cada persona participa una 
 - **Las ve el equipo del reto y el organizador,** para darte los puntos.
 - Al procesarla, **le quitamos los datos ocultos** (la ubicación GPS, el modelo de la cámara) y guardamos un resumen de la imagen para detectar fotos repetidas entre cuentas.
 - **Usarla en redes es aparte:** solo si lo autorizaste. Puedes **retirar la autorización** cuando quieras en *Mi cuenta → Mis fotos*: deja de estar en las descargas para redes. Si ya se había descargado, avisamos al organizador para que no la publique.
-- **Se borran del servidor:** las inapropiadas 7 días después del cierre, las que no autorizaste 30 días después y las autorizadas 90 días después. Queda que mandaste una foto, sin la imagen.
+- **Las ves y las descargas** en *Mi cuenta → Mis fotos*: las aprobadas, las rechazadas (con el motivo) y las que están en revisión. Una foto rechazada por inapropiada no se muestra.
+- **Se guardan** para que las sigas teniendo después del evento. **Las inapropiadas se borran del servidor 7 días después del cierre**: queda que mandaste una foto, sin la imagen. Si quieres que borremos las tuyas, escríbenos (sección 8).
 
 ### Si formas parte del equipo de un evento o de Pasitos
 
@@ -66,7 +68,7 @@ Nombre, correo, organización, datos del evento que nos cuentes y tu mensaje. So
 ### Lo que no usamos
 
 - Tu ubicación GPS, tus contactos ni nada fuera de Pasitos.
-- Datos de pago: en el piloto no hay pagos.
+- Datos de pago: la plataforma no recibe pagos.
 - Cookies de publicidad o de seguimiento entre sitios.
 
 ## 3. Datos técnicos de tu dispositivo
@@ -113,7 +115,7 @@ Tratamos tus datos conforme a la **Constitución Política del Estado** y las no
 
 ## 5. El registro en Stellar
 
-Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos minutos una **huella** de los movimientos de puntos en **Stellar**, una red pública que nadie puede modificar. En el piloto se usa su **red de pruebas (testnet)**.
+Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos minutos una **huella** de los movimientos de puntos en **Stellar**, una red pública que nadie puede modificar. Durante la beta se usa su **red de pruebas (testnet)**.
 
 - **En Stellar no hay datos personales:** ni tu nombre, ni tu correo, ni tu celular, ni tu carnet, ni tu dispositivo, ni tus fotos. Solo huellas y totales.
 - El **archivo público de cada lote** usa un identificador anónimo distinto en cada evento, no tu nombre. En eventos de menos de 30 personas, solo se publican los totales.
@@ -143,7 +145,7 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 |---|---|
 | **Datos técnicos del dispositivo** (sección 3) | Se borran **30 días después del cierre** del evento |
 | **Número del carnet** | Se borra **30 días después del cierre**. Queda solo que fue verificado |
-| **Fotos de los retos** | Inapropiadas: **7 días** después del cierre. Sin autorización de uso: **30 días**. Con autorización: **90 días** |
+| **Fotos de los retos** | Inapropiadas: se borran **7 días** después del cierre. Las demás **se conservan**, para que las veas en *Mis fotos*, hasta que pidas borrarlas |
 | Mensajes del formulario de contacto | **12 meses** |
 | Nombre, correo, celular, código, grupo, asistencia y movimientos | **Se conservan** como tu historial de participación y para los reportes del evento |
 | Bitácora del equipo | **Se conserva** |
@@ -158,7 +160,7 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 Puedes pedirnos:
 - **Saber** qué datos tuyos tenemos.
 - **Corregirlos** si están mal, por ejemplo tu nombre, tu correo, tu celular o tu carnet. El nombre, el correo, el celular y el carnet (si todavía no se verificó) los puedes corregir tú en *Mi cuenta → Mis datos*. El celular también lo puedes **borrar** ahí, salvo que el evento lo pida como obligatorio y todavía no haya cerrado.
-- **Borrar** tus fotos, tu carnet y los datos técnicos de tu dispositivo antes de los plazos, una vez cerrado el evento.
+- **Borrar** tus fotos, una vez cerrado el evento, y tu carnet y los datos técnicos de tu dispositivo antes de los plazos.
 - **Retirar la autorización** de uso de una foto, en *Mi cuenta → Mis fotos*.
 - **Oponerte** a que usemos tus datos para algo en particular.
 
@@ -185,7 +187,7 @@ Si borras los datos del navegador, pierdes el acceso, pero no tus puntos: pide u
 
 Como asistente, solo te pedimos tu **nombre** y, si quieres, tu **correo**. **El carnet y el celular, solo si el evento los pide**, y las fotos, solo en los retos que las piden. **No pedimos tu edad, tu dirección ni datos de pago.**
 
-**Menores de edad:** el piloto no pide la edad. Si un menor participa, lo hace con el permiso de sus padres o tutores, y las fotos donde aparezcan menores solo se mandan con ese permiso.
+**Menores de edad:** Pasitos no pide la edad. Si un menor participa, lo hace con el permiso de sus padres o tutores, y las fotos donde aparezcan menores solo se mandan con ese permiso.
 
 ## 12. Cambios a esta política
 
@@ -200,8 +202,8 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
 ## Anexo: notas para el equipo (no se publica)
 
 - **Sin empresa constituida:** el responsable es el equipo del proyecto. En la práctica, si hubiera un reclamo, responden las personas del equipo. Por eso esta versión:
-  - pide solo los datos necesarios y borra pronto los sensibles (carnet, fotos, datos técnicos);
-  - no cobra nada (piloto gratuito) y no promete lo que no se puede cumplir;
+  - pide solo los datos necesarios y borra pronto los sensibles (carnet, datos técnicos y fotos inapropiadas). Las demás fotos se conservan desde el 02/12/2026, para la galería de *Mis fotos*;
+  - no cobra nada a los asistentes, no recibe pagos en la plataforma y no promete lo que no se puede cumplir. Lo que se cobre a un organizador va en el acuerdo con él, fuera de la plataforma;
   - dice que la empresa, cuando exista, asume todo (Términos §13).
 - **Antes de publicar:** crear los correos `hola@` y `privacidad@` del dominio. Con **Cloudflare Email Routing** (gratis, en la misma cuenta del dominio) se reenvían a un correo del equipo sin tener un servidor de correo.
 - **Cambios en el código que pide esta versión** (fase 4):
@@ -211,9 +213,11 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
   - el marco boliviano aplicable a datos personales en servicios digitales (Constitución, art. 21 y art. 130 —acción de protección de privacidad—; Ley 164 de Telecomunicaciones y TIC y su reglamento, D. S. 1793);
   - los datos que salen del país (servidores en Alemania, Cloudflare, Google Drive);
   - si conservar el nombre y el correo sin plazo, para el historial y los reportes, requiere ofrecer un derecho de borrado también para esos datos;
+  - lo mismo para **las fotos de los retos**, que desde el 02/12/2026 se conservan sin plazo (salvo las inapropiadas). Las autorizadas para redes siguen siendo las únicas que el organizador descarga;
   - si el acuerdo con el organizador necesita una cláusula de encargo de tratamiento.
 
   Ver [Legal y cumplimiento](02-legal-y-cumplimiento.md).
 - **La sección 3 sale de** Acceso del asistente §6 *(interno)*. Si cambia lo que se registra, hay que actualizar esta política.
 - **El borrado a los 30 días** tiene que ser un proceso automático, verificado en las pruebas (V21).
+- **Aviso de la 1.3 (§12):** conservar las fotos más tiempo es un cambio importante. Hay que avisarlo a los asistentes de los eventos abiertos, en la app o por correo. Todavía no hay un aviso automático en la app.
 - **Asociar el historial a una cuenta futura** exige verificar el correo, porque el correo que se anota en la puerta no está verificado.

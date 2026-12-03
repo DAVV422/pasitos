@@ -1,12 +1,13 @@
 # Términos y condiciones de Pasitos
 
-> **Estado:** 📝 versión para el piloto, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-11-19
-> ✅ **Aprobada el 19/11/2026.** Escrita para que **no dependa de una razón social ni de una dirección**: el responsable es el equipo del proyecto, y el §13 dice qué pasa cuando Pasitos se constituya. La [sección final](#textos-cortos-para-la-app) tiene los textos que se muestran en la app.
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-02
+> ✅ **1.2 aprobada el 02/12/2026:** Pasitos pasa de **piloto a beta** (el piloto fue la Expo Fitness); para los asistentes sigue siendo gratis y las condiciones con cada organizador se acuerdan con el equipo (§1 y §10). §5: las fotos se ven y se descargan en *Mis fotos* y ya no se borran a los 30 o 90 días (solo las inapropiadas). Va junto con la [política 1.3](04-politica-de-privacidad.md).
+> ✅ **1.1 aprobada el 19/11/2026.** Escrita para que **no dependa de una razón social ni de una dirección**: el responsable es el equipo del proyecto, y el §13 dice qué pasa cuando Pasitos se constituya. La [sección final](#textos-cortos-para-la-app) tiene los textos que se muestran en la app.
 > **Lo que va entre llaves** (`{correoContacto}`, `{sitio}`, `{vigenteDesde}`) se completa solo con [`libs/dominio/src/legal/config.ts`](../../libs/dominio/src/legal/config.ts): para cambiar el correo o la fecha no hace falta tocar este texto ni las páginas. Después de cambiar este texto: `pnpm legal`.
 
 ---
 
-**Versión:** piloto 1.1 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.2 · **Vigente desde:** {vigenteDesde}
 
 Estos términos explican las reglas para usar Pasitos. Al vincular tu celular a un evento, al registrarte con el QR de un evento o al aceptar una invitación para formar parte de su equipo, los aceptas junto con la [Política de privacidad](04-politica-de-privacidad.md).
 
@@ -17,9 +18,9 @@ Pasitos es una plataforma web para eventos. En ella:
 - los **asistentes** ganan **puntos** por participar (por ejemplo, escaneando el QR de una charla o mandando una foto) y los canjean por productos dentro del evento;
 - los **sponsors y financiadores** reciben un reporte de la participación.
 
-**Pasitos es un proyecto en etapa piloto,** desarrollado por un equipo de personas en Bolivia. **Todavía no es una empresa constituida.** Mientras dure el piloto, quien presta el servicio es **el equipo del proyecto Pasitos** ("Pasitos" o "nosotros"), al que puedes escribir a **{correoContacto}**.
+**Pasitos es un proyecto en etapa beta:** ya se usa en eventos reales y sigue en desarrollo. Lo hace un equipo de personas en Bolivia y **todavía no es una empresa constituida.** Mientras dure la beta, quien presta el servicio es **el equipo del proyecto Pasitos** ("Pasitos" o "nosotros"), al que puedes escribir a **{correoContacto}**.
 
-**Durante el piloto, Pasitos es gratuito** para asistentes y organizadores: no cobramos nada ni recibimos pagos a través de la plataforma.
+**Para los asistentes, Pasitos es gratuito.** Las condiciones con cada organizador se acuerdan con el equipo de Pasitos para cada evento. **La plataforma no recibe pagos:** nadie paga nada dentro de la app.
 
 Pasitos es la herramienta. **Cada evento lo organiza y lo controla su organizador.**
 
@@ -57,7 +58,7 @@ Algunos retos se completan **mandando una foto**.
 - No se permiten fotos con desnudos, violencia, contenido ofensivo o que dañen a alguien. El equipo del evento puede **rechazarlas** y, si son inapropiadas, avisar al organizador.
 - **El equipo del reto y el organizador ven tu foto** para darte los puntos.
 - **Usarla en redes es aparte:** solo si lo autorizas al mandarla. Algunos retos piden esa autorización para participar; el reto lo dice antes de que mandes la foto. Puedes **retirar la autorización** cuando quieras en *Mi cuenta → Mis fotos*: no se usa en las publicaciones que vengan. Lo que ya se publicó antes de que la retires lo maneja el organizador.
-- Las fotos se borran del servidor después del evento, en los plazos de la [Política de privacidad](04-politica-de-privacidad.md#7-cuánto-tiempo-los-guardamos).
+- **Tus fotos las ves y las descargas** en *Mi cuenta → Mis fotos*, también después del evento. Las inapropiadas se borran del servidor después del cierre; las demás se guardan, como dice la [Política de privacidad](04-politica-de-privacidad.md#7-cuánto-tiempo-los-guardamos).
 
 ## 6. Juego limpio
 
@@ -86,12 +87,12 @@ Si el organizador te invita como coorganizador, registrador, operador de mesa, o
 
 ## 8. El registro en Stellar
 
-Pasitos guarda una **huella** de los movimientos de cada evento en **Stellar**, una red pública. Sirve para que cualquiera pueda comprobar que los números del reporte no fueron alterados. **Esa huella no contiene datos personales y no se puede borrar.** En el piloto se usa la **red de pruebas de Stellar (testnet)**, y los asistentes no necesitan ni reciben una billetera.
+Pasitos guarda una **huella** de los movimientos de cada evento en **Stellar**, una red pública. Sirve para que cualquiera pueda comprobar que los números del reporte no fueron alterados. **Esa huella no contiene datos personales y no se puede borrar.** Durante la beta se usa la **red de pruebas de Stellar (testnet)**, y los asistentes no necesitan ni reciben una billetera.
 
 ## 9. Disponibilidad
 
 - Pasitos funciona por internet. **Necesitas conexión** para ganar y canjear puntos. Si la red del lugar falla, algunas acciones pueden demorarse o no estar disponibles por un rato.
-- **Pasitos está en versión piloto:** es una prueba en eventos reales y **puede tener fallas**.
+- **Pasitos está en versión beta:** ya se usa en eventos reales, pero sigue en desarrollo y **puede tener fallas**.
 - Hacemos lo posible para que funcione sin interrupciones, pero **no podemos garantizarlo**. Si algo falla durante el evento, el organizador puede corregir los puntos de quienes resultaron afectados.
 - Podemos pausar la plataforma por mantenimiento o seguridad. Evitamos hacerlo durante un evento en curso.
 
@@ -99,7 +100,7 @@ Pasitos guarda una **huella** de los movimientos de cada evento en **Stellar**, 
 
 - Pasitos **no organiza los eventos.** No responde por lo que pasa en el evento, por los premios, por las fotos que publique el organizador ni por lo que decida.
 - Pasitos **no responde** por puntos perdidos por compartir tu dispositivo o tu enlace, ni por problemas de tu celular, tu navegador o tu conexión.
-- **El piloto es gratuito y se ofrece tal como está.** En la medida en que lo permita la ley, Pasitos no responde por daños indirectos, como la pérdida de una oportunidad o de un premio, por fallas de la plataforma.
+- **La beta se ofrece tal como está,** y es gratuita para los asistentes. Lo que se acuerde con un organizador para su evento rige entre él y Pasitos. En la medida en que lo permita la ley, Pasitos no responde por daños indirectos, como la pérdida de una oportunidad o de un premio, por fallas de la plataforma.
 - Nada de esto limita la responsabilidad que la ley no permite limitar, como la que nace de actuar con mala fe.
 
 ## 11. Cambios a estos términos
