@@ -467,6 +467,10 @@ textarea::placeholder {
 /* ---------- QR ---------- */
 .px-qr {
   display: inline-block;
+
+  /* Con 320 px o zoom, el QR (con su tamaño fijo) se achica en vez de salirse de la pantalla. */
+  max-width: 100%;
+  box-sizing: border-box;
   line-height: 0;
   padding: 14px;
   border-radius: var(--radio-grande);
@@ -484,6 +488,11 @@ textarea::placeholder {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* El recuadro del escáner: lo de afuera se oscurece para que la persona centre el QR. */
+.px-lector__guia {
+  box-shadow: 0 0 0 100vmax var(--dim);
 }
 
 /* ---------- Hoja inferior y diálogo ---------- */

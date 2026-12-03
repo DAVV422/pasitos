@@ -10,8 +10,8 @@ interface Pestana {
 
 /**
  * La barra inferior (HU-308 §3): Inicio, Retos, **Escanear** al centro y más grande, Canjear y
- * Más. Escanear y Canjear se apagan cuando no se puede (pausa, cierre, antes del inicio o sin
- * red) y dicen por qué.
+ * Más. Escanear se apaga cuando no se puede (pausa, cierre, antes del inicio o sin red), pero
+ * igual lleva a su pantalla, que dice por qué.
  */
 @Component({
   selector: 'app-navegacion',
@@ -26,39 +26,31 @@ interface Pestana {
         @for (pestana of pestanas; track pestana.ruta) {
           <li class="flex justify-center">
             @if (pestana.ruta === '/escanear') {
-              @if (activas()) {
-                <a
-                  routerLink="/escanear"
-                  routerLinkActive="text-points font-bold"
-                  #activo="routerLinkActive"
-                  [attr.aria-current]="activo.isActive ? 'page' : null"
-                  class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-xs"
-                  aria-label="Escanear código QR"
-                >
-                  <span
-                    class="bg-points text-on-points ring-line-strong -mt-6 flex h-14 w-14 items-center justify-center rounded-full shadow-lg"
-                    [class.ring-2]="activo.isActive"
-                  >
-                    <px-icono nombre="scan" [tamano]="26" />
-                  </span>
-                  <span>{{ pestana.texto }}</span>
-                </a>
-              } @else {
+              <!-- Apagado igual lleva a Escanear: allí se dice por qué (tocar sin respuesta confunde). -->
+              <a
+                routerLink="/escanear"
+                routerLinkActive="text-points font-bold"
+                #activo="routerLinkActive"
+                [attr.aria-current]="activo.isActive ? 'page' : null"
+                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-xs"
+                [attr.aria-label]="
+                  activas() ? 'Escanear código QR' : 'Escanear no disponible: ' + motivo()
+                "
+                [attr.data-apagado]="activas() ? null : 'true'"
+              >
                 <span
-                  class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-xs"
-                  role="link"
-                  aria-disabled="true"
-                  [attr.aria-label]="'Escanear no disponible: ' + motivo()"
-                  [title]="motivo()"
+                  class="-mt-6 flex h-14 w-14 items-center justify-center rounded-full"
+                  [class]="
+                    activas()
+                      ? 'bg-points text-on-points ring-line-strong shadow-lg'
+                      : 'bg-surface2 text-muted'
+                  "
+                  [class.ring-2]="activas() && activo.isActive"
                 >
-                  <span
-                    class="bg-surface2 text-muted -mt-6 flex h-14 w-14 items-center justify-center rounded-full"
-                  >
-                    <px-icono nombre="scan" [tamano]="26" />
-                  </span>
-                  <span>{{ pestana.texto }}</span>
+                  <px-icono nombre="scan" [tamano]="26" />
                 </span>
-              }
+                <span>{{ pestana.texto }}</span>
+              </a>
             } @else {
               <a
                 [routerLink]="pestana.ruta"

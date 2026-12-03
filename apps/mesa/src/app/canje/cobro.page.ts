@@ -119,7 +119,8 @@ const VOLVER_MS = 10_000;
             }
             <p class="text-muted">Entrega solo si el celular muestra el mismo comprobante.</p>
             <button pxBoton type="button" [bloque]="true" class="min-h-14 text-xl" (click)="next()">
-              Siguiente
+              <!-- Avisa que vuelve sola: así nadie se sorprende si la pantalla cambia. -->
+              Siguiente ({{ restante() }} s)
             </button>
           </section>
         }
@@ -156,7 +157,9 @@ export class CobroPage implements OnInit {
   /** HU-M117: por qué el celular no pudo confirmar (falta un reto), si pasó. */
   protected readonly rechazo = signal<string | null>(null);
   private sondeo: ReturnType<typeof setInterval> | undefined;
-  private volver: ReturnType<typeof setTimeout> | undefined;
+  /** Los segundos que faltan para volver sola a *Nuevo canje*, después de confirmar. */
+  protected readonly restante = signal(VOLVER_MS / 1000);
+  private volver: ReturnType<typeof setInterval> | undefined;
   private candado: WakeLockSentinel | null = null;
 
   constructor() {
@@ -180,7 +183,7 @@ export class CobroPage implements OnInit {
     }
     destroy.onDestroy(() => {
       clearInterval(this.sondeo);
-      clearTimeout(this.volver);
+      clearInterval(this.volver);
       void this.candado?.release().catch(() => undefined);
     });
   }
@@ -207,7 +210,14 @@ export class CobroPage implements OnInit {
       if (estado.estado !== 'pendiente') {
         clearInterval(this.sondeo);
         if (estado.estado === 'confirmado' && !this.volver) {
-          this.volver = setTimeout(() => this.next(), VOLVER_MS);
+          this.volver = setInterval(() => {
+            const quedan = this.restante() - 1;
+            this.restante.set(Math.max(quedan, 0));
+            if (quedan <= 0) {
+              clearInterval(this.volver);
+              this.next();
+            }
+          }, 1000);
         }
       }
     } catch (error) {

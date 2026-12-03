@@ -44,7 +44,7 @@ const REPETIDO_MS = 2_500;
       ></video>
       @if (estado() === 'leyendo') {
         <div
-          class="border-surface pointer-events-none absolute inset-[15%] rounded-xl border-4"
+          class="px-lector__guia border-surface pointer-events-none absolute inset-[15%] rounded-xl border-4"
           aria-hidden="true"
         ></div>
       }

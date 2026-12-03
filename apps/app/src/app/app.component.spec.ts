@@ -46,7 +46,9 @@ describe('AppComponent', () => {
     const html = await render();
     expect(html.textContent).toContain('Pausamos un momento. Tus puntos están seguros.');
     expect(html.textContent).toContain('Sin conexión · actualizado hace 3 min');
-    const escanear = html.querySelector('[aria-disabled="true"]');
+    const escanear = html.querySelector<HTMLAnchorElement>('[data-apagado="true"]');
     expect(escanear?.getAttribute('aria-label')).toBe('Escanear no disponible: Necesitas conexión');
+    // Apagado igual lleva a Escanear, que explica el motivo.
+    expect(escanear?.getAttribute('href')).toBe('/escanear');
   });
 });
