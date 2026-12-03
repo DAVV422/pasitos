@@ -16,11 +16,26 @@ export const CAMPOS_HUELLA = [
   'tactil',
 ] as const;
 
-/** Los campos de la huella, con `null` en los que falten. `null` si no hay señales. */
+/**
+ * iPhone e iPad (que en iPadOS dice "Mac", pero tiene pantalla táctil): Safari no da el modelo ni
+ * la memoria y todos los del mismo tamaño dan las mismas señales. Su huella juntaría a personas
+ * distintas, así que no se calcula y las alertas A1 y A9 no los cruzan.
+ */
+export function isAppleSinHuella(senales: SenalesDispositivo): boolean {
+  return (
+    senales['plataforma'] === 'iOS' ||
+    (senales['plataforma'] === 'Mac' && senales['tactil'] === true)
+  );
+}
+
+/**
+ * Los campos de la huella, con `null` en los que falten. `null` si no hay señales o si es un
+ * iPhone o iPad (`isAppleSinHuella`).
+ */
 export function getCamposHuella(
   senales: SenalesDispositivo | undefined,
 ): Record<(typeof CAMPOS_HUELLA)[number], string | number | boolean | null> | null {
-  if (!senales || Object.keys(senales).length === 0) {
+  if (!senales || Object.keys(senales).length === 0 || isAppleSinHuella(senales)) {
     return null;
   }
   const campos = {} as Record<(typeof CAMPOS_HUELLA)[number], string | number | boolean | null>;

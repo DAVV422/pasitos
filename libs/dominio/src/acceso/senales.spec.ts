@@ -31,6 +31,18 @@ describe('señales del dispositivo (HU-307)', () => {
     expect(getCamposHuella({})).toBeNull();
   });
 
+  it('iPhone y iPad no tienen huella: todos los del mismo tamaño darían la misma', () => {
+    const iphone = { ...SENALES, plataforma: 'iOS', modelo: 'iPhone', memoria: null };
+    expect(getCamposHuella(iphone)).toBeNull();
+    // iPadOS dice "Mac": se reconoce por la pantalla táctil.
+    expect(
+      getCamposHuella({ ...SENALES, plataforma: 'Mac', modelo: null, tactil: true }),
+    ).toBeNull();
+    expect(
+      getCamposHuella({ ...SENALES, plataforma: 'Mac', modelo: null, tactil: false }),
+    ).not.toBeNull();
+  });
+
   it('A8: webdriver o pantalla y núcleos imposibles', () => {
     expect(getMotivosAutomatizado(SENALES)).toEqual([]);
     expect(getMotivosAutomatizado({ ...SENALES, webdriver: true })).toEqual(['webdriver']);

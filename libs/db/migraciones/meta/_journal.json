@@ -379,6 +379,13 @@
       "when": 1796310000000,
       "tag": "0053_financiador_sponsor",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0054_alertas_huella_iphone",
+      "breakpoints": true
     }
   ]
 }
