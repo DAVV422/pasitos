@@ -2,6 +2,7 @@ import {
   formatComparacionSponsor,
   getComparacionSponsor,
   toReporteSponsorPublico,
+  toGruposSponsor,
   toSlugArchivoSponsor,
   type DatosSponsor,
 } from './sponsor';
@@ -128,5 +129,28 @@ describe('reporte por sponsor (HU-M113, HU-M114)', () => {
     expect(JSON.stringify(publico)).not.toMatch(
       /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,
     );
+  });
+  it('toGruposSponsor: solo los grupos de sus retos y solo los presentes', () => {
+    const reto = {
+      numero: 1,
+      nombre: 'Reto VIP',
+      tipo: 'qr',
+      participaciones: 4,
+      tope: 100,
+      lugar: null,
+      sponsor: 'Marca Uno',
+    };
+    const porGrupo = [
+      { nombre: 'VIP', presentes: 6, participaciones: 9 },
+      { nombre: 'Prensa', presentes: 8, participaciones: 20 },
+    ];
+    expect(
+      toGruposSponsor(porGrupo, [
+        { ...reto, grupo: 'VIP' },
+        { ...reto, grupo: null },
+      ]),
+    ).toEqual([{ nombre: 'VIP', presentes: 6 }]);
+    expect(toGruposSponsor(porGrupo, [reto])).toEqual([]);
+    expect(toGruposSponsor(null, [{ ...reto, grupo: 'VIP' }])).toBeNull();
   });
 });

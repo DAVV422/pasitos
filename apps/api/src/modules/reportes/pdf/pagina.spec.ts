@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { conCambios, datosPilotoV1, datosPilotoV2, stellarPiloto } from '@pasitos/dominio/testing';
+import { readPdf } from '../leer-pdf';
 import { buildBloquesReporte, buildPieStellar } from './bloques';
 import { drawLogoPdf, toImagenPdf } from './imagen';
 import { LIENZO_A4, texto } from './lienzo';
@@ -121,5 +122,48 @@ describe('pagina del PDF por bloques y reparto (T-M104, HU-M107)', () => {
   it('el lienzo reemplaza la raya — por - para mantener Latin-1', () => {
     expect(texto(40, 100, 9, 'Sin dato: —')).toContain('(Sin dato: -)');
     expect(datosPilotoV1.asistencia.presentes).toBe(32);
+  });
+  it('en la última página, una sección que no entra se avisa con el CSV, nunca se omite callada', () => {
+    const seccion = (
+      clave: 'retos' | 'sponsors' | 'premios',
+      titulo: string,
+      total: number,
+    ): Bloque => ({
+      clave,
+      filas: { total, minimo: 1 },
+      prioridad: 1,
+      alto: (filas) => 20 + filas * 14,
+      dibujar: (l, y, filas) => [l.texto(l.margen, y, 9, `${titulo}: ${filas}`)],
+      detalle: () => ({
+        clave,
+        titulo,
+        filas: Array.from({ length: total }, (_, i) => ({
+          nombre: `${titulo} ${i + 1}`,
+          valor: '1',
+        })),
+      }),
+    });
+    const pie = { alto: 40, dibujar: () => [] };
+    // Se recorren muchos largos para que alguno termine justo en el borde de la última página.
+    for (let retos = 90; retos <= 200; retos++) {
+      const bloques = [
+        seccion('retos', 'Retos', retos),
+        seccion('sponsors', 'Sponsors', 20),
+        seccion('premios', 'Premios', 20),
+      ];
+      const pdf = readPdf(buildPagina(bloques, pie, LIENZO_A4, { nombreEvento: 'Evento' }));
+      expect(pdf.paginas).toBeLessThanOrEqual(3);
+      const textos = pdf.textos.map((t) => t.texto);
+      const enteras = ['Sponsors', 'Premios'].every((titulo) => textos.includes(`${titulo} 20`));
+      if (!enteras || !textos.includes(`Retos ${retos}`)) {
+        expect(
+          textos.some((t) => t.endsWith('está en el CSV.')),
+          `con ${retos} retos`,
+        ).toBe(true);
+      }
+      for (const t of pdf.textos) {
+        expect(t.y, `con ${retos} retos: ${t.texto}`).toBeGreaterThanOrEqual(LIENZO_A4.margen - 2);
+      }
+    }
   });
 });

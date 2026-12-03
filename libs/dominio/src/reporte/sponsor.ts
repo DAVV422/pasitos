@@ -75,8 +75,31 @@ export interface DatosSponsor {
   readonly fotos: FotosSponsorReporte | null;
   /** Solo premios con `sponsor_id = sponsor.id` (T-M105). */
   readonly premios: readonly PremioSponsorReporte[];
-  /** `porGrupo` del evento (para el alcance de retos de grupo, HU-M101). */
-  readonly porGrupo: DatosReporte['participacion']['porGrupo'];
+  /**
+   * Presentes de los grupos de **sus** retos, para el alcance de los retos de grupo (HU-M101).
+   * Nada más del evento: ni los otros grupos ni sus participaciones (`toGruposSponsor`).
+   */
+  readonly porGrupo: readonly GrupoSponsorReporte[] | null;
+}
+
+export interface GrupoSponsorReporte {
+  readonly nombre: string;
+  readonly presentes: number;
+}
+
+/**
+ * Los grupos que el reporte de un sponsor necesita: solo los de sus retos y solo sus presentes.
+ * El reporte de un sponsor no lleva datos generales del evento (HU-M113 §2, HU-M115).
+ */
+export function toGruposSponsor(
+  porGrupo: readonly GrupoSponsorReporte[] | null,
+  porReto: readonly RetoReporte[],
+): readonly GrupoSponsorReporte[] | null {
+  if (!porGrupo) return null;
+  const usados = new Set(porReto.flatMap((r) => (r.grupo ? [r.grupo] : [])));
+  return porGrupo
+    .filter((g) => usados.has(g.nombre))
+    .map((g) => ({ nombre: g.nombre, presentes: g.presentes }));
 }
 
 export interface ReporteSponsor {
@@ -186,6 +209,7 @@ export function toReporteSponsorPublico(datos: DatosSponsor): DatosSponsor {
     ...datos,
     sponsor: omitKeysSponsor(datos.sponsor, ['id']),
     porReto: datos.porReto.map((r) => omitKeysSponsor(r, ['sponsorId', 'lugarId'])),
+    porGrupo: toGruposSponsor(datos.porGrupo, datos.porReto),
     franjas: datos.franjas
       ? datos.franjas.map((f) => {
           const reservada = Boolean(f.reservada) || (f.activos > 0 && f.activos < UMBRAL_TRAMO);

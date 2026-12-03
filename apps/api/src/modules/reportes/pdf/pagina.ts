@@ -239,9 +239,27 @@ function buildPaginasDetalle(
       if (cabenTrasTitulo < filasNecesarias) {
         if (paginas.length < maxPaginasDetalle) {
           abrirPagina(false);
-        } else {
-          // Última página de detalle: si no cabe ni 1 fila + aviso, cortamos aquí.
-          if (cabenTrasTitulo < 2) break;
+        } else if (cabenTrasTitulo < 2) {
+          // Última página de detalle y no cabe ni 1 fila + aviso: se avisa lo que queda afuera
+          // (esta sección y las siguientes) en vez de omitirlo sin decirlo. El aviso va donde
+          // estaba el espacio entre secciones, justo debajo de la última fila escrita.
+          const afuera = secciones.slice(sIdx).filter((s) => s.filas.length > 0);
+          const faltan = restantes + afuera.slice(1).reduce((n, s) => n + s.filas.length, 0);
+          const titulos = afuera.map((s) => s.titulo).join(', ');
+          paginaActual.push(
+            lienzo.gris(0.3),
+            lienzo.texto(
+              lienzo.margen,
+              y + 8,
+              9,
+              lienzo.cortar(
+                `y ${faltan} más (${titulos}): la lista completa está en el CSV.`,
+                9,
+                anchoUtil,
+              ),
+            ),
+          );
+          return paginas.map((p) => p.join('\n'));
         }
       }
 

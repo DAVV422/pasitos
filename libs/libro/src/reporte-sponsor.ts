@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import {
   getComparacionSponsor,
+  toGruposSponsor,
   type DatosReporte,
   type DatosSponsor,
   type FranjaReporte,
@@ -176,6 +177,6 @@ export async function buildDatosSponsor(
     comparacion,
     fotos,
     premios,
-    porGrupo: datosEvento.participacion.porGrupo,
+    porGrupo: toGruposSponsor(datosEvento.participacion.porGrupo, porReto),
   };
 }
