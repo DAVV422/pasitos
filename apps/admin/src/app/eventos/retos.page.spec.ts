@@ -145,6 +145,29 @@ describe('Retos con su sponsor (HU-M116)', () => {
     expect(nombre!.value).toBe('Seguir redes - Marca Tres');
   });
 
+  it('al lado del panel, la vista previa sigue lo que se escribe, sin guardar (UI/UX §8.3)', async () => {
+    const { fixture, html } = await render();
+    [...html.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Nuevo reto'))!
+      .click();
+    fixture.detectChanges();
+    const alLado = html.querySelector('pnl-panel-lateral [data-testid="vista-al-lado"]');
+    expect(alLado?.closest('.pnl-panel__al-lado')).not.toBeNull();
+    expect(alLado?.textContent).toContain('Sin nombre todavía');
+
+    const nombre = html.querySelector<HTMLInputElement>('pnl-panel-lateral input[maxlength="80"]');
+    nombre!.value = 'Sigue a Kodara';
+    nombre!.dispatchEvent(new Event('input'));
+    const descripcion = html.querySelector<HTMLTextAreaElement>(
+      'pnl-panel-lateral textarea[maxlength="500"]',
+    );
+    descripcion!.value = 'Muéstrale al equipo que ya los sigues.';
+    descripcion!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(alLado?.textContent).toContain('Sigue a Kodara');
+    expect(alLado?.textContent).toContain('Muéstrale al equipo que ya los sigues.');
+  });
+
   it('el aviso cuenta los que nombran un sponsor; asignar sigue aunque uno falle y dice cuál', async () => {
     const { fixture, html } = await render();
     const aviso = html.querySelector('[data-testid="aviso-sin-sponsor"]');

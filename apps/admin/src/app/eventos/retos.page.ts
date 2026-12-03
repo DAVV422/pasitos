@@ -155,11 +155,23 @@ function toIso(local: string): string | null {
         pnlPie
         type="button"
         pxBoton="secundario"
+        class="pnl-panel__solo-angosto"
         data-testid="ver-como-asistente"
         (click)="previewForm()"
       >
         Ver como asistente
       </button>
+      <!-- Pantallas anchas: el celular al lado del panel, al día con lo que se escribe (UI/UX §8.3). -->
+      <div
+        pnlAlLado
+        class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4"
+        data-testid="vista-al-lado"
+      >
+        @if (editando() !== null) {
+          <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+          <adm-reto-vista-previa [reto]="vistaFormulario()" [zona]="zona()" />
+        }
+      </div>
       @if (editando() !== null) {
         <pnl-seccion titulo="Básico">
           <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #f1="pxCampo">
@@ -1067,26 +1079,32 @@ export class RetosPage implements OnInit {
   protected readonly vistaPrevia = signal<RetoVistaPrevia | null>(null);
   protected readonly zona = computed(() => this.actual.evento()?.zonaHoraria ?? 'America/La_Paz');
 
-  /** Desde el formulario: con lo escrito, sin guardar (los enlaces sin URL no salen). */
-  protected previewForm(): void {
+  /**
+   * El formulario tal como lo vería un asistente: con lo escrito, sin guardar (los enlaces sin URL
+   * no salen). En pantallas anchas se ve al lado del panel mientras se escribe.
+   */
+  protected readonly vistaFormulario = computed(() => {
     const f = this.form();
-    this.vistaPrevia.set(
-      this.toVistaPrevia({
-        nombre: f.nombre,
-        descripcion: f.descripcion.trim() || null,
-        enlaces: f.enlaces
-          .filter((e) => e.url.trim().startsWith('https://'))
-          .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
-        tipo: f.tipo,
-        puntos: Number(f.puntos) || 0,
-        lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
-        instruccionFoto: f.instruccionFoto.trim() || null,
-        desde: toIso(f.desde),
-        hasta: toIso(f.hasta),
-        sponsorId: f.sponsorId || null,
-        grupoId: f.grupoId || null,
-      }),
-    );
+    return this.toVistaPrevia({
+      nombre: f.nombre,
+      descripcion: f.descripcion.trim() || null,
+      enlaces: f.enlaces
+        .filter((e) => e.url.trim().startsWith('https://'))
+        .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
+      tipo: f.tipo,
+      puntos: Number(f.puntos) || 0,
+      lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+      instruccionFoto: f.instruccionFoto.trim() || null,
+      desde: toIso(f.desde),
+      hasta: toIso(f.hasta),
+      sponsorId: f.sponsorId || null,
+      grupoId: f.grupoId || null,
+    });
+  });
+
+  /** Desde el formulario, en pantallas angostas: en un diálogo. */
+  protected previewForm(): void {
+    this.vistaPrevia.set(this.vistaFormulario());
   }
 
   /** Desde la lista: el reto guardado. */

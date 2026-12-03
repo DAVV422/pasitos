@@ -44,6 +44,10 @@ let siguienteId = 0;
           <ng-content select="[pnlPie]" />
         </footer>
       </form>
+      <!-- Al lado del panel, solo en pantallas anchas (una vista previa, por ejemplo). -->
+      <aside class="pnl-panel__al-lado" aria-label="Vista previa">
+        <ng-content select="[pnlAlLado]" />
+      </aside>
     </dialog>
   `,
 })
