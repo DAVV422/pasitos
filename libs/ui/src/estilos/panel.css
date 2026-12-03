@@ -25,7 +25,7 @@
 }
 
 .pnl-pagina__titulo {
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -49,7 +49,7 @@
 
 @media (width < 768px) {
   .pnl-pagina__titulo {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 }
 
@@ -102,7 +102,7 @@
   border-radius: calc(var(--radio-control) - 2px);
   background: none;
   color: var(--text);
-  font: 500 15px var(--font-body);
+  font: 500 0.9375rem var(--font-body);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -155,7 +155,7 @@ pnl-pestanas {
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
-  font: 600 15px var(--font-body);
+  font: 600 0.9375rem var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -240,7 +240,7 @@ pnl-dialogo {
 }
 
 .pnl-panel__titulo {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
 }
 
@@ -302,7 +302,7 @@ pnl-dialogo {
 .pnl-seccion__titulo {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -374,7 +374,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
   border: 1px solid var(--line);
   border-radius: var(--radio-tarjeta);
   background: var(--surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .pnl-tabla :is(th, td) {
@@ -385,7 +385,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
 }
 
 .pnl-tabla th {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -488,7 +488,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
   border-radius: 6px;
   background: none;
   color: inherit;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -558,7 +558,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-interruptor__ayuda {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Chips que filtran una lista (Invitados: Todos, Invitados, Registrados…). */
@@ -584,7 +584,7 @@ input[type='checkbox'][role='switch']:disabled {
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font: 600 14px var(--font-body);
+  font: 600 0.875rem var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -668,7 +668,7 @@ input[type='checkbox'][role='switch']:disabled {
 }
 
 .pnl-numero__valor {
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -676,7 +676,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-numero__texto {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Lista de chequeo con progreso (Resumen). */
@@ -738,7 +738,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-chequeo__detalle {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Elegir entre pocas opciones como tarjetas compactas (el modo de QR de un reto). */
@@ -795,6 +795,6 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-opcion__detalle {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.35;
 }

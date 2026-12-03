@@ -453,7 +453,7 @@ textarea::placeholder {
 
 .px-opcion__detalle {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -545,7 +545,7 @@ textarea::placeholder {
 
 .px-estado__titulo {
   color: var(--text);
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .px-esqueleto {
@@ -586,7 +586,7 @@ textarea::placeholder {
 .px-encabezado__marca b {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 21px;
+  font-size: 1.3125rem;
   letter-spacing: -0.02em;
 }
 
@@ -598,7 +598,7 @@ textarea::placeholder {
   background: none;
   border: 0;
   padding: 0;
-  font: 600 16px var(--font-body);
+  font: 600 1rem var(--font-body);
   color: var(--text);
   cursor: pointer;
 }
@@ -649,7 +649,7 @@ textarea::placeholder {
   border-radius: var(--radio-control);
   background: var(--surface);
   color: var(--text);
-  font: 600 15px var(--font-body);
+  font: 600 0.9375rem var(--font-body);
   cursor: pointer;
 }
 
@@ -667,7 +667,7 @@ textarea::placeholder {
 }
 
 .pnl-barra__contexto {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -720,7 +720,7 @@ textarea::placeholder {
 
 .pnl-menu__volver {
   padding: 4px 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
@@ -734,7 +734,7 @@ textarea::placeholder {
   margin: 0;
   padding: 0 12px;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -743,7 +743,7 @@ textarea::placeholder {
 .pnl-menu__titulo {
   margin: 0 0 4px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
