@@ -5,6 +5,17 @@ import type { FastifyRequest } from 'fastify';
 export const META_SOLO_SESION = 'pasitos:solo-sesion';
 export const META_PERMISO = 'pasitos:permiso';
 export const META_PLATAFORMA = 'pasitos:plataforma';
+export const META_ALCANCE_SPONSOR = 'pasitos:alcance-sponsor';
+
+/** HU-M115: qué puede tocar un financiador limitado a un sponsor (`miembros_evento.sponsor_id`). */
+export type AlcanceSponsorModo = 'permitido' | 'propio';
+
+/**
+ * Marca las rutas que un financiador limitado a un sponsor puede abrir (HU-M115 §3).
+ * Sin esta marca, `PermisosGuard` responde `403 SIN_PERMISO` por defecto.
+ * Con `'propio'`, además exige que `:sponsorId` coincida con su `sponsorAlcance` (si no, `404`).
+ */
+export const AlcanceSponsor = (modo: AlcanceSponsorModo) => SetMetadata(META_ALCANCE_SPONSOR, modo);
 
 /**
  * Tablas de las que se puede resolver el evento de un recurso (`/retos/:id` → su evento). Lista
@@ -74,6 +85,8 @@ export interface ContextoEvento {
   readonly rol: RolEvento;
   /** `null` para el dueño de la organización (no está en `miembros_evento`). */
   readonly miembroId: string | null;
+  /** HU-M115: `null` si tiene acceso general; UUID del sponsor si es financiador de un sponsor. */
+  readonly sponsorAlcance: string | null;
   readonly terminales: { readonly pantallas: readonly string[]; readonly mesas: readonly string[] };
 }
 

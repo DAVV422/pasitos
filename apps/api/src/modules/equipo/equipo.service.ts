@@ -8,6 +8,7 @@ import {
   miembrosOrganizacion,
   pantallas,
   sessions,
+  sponsors,
   tokens,
   usuarios,
   withOrganizacion,
@@ -38,6 +39,7 @@ export interface DatosInvitar {
       }
     | undefined;
   readonly topeRegistrosPuerta?: number | null | undefined;
+  readonly sponsorId?: string | null | undefined;
 }
 
 export interface DatosEditarMiembro {
@@ -50,6 +52,7 @@ export interface DatosEditarMiembro {
       }
     | undefined;
   readonly topeRegistrosPuerta?: number | null | undefined;
+  readonly sponsorId?: string | null | undefined;
 }
 
 function errorCampo(field: string, message: string): AppError {
@@ -86,6 +89,8 @@ export class EquipoService {
           rol: miembrosEvento.rol,
           estado: miembrosEvento.estado,
           topeRegistrosPuerta: miembrosEvento.topeRegistrosPuerta,
+          sponsorId: miembrosEvento.sponsorId,
+          sponsorNombre: sponsors.nombre,
           aceptadoAt: miembrosEvento.aceptadoAt,
           createdAt: miembrosEvento.createdAt,
           nombre: usuarios.nombre,
@@ -95,6 +100,7 @@ export class EquipoService {
         })
         .from(miembrosEvento)
         .leftJoin(usuarios, eq(usuarios.id, miembrosEvento.usuarioId))
+        .leftJoin(sponsors, eq(sponsors.id, miembrosEvento.sponsorId))
         .where(
           and(
             eq(miembrosEvento.eventoId, contexto.eventoId),
@@ -159,6 +165,13 @@ export class EquipoService {
       if (await this.isDuenaDeLaOrganizacion(tx, datos.email)) {
         throw errorCampo('email', 'Esa persona es la dueña de la organización: ya tiene acceso.');
       }
+      if (datos.sponsorId && datos.rol !== 'financiador') {
+        throw errorCampo('sponsorId', 'Solo un financiador se limita a un sponsor.');
+      }
+      const sponsor =
+        datos.rol === 'financiador' && datos.sponsorId
+          ? await this.resolveSponsor(tx, contexto.eventoId, datos.sponsorId)
+          : null;
       const id = uuidv7();
       await tx.insert(miembrosEvento).values({
         id,
@@ -170,16 +183,29 @@ export class EquipoService {
         invitadoPor: contexto.usuarioId,
         topeRegistrosPuerta:
           datos.rol === 'registrador' ? (datos.topeRegistrosPuerta ?? null) : null,
+        sponsorId: sponsor?.id ?? null,
       });
       await this.setTerminales(tx, contexto, id, datos.rol, datos.terminales);
-      await this.sendInvitacion(tx, contexto, evento, id, datos.email, datos.rol, datos.nombre);
+      await this.sendInvitacion(
+        tx,
+        contexto,
+        evento,
+        id,
+        datos.email,
+        datos.rol,
+        datos.nombre,
+        sponsor?.nombre,
+      );
       await this.bitacora.record(tx, {
         actor: toActor(contexto),
         accion: 'miembro.invite',
         organizacionId: contexto.organizacionId,
         eventoId: contexto.eventoId,
         objeto: { tipo: 'miembro', id, nombre: datos.nombre ?? NOMBRES_ROL[datos.rol] },
-        despues: { rol: datos.rol },
+        despues: {
+          rol: datos.rol,
+          ...(sponsor ? { sponsorId: sponsor.id } : {}),
+        },
       });
       return { id };
     });
@@ -207,6 +233,8 @@ export class EquipoService {
         miembroId,
         miembro.emailInvitado,
         miembro.rol as RolInvitable,
+        undefined,
+        miembro.sponsorNombre ?? undefined,
       );
       await this.bitacora.record(tx, {
         actor: toActor(contexto),
@@ -243,12 +271,25 @@ export class EquipoService {
             ? miembro.topeRegistrosPuerta
             : datos.topeRegistrosPuerta
           : null;
+      if (rolNuevo !== 'financiador' && datos.sponsorId) {
+        throw errorCampo('sponsorId', 'Solo un financiador se limita a un sponsor.');
+      }
+      const sponsorNuevo =
+        rolNuevo === 'financiador'
+          ? datos.sponsorId === undefined
+            ? miembro.sponsorId
+            : datos.sponsorId
+          : null;
+      if (sponsorNuevo !== null) {
+        await this.resolveSponsor(tx, contexto.eventoId, sponsorNuevo);
+      }
       await tx
         .update(miembrosEvento)
         .set({
           rol: rolNuevo,
           topeRegistrosPuerta: tope,
           verificaCi: datos.verificaCi ?? miembro.verificaCi,
+          sponsorId: sponsorNuevo,
           updatedAt: this.reloj.now(),
         })
         .where(eq(miembrosEvento.id, miembroId));
@@ -270,11 +311,13 @@ export class EquipoService {
           rol: rolActual,
           topeRegistrosPuerta: miembro.topeRegistrosPuerta,
           verificaCi: miembro.verificaCi,
+          sponsorId: miembro.sponsorId,
         },
         despues: {
           rol: rolNuevo,
           topeRegistrosPuerta: tope,
           verificaCi: datos.verificaCi ?? miembro.verificaCi,
+          sponsorId: sponsorNuevo,
           ...(datos.terminales ? { terminales: datos.terminales } : {}),
         },
       });
@@ -298,7 +341,7 @@ export class EquipoService {
       const ahora = this.reloj.now();
       await tx
         .update(miembrosEvento)
-        .set({ estado: 'revocado', revocadoAt: ahora, updatedAt: ahora })
+        .set({ estado: 'revocado', sponsorId: null, revocadoAt: ahora, updatedAt: ahora })
         .where(eq(miembrosEvento.id, miembroId));
       await this.invitaciones.revokeToken(tx, 'invitacion_equipo', miembroId);
       if (miembro.usuarioId) {
@@ -349,10 +392,13 @@ export class EquipoService {
         emailInvitado: miembrosEvento.emailInvitado,
         topeRegistrosPuerta: miembrosEvento.topeRegistrosPuerta,
         verificaCi: miembrosEvento.verificaCi,
+        sponsorId: miembrosEvento.sponsorId,
+        sponsorNombre: sponsors.nombre,
         nombre: usuarios.nombre,
       })
       .from(miembrosEvento)
       .leftJoin(usuarios, eq(usuarios.id, miembrosEvento.usuarioId))
+      .leftJoin(sponsors, eq(sponsors.id, miembrosEvento.sponsorId))
       .where(and(eq(miembrosEvento.id, miembroId), eq(miembrosEvento.eventoId, contexto.eventoId)))
       .for('update', { of: miembrosEvento });
     if (!miembro) {
@@ -415,6 +461,21 @@ export class EquipoService {
     );
   }
 
+  private async resolveSponsor(
+    tx: Tx,
+    eventoId: string,
+    sponsorId: string,
+  ): Promise<{ id: string; nombre: string }> {
+    const [sponsor] = await tx
+      .select({ id: sponsors.id, nombre: sponsors.nombre })
+      .from(sponsors)
+      .where(and(eq(sponsors.id, sponsorId), eq(sponsors.eventoId, eventoId)));
+    if (!sponsor) {
+      throw errorCampo('sponsorId', 'Este sponsor no es de este evento.');
+    }
+    return sponsor;
+  }
+
   private async sendInvitacion(
     tx: Tx,
     contexto: ContextoEvento,
@@ -423,6 +484,7 @@ export class EquipoService {
     email: string,
     rol: RolInvitable,
     nombre?: string,
+    sponsorNombre?: string,
   ): Promise<void> {
     const token = await this.invitaciones.createToken(tx, 'invitacion_equipo', miembroId);
     await this.correos.enqueue(tx, {
@@ -434,7 +496,10 @@ export class EquipoService {
         rol: NOMBRES_ROL[rol].toLowerCase(),
         evento: evento.nombre,
         fecha: formatFechaHora(evento.inicioAt).fecha,
-        queHace: QUE_HACE_POR_ROL[rol],
+        queHace:
+          rol === 'financiador' && sponsorNombre
+            ? `Vas a ver el reporte de ${sponsorNombre} en ${evento.nombre}.`
+            : QUE_HACE_POR_ROL[rol],
         enlace: `${this.publicUrl}/admin/invitacion/${token}`,
       },
       refId: miembroId,

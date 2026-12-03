@@ -10,7 +10,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { esquemaEditarGrupo, esquemaGrupo, esquemaMiembrosGrupo } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AlcanceSponsor,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { GruposService } from './grupos.service';
 
@@ -21,6 +26,7 @@ export class GruposController {
 
   @Get('eventos/:eventoId/grupos')
   @Permiso('contenido.read')
+  @AlcanceSponsor('permitido')
   list(@Contexto() contexto: ContextoEvento) {
     return this.grupos.list(contexto);
   }

@@ -4,7 +4,13 @@ import {
   esquemaEditarEvento,
   type TransicionEvento,
 } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, SoloSesion, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AlcanceSponsor,
+  Contexto,
+  Permiso,
+  SoloSesion,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { MisEventosService } from '../../common/permisos/roles.repository';
 import { Sesion } from '../../common/sesion/sesion';
 import type { ContextoSesion } from '../auth/sesiones.service';
@@ -38,6 +44,7 @@ export class EventosController {
         zonaHoraria: e.zona_horaria,
         organizacion: { id: e.organizacion_id, nombre: e.organizacion },
         miRol: e.rol,
+        miSponsorAlcance: e.sponsor_alcance,
       })),
       pagination: { nextCursor: null },
     };
@@ -66,6 +73,7 @@ export class EventosController {
 
   @Get('eventos/:eventoId')
   @Permiso('evento.read')
+  @AlcanceSponsor('permitido')
   get(@Contexto() contexto: ContextoEvento) {
     return this.eventos.get(contexto);
   }

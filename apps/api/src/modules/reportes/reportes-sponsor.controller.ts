@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Param, Patch, Query, Res } from '@nestjs/common';
 import { esquemaCompartirReporte, esquemaExportarReporte } from '@pasitos/dominio/esquemas';
 import type { FastifyReply } from 'fastify';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AlcanceSponsor,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { ReportesSponsorService } from './reportes-sponsor.service';
 
@@ -15,6 +20,7 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors')
   @Permiso('reporte.read')
+  @AlcanceSponsor('permitido')
   list(@Contexto() contexto: ContextoEvento) {
     return this.reportesSponsor.list(contexto);
   }
@@ -38,12 +44,14 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId')
   @Permiso('reporte.read')
+  @AlcanceSponsor('propio')
   get(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.reportesSponsor.get(contexto, sponsorId);
   }
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/pdf')
   @Permiso('reporte.read')
+  @AlcanceSponsor('propio')
   @AccionBitacoraDe('reporte.descargar')
   async getPdf(
     @Contexto() contexto: ContextoEvento,

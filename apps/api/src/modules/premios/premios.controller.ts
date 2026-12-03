@@ -10,7 +10,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { esquemaPremio, type DatosPremio } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AlcanceSponsor,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { PremiosService } from './premios.service';
 
@@ -27,6 +32,7 @@ export class PremiosController {
 
   @Get('eventos/:eventoId/premios')
   @Permiso('contenido.read')
+  @AlcanceSponsor('permitido')
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.premios.list(contexto), pagination: { nextCursor: null } };
   }

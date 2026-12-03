@@ -147,7 +147,7 @@ export class EventosService {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const evento = await this.getFila(tx, contexto.eventoId);
       const contadores = await this.getContadores(tx, contexto.eventoId);
-      return this.toEvento(evento, contexto.rol, contadores);
+      return this.toEvento(evento, contexto.rol, contadores, contexto.sponsorAlcance);
     });
   }
 
@@ -544,6 +544,7 @@ export class EventosService {
     evento: typeof eventos.$inferSelect,
     rol: RolEvento,
     contadores: Awaited<ReturnType<EventosService['getContadores']>>,
+    sponsorAlcance: string | null = null,
   ) {
     return {
       id: evento.id,
@@ -590,6 +591,7 @@ export class EventosService {
         mapaEstaticoArchivoId: evento.mapaEstaticoArchivoId,
       },
       miRol: rol,
+      miSponsorAlcance: sponsorAlcance,
       // HU-401: el cierre (el detalle, con quién cerró y la transacción, en GET …/cierre).
       cierre: {
         cerradoAt: evento.cerradoAt,

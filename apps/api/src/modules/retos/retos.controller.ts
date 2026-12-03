@@ -10,7 +10,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { esquemaReto, type DatosReto } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AlcanceSponsor,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { RetosService } from './retos.service';
 
@@ -28,6 +33,7 @@ export class RetosController {
 
   @Get('eventos/:eventoId/retos')
   @Permiso('contenido.read')
+  @AlcanceSponsor('permitido')
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.retos.list(contexto), pagination: { nextCursor: null } };
   }

@@ -3,8 +3,10 @@ import type { Reflector } from '@nestjs/core';
 import { ACCIONES_ESCRITURA, ACCIONES_POR_TERMINAL, AppError, canDo } from '@pasitos/dominio';
 import type { RequestConSesion } from '../sesion/sesion';
 import {
+  META_ALCANCE_SPONSOR,
   META_PERMISO,
   META_PLATAFORMA,
+  type AlcanceSponsorModo,
   type DefinicionPermiso,
   type NivelPlataforma,
   type RequestConContexto,
@@ -64,6 +66,19 @@ export class PermisosGuard implements CanActivate {
     if (!canDo(rol.rol, definicion.accion)) {
       throw new AppError('SIN_PERMISO');
     }
+    // HU-M115: el financiador limitado a un sponsor solo entra a rutas marcadas con @AlcanceSponsor.
+    if (rol.sponsorAlcance !== null) {
+      const alcance = this.reflector.getAllAndOverride<AlcanceSponsorModo | undefined>(
+        META_ALCANCE_SPONSOR,
+        [ejecucion.getHandler(), ejecucion.getClass()],
+      );
+      if (!alcance) {
+        throw new AppError('SIN_PERMISO');
+      }
+      if (alcance === 'propio' && parametros['sponsorId'] !== rol.sponsorAlcance) {
+        throw new AppError('NO_ENCONTRADO');
+      }
+    }
     // ² El operador solo en sus pantallas o mesas.
     if (ACCIONES_POR_TERMINAL[definicion.accion] === rol.rol) {
       const id = parametros[definicion.param ?? 'id'] ?? '';
@@ -85,6 +100,7 @@ export class PermisosGuard implements CanActivate {
       eventoEstado: evento.estado,
       rol: rol.rol,
       miembroId: rol.miembroId,
+      sponsorAlcance: rol.sponsorAlcance,
       terminales: rol.terminales,
     };
     return true;

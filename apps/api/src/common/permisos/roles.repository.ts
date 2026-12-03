@@ -19,6 +19,7 @@ export interface EventoResuelto {
 export interface RolResuelto {
   readonly rol: RolEvento;
   readonly miembroId: string | null;
+  readonly sponsorAlcance: string | null;
   readonly terminales: { readonly pantallas: readonly string[]; readonly mesas: readonly string[] };
 }
 
@@ -82,10 +83,19 @@ export class RolesRepository {
         ),
       );
     if (dueno) {
-      return { rol: 'dueno', miembroId: null, terminales: { pantallas: [], mesas: [] } };
+      return {
+        rol: 'dueno',
+        miembroId: null,
+        sponsorAlcance: null,
+        terminales: { pantallas: [], mesas: [] },
+      };
     }
     const [miembro] = await this.sistema
-      .select({ id: miembrosEvento.id, rol: miembrosEvento.rol })
+      .select({
+        id: miembrosEvento.id,
+        rol: miembrosEvento.rol,
+        sponsorId: miembrosEvento.sponsorId,
+      })
       .from(miembrosEvento)
       .where(
         and(
@@ -104,6 +114,7 @@ export class RolesRepository {
     return {
       rol: miembro.rol,
       miembroId: miembro.id,
+      sponsorAlcance: miembro.rol === 'financiador' ? miembro.sponsorId : null,
       terminales: {
         pantallas: terminales.flatMap((t) => (t.pantallaId ? [t.pantallaId] : [])),
         mesas: terminales.flatMap((t) => (t.mesaId ? [t.mesaId] : [])),
@@ -126,17 +137,19 @@ export async function listEventosDeUsuario(sistema: Db, usuarioId: string) {
     organizacion_id: string;
     organizacion: string;
     rol: string;
+    sponsor_alcance: string | null;
   }>(sql`
     select e.id, e.nombre, e.slug, e.tipo, e.estado, e.inicio_at, e.fin_at, e.zona_horaria,
-           e.organizacion_id, o.nombre as organizacion, r.rol
+           e.organizacion_id, o.nombre as organizacion, r.rol, r.sponsor_alcance
       from eventos e
       join organizaciones o on o.id = e.organizacion_id
       join lateral (
-        select 'dueno' as rol from miembros_organizacion m
+        select 'dueno' as rol, null::uuid as sponsor_alcance from miembros_organizacion m
          where m.organizacion_id = e.organizacion_id and m.usuario_id = ${usuarioId}
            and m.estado = 'activo' and m.rol = 'dueno'
         union all
-        select me.rol from miembros_evento me
+        select me.rol, case when me.rol = 'financiador' then me.sponsor_id else null end as sponsor_alcance
+          from miembros_evento me
          where me.evento_id = e.id and me.usuario_id = ${usuarioId} and me.estado = 'activo'
         limit 1
       ) r on true

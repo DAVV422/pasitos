@@ -372,6 +372,13 @@
       "when": 1796295000000,
       "tag": "0052_reportes_sponsor",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796310000000,
+      "tag": "0053_financiador_sponsor",
+      "breakpoints": true
     }
   ]
 }

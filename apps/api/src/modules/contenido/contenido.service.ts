@@ -4,6 +4,7 @@ import {
   actividades,
   eventos,
   lugares,
+  miembrosEvento,
   outbox,
   pantallas,
   preguntasFrecuentes,
@@ -333,6 +334,15 @@ export class ContenidoService {
       // T-M105: los retos y los premios del sponsor tampoco lo dejan borrar (la FK lo impide).
       await sumar('reto', retos, retos.sponsorId, retos.nombre);
       await sumar('premio', premios, premios.sponsorId, premios.nombre);
+      // HU-M115: un financiador asignado a este sponsor tampoco deja borrarlo.
+      const financiadores = await tx
+        .select({ id: miembrosEvento.id })
+        .from(miembrosEvento)
+        .where(eq(miembrosEvento.sponsorId, id))
+        .limit(5);
+      for (let indice = 0; indice < financiadores.length; indice += 1) {
+        usos.push({ tipo: 'financiador', nombre: 'Financiador del sponsor' });
+      }
       if (usos.length > 0) {
         throw new AppError('RECURSO_EN_USO', { meta: { usadoPor: usos } });
       }

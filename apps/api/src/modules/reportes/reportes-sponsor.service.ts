@@ -57,6 +57,9 @@ export class ReportesSponsorService {
     const puedeCompartir = canDo(contexto.rol, 'reporte.share');
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, datosEvento } = await this.loadEventoYDatos(tx, contexto);
+      const filtroSponsor = contexto.sponsorAlcance
+        ? and(eq(sponsors.eventoId, evento.id), eq(sponsors.id, contexto.sponsorAlcance))
+        : eq(sponsors.eventoId, evento.id);
       const lista = await tx
         .select({
           id: sponsors.id,
@@ -64,7 +67,7 @@ export class ReportesSponsorService {
           logoArchivoId: sponsors.logoArchivoId,
         })
         .from(sponsors)
-        .where(eq(sponsors.eventoId, evento.id))
+        .where(filtroSponsor)
         .orderBy(asc(sponsors.orden), asc(sponsors.nombre));
 
       const compartidos = await tx

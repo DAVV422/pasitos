@@ -26,14 +26,22 @@ const esquemaTerminales = z
   })
   .optional();
 const esquemaTope = z.number().int().min(1).max(100_000).nullable().optional();
+const esquemaSponsorId = z.uuid().nullable().optional();
 
-const esquemaInvitar = z.object({
-  email: esquemaEmail,
-  nombre: z.string().trim().min(2).max(80).optional(),
-  rol: esquemaRol,
-  terminales: esquemaTerminales,
-  topeRegistrosPuerta: esquemaTope,
-});
+const esquemaInvitar = z
+  .object({
+    email: esquemaEmail,
+    nombre: z.string().trim().min(2).max(80).optional(),
+    rol: esquemaRol,
+    terminales: esquemaTerminales,
+    topeRegistrosPuerta: esquemaTope,
+    // HU-M115: financiador limitado a un sponsor del evento.
+    sponsorId: esquemaSponsorId,
+  })
+  .refine((d) => d.sponsorId === undefined || d.sponsorId === null || d.rol === 'financiador', {
+    path: ['sponsorId'],
+    error: 'Solo un financiador se limita a un sponsor.',
+  });
 
 const esquemaEditar = z
   .object({
@@ -42,13 +50,16 @@ const esquemaEditar = z
     topeRegistrosPuerta: esquemaTope,
     // HU-321: verifica carnets aunque no sea registrador.
     verificaCi: z.boolean().optional(),
+    // HU-M115: cambiar el sponsor asignado (o `null` para acceso general).
+    sponsorId: esquemaSponsorId,
   })
   .refine(
     (d) =>
       d.rol !== undefined ||
       d.terminales !== undefined ||
       d.topeRegistrosPuerta !== undefined ||
-      d.verificaCi !== undefined,
+      d.verificaCi !== undefined ||
+      d.sponsorId !== undefined,
     {
       error: 'Indica qué cambiar.',
     },

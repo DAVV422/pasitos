@@ -14,7 +14,7 @@ import {
 import { eventos } from './eventos';
 import { pantallas, retos } from './libro';
 import { organizaciones, usuarios } from './plataforma';
-import { lugares } from './contenido';
+import { lugares, sponsors } from './contenido';
 import { bytea, citext } from './tipos';
 
 /**
@@ -41,6 +41,8 @@ export const miembrosEvento = pgTable(
     revocadoAt: timestamp('revocado_at', { withTimezone: true }),
     // Solo registradores. null = el del evento.
     topeRegistrosPuerta: integer('tope_registros_puerta'),
+    // HU-M115: solo financiadores. null = ve el reporte general.
+    sponsorId: uuid('sponsor_id').references(() => sponsors.id),
     // HU-321: verifica carnets aunque no sea registrador (por ejemplo, el stand de Pasitos).
     verificaCi: boolean('verifica_ci').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -59,6 +61,7 @@ export const miembrosEvento = pgTable(
       'miembros_evento_tope',
       sql`${t.topeRegistrosPuerta} is null or ${t.topeRegistrosPuerta} between 1 and 100000`,
     ),
+    check('miembros_evento_sponsor', sql`${t.sponsorId} is null or ${t.rol} = 'financiador'`),
     // Una invitación vigente por correo y evento.
     uniqueIndex('miembros_evento_email')
       .on(t.eventoId, t.emailInvitado)
