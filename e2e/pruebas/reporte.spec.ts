@@ -44,8 +44,10 @@ test('ver el reporte, compartirlo y abrir el enlace sin sesión', async ({ brows
   await expect(page.getByText('por privacidad se muestran solo los totales')).toBeVisible();
   await expect(page.getByText('Visita el stand de ejemplo')).toBeVisible();
 
+  // El botón de la tarjeta *Compartir* (el aviso sin QR del PDF tiene el mismo atajo).
+  const compartir = page.getByTestId('compartir');
   page.once('dialog', (dialogo) => void dialogo.accept());
-  await page.getByRole('button', { name: 'Crear el enlace público' }).click();
+  await compartir.getByRole('button', { name: 'Crear el enlace público' }).click();
   const enlace = (await page.getByTestId('enlace').textContent())?.trim() ?? '';
   expect(enlace).toMatch(/\/reporte\/[A-Za-z0-9_-]{43}$/);
   const camino = new URL(enlace).pathname;
@@ -64,8 +66,8 @@ test('ver el reporte, compartirlo y abrir el enlace sin sesión', async ({ brows
   await expect(visita.getByTestId('ver-reporte')).toHaveAttribute('href', camino);
 
   // Dejar de compartir: el enlace responde 404 (el API no guarda caché en local).
-  await page.getByRole('button', { name: 'Dejar de compartir' }).click();
-  await expect(page.getByRole('button', { name: 'Crear el enlace público' })).toBeVisible();
+  await compartir.getByRole('button', { name: 'Dejar de compartir' }).click();
+  await expect(compartir.getByRole('button', { name: 'Crear el enlace público' })).toBeVisible();
   const despues = await visita.request.get(`/api/v1/publico/reportes/${camino.split('/').at(-1)}`);
   expect(despues.status()).toBe(404);
   await anonimo.close();
