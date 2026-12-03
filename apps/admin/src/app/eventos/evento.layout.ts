@@ -59,6 +59,16 @@ export const resumenSponsorGuard: CanActivateFn = () => {
     : router.createUrlTree(['/eventos', evento.id, 'reporte']);
 };
 
+/** Lo que se usa de pie el día del evento: arriba del menú en el celular (UI/UX §6.1). */
+const RAPIDOS: ReadonlySet<string> = new Set([
+  'puerta',
+  'alertas',
+  'fotos/revisar',
+  'dar-retos',
+  'carnets',
+  'mis-pantallas',
+]);
+
 /**
  * Menú del evento según el rol, en grupos (Fase 2 de UI): cada HU suma sus pantallas.
  * Un grupo sin ninguna opción para el rol no aparece.
@@ -189,6 +199,7 @@ export class EventoLayout {
       ruta: `/eventos/${evento.id}${item.ruta ? `/${item.ruta}` : ''}`,
       ...(item.grupo ? { grupo: item.grupo } : {}),
       ...(item.exacto ? { exacto: true } : {}),
+      ...(!cerrado && RAPIDOS.has(item.ruta) ? { rapido: true } : {}),
       ...(item.ruta === 'alertas' && abiertas > 0 ? { contador: abiertas } : {}),
       ...(item.ruta === 'fotos/revisar' && (fotos?.total ?? 0) > 0
         ? { contador: fotos?.total ?? 0 }

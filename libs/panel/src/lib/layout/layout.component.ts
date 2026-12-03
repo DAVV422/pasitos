@@ -9,7 +9,13 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { BotonDirective, EncabezadoComponent, HojaComponent, IconoComponent } from '@pasitos/ui';
+import {
+  BotonDirective,
+  ChipComponent,
+  EncabezadoComponent,
+  HojaComponent,
+  IconoComponent,
+} from '@pasitos/ui';
 import { AvisosComponent } from '../patrones/avisos';
 import { ConfirmacionComponent } from '../patrones/confirmacion';
 import { SesionService } from '../sesion/sesion.service';
@@ -23,6 +29,8 @@ export interface ItemMenu {
   readonly exacto?: boolean;
   /** Un contador al lado (*Alertas · 2*, HU-318). */
   readonly contador?: number;
+  /** Lo del día del evento: en el celular va arriba del menú, en una grilla (UI/UX §6.1). */
+  readonly rapido?: boolean;
 }
 
 interface GrupoMenu {
@@ -33,8 +41,9 @@ interface GrupoMenu {
 /**
  * Marco de las pantallas con sesión (`/admin` y `/plataforma`), Fase 2 de UI.
  * - Escritorio: menú a la izquierda, agrupado, con el enlace para volver y el contexto arriba.
- * - Celular: una barra fija con **☰ Menú**, el contexto y la sección; el menú se abre en una
- *   hoja, con *Mi cuenta* y *Salir* al final.
+ * - Celular: una sola barra fija con **☰ Menú**, el contexto, la sección y *Testnet* (sin el
+ *   encabezado de arriba, que sumaba 52 px); el menú se abre en una hoja con los accesos rápidos
+ *   del día del evento arriba, en grilla, y *Mi cuenta* y *Salir* al final.
  */
 @Component({
   selector: 'pnl-layout',
@@ -45,13 +54,14 @@ interface GrupoMenu {
     RouterLink,
     RouterLinkActive,
     BotonDirective,
+    ChipComponent,
     HojaComponent,
     IconoComponent,
     AvisosComponent,
     ConfirmacionComponent,
   ],
   template: `
-    <px-encabezado />
+    <px-encabezado class="pnl-layout__encabezado" />
 
     <!-- Celular: barra fija con el menú -->
     <div class="pnl-barra">
@@ -78,6 +88,7 @@ interface GrupoMenu {
         }
         <b>{{ seccion() }}</b>
       </span>
+      <px-chip class="ml-auto shrink-0" variante="testnet">Testnet</px-chip>
     </div>
 
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-4 pb-12 md:flex-row md:gap-8">
@@ -92,6 +103,27 @@ interface GrupoMenu {
 
     <px-hoja etiqueta="Menú" [abierta]="menuAbierto()" (cerrada)="menuAbierto.set(false)">
       @if (menuAbierto()) {
+        @if (rapidos().length > 0) {
+          <nav aria-label="Accesos rápidos" class="pnl-rapidos" data-testid="accesos-rapidos">
+            @for (item of rapidos(); track item.ruta) {
+              <a
+                class="pnl-rapidos__item"
+                [routerLink]="item.ruta"
+                routerLinkActive="pnl-menu__item--activo"
+                ariaCurrentWhenActive="page"
+              >
+                {{ item.texto }}
+                @if (item.contador) {
+                  <span
+                    class="bg-danger text-surface rounded-full px-2 text-xs font-bold"
+                    [attr.aria-label]="item.contador + ' sin revisar'"
+                    >{{ item.contador }}</span
+                  >
+                }
+              </a>
+            }
+          </nav>
+        }
         <nav aria-label="Menú">
           <ng-container [ngTemplateOutlet]="navegacion" />
         </nav>
@@ -177,6 +209,8 @@ export class LayoutComponent {
   protected readonly pendientes = computed(() =>
     this.menu().reduce((suma, item) => suma + (item.contador ?? 0), 0),
   );
+
+  protected readonly rapidos = computed(() => this.menu().filter((item) => item.rapido));
 
   protected readonly grupos = computed((): readonly GrupoMenu[] => {
     const grupos: { titulo: string | null; items: ItemMenu[] }[] = [];

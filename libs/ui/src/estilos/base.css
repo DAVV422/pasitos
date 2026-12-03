@@ -671,6 +671,38 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+/* En el celular la barra del menú hace de encabezado: dos barras sumaban más de 100 px. */
+@media (width < 768px) {
+  .pnl-layout__encabezado {
+    display: none;
+  }
+}
+
+/* Accesos rápidos del día del evento, arriba del menú del celular. */
+.pnl-rapidos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pnl-rapidos__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--alto-boton);
+  padding: 8px 12px;
+  border: var(--borde-control) solid var(--line-strong);
+  border-radius: var(--radio-control);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
 .pnl-menu {
   display: flex;
   flex-direction: column;
