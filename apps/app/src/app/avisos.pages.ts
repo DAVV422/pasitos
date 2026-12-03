@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { isNavegadorDeOtraApp } from '@pasitos/dominio';
 import { AvisoComponent, BotonDirective, IconoComponent } from '@pasitos/ui';
 import { loadCopia } from './copia-local';
 import { formatHora } from './formato';
@@ -10,9 +11,22 @@ import { SesionAsistente, type Anulacion } from './sesion-asistente';
 @Component({
   selector: 'app-sin-acceso-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AvisoComponent, BotonDirective],
   template: `
     <section class="flex flex-col gap-4">
       <h1 class="text-2xl font-extrabold">Tu entrada a Pasitos</h1>
+      @if (enOtraApp) {
+        <px-aviso variante="advertencia" data-testid="otra-app">
+          Estás dentro de otra app (WhatsApp, Instagram, Facebook…). Ahí Pasitos no tiene tu entrada
+          y no puede usar bien la cámara: ábrelo en Chrome o Safari.
+        </px-aviso>
+        <button type="button" pxBoton [bloque]="true" (click)="copy()">
+          {{ copiado() ? 'Enlace copiado' : 'Copiar enlace' }}
+        </button>
+        @if (esAndroid) {
+          <a pxBoton="secundario" [bloque]="true" [href]="enlaceChrome">Abrir en Chrome</a>
+        }
+      }
       <p>Abre el enlace de tu invitación en este celular, o pasa por la puerta del evento.</p>
       <p class="text-muted text-sm">
         Si ya entraste antes, abre Pasitos en el mismo navegador donde lo hiciste.
@@ -20,7 +34,22 @@ import { SesionAsistente, type Anulacion } from './sesion-asistente';
     </section>
   `,
 })
-export class SinAccesoPage {}
+export class SinAccesoPage {
+  /** Abierto desde el navegador de otra app: la entrada está en Chrome o Safari (D42). */
+  protected readonly enOtraApp = isNavegadorDeOtraApp(navigator.userAgent);
+  protected readonly esAndroid = /Android/.test(navigator.userAgent);
+  protected readonly enlaceChrome = `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;end`;
+  protected readonly copiado = signal(false);
+
+  protected async copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(location.origin);
+      this.copiado.set(true);
+    } catch {
+      this.copiado.set(false);
+    }
+  }
+}
 
 /**
  * El dispositivo anulado (HU-312 §2): este celular perdió la entrada porque se abrió en otro
