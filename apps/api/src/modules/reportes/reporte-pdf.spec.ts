@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { toReportePublico } from '@pasitos/dominio';
+import { TEXTOS_REPORTE, toReportePublico } from '@pasitos/dominio';
 import {
   conCambios,
   datosPequenoV1,
@@ -213,5 +213,27 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { textos } = readPdf(pdf);
     expect(textos.map((t) => t.texto)).toMatchSnapshot();
+  });
+  it('evento pequeño: el aviso de menos de 30 personas y sin la tarjeta de horas', () => {
+    const { textos } = readPdf(renderPdfReporte(datosPequenoV1, stellarPiloto, null));
+    const lista = textos.map((t) => t.texto);
+    expect(lista).toContain(TEXTOS_REPORTE.avisoEventoPequeno);
+    expect(lista).not.toContain(TEXTOS_REPORTE.personasActivasPorHora);
+  });
+
+  it('evento de prueba: lleva la línea "Evento de prueba"', () => {
+    const datos = conCambios(datosPilotoV1, { evento: { tipo: 'prueba' } });
+    const { textos } = readPdf(renderPdfReporte(datos, stellarPiloto, null));
+    expect(textos.map((t) => t.texto)).toContain('Evento de prueba');
+    const real = readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null));
+    expect(real.textos.map((t) => t.texto)).not.toContain('Evento de prueba');
+  });
+
+  it('Stellar pendiente: el pie lo dice', () => {
+    const stellar = { ...stellarPiloto, estado: 'pendiente' as const };
+    const { textos } = readPdf(renderPdfReporte(datosPilotoV1, stellar, null));
+    expect(textos.map((t) => t.texto)).toContain(
+      'El cierre en la red de pruebas de Stellar (testnet) está pendiente.',
+    );
   });
 });
