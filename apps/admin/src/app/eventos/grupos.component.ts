@@ -14,6 +14,7 @@ import {
   getMensajeError,
   MenuAccionesComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -204,6 +205,7 @@ import { GruposApi, type GrupoPanel } from './grupos-api.service';
 })
 export class GruposComponent implements OnInit {
   private readonly api = inject(GruposApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
 
@@ -294,7 +296,14 @@ export class GruposComponent implements OnInit {
   }
 
   protected async remove(grupo: GrupoPanel): Promise<void> {
-    if (!window.confirm(`¿Borrar el grupo «${grupo.nombre}»?`)) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Borrar el grupo «${grupo.nombre}»?`,
+        aceptar: 'Borrar',
+        peligro: true,
+      }))
+    )
+      return;
     await this.run(() => this.api.delete(grupo.id));
   }
 

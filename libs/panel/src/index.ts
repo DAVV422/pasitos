@@ -15,4 +15,5 @@ export * from './lib/patrones/encabezado-pagina.component';
 export * from './lib/patrones/panel-lateral.component';
 export * from './lib/patrones/filtros.component';
 export * from './lib/patrones/dialogo.component';
+export * from './lib/patrones/confirmacion';
 export * from './lib/patrones/medios';

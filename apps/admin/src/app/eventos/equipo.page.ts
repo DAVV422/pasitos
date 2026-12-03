@@ -16,6 +16,7 @@ import {
   MenuAccionesComponent,
   PanelLateralComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -309,6 +310,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
 })
 export class EquipoPage implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
 
@@ -487,7 +489,14 @@ export class EquipoPage implements OnInit {
 
   protected async remove(miembro: MiembroEquipo): Promise<void> {
     const quien = miembro.nombre ?? miembro.email;
-    if (!window.confirm(`${quien} va a perder el acceso a este evento al instante. ¿Quitar?`)) {
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Quitar a ${quien} del equipo?`,
+        texto: 'Pierde el acceso a este evento al instante.',
+        aceptar: 'Quitar',
+        peligro: true,
+      }))
+    ) {
       return;
     }
     await this.run(() => this.api.removeMiembro(miembro.id), `Quitamos a ${quien} del equipo.`);

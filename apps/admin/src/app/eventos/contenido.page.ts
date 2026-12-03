@@ -19,6 +19,7 @@ import {
   PanelLateralComponent,
   SubidaImagenComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -358,6 +359,7 @@ function toLocal(iso: unknown): string {
 })
 export class ContenidoPage implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
 
@@ -464,7 +466,15 @@ export class ContenidoPage implements OnInit {
 
   protected async remove(fila: FilaContenido): Promise<void> {
     const c = this.config();
-    if (!c || !window.confirm(`¿Borrar «${String(fila[c.principal])}»?`)) return;
+    if (!c) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Borrar «${String(fila[c.principal])}»?`,
+        aceptar: 'Borrar',
+        peligro: true,
+      }))
+    )
+      return;
     try {
       await this.api.deleteContenido(c.recurso, fila.id);
       await this.load();

@@ -34,7 +34,12 @@ import {
   type ResumenSponsorLista,
   type TramoReporte,
 } from '@pasitos/dominio';
-import { AvisosService, EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
+import {
+  AvisosService,
+  EncabezadoPaginaComponent,
+  getMensajeError,
+  ConfirmacionService,
+} from '@pasitos/panel';
 import {
   AvisoComponent,
   BotonDirective,
@@ -765,6 +770,7 @@ interface Atajo {
 })
 export class ReportePage implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -1182,15 +1188,22 @@ export class ReportePage implements OnInit {
     if (
       publico &&
       !cambiarEnlace &&
-      !window.confirm(
-        'Cualquiera con el enlace va a ver los totales del evento. No muestra nombres ni datos de las personas.',
-      )
+      !(await this.confirmacion.confirm({
+        titulo: '¿Compartir el reporte?',
+        texto:
+          'Cualquiera con el enlace va a ver los totales del evento. No muestra nombres ni datos de las personas.',
+        aceptar: 'Compartir',
+      }))
     ) {
       return;
     }
     if (
       cambiarEnlace &&
-      !window.confirm('El enlace anterior va a dejar de funcionar. ¿Cambiarlo?')
+      !(await this.confirmacion.confirm({
+        titulo: '¿Cambiar el enlace?',
+        texto: 'El enlace anterior va a dejar de funcionar.',
+        aceptar: 'Cambiar el enlace',
+      }))
     ) {
       return;
     }

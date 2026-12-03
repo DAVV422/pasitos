@@ -11,7 +11,12 @@ import {
 } from '@angular/core';
 import { canDo } from '@pasitos/dominio';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
-import { EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  getMensajeError,
+  ConfirmacionService,
+  type PedidoConfirmacion,
+} from '@pasitos/panel';
 import {
   AvisoComponent,
   BotonDirective,
@@ -29,12 +34,25 @@ import {
   type TransicionPanel,
 } from './eventos-api.service';
 
-const CONFIRMACIONES: Readonly<Record<TransicionPanel, string>> = {
-  publicar:
-    'Al publicar, los invitados ven la información y los retos (todavía sin puntos). Los retos y sus topes se registran en Stellar. ¿Publicar?',
-  abrir: '¿Abrir el evento ahora? Los asistentes empiezan a ganar puntos.',
-  pausar: 'Los asistentes no podrán ganar ni canjear puntos hasta que reanudes. ¿Pausar?',
-  reanudar: '¿Reanudar el evento?',
+const CONFIRMACIONES: Readonly<Record<TransicionPanel, PedidoConfirmacion>> = {
+  publicar: {
+    titulo: '¿Publicar el evento?',
+    texto:
+      'Los invitados ven la información y los retos (todavía sin puntos). Los retos y sus topes se registran en Stellar.',
+    aceptar: 'Publicar',
+  },
+  abrir: {
+    titulo: '¿Abrir el evento ahora?',
+    texto: 'Los asistentes empiezan a ganar puntos.',
+    aceptar: 'Abrir',
+  },
+  pausar: {
+    titulo: '¿Pausar el evento?',
+    texto: 'Los asistentes no podrán ganar ni canjear puntos hasta que reanudes.',
+    aceptar: 'Pausar',
+    peligro: true,
+  },
+  reanudar: { titulo: '¿Reanudar el evento?', aceptar: 'Reanudar' },
 };
 
 const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; texto: string }>> = {
@@ -253,6 +271,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
 })
 export class ResumenPage implements OnInit, OnDestroy {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   protected readonly actual = inject(EventoActualService);
 
   protected readonly lista = signal<ListaChequeo | null>(null);
@@ -325,9 +344,8 @@ export class ResumenPage implements OnInit, OnDestroy {
 
   protected async transition(transicion: TransicionPanel): Promise<void> {
     const evento = this.actual.evento();
-    if (!evento || this.enviando() || !window.confirm(CONFIRMACIONES[transicion])) {
-      return;
-    }
+    if (!evento || this.enviando()) return;
+    if (!(await this.confirmacion.confirm(CONFIRMACIONES[transicion]))) return;
     this.enviando.set(true);
     this.mensaje.set(null);
     try {

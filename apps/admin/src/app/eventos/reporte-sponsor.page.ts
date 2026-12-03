@@ -21,7 +21,12 @@ import {
   type ReporteSponsorPanel,
   type RetoReporte,
 } from '@pasitos/dominio';
-import { AvisosService, EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
+import {
+  AvisosService,
+  EncabezadoPaginaComponent,
+  getMensajeError,
+  ConfirmacionService,
+} from '@pasitos/panel';
 import {
   AvisoComponent,
   BotonDirective,
@@ -268,6 +273,7 @@ interface BarraSimple {
 })
 export class ReporteSponsorPage implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
   private readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
@@ -392,15 +398,21 @@ export class ReporteSponsorPage implements OnInit {
     if (
       publico &&
       !cambiarEnlace &&
-      !window.confirm(
-        `Cualquiera con el enlace va a ver los números de ${r.datos.sponsor.nombre} en este evento. No muestra nombres ni datos de las personas, ni los números de los otros sponsors.`,
-      )
+      !(await this.confirmacion.confirm({
+        titulo: '¿Compartir el reporte?',
+        texto: `Cualquiera con el enlace va a ver los números de ${r.datos.sponsor.nombre} en este evento. No muestra nombres ni datos de las personas, ni los números de los otros sponsors.`,
+        aceptar: 'Compartir',
+      }))
     ) {
       return;
     }
     if (
       cambiarEnlace &&
-      !window.confirm('El enlace anterior va a dejar de funcionar. ¿Cambiarlo?')
+      !(await this.confirmacion.confirm({
+        titulo: '¿Cambiar el enlace?',
+        texto: 'El enlace anterior va a dejar de funcionar.',
+        aceptar: 'Cambiar el enlace',
+      }))
     ) {
       return;
     }

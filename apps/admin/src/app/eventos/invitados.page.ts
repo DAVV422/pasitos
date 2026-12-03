@@ -26,6 +26,7 @@ import {
   MenuAccionesComponent,
   PanelLateralComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -358,6 +359,7 @@ interface Candidato {
 })
 export class InvitadosPage implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
   private readonly ruta = inject(ActivatedRoute);
@@ -567,7 +569,14 @@ export class InvitadosPage implements OnInit {
   }
 
   protected async cancel(asistente: AsistentePanel): Promise<void> {
-    if (!window.confirm(`¿Quitar a ${asistente.nombre} de la lista? No se borra: queda anotado.`)) {
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Quitar a ${asistente.nombre} de la lista?`,
+        texto: 'No se borra: queda anotado.',
+        aceptar: 'Quitar',
+        peligro: true,
+      }))
+    ) {
       return;
     }
     try {
@@ -587,7 +596,14 @@ export class InvitadosPage implements OnInit {
 
   /** La descarga queda en la bitácora (Flujos §4.4). */
   protected async export(): Promise<void> {
-    if (!window.confirm('La descarga queda registrada en la bitácora. ¿Exportar la lista?')) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: '¿Exportar la lista?',
+        texto: 'La descarga queda registrada en la bitácora.',
+        aceptar: 'Exportar',
+      }))
+    )
+      return;
     this.exportando.set(true);
     this.mensaje.set(null);
     try {
@@ -650,7 +666,14 @@ export class InvitadosPage implements OnInit {
       e.diasEstimados > 1
         ? `Se van a enviar ${e.pendientes} invitaciones. Por el límite diario de correos, salen en ${e.diasEstimados} días: la última el ${ultima}. Para que lleguen antes, descarga los enlaces y mándalos por WhatsApp.`
         : `Se van a enviar ${e.pendientes} invitaciones hoy.`;
-    if (!window.confirm(aviso)) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: '¿Enviar las invitaciones?',
+        texto: aviso,
+        aceptar: 'Enviar',
+      }))
+    )
+      return;
     this.enviando.set(true);
     this.mensaje.set(null);
     try {
@@ -666,7 +689,11 @@ export class InvitadosPage implements OnInit {
 
   protected async resend(a: AsistentePanel): Promise<void> {
     if (
-      !window.confirm(`¿Reenviar la invitación a ${a.nombre}? El enlace anterior deja de servir.`)
+      !(await this.confirmacion.confirm({
+        titulo: `¿Reenviar la invitación a ${a.nombre}?`,
+        texto: 'El enlace anterior deja de servir.',
+        aceptar: 'Reenviar',
+      }))
     ) {
       return;
     }
@@ -688,9 +715,13 @@ export class InvitadosPage implements OnInit {
     }
   }
 
-  protected downloadEnlaces(): void {
+  protected async downloadEnlaces(): Promise<void> {
     if (
-      !window.confirm('Los enlaces dan acceso a cada invitado: la descarga queda en la bitácora.')
+      !(await this.confirmacion.confirm({
+        titulo: '¿Descargar los enlaces?',
+        texto: 'Los enlaces dan acceso a cada invitado: la descarga queda en la bitácora.',
+        aceptar: 'Descargar',
+      }))
     ) {
       return;
     }

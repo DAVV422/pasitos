@@ -7,6 +7,7 @@ import {
   MenuAccionesComponent,
   PanelLateralComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -218,6 +219,7 @@ import { PlataformaApi, type PersonaFila } from './plataforma-api.service';
 })
 export class UsuariosPage implements OnInit {
   private readonly api = inject(PlataformaApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   protected readonly permisos = usePermisosConsola();
 
@@ -271,10 +273,19 @@ export class UsuariosPage implements OnInit {
   }
 
   protected async updateRol(persona: PersonaFila, rol: 'admin' | 'soporte' | null): Promise<void> {
-    const texto = rol
-      ? `¿Pasar a ${persona.nombre} a ${this.nombreRol(rol).toLowerCase()}?`
-      : `¿Quitarle a ${persona.nombre} el acceso a la consola? Se cierran sus sesiones.`;
-    const motivo = window.prompt(`${texto}\n\nEscribe el motivo (queda en la bitácora):`);
+    const motivo = await this.confirmacion.askMotivo(
+      rol
+        ? {
+            titulo: `¿Pasar a ${persona.nombre} a ${this.nombreRol(rol).toLowerCase()}?`,
+            aceptar: 'Cambiar el rol',
+          }
+        : {
+            titulo: `¿Quitarle a ${persona.nombre} el acceso a la consola?`,
+            texto: 'Se cierran sus sesiones.',
+            aceptar: 'Quitar el acceso',
+            peligro: true,
+          },
+    );
     if (!motivo) {
       return;
     }

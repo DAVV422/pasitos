@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { MODOS_CELULAR, NOMBRES_MODO_CELULAR, type ModoCelular } from '@pasitos/dominio';
 import { esquemaEditarEvento } from '@pasitos/dominio/esquemas';
-import { AvisosService, getErrorCampo, getMensajeError, valorDe } from '@pasitos/panel';
+import {
+  AvisosService,
+  getErrorCampo,
+  getMensajeError,
+  valorDe,
+  ConfirmacionService,
+} from '@pasitos/panel';
 import { AvisoComponent, BotonDirective, CampoComponent, TarjetaComponent } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type MiembroEquipo, type ReglasEvento } from './eventos-api.service';
@@ -266,6 +272,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
 })
 export class ReglasPuertaComponent implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
 
@@ -320,7 +327,11 @@ export class ReglasPuertaComponent implements OnInit {
     }
     if (
       this.enMarcha() &&
-      !window.confirm('El evento está en curso: el cambio vale desde ahora.')
+      !(await this.confirmacion.confirm({
+        titulo: '¿Cambiar con el evento en curso?',
+        texto: 'El cambio vale desde ahora.',
+        aceptar: 'Cambiar',
+      }))
     ) {
       return;
     }
@@ -347,7 +358,11 @@ export class ReglasPuertaComponent implements OnInit {
     if (tope === miembro.topeRegistrosPuerta) return;
     if (
       this.enMarcha() &&
-      !window.confirm('El evento está en curso: el cambio vale desde ahora.')
+      !(await this.confirmacion.confirm({
+        titulo: '¿Cambiar con el evento en curso?',
+        texto: 'El cambio vale desde ahora.',
+        aceptar: 'Cambiar',
+      }))
     ) {
       await this.loadRegistradores();
       return;

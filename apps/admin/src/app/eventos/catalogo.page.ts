@@ -26,6 +26,7 @@ import {
   SeccionComponent,
   SubidaImagenComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -550,6 +551,7 @@ const CAMPOS = [
 })
 export class CatalogoPage implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly gruposApi = inject(GruposApi);
   protected readonly grupos = signal<readonly GrupoPanel[]>([]);
   private readonly avisos = inject(AvisosService);
@@ -809,7 +811,15 @@ export class CatalogoPage implements OnInit {
   }
 
   protected async remove(premio: PremioPanel): Promise<void> {
-    if (!window.confirm(`¿Borrar el premio «${premio.nombre}»?`)) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Borrar «${premio.nombre}»?`,
+        texto: 'Si ya tuvo canjes, no se borra: se oculta del catálogo.',
+        aceptar: 'Borrar',
+        peligro: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       try {
         await this.api.deletePremio(premio.id);

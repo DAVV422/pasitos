@@ -20,6 +20,7 @@ import {
   MenuAccionesComponent,
   PanelLateralComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -312,6 +313,7 @@ const VARIANTE_CONEXION: Readonly<Record<EstadoConexion, 'ok' | 'peligro' | 'ate
 export class TerminalesPage implements OnInit {
   readonly tipo = input<Tipo>('pantalla');
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
 
@@ -480,7 +482,15 @@ export class TerminalesPage implements OnInit {
   }
 
   protected async disconnect(terminal: TerminalPanel): Promise<void> {
-    if (!window.confirm(`«${terminal.nombre}» se desconecta al instante. ¿Desconectar?`)) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Desconectar «${terminal.nombre}»?`,
+        texto: 'Se desconecta al instante.',
+        aceptar: 'Desconectar',
+        peligro: true,
+      }))
+    )
+      return;
     this.mensaje.set(null);
     try {
       await this.api.disconnectTerminal(terminal.id, this.tipo());

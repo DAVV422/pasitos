@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { canDo } from '@pasitos/dominio';
-import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
+import { AvisosService, getMensajeError, valorDe, ConfirmacionService } from '@pasitos/panel';
 import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi } from './eventos-api.service';
@@ -172,6 +172,7 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
 })
 export class FotosPage implements OnInit {
   private readonly api = inject(FotosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly eventosApi = inject(EventosApi);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
@@ -273,7 +274,13 @@ export class FotosPage implements OnInit {
     const cuales = reto
       ? `${cantidad} fotos aprobadas del reto «${reto.nombre}» que autorizan su uso`
       : `${cantidad} fotos aprobadas que autorizan su uso, cada reto en su carpeta`;
-    if (!window.confirm(`Se descargan ${cuales}. La descarga queda en la bitácora. ¿Seguir?`)) {
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: '¿Descargar las fotos?',
+        texto: `Se descargan ${cuales}. La descarga queda en la bitácora.`,
+        aceptar: 'Descargar',
+      }))
+    ) {
       return;
     }
     this.descargando.set(true);
@@ -303,10 +310,14 @@ export class FotosPage implements OnInit {
 
   /** Deshacer una aprobada: se quitan los puntos (HU-323). */
   protected async cancel(f: FotoPanel): Promise<void> {
-    const motivo = window.prompt(
-      `¿Deshacer la foto de ${f.asistente.nombre}? Se le quitan los puntos. Escribe el motivo:`,
-    );
-    if (!motivo || motivo.trim().length < 5) return;
+    const motivo = await this.confirmacion.askMotivo({
+      titulo: `¿Deshacer la foto de ${f.asistente.nombre}?`,
+      texto: 'Se le quitan los puntos que ganó con ella.',
+      aceptar: 'Deshacer',
+      peligro: true,
+      minimo: 5,
+    });
+    if (!motivo) return;
     try {
       await this.api.cancel(f.id, motivo.trim());
       this.avisos.ok(`Deshicimos la foto de ${f.asistente.nombre}.`);

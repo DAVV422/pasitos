@@ -1,7 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { INTERVALOS_ANCLAJE_MIN } from '@pasitos/dominio';
-import { AvisosService, EncabezadoPaginaComponent, getMensajeError, valorDe } from '@pasitos/panel';
+import {
+  AvisosService,
+  EncabezadoPaginaComponent,
+  getMensajeError,
+  valorDe,
+  ConfirmacionService,
+} from '@pasitos/panel';
 import {
   AvisoComponent,
   BotonDirective,
@@ -142,6 +148,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
 })
 export class EventosPage implements OnInit {
   private readonly api = inject(PlataformaApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   protected readonly permisos = usePermisosConsola();
   protected readonly intervalos = INTERVALOS_ANCLAJE_MIN;
@@ -183,9 +190,11 @@ export class EventosPage implements OnInit {
   /** HU-324: solo las aprobadas con autorización vigente; queda en las dos bitácoras. */
   protected async downloadFotos(evento: EventoFila): Promise<void> {
     if (
-      !window.confirm(
-        `Se descargan las fotos aprobadas de ${evento.nombre} que autorizan su uso. Queda en la bitácora del evento y en la de plataforma. ¿Seguir?`,
-      )
+      !(await this.confirmacion.confirm({
+        titulo: '¿Descargar las fotos?',
+        texto: `Se descargan las fotos aprobadas de ${evento.nombre} que autorizan su uso. Queda en la bitácora del evento y en la de plataforma.`,
+        aceptar: 'Descargar',
+      }))
     ) {
       return;
     }

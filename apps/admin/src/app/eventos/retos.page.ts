@@ -26,6 +26,7 @@ import {
   PanelLateralComponent,
   SeccionComponent,
   valorDe,
+  ConfirmacionService,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -790,6 +791,7 @@ export class RetosPage implements OnInit {
   /** HU-M108: `?revisar=sponsors` (desde el cierre) abre el diálogo de asignar sponsors. */
   readonly revisar = input<string | undefined>();
   private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
 
@@ -1026,7 +1028,17 @@ export class RetosPage implements OnInit {
   }
 
   protected async remove(reto: RetoPanel): Promise<void> {
-    if (!window.confirm(`¿Borrar el reto «${reto.nombre}»?`)) return;
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Borrar el reto «${reto.nombre}»?`,
+        texto: this.publicado()
+          ? 'El evento ya está publicado: el reto no se borra, queda desactivado.'
+          : undefined,
+        aceptar: 'Borrar',
+        peligro: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       const { desactivado } = await this.api.deleteReto(reto.id);
       if (desactivado) {

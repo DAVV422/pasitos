@@ -11,6 +11,7 @@ import {
   BotonDirective,
   ChipComponent,
   EstadoComponent,
+  HojaComponent,
   IconoComponent,
   type VarianteAviso,
 } from '@pasitos/ui';
@@ -45,6 +46,7 @@ const MARCA_VISOR = 'pxVisorFoto';
     BotonDirective,
     ChipComponent,
     EstadoComponent,
+    HojaComponent,
     IconoComponent,
     RouterLink,
     VisorFotoComponent,
@@ -149,8 +151,28 @@ const MARCA_VISOR = 'pxVisorFoto';
       (anterior)="move(-1)"
       (siguiente)="move(1)"
       (descargar)="download($event)"
-      (retirar)="withdraw($event)"
+      (retirar)="aRetirar.set($event)"
     />
+    <!-- Antes era window.confirm: no respetaba el tema ni Texto más grande (UI/UX §1.1). -->
+    <px-hoja
+      etiqueta="Retirar la autorización"
+      [abierta]="!!aRetirar()"
+      (cerrada)="aRetirar.set(null)"
+    >
+      <div class="flex flex-col gap-4 p-5" data-testid="hoja-retirar">
+        <h2 class="text-xl font-extrabold">¿Retirar la autorización?</h2>
+        <p>
+          Ya no se va a usar en redes. Tus puntos no cambian. Si ya se descargó, avisamos al
+          organizador para que no la publique.
+        </p>
+        <button pxBoton="peligro" type="button" [bloque]="true" (click)="withdraw()">
+          Retirar la autorización
+        </button>
+        <button pxBoton="secundario" type="button" [bloque]="true" (click)="aRetirar.set(null)">
+          Cancelar
+        </button>
+      </div>
+    </px-hoja>
   `,
 })
 export class MisFotosPage implements OnInit {
@@ -164,6 +186,8 @@ export class MisFotosPage implements OnInit {
   protected readonly indice = signal<number | null>(null);
   protected readonly descargando = signal(false);
   protected readonly retirando = signal(false);
+  /** La foto que se va a retirar, mientras se confirma. */
+  protected readonly aRetirar = signal<MiFoto | null>(null);
   protected readonly mensaje = signal<{ variante: VarianteAviso; texto: string } | null>(null);
 
   protected readonly filtros = computed(() => getFiltros(this.fotos()));
@@ -292,14 +316,10 @@ export class MisFotosPage implements OnInit {
     }
   }
 
-  protected async withdraw(foto: MiFoto): Promise<void> {
-    if (
-      !window.confirm(
-        'Ya no se va a usar en redes. Tus puntos no cambian. Si ya se descargó, avisamos al organizador para que no la publique. ¿Retirar la autorización?',
-      )
-    ) {
-      return;
-    }
+  protected async withdraw(): Promise<void> {
+    const foto = this.aRetirar();
+    if (!foto) return;
+    this.aRetirar.set(null);
     this.retirando.set(true);
     this.mensaje.set(null);
     try {

@@ -11,6 +11,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { BotonDirective, EncabezadoComponent, HojaComponent, IconoComponent } from '@pasitos/ui';
 import { AvisosComponent } from '../patrones/avisos';
+import { ConfirmacionComponent } from '../patrones/confirmacion';
 import { SesionService } from '../sesion/sesion.service';
 
 export interface ItemMenu {
@@ -47,6 +48,7 @@ interface GrupoMenu {
     HojaComponent,
     IconoComponent,
     AvisosComponent,
+    ConfirmacionComponent,
   ],
   template: `
     <px-encabezado />
@@ -97,6 +99,7 @@ interface GrupoMenu {
     </px-hoja>
 
     <pnl-avisos />
+    <pnl-confirmacion />
 
     <ng-template #navegacion>
       <div class="pnl-menu">
