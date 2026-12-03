@@ -13,3 +13,4 @@ export * from './lib/encabezado.component';
 export * from './lib/hoja.component';
 export * from './lib/fecha-hora.directive';
 export * from './lib/lector-qr.component';
+export * from './lib/reto-descripcion.component';

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ChipComponent, IconoComponent, type NombreIcono } from '@pasitos/ui';
+import { ChipComponent, getIconoTipoReto, IconoComponent, type NombreIcono } from '@pasitos/ui';
 import { formatHora } from '../formato';
 import { getComoSeCompleta, type RetoVista } from '../retos-vista';
 
@@ -108,13 +108,7 @@ export class RetoTarjetaComponent {
   readonly enlace = input(true);
 
   protected readonly como = computed(() => getComoSeCompleta(this.reto()));
-  protected readonly iconoComo = computed<NombreIcono>(() => {
-    const tipo = this.reto().tipo;
-    if (tipo === 'foto') return 'image';
-    if (tipo === 'verificacion_ci') return 'badge';
-    if (tipo === 'otorgado') return 'user';
-    return 'scan';
-  });
+  protected readonly iconoComo = computed<NombreIcono>(() => getIconoTipoReto(this.reto().tipo));
   /** HU-322: *Sacar foto*, o en qué va la que mandó. */
   protected readonly textoFoto = computed(() => {
     const foto = this.reto().estadoPersona.foto;

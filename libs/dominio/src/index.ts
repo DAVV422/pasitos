@@ -19,6 +19,7 @@ export * from './registro/qr-registro';
 export * from './registro/carnet';
 export * from './retos/fotos';
 export * from './retos/enlaces';
+export * from './retos/como-se-completa';
 export * from './retos/sponsor-en-nombre';
 export * from './grupos/grupos';
 export * from './puntos/motivos-ajuste';

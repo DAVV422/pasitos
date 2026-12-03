@@ -42,20 +42,5 @@ export function groupRetos(retos: readonly RetoVista[]) {
   };
 }
 
-/** Cómo se completa, en una frase (*"Escanea el QR en Sala A"*). */
-export function getComoSeCompleta(reto: DefinicionReto): string {
-  if (reto.tipo === 'qr') {
-    return reto.lugar ? `Escanea el QR en ${reto.lugar}` : 'Escanea el QR del reto';
-  }
-  if (reto.tipo === 'encuesta') return 'Encuesta en la app';
-  // HU-322.
-  if (reto.tipo === 'foto') return reto.instruccionFoto ?? 'Saca una foto';
-  // HU-321.
-  if (reto.tipo === 'verificacion_ci') {
-    return 'Pasa por la puerta o el stand de Pasitos con tu carnet';
-  }
-  // HU-415: lo da el equipo escaneando *Mi entrada*.
-  return reto.lugar
-    ? `Te lo dan en ${reto.lugar}: muestra Mi entrada`
-    : 'Te lo da el equipo: muéstrale Mi entrada';
-}
+/** Cómo se completa: la misma frase que la vista previa del panel (`@pasitos/dominio`). */
+export { getComoSeCompleta } from '@pasitos/dominio';
