@@ -80,10 +80,20 @@ import { FUENTE_LEGAL } from './fuente-legal';
       color: var(--focus);
       text-decoration: underline;
     }
+    /*
+     * Las tablas anchas se desplazan de lado: una sombra en el borde avisa que hay más (como en
+     * .pnl-pestanas). Las capas "local" la tapan cuando ya se llegó al borde.
+     */
     .sit-legal__texto table {
       display: block;
       overflow-x: auto;
       border-collapse: collapse;
+      background:
+        linear-gradient(to right, var(--bg) 30%, transparent) left / 32px 100% no-repeat local,
+        linear-gradient(to left, var(--bg) 30%, transparent) right / 32px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, var(--dim), transparent) left / 12px 100% no-repeat,
+        radial-gradient(farthest-side at 100% 50%, var(--dim), transparent) right / 12px 100%
+          no-repeat;
     }
     .sit-legal__texto th,
     .sit-legal__texto td {
