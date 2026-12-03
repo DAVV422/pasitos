@@ -147,6 +147,33 @@ describe('Catálogo: sponsor del premio y lo que pide (T-M105, HU-M117)', () => 
     );
   });
 
+  it('al lado del panel, el premio como en Canjear: sponsor, puntos y lo que pide (UI/UX §8.3)', async () => {
+    const { fixture, html } = await render();
+    openNuevo(fixture, html);
+    const alLado = () => html.querySelector('pnl-panel-lateral [data-testid="premio-al-lado"]');
+    expect(alLado()?.closest('.pnl-panel__al-lado')).not.toBeNull();
+    expect(alLado()?.textContent).toContain('Sin nombre todavía');
+
+    const nombre = html.querySelector<HTMLInputElement>('pnl-panel-lateral input[maxlength="80"]')!;
+    nombre.value = 'Taza';
+    nombre.dispatchEvent(new Event('input'));
+    const sponsor = html.querySelector<HTMLSelectElement>('[data-testid="premio-sponsor"]')!;
+    sponsor.value = 's3';
+    sponsor.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    html
+      .querySelectorAll<HTMLInputElement>(
+        '[data-testid="premio-requisito"] input[type="radio"]',
+      )[1]!
+      .click();
+    fixture.detectChanges();
+    const texto = alLado()?.textContent?.replace(/\s+/g, ' ');
+    expect(texto).toContain('De Marca Tres');
+    expect(texto).toContain('Taza');
+    expect(texto).toContain('Marca Tres');
+    expect(alLado()?.querySelector('px-premio-tarjeta')?.classList).toContain('opacity-60');
+  });
+
   it('un sponsor sin retos: error de campo y no se guarda', async () => {
     const { fixture, html } = await render();
     openNuevo(fixture, html);

@@ -9,7 +9,10 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   canDo,
+  describeHorarioPremio,
   describePideRequisito,
+  describeRequisito,
+  getRequisitoPendiente,
   MAXIMO_RETOS_REQUERIDOS,
   toRequisitoPremio,
   type TipoRequisito,
@@ -25,6 +28,7 @@ import {
   PanelLateralComponent,
   SeccionComponent,
   SubidaImagenComponent,
+  DialogoComponent,
   valorDe,
   ConfirmacionService,
 } from '@pasitos/panel';
@@ -36,10 +40,12 @@ import {
   EstadoComponent,
   FechaHoraDirective,
   IconoComponent,
+  type PremioTarjeta,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
+import { PremioVistaPreviaComponent } from './premio-vista-previa.component';
 import {
   EventosApi,
   type FilaContenido,
@@ -125,6 +131,8 @@ const CAMPOS = [
     MenuAccionesComponent,
     PanelLateralComponent,
     SeccionComponent,
+    DialogoComponent,
+    PremioVistaPreviaComponent,
   ],
   template: `
     <pnl-encabezado-pagina
@@ -152,6 +160,31 @@ const CAMPOS = [
       (guardar)="save($event)"
       (cerrado)="editando.set(null)"
     >
+      <button
+        pnlPie
+        type="button"
+        pxBoton="secundario"
+        class="pnl-panel__solo-angosto"
+        data-testid="ver-premio-como-asistente"
+        (click)="viendoPremio.set(true)"
+      >
+        Ver como asistente
+      </button>
+      <!-- Pantallas anchas: el premio en un celular, al día con lo que se escribe (UI/UX §8.3). -->
+      <div
+        pnlAlLado
+        class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4"
+        data-testid="premio-al-lado"
+      >
+        @if (editando() !== null) {
+          <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+          <adm-premio-vista-previa
+            [premio]="vistaPremio()"
+            [pideReto]="pideRetoFormulario()"
+            [nombrePuntos]="nombrePuntos()"
+          />
+        }
+      </div>
       @if (editando() !== null) {
         <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #f1="pxCampo">
           <input
@@ -416,6 +449,23 @@ const CAMPOS = [
       }
     </pnl-panel-lateral>
 
+    <pnl-dialogo
+      titulo="Así lo ve un asistente"
+      [abierto]="viendoPremio()"
+      (cerrado)="viendoPremio.set(false)"
+    >
+      @if (viendoPremio()) {
+        <p class="text-muted mb-3 text-sm">
+          Para alguien al que le alcanzan los puntos, con lo que escribiste aunque no lo guardes.
+        </p>
+        <adm-premio-vista-previa
+          [premio]="vistaPremio()"
+          [pideReto]="pideRetoFormulario()"
+          [nombrePuntos]="nombrePuntos()"
+        />
+      }
+    </pnl-dialogo>
+
     @switch (estado()) {
       @case ('cargando') {
         <px-estado tipo="cargando" />
@@ -650,6 +700,49 @@ export class CatalogoPage implements OnInit {
   protected nombreGrupo(id: string | null): string | null {
     return id ? (this.grupos().find((g) => g.id === id)?.nombre ?? null) : null;
   }
+
+  // ── Ver como asistente ──────────────────────────────────────────────────
+
+  protected readonly viendoPremio = signal(false);
+
+  /** El premio del formulario tal como sale en *Canjear*, ahora, sin guardar. */
+  protected readonly vistaPremio = computed((): PremioTarjeta => {
+    const f = this.form();
+    const grupo = this.grupos().find((g) => g.id === f.grupoId) ?? null;
+    const max = Number(f.maxPorPersona);
+    return {
+      nombre: f.nombre.trim() || 'Sin nombre todavía',
+      imagenUrl: f.imagenArchivoId ? getUrlArchivo(f.imagenArchivoId) : null,
+      puntos: Number(f.puntos) || 0,
+      sponsor: this.nombreSponsor(f.sponsorId || null),
+      falta: 0,
+      pideReto: this.pideRetoFormulario(),
+      grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,
+      horario: describeHorarioPremio(
+        { disponibleDesde: toIso(f.desde), disponibleHasta: toIso(f.hasta) },
+        new Date(),
+        this.actual.evento()?.zonaHoraria ?? 'America/La_Paz',
+      ),
+      agotado: false,
+      pocos: false,
+      maxPorPersona: f.maxPorPersona.trim() !== '' && max > 0 ? max : null,
+      requiereCi: f.requiereCi,
+    };
+  });
+
+  /** HU-M117: el chip de lo que pide, para alguien que todavía no lo cumplió. */
+  protected readonly pideRetoFormulario = computed(() => {
+    const f = this.form();
+    const sponsorId = f.sponsorId || null;
+    const pendiente = getRequisitoPendiente(
+      toRequisitoPremio(f.requisito, sponsorId, f.retosRequeridos),
+      new Set(),
+      this.retos(),
+    );
+    return pendiente
+      ? describeRequisito(pendiente, { sponsor: this.nombreSponsor(sponsorId), chip: true })
+      : null;
+  });
 
   /** HU-M117: *"Pide un reto de Marca Tres"* o *"Pide: Selfie en el stand"*, bajo el nombre. */
   protected pideReto(premio: PremioPanel): string | null {

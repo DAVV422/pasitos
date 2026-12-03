@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeHorarioPremio, describeRequisito, getRequisitoPendiente } from '@pasitos/dominio';
-import { BotonDirective, ChipComponent, EstadoComponent, IconoComponent } from '@pasitos/ui';
+import {
+  BotonDirective,
+  ChipComponent,
+  EstadoComponent,
+  IconoComponent,
+  PremioTarjetaComponent,
+} from '@pasitos/ui';
 import { SesionAsistente } from '../sesion-asistente';
 import { getEnlaceRequisito } from './enlace-requisito';
 
@@ -20,7 +26,14 @@ import { getEnlaceRequisito } from './enlace-requisito';
   selector: 'app-canjear-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
-  imports: [BotonDirective, ChipComponent, EstadoComponent, IconoComponent, RouterLink],
+  imports: [
+    BotonDirective,
+    ChipComponent,
+    EstadoComponent,
+    IconoComponent,
+    PremioTarjetaComponent,
+    RouterLink,
+  ],
   template: `
     <div class="flex flex-col gap-2">
       <header class="flex flex-wrap items-baseline justify-between gap-2">
@@ -49,53 +62,17 @@ import { getEnlaceRequisito } from './enlace-requisito';
       } @else {
         <ul class="grid grid-cols-2 gap-3.5 sm:gap-4">
           @for (p of lista; track p.id) {
-            <li
-              class="border-line bg-surface flex flex-col justify-between gap-3 rounded-2xl border p-3.5"
-              [class.opacity-60]="p.agotado || p.horario || p.pideReto"
-              [attr.data-testid]="'premio-' + p.id"
-            >
-              <div class="flex flex-col gap-2.5">
-                @if (p.imagenUrl) {
-                  <img
-                    [src]="p.imagenUrl"
-                    alt=""
-                    class="aspect-square w-full rounded-xl object-cover"
-                    loading="lazy"
-                  />
-                } @else {
-                  <div
-                    class="bg-surface2 text-muted flex aspect-square w-full items-center justify-center rounded-xl"
-                    aria-hidden="true"
-                  >
-                    <px-icono nombre="gift" [tamano]="36" />
-                  </div>
-                }
-                <p class="leading-snug font-bold">
-                  @if (p.sponsor; as sponsor) {
-                    <span
-                      class="text-muted block text-xs font-semibold"
-                      data-testid="sponsor-premio"
-                      >De {{ sponsor }}</span
-                    >
-                  }
-                  {{ p.nombre }}
-                </p>
-              </div>
-
-              <div class="flex flex-col items-start gap-1.5">
-                <p class="text-points font-display text-lg font-extrabold tabular-nums">
-                  @if (p.puntos === 0) {
-                    Gratis
-                  } @else {
-                    {{ p.puntos }} {{ nombrePuntos() }}
-                  }
-                </p>
-                @if (!p.agotado && p.falta > 0) {
-                  <p class="text-muted text-xs">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
-                }
+            <li>
+              <!-- La misma pieza que *Ver como asistente* en el catálogo del panel. -->
+              <px-premio-tarjeta
+                [premio]="p"
+                [nombrePuntos]="nombrePuntos()"
+                [attr.data-testid]="'premio-' + p.id"
+              >
                 @if (p.pideReto; as pide) {
                   <!-- HU-M117: lo que le falta; lleva al reto. Se va solo al cumplirlo. -->
                   <a
+                    pxPideReto
                     [routerLink]="pide.enlace.ruta"
                     [queryParams]="pide.enlace.query"
                     class="text-left"
@@ -104,28 +81,7 @@ import { getEnlaceRequisito } from './enlace-requisito';
                     <px-chip variante="atenuado">{{ pide.texto }}</px-chip>
                   </a>
                 }
-                @if (p.grupo || p.agotado || p.pocos || p.horario) {
-                  <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    @if (p.grupo) {
-                      <px-chip [variante]="$any(p.grupo.color)">{{ p.grupo.nombre }}</px-chip>
-                    }
-                    @if (p.horario) {
-                      <!-- HU-413: fuera de su horario. -->
-                      <px-chip variante="atenuado">{{ p.horario }}</px-chip>
-                    } @else if (p.agotado) {
-                      <px-chip variante="peligro">Agotado</px-chip>
-                    } @else if (p.pocos) {
-                      <px-chip variante="puntos">Quedan pocos</px-chip>
-                    }
-                  </div>
-                }
-                @if (p.maxPorPersona) {
-                  <p class="text-muted text-xs">Hasta {{ p.maxPorPersona }} por persona</p>
-                }
-                @if (p.requiereCi) {
-                  <p class="text-muted text-xs">Lleva tu carnet</p>
-                }
-              </div>
+              </px-premio-tarjeta>
             </li>
           }
         </ul>

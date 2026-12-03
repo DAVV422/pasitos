@@ -1,0 +1,113 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChipComponent, type VarianteChip } from './chip.component';
+import { IconoComponent } from './icono.component';
+
+/** Un premio tal como sale en *Canjear*, ya con lo que le toca a la persona. */
+export interface PremioTarjeta {
+  readonly nombre: string;
+  readonly imagenUrl: string | null;
+  readonly puntos: number;
+  /** El nombre del sponsor, si el premio es de uno. */
+  readonly sponsor: string | null;
+  /** Cuántos puntos le faltan a la persona (0 si le alcanza). */
+  readonly falta: number;
+  /**
+   * HU-M117: si pide un reto que la persona todavía no cumplió (atenúa la tarjeta). El chip con lo
+   * que pide va proyectado en `[pxPideReto]`.
+   */
+  readonly pideReto: unknown;
+  readonly grupo: { readonly nombre: string; readonly color: string } | null;
+  /** HU-413: fuera de su horario (*Desde las 17:00*, *Ya no está disponible*). */
+  readonly horario: string | null;
+  readonly agotado: boolean;
+  readonly pocos: boolean;
+  readonly maxPorPersona: number | null;
+  readonly requiereCi: boolean;
+}
+
+/**
+ * La tarjeta de un premio en *Canjear* (HU-313). La usan la app y *Ver como asistente* en el
+ * catálogo del panel: así la vista previa es la misma que ve la persona. El chip de lo que pide va
+ * proyectado (`[pxPideReto]`): en la app es un enlace al reto.
+ */
+@Component({
+  selector: 'px-premio-tarjeta',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChipComponent, IconoComponent],
+  host: {
+    class:
+      'border-line bg-surface flex h-full flex-col justify-between gap-3 rounded-2xl border p-3.5',
+    '[class.opacity-60]': 'premio().agotado || !!premio().horario || !!premio().pideReto',
+  },
+  template: `
+    @let p = premio();
+    <div class="flex flex-col gap-2.5">
+      @if (p.imagenUrl) {
+        <img
+          [src]="p.imagenUrl"
+          alt=""
+          class="aspect-square w-full rounded-xl object-cover"
+          loading="lazy"
+        />
+      } @else {
+        <div
+          class="bg-surface2 text-muted flex aspect-square w-full items-center justify-center rounded-xl"
+          aria-hidden="true"
+        >
+          <px-icono nombre="gift" [tamano]="36" />
+        </div>
+      }
+      <p class="leading-snug font-bold">
+        @if (p.sponsor; as sponsor) {
+          <span class="text-muted block text-xs font-semibold" data-testid="sponsor-premio"
+            >De {{ sponsor }}</span
+          >
+        }
+        {{ p.nombre }}
+      </p>
+    </div>
+
+    <div class="flex flex-col items-start gap-1.5">
+      <p class="text-points font-display text-lg font-extrabold tabular-nums">
+        @if (p.puntos === 0) {
+          Gratis
+        } @else {
+          {{ p.puntos }} {{ nombrePuntos() }}
+        }
+      </p>
+      @if (!p.agotado && p.falta > 0) {
+        <p class="text-muted text-xs">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
+      }
+      <ng-content select="[pxPideReto]" />
+      @if (p.grupo || p.agotado || p.pocos || p.horario) {
+        <div class="flex flex-wrap gap-1.5 pt-0.5">
+          @if (p.grupo; as grupo) {
+            <px-chip [variante]="varianteGrupo(grupo.color)">{{ grupo.nombre }}</px-chip>
+          }
+          @if (p.horario) {
+            <px-chip variante="atenuado">{{ p.horario }}</px-chip>
+          } @else if (p.agotado) {
+            <px-chip variante="peligro">Agotado</px-chip>
+          } @else if (p.pocos) {
+            <px-chip variante="puntos">Quedan pocos</px-chip>
+          }
+        </div>
+      }
+      @if (p.maxPorPersona) {
+        <p class="text-muted text-xs">Hasta {{ p.maxPorPersona }} por persona</p>
+      }
+      @if (p.requiereCi) {
+        <p class="text-muted text-xs">Lleva tu carnet</p>
+      }
+    </div>
+  `,
+})
+export class PremioTarjetaComponent {
+  readonly premio = input.required<PremioTarjeta>();
+  readonly nombrePuntos = input('puntos');
+
+  /** El color del grupo es una variante de chip (lo valida el servidor). */
+  protected varianteGrupo(color: string): VarianteChip {
+    return color as VarianteChip;
+  }
+}
