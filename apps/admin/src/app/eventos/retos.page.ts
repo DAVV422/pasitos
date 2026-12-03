@@ -21,6 +21,7 @@ import {
   EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
+  getUrlArchivo,
   MenuAccionesComponent,
   PanelLateralComponent,
   SeccionComponent,
@@ -37,6 +38,7 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
+import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import { EventosApi, type FilaContenido, type RetoPanel } from './eventos-api.service';
 
@@ -125,6 +127,7 @@ function toIso(local: string): string | null {
     EncabezadoPaginaComponent,
     MenuAccionesComponent,
     PanelLateralComponent,
+    RetoVistaPreviaComponent,
     SeccionComponent,
   ],
   template: `
@@ -147,6 +150,15 @@ function toIso(local: string): string | null {
       (guardar)="save($event)"
       (cerrado)="editando.set(null)"
     >
+      <button
+        pnlPie
+        type="button"
+        pxBoton="secundario"
+        data-testid="ver-como-asistente"
+        (click)="previewForm()"
+      >
+        Ver como asistente
+      </button>
       @if (editando() !== null) {
         <pnl-seccion titulo="Básico">
           <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #f1="pxCampo">
@@ -648,7 +660,7 @@ function toIso(local: string): string | null {
                         ? 'Con foto'
                         : reto.tipo === 'verificacion_ci'
                           ? 'Verificación de carnet'
-                          : 'Otorgado · sin QR, se da en Ajustes'
+                          : 'Otorgado · sin QR, lo da el equipo'
                   }}
                   @if (reto.disponibleDesde) {
                     · {{ reto.disponibleDesde | date: 'dd/MM HH:mm' }}–{{
@@ -667,6 +679,7 @@ function toIso(local: string): string | null {
                 @if (puedeEditar()) {
                   <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
                     <button type="button" (click)="start(reto)">Editar</button>
+                    <button type="button" (click)="previewReto(reto)">Ver como asistente</button>
                     <button type="button" (click)="toggleActivo(reto)">
                       {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
                     </button>
@@ -711,6 +724,23 @@ function toIso(local: string): string | null {
         }
       }
     }
+
+    <!-- Ver como asistente: el reto en un celular, tal como sale en la app. -->
+    <pnl-dialogo
+      titulo="Así lo ve un asistente"
+      [abierto]="vistaPrevia() !== null"
+      (cerrado)="vistaPrevia.set(null)"
+    >
+      @if (vistaPrevia(); as previa) {
+        <p class="text-muted mb-3 text-sm">
+          Como sale en la app cuando el reto está disponible.
+          @if (editando() !== null) {
+            Con lo que escribiste, aunque todavía no lo guardes.
+          }
+        </p>
+        <adm-reto-vista-previa [reto]="previa" [zona]="zona()" />
+      }
+    </pnl-dialogo>
 
     <!-- HU-M116: asignar el sponsor a los retos que lo tienen solo en el nombre. -->
     <pnl-dialogo
@@ -1018,6 +1048,89 @@ export class RetosPage implements OnInit {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
     await this.load();
+  }
+
+  // ── Ver como asistente ──────────────────────────────────────────────────
+
+  protected readonly vistaPrevia = signal<RetoVistaPrevia | null>(null);
+  protected readonly zona = computed(() => this.actual.evento()?.zonaHoraria ?? 'America/La_Paz');
+
+  /** Desde el formulario: con lo escrito, sin guardar (los enlaces sin URL no salen). */
+  protected previewForm(): void {
+    const f = this.form();
+    this.vistaPrevia.set(
+      this.toVistaPrevia({
+        nombre: f.nombre,
+        descripcion: f.descripcion.trim() || null,
+        enlaces: f.enlaces
+          .filter((e) => e.url.trim().startsWith('https://'))
+          .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
+        tipo: f.tipo,
+        puntos: Number(f.puntos) || 0,
+        lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+        instruccionFoto: f.instruccionFoto.trim() || null,
+        desde: toIso(f.desde),
+        hasta: toIso(f.hasta),
+        sponsorId: f.sponsorId || null,
+        grupoId: f.grupoId || null,
+      }),
+    );
+  }
+
+  /** Desde la lista: el reto guardado. */
+  protected previewReto(reto: RetoPanel): void {
+    this.vistaPrevia.set(
+      this.toVistaPrevia({
+        nombre: reto.nombre,
+        descripcion: reto.descripcion,
+        enlaces: reto.enlaces ?? [],
+        tipo: reto.tipo,
+        puntos: reto.puntos,
+        lugarId: reto.lugarId,
+        instruccionFoto: reto.instruccionFoto ?? null,
+        desde: reto.disponibleDesde,
+        hasta: reto.disponibleHasta,
+        sponsorId: reto.sponsorId,
+        grupoId: reto.grupoId,
+      }),
+    );
+  }
+
+  private toVistaPrevia(datos: {
+    nombre: string;
+    descripcion: string | null;
+    enlaces: RetoVistaPrevia['enlaces'];
+    tipo: string;
+    puntos: number;
+    lugarId: string | null;
+    instruccionFoto: string | null;
+    desde: string | null;
+    hasta: string | null;
+    sponsorId: string | null;
+    grupoId: string | null;
+  }): RetoVistaPrevia {
+    const lugar = this.lugares().find((l) => l.id === datos.lugarId);
+    const sponsor = this.sponsors().find((s) => s.id === datos.sponsorId);
+    const logo = sponsor?.['logoArchivoId'];
+    const grupo = this.grupos().find((g) => g.id === datos.grupoId);
+    return {
+      nombre: datos.nombre,
+      descripcion: datos.descripcion,
+      enlaces: datos.enlaces,
+      tipo: datos.tipo,
+      puntos: datos.puntos,
+      lugar: lugar ? String(lugar['nombre'] ?? '') : null,
+      instruccionFoto: datos.instruccionFoto,
+      desde: datos.desde,
+      hasta: datos.hasta,
+      sponsor: sponsor
+        ? {
+            nombre: String(sponsor['nombre'] ?? ''),
+            logoUrl: typeof logo === 'string' ? getUrlArchivo(logo, '400') : null,
+          }
+        : null,
+      grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,
+    };
   }
 
   protected nombreSponsor(id: string | null): string | null {

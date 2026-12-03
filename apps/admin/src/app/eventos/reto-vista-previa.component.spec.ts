@@ -1,0 +1,50 @@
+import { TestBed } from '@angular/core/testing';
+import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
+
+const RETO: RetoVistaPrevia = {
+  nombre: 'Sigue a Kodara',
+  descripcion: 'Síguelos en https://instagram.com/kodara y muéstrale al equipo.',
+  enlaces: [{ url: 'https://www.tiktok.com/@kodara', etiqueta: null }],
+  tipo: 'otorgado',
+  puntos: 20,
+  lugar: null,
+  instruccionFoto: null,
+  desde: '2026-12-05T14:00:00.000Z',
+  hasta: '2026-12-05T16:00:00.000Z',
+  sponsor: { nombre: 'Kodara', logoUrl: null },
+  grupo: null,
+};
+
+describe('Ver como asistente', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RetoVistaPreviaComponent],
+    }).compileComponents();
+  });
+
+  async function render(reto: RetoVistaPrevia): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(RetoVistaPreviaComponent);
+    fixture.componentRef.setInput('reto', reto);
+    fixture.componentRef.setInput('zona', 'America/La_Paz');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('el detalle muestra la descripción con su enlace, los botones y cómo se completa', async () => {
+    const html = await render(RETO);
+    const detalle = html.querySelector('[data-testid="vista-previa-detalle"]');
+    const enlace = detalle?.querySelector<HTMLAnchorElement>('[data-testid="descripcion-reto"] a');
+    expect(enlace?.href).toBe('https://instagram.com/kodara');
+    expect(detalle?.querySelector('[data-testid="enlaces-reto"]')?.textContent).toContain('TikTok');
+    expect(detalle?.textContent).toContain('Te lo da el equipo: muéstrale Mi entrada');
+    expect(detalle?.textContent).toContain('a las 12:00');
+    expect(detalle?.textContent).toContain('+20');
+  });
+
+  it('sin nombre ni descripción todavía, no queda vacío', async () => {
+    const html = await render({ ...RETO, nombre: '  ', descripcion: null, enlaces: [] });
+    expect(html.textContent).toContain('Sin nombre todavía');
+    expect(html.querySelector('[data-testid="descripcion-reto"]')).toBeNull();
+  });
+});
