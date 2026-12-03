@@ -231,7 +231,7 @@ pnl-dialogo {
   display: none;
 }
 
-@media (width >= 1280px) {
+@media (width >= 1440px) {
   .pnl-panel__al-lado {
     position: fixed;
     inset: 0 440px 0 auto;
