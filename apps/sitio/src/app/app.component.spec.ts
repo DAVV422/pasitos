@@ -28,6 +28,16 @@ describe('sitio', () => {
     expect(enlaces).toEqual(['/terminos', '/privacidad', '/#contacto']);
   });
 
+  it('una sola barra: la marca lleva al inicio y las secciones están al lado', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelectorAll('header')).toHaveLength(1);
+    expect(html.querySelector('header a')?.getAttribute('href')).toBe('/');
+    const secciones = [...html.querySelectorAll('header nav a')].map((a) => a.getAttribute('href'));
+    expect(secciones).toEqual(['/eventos', '/#como-funciona', '/#preguntas', '/#contacto']);
+  });
+
   it('la landing: portada, secciones y el lugar del formulario de contacto (HU-404)', async () => {
     const harness = await RouterTestingHarness.create('/');
     const pagina = harness.routeNativeElement as HTMLElement;
@@ -49,9 +59,10 @@ describe('sitio', () => {
 
   it('una dirección que no existe', async () => {
     const harness = await RouterTestingHarness.create('/no-existe');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
-      'Página no encontrada',
-    );
+    const pagina = harness.routeNativeElement as HTMLElement;
+    expect(pagina.querySelector('h1')?.textContent).toContain('Página no encontrada');
+    const enlaces = [...pagina.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(enlaces).toEqual(['/eventos', '/']);
   });
 
   it('los términos, con su versión, su fecha y el correo por publicar', async () => {
