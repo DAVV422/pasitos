@@ -63,4 +63,44 @@ describe('Ver como asistente', () => {
       'Síguelos en',
     );
   });
+
+  function chooseEstado(html: HTMLElement, valor: string): void {
+    const select = html.querySelector<HTMLSelectElement>('[data-testid="estado-vista-previa"]');
+    if (!select) throw new Error('No está el selector de estado');
+    select.value = valor;
+    select.dispatchEvent(new Event('change'));
+  }
+
+  it('los otros estados: más tarde con su hora, completado y agotado, sin el botón de acción', async () => {
+    const fixture = TestBed.createComponent(RetoVistaPreviaComponent);
+    fixture.componentRef.setInput('reto', { ...RETO, tipo: 'qr' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('Escanear');
+
+    chooseEstado(html, 'desde');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(html.textContent).toContain('Disponible desde las 10:00');
+    expect(html.textContent).not.toContain('Escanear');
+
+    chooseEstado(html, 'completado');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(html.textContent).toContain('Completado');
+
+    chooseEstado(html, 'agotado');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(html.textContent).toContain('Se acabaron los puntos de este reto');
+  });
+
+  it('sin hora de inicio no ofrece *Todavía no empieza*', async () => {
+    const html = await render({ ...RETO, desde: null });
+    const opciones = [
+      ...html.querySelectorAll<HTMLOptionElement>('[data-testid="estado-vista-previa"] option'),
+    ].map((o) => o.value);
+    expect(opciones).toEqual(['disponible', 'completado', 'agotado']);
+  });
 });

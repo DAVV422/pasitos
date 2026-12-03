@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ChipComponent, PremioTarjetaComponent, type PremioTarjeta } from '@pasitos/ui';
+import { MarcoCelularComponent } from './marco-celular.component';
 
 /**
  * *Ver como asistente* de un premio (UI/UX §8.3): la tarjeta de *Canjear* en un celular, con la
@@ -9,27 +10,22 @@ import { ChipComponent, PremioTarjetaComponent, type PremioTarjeta } from '@pasi
 @Component({
   selector: 'adm-premio-vista-previa',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChipComponent, PremioTarjetaComponent],
+  imports: [ChipComponent, MarcoCelularComponent, PremioTarjetaComponent],
   template: `
-    <div class="flex justify-center">
-      <div
-        class="border-line-strong bg-bg flex w-[340px] max-w-full flex-col gap-4 rounded-[28px] border-4 px-5 pt-6 pb-8"
-        data-testid="vista-previa-premio"
-      >
-        <h2 class="text-2xl font-extrabold">Canjear</h2>
-        <ul class="grid grid-cols-2 gap-3.5">
-          <li>
-            <px-premio-tarjeta [premio]="premio()" [nombrePuntos]="nombrePuntos()">
-              @if (pideReto(); as texto) {
-                <span pxPideReto
-                  ><px-chip variante="atenuado">{{ texto }}</px-chip></span
-                >
-              }
-            </px-premio-tarjeta>
-          </li>
-        </ul>
-      </div>
-    </div>
+    <adm-marco-celular data-testid="vista-previa-premio">
+      <h2 class="text-2xl font-extrabold">Canjear</h2>
+      <ul class="grid grid-cols-2 gap-3.5">
+        <li>
+          <px-premio-tarjeta [premio]="premio()" [nombrePuntos]="nombrePuntos()">
+            @if (pideReto(); as texto) {
+              <span pxPideReto
+                ><px-chip variante="atenuado">{{ texto }}</px-chip></span
+              >
+            }
+          </px-premio-tarjeta>
+        </li>
+      </ul>
+    </adm-marco-celular>
   `,
 })
 export class PremioVistaPreviaComponent {
