@@ -206,9 +206,9 @@ function toIso(local: string): string | null {
             </p>
           }
           <px-campo
-            etiqueta="Cómo se completa"
+            etiqueta="Descripción"
             [opcional]="true"
-            ayuda='Por ejemplo: "Escanea el QR de la pantalla al final de la charla". Si pegas un enlace https://, se podrá abrir.'
+            ayuda="Lo que el tipo de reto no dice: qué hacer, con quién hablar, qué mostrar. La app ya explica sola cómo se completa (escanear el QR, sacar la foto o pedírselo al equipo). Si pegas un enlace https://, se podrá abrir."
             #f2="pxCampo"
           >
             <textarea

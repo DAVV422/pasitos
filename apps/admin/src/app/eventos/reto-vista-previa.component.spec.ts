@@ -47,4 +47,20 @@ describe('Ver como asistente', () => {
     expect(html.textContent).toContain('Sin nombre todavía');
     expect(html.querySelector('[data-testid="descripcion-reto"]')).toBeNull();
   });
+
+  it('en la lista, la tarjeta muestra el comienzo de la descripción como en la app', async () => {
+    const fixture = TestBed.createComponent(RetoVistaPreviaComponent);
+    fixture.componentRef.setInput('reto', RETO);
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const pestana = [...html.querySelectorAll<HTMLElement>('[role="tab"], button')].find((b) =>
+      b.textContent?.includes('En la lista'),
+    );
+    pestana?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(html.querySelector('[data-testid="descripcion-tarjeta"]')?.textContent).toContain(
+      'Síguelos en',
+    );
+  });
 });

@@ -72,4 +72,14 @@ describe('RetoTarjetaComponent (HU-M116)', () => {
     const html = await render(RETO, false);
     expect(html.querySelector('[data-testid="sponsor-reto"]')).toBeNull();
   });
+
+  it('en la lista: el comienzo de la descripción; en el detalle, no (sale completa abajo)', async () => {
+    const conDescripcion = { ...RETO, descripcion: 'Síguelos y muéstrale al equipo.' };
+    const lista = await render(conDescripcion);
+    expect(lista.querySelector('[data-testid="descripcion-tarjeta"]')?.textContent).toContain(
+      'Síguelos y muéstrale al equipo.',
+    );
+    const detalle = await render(conDescripcion, false);
+    expect(detalle.querySelector('[data-testid="descripcion-tarjeta"]')).toBeNull();
+  });
 });

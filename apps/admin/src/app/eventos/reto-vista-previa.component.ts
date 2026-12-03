@@ -100,6 +100,11 @@ function formatDiaYHora(fecha: string, zona: string): string {
                 <px-chip [variante]="varianteChip">+{{ r.puntos }}</px-chip>
               </span>
             </div>
+            @if (pantalla === 'lista' && r.descripcion) {
+              <p class="line-clamp-2 break-words" data-testid="descripcion-tarjeta">
+                {{ r.descripcion }}
+              </p>
+            }
             <p class="text-muted flex items-center gap-2 text-sm">
               <px-icono [nombre]="icono()" [tamano]="16" />{{ como() }}
             </p>

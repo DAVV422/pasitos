@@ -11,7 +11,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
   imports: [ChipComponent, IconoComponent, RouterLink],
   template: `
     @let r = reto();
-    <article class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
+    <article class="border-line bg-surface relative flex flex-col gap-2 rounded-xl border p-4">
       <div class="flex items-start justify-between gap-3">
         <h3 class="text-lg leading-snug font-bold">
           <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
@@ -34,7 +34,12 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
             </span>
           }
           @if (enlace()) {
-            <a [routerLink]="['/retos', r.id]" class="hover:underline">{{ r.nombre }}</a>
+            <!-- Enlace estirado: toda la tarjeta lleva al detalle (más fácil de tocar de pie). -->
+            <a
+              [routerLink]="['/retos', r.id]"
+              class="after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline"
+              >{{ r.nombre }}</a
+            >
           } @else {
             {{ r.nombre }}
           }
@@ -48,6 +53,10 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
           >
         </span>
       </div>
+      @if (enlace() && r.descripcion; as descripcion) {
+        <!-- El comienzo de la descripción: mucha gente no abre el reto. -->
+        <p class="line-clamp-2 break-words" data-testid="descripcion-tarjeta">{{ descripcion }}</p>
+      }
       @switch (r.estadoPersona.estado) {
         @case ('disponible') {
           <p class="text-muted flex items-center gap-2 text-sm">
@@ -57,7 +66,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
             @if (r.tipo === 'foto') {
               <a
                 [routerLink]="['/retos', r.id]"
-                class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+                class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
               >
                 <px-icono nombre="image" [tamano]="18" />{{ textoFoto() }}
               </a>
@@ -65,7 +74,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
             @if (r.tipo === 'qr') {
               <a
                 routerLink="/escanear"
-                class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+                class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
               >
                 <px-icono nombre="scan" [tamano]="18" />Escanear
               </a>
@@ -104,7 +113,7 @@ export class RetoTarjetaComponent {
   readonly zona = input.required<string>();
   /** Si se puede actuar ahora (el evento en curso y con red). */
   readonly accion = input(true);
-  /** El nombre lleva al detalle (`/retos/:id`, HU-309); en el detalle, no. */
+  /** La tarjeta lleva al detalle (`/retos/:id`, HU-309) y muestra el comienzo de la descripción; en el detalle, no. */
   readonly enlace = input(true);
 
   protected readonly como = computed(() => getComoSeCompleta(this.reto()));
