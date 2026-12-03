@@ -58,7 +58,10 @@ describe('sección Eventos (HU-405)', () => {
       en_curso: { items: [{ ...EVENTO, estado: 'en_curso' }], pagination: { nextCursor: null } },
     });
     expect(pagina.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('En curso');
-    expect(pagina.textContent).toContain('En curso');
+    // UI/UX §2.3: un chip, no solo texto verde.
+    expect(pagina.querySelector('[data-testid="eventos"] px-chip')?.textContent?.trim()).toBe(
+      'En curso',
+    );
   });
 
   it('una pestaña vacía lo dice y lleva a los pasados', async () => {

@@ -72,6 +72,17 @@ describe('página pública del evento (HU-406)', () => {
     expect(pagina.textContent).toContain('¿Hay parqueo?');
   });
 
+  it('la fecha y Cómo entrar van en la columna lateral; el resto, en la principal', async () => {
+    const { pagina } = await render({ ...EVENTO, estado: 'en_curso' });
+    const lateral = pagina.querySelector('aside');
+    expect(lateral?.querySelector('[data-testid="fecha"]')).not.toBeNull();
+    expect(lateral?.querySelector('#como-entrar')).not.toBeNull();
+    expect(lateral?.querySelector('[data-testid="en-curso"]')?.textContent?.trim()).toBe(
+      'En curso',
+    );
+    expect(lateral?.textContent).not.toContain('Charla de apertura');
+  });
+
   it('sin página pública: el aviso y un 404 de verdad', async () => {
     const { pagina, respuesta } = await render(null);
     expect(pagina.querySelector('h1')?.textContent).toContain(

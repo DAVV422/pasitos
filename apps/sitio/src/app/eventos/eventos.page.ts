@@ -8,6 +8,7 @@ import {
   TransferState,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { ChipComponent } from '@pasitos/ui';
 import {
   FUENTE_EVENTOS,
   type EventoPublico,
@@ -60,15 +61,16 @@ function formatFecha(evento: EventoPublico): string {
 @Component({
   selector: 'sit-eventos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChipComponent],
   host: { class: 'flex flex-col gap-6' },
   template: `
     <h1 class="text-4xl font-extrabold tracking-tight">Eventos</h1>
     <p class="text-muted text-lg">Los eventos que usan Pasitos.</p>
-    <nav aria-label="Momento" class="border-line flex gap-1 border-b">
+    <nav aria-label="Momento" class="border-line flex gap-1 overflow-x-auto border-b">
       @for (p of pestanas; track p.momento) {
         <a
           [href]="'/eventos?momento=' + p.momento"
-          class="-mb-px border-b-2 px-4 py-2 font-semibold"
+          class="-mb-px inline-flex min-h-11 items-center border-b-2 px-4 font-semibold whitespace-nowrap"
           [class.border-points]="p.momento === estado().momento"
           [class.text-points]="p.momento === estado().momento"
           [class.border-transparent]="p.momento !== estado().momento"
@@ -113,7 +115,9 @@ function formatFecha(evento: EventoPublico): string {
                 }
                 <span class="flex flex-col gap-1 p-4">
                   @if (e.estado === 'en_curso') {
-                    <span class="text-success text-sm font-bold">En curso</span>
+                    <px-chip variante="ok" class="self-start" data-testid="en-curso"
+                      >En curso</px-chip
+                    >
                   }
                   <b class="text-lg">{{ e.nombre }}</b>
                   <span class="text-muted text-sm">{{ fecha(e) }}</span>
@@ -128,7 +132,7 @@ function formatFecha(evento: EventoPublico): string {
         </ul>
         @if (pagina.pagination.nextCursor; as cursor) {
           <a
-            class="self-start underline"
+            class="inline-flex min-h-11 items-center self-start underline"
             [href]="'/eventos?momento=' + estado().momento + '&cursor=' + encode(cursor)"
             >Ver más eventos</a
           >
