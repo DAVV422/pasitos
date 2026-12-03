@@ -39,6 +39,23 @@ export const FOTOS_POR_HORA = 10;
 export const LADO_FOTO_CELULAR = 1600;
 export const CALIDAD_FOTO_CELULAR = 0.8;
 
+/**
+ * Por qué no se pudo preparar una foto en el celular: `formato` es un HEIC/HEIF que el navegador
+ * no abre (Chrome en Android); `lectura`, cualquier otra falla (memoria, archivo dañado…).
+ */
+export type FallaFotoCelular = 'formato' | 'lectura';
+
+export const TEXTOS_FALLA_FOTO_CELULAR: Readonly<Record<FallaFotoCelular, string>> = {
+  formato:
+    'Esta foto está en formato HEIC y tu navegador no puede abrirla. Sácala con «Sacar foto» o elige otra.',
+  lectura: 'No pudimos abrir la foto. Prueba de nuevo o elige otra.',
+};
+
+/** Si el archivo es HEIC/HEIF (algunos Android no dicen el tipo: se mira la extensión). */
+export function isFotoHeic(tipo: string, nombre = ''): boolean {
+  return /^image\/hei[cf](-sequence)?$/i.test(tipo) || /\.hei[cf]$/i.test(nombre);
+}
+
 /** Las medidas a las que se achica una foto, sin agrandarla nunca. */
 export function getMedidasAchicadas(
   ancho: number,

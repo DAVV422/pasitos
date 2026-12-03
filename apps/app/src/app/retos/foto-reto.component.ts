@@ -7,8 +7,9 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { TEXTOS_FALLA_FOTO_CELULAR } from '@pasitos/dominio';
 import { AvisoComponent, BotonDirective, IconoComponent } from '@pasitos/ui';
-import { achicarImagen } from '@pasitos/web-core';
+import { achicarImagen, ErrorFoto } from '@pasitos/web-core';
 import { SesionAsistente } from '../sesion-asistente';
 import type { RetoVista } from '../retos-vista';
 import { FotosService } from './fotos.service';
@@ -60,6 +61,9 @@ import { FotosService } from './fotos.service';
         @default {
           @if (envio()?.error; as e) {
             <px-aviso variante="peligro" role="alert">{{ e }}</px-aviso>
+          }
+          @if (fallaFoto(); as e) {
+            <px-aviso variante="peligro" role="alert" data-testid="falla-foto">{{ e }}</px-aviso>
           }
           @if (r.estadoPersona.foto; as f) {
             @if (f.estado === 'rechazada' || f.estado === 'rechazada_sistema') {
@@ -162,6 +166,8 @@ export class FotoRetoComponent {
   } | null>(null);
   protected readonly autoriza = signal(false);
   protected readonly preparando = signal(false);
+  /** Por qué no se pudo abrir la foto elegida (antes se perdía en silencio). */
+  protected readonly fallaFoto = signal<string | null>(null);
   protected readonly evento = computed(() => this.sesion.estado()?.evento.nombre ?? 'el evento');
   protected readonly envio = computed(() => this.fotos.envios()[this.reto().id] ?? null);
   /** Lo que se ve: el envío en curso manda; si no, el estado que dice el servidor. */
@@ -195,13 +201,17 @@ export class FotoRetoComponent {
     entrada.value = '';
     if (!archivo) return;
     this.preparando.set(true);
+    this.fallaFoto.set(null);
     try {
       const foto = await achicarImagen(archivo);
       this.discard();
       this.vista.set({ url: URL.createObjectURL(foto), foto, origen });
       this.fotos.clearEstado(this.reto().id);
-    } catch {
+    } catch (error) {
       this.fotos.clearEstado(this.reto().id);
+      this.fallaFoto.set(
+        TEXTOS_FALLA_FOTO_CELULAR[error instanceof ErrorFoto ? error.motivo : 'lectura'],
+      );
     } finally {
       this.preparando.set(false);
     }

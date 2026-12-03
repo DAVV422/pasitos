@@ -77,7 +77,7 @@ const ICONO_POR_RED: Readonly<Record<RedEnlaceReto, NombreIcono>> = {
       @if (r.tipo === 'foto') {
         <!-- HU-322: el achicador y la subida se cargan solo en los retos de foto. -->
         @defer {
-          <app-foto-reto [reto]="r" [accion]="puedeActuar()" />
+          <app-foto-reto [reto]="r" [accion]="puedeSubirFoto()" />
         } @loading {
           <px-estado tipo="cargando" />
         }
@@ -173,6 +173,15 @@ export class RetoDetallePage {
   );
   protected readonly puedeActuar = computed(
     () => this.sesion.estado()?.evento.estado === 'en_curso' && !this.sesion.sinConexion(),
+  );
+
+  /**
+   * La foto no pide conexión: sin red queda en cola y sale sola al volver la señal. Al volver de la
+   * cámara el primer pedido suele fallar y marcar *sin conexión* por un momento; si eso ocultara la
+   * foto recién elegida, la persona la perdería.
+   */
+  protected readonly puedeSubirFoto = computed(
+    () => this.sesion.estado()?.evento.estado === 'en_curso',
   );
 
   protected hora(fecha: string, zona: string): string {
