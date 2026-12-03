@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -18,14 +19,23 @@ import {
   esquemaEditarMesa,
   esquemaEditarPantalla,
   esquemaGenerarConexion,
+  esquemaListarConectadas,
   esquemaMesa,
   esquemaPantalla,
+  esquemaRevisarConexion,
 } from '@pasitos/dominio/esquemas';
 import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
 import { Publica } from '../../common/sesion/sesion';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
-import { COOKIE_TERMINAL, ConexionService, type TerminalConectada } from './conexion.service';
+import { ConexionService, type TerminalConectada } from './conexion.service';
+import {
+  clearCookieTerminal,
+  COOKIE_TERMINAL,
+  getSesionTerminal,
+  listCookiesTerminal,
+  setCookieTerminal,
+} from './sesion-terminal';
 import { TerminalesService } from './terminales.service';
 
 function pick<T extends object>(datos: T, cuerpo: unknown): Partial<T> {
@@ -157,6 +167,18 @@ export class ConexionController {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  private isSeguro(): boolean {
+    return this.config.PUBLIC_URL.startsWith('https://');
+  }
+
+  /** A qué terminal lleva el enlace, sin usarlo: la pantalla elige así su llave. */
+  @Post('revisar')
+  @HttpCode(200)
+  check(@Body() cuerpo: unknown, @Req() request: FastifyRequest) {
+    return this.conexion.check(esquemaRevisarConexion.parse(cuerpo).token, request.ip);
+  }
+
+  /** Cada terminal tiene su cookie: en el mismo navegador conviven varias, una por pestaña. */
   @Post('conectar')
   @HttpCode(200)
   async connect(
@@ -170,20 +192,47 @@ export class ConexionController {
       datos.llavePublica,
       request.ip,
     );
-    void reply.setCookie(COOKIE_TERMINAL, sesion, {
-      httpOnly: true,
-      secure: this.config.PUBLIC_URL.startsWith('https://'),
-      sameSite: 'lax',
-      path: '/api',
-      // La tablet queda conectada hasta que la desconecten (o se borren los datos del navegador).
-      maxAge: 60 * 60 * 24 * 30,
-    });
+    setCookieTerminal(reply, terminal.id, sesion, this.isSeguro());
     return toTerminalPublica(terminal);
   }
 
   @Post('latido')
   @HttpCode(200)
-  async beat(@Req() request: FastifyRequest) {
-    return toTerminalPublica(await this.conexion.beat(request.cookies[COOKIE_TERMINAL]));
+  async beat(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    const { sesion, terminalId, legado } = getSesionTerminal(request);
+    const terminal = await this.conexion.beat(sesion, terminalId);
+    if (legado && sesion) {
+      // La cookie de antes pasa a ser la de su terminal: deja libre el navegador para otras.
+      setCookieTerminal(reply, terminal.id, sesion, this.isSeguro());
+      clearCookieTerminal(reply, COOKIE_TERMINAL);
+    }
+    return toTerminalPublica(terminal);
+  }
+
+  /**
+   * Las terminales conectadas en este navegador, para abrir una en una pestaña nueva. Pasa la
+   * cookie de antes a la de su terminal y borra las que ya no sirven. No cuenta como latido.
+   */
+  @Get('conectadas')
+  async listConectadas(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Query() query: unknown,
+  ) {
+    const { tipo } = esquemaListarConectadas.parse(query ?? {});
+    const filas = await this.conexion.listConectadas(listCookiesTerminal(request));
+    const items = new Map<string, ReturnType<typeof toTerminalPublica>>();
+    for (const { nombre, sesion, terminal } of filas) {
+      if (!terminal) {
+        clearCookieTerminal(reply, nombre);
+        continue;
+      }
+      if (nombre === COOKIE_TERMINAL) {
+        setCookieTerminal(reply, terminal.id, sesion, this.isSeguro());
+        clearCookieTerminal(reply, COOKIE_TERMINAL);
+      }
+      if (!tipo || terminal.tipo === tipo) items.set(terminal.id, toTerminalPublica(terminal));
+    }
+    return { items: [...items.values()], pagination: { nextCursor: null } };
   }
 }

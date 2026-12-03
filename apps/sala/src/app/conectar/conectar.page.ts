@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
-import { isNavegadorDeOtraApp, TerminalService } from '@pasitos/web-core';
-import { getLlavePublica } from './llave-local';
+import { isNavegadorDeOtraApp, TerminalService, type TerminalConectada } from '@pasitos/web-core';
+import { getLlavePublica, moveParLlaves } from './llave-local';
 
 /** Conectar la pantalla de sala (HU-209 §4, mockup M2); después, el QR del reto (HU-314). */
 @Component({
@@ -22,6 +22,21 @@ import { getLlavePublica } from './llave-local';
       }
       @case ('conectando') {
         <px-estado tipo="cargando" titulo="Conectando…" />
+      }
+      @case ('eligiendo') {
+        <section class="flex flex-col gap-3">
+          <p class="text-muted">
+            En este navegador hay varias pantallas conectadas. Elige cuál mostrar en esta pestaña.
+          </p>
+          @for (t of terminal.opciones(); track t.id) {
+            <button type="button" pxBoton="secundario" (click)="choose(t)">
+              {{ t.nombre }}
+              @if (t.lugar) {
+                · {{ t.lugar }}
+              }
+            </button>
+          }
+        </section>
       }
       @case ('sin_conectar') {
         <p class="text-muted">
@@ -60,18 +75,24 @@ export class ConectarPage implements OnInit {
   ngOnInit(): void {
     const token = this.token();
     if (token) {
-      void getLlavePublica()
-        .then((llave) => this.terminal.connect(token, llave))
-        .then(() => {
-          // El token ya se usó: que recargar no lo vuelva a mandar.
-          history.replaceState(null, '', document.baseURI);
-        });
+      // Cada pantalla con su llave: en el mismo navegador puede haber varias, una por pestaña.
+      void this.terminal.connect(token, getLlavePublica).then(async (resultado) => {
+        // Si se reemplazó (otro número en Stellar), la llave pasa a la pantalla nueva.
+        if (resultado?.revisada) await moveParLlaves(resultado.revisada, resultado.conectada.id);
+        // El token ya se usó: que recargar no lo vuelva a mandar.
+        history.replaceState(null, '', document.baseURI);
+      });
     } else {
       // Ya estaba conectada (se recargó o se volvió a abrir): directo al QR.
-      void this.terminal.check().then(() => {
+      void this.terminal.check('pantalla').then(() => {
         if (this.terminal.estado() === 'conectada') void this.router.navigate(['/pantalla']);
       });
     }
+  }
+
+  protected choose(terminal: TerminalConectada): void {
+    this.terminal.choose(terminal);
+    void this.router.navigate(['/pantalla']);
   }
 
   /** Un toque: pantalla completa (necesita el gesto) y el QR del reto (HU-314). */

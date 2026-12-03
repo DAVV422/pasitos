@@ -18,14 +18,14 @@ import { buildNombreReemplazo, type LlavePublicaJwk } from '@pasitos/dominio/esq
 import { toLlaveCruda } from '@pasitos/firmas';
 import { uuidv7 } from 'uuidv7';
 import type { Provider } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { DbSistemaService } from '../../infra/db/db.module';
 import { createTokenAleatorio, hashToken } from '../auth/auth.repository';
 import { Limitador } from '../auth/limitador';
 import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
+import { getSesionTerminal, MAXIMO_TERMINALES_POR_NAVEGADOR } from './sesion-terminal';
 import type { TipoTerminal } from './terminales.service';
-
-export const COOKIE_TERMINAL = 'px_terminal';
 
 const PUBLICADOS = ['publicado', 'en_curso', 'pausado'];
 /** Como mucho una escritura del latido cada 20 s (HU-209 §2). */
@@ -48,12 +48,16 @@ export interface TerminalConectada {
 export class ConexionService {
   private readonly bitacora = new BitacoraService();
   private readonly porIp: Limitador;
+  private readonly porIpRevisar: Limitador;
 
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
   ) {
     this.porIp = new Limitador([{ maximo: 10, ms: 60_000 }], () => this.reloj.now().getTime());
+    this.porIpRevisar = new Limitador([{ maximo: 10, ms: 60_000 }], () =>
+      this.reloj.now().getTime(),
+    );
   }
 
   async connect(
@@ -132,16 +136,91 @@ export class ConexionService {
     });
   }
 
-  /** La terminal sigue en línea. Sin sesión válida (desconectada o reemplazada): `401`. */
-  async beat(sesion: string | undefined): Promise<TerminalConectada> {
-    if (!sesion) {
+  /**
+   * A qué terminal lleva un enlace, sin usarlo: la pantalla elige así su llave (una por pantalla en
+   * el mismo navegador). Con la llave registrada (65 bytes en base64url), la tablet sabe si la que
+   * guardaba de antes es de esta pantalla. Mismos errores que conectar.
+   */
+  async check(
+    token: string,
+    ip: string,
+  ): Promise<{ tipo: TipoTerminal; id: string; llavePublica: string | null }> {
+    const espera = this.porIpRevisar.hit(ip);
+    if (espera > 0) {
+      throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
+    }
+    const [fila] = await this.db
+      .select()
+      .from(tokens)
+      .where(
+        and(
+          eq(tokens.tokenHash, hashToken(token)),
+          inArray(tokens.proposito, ['conexion_pantalla', 'conexion_mesa']),
+        ),
+      );
+    if (!fila?.refId || !fila.eventoId) {
+      throw new AppError('ENLACE_VENCIDO');
+    }
+    if (fila.usadoAt) {
+      throw new AppError('ENLACE_YA_USADO');
+    }
+    if (fila.revocadoAt || fila.expiraAt <= this.reloj.now()) {
+      throw new AppError('ENLACE_VENCIDO');
+    }
+    if (fila.proposito === 'conexion_mesa') {
+      return { tipo: 'mesa', id: fila.refId, llavePublica: null };
+    }
+    const [pantalla] = await this.db
+      .select({ llavePublica: pantallas.llavePublica })
+      .from(pantallas)
+      .where(eq(pantallas.id, fila.refId));
+    // La llave pública no es secreta: la tablet la compara con la que ya tenga guardada.
+    return {
+      tipo: 'pantalla',
+      id: fila.refId,
+      llavePublica: pantalla?.llavePublica ? pantalla.llavePublica.toString('base64url') : null,
+    };
+  }
+
+  /**
+   * La terminal sigue en línea. Sin sesión válida (desconectada o reemplazada), o si la sesión es
+   * de otra terminal que la que dice la pestaña: `401`.
+   */
+  async beat(sesion: string | undefined, terminalId?: string | null): Promise<TerminalConectada> {
+    const encontrada = sesion ? await this.find(sesion) : null;
+    if (!encontrada || (terminalId && encontrada.terminal.id !== terminalId)) {
       throw new AppError('TERMINAL_DESCONECTADA');
     }
-    const hash = hashToken(sesion);
+    const { terminal, ultimo } = encontrada;
     const ahora = this.reloj.now();
-    const reciente = (ultimo: Date | null) =>
-      ultimo !== null && ahora.getTime() - ultimo.getTime() < LATIDO_MINIMO_MS;
+    if (ultimo === null || ahora.getTime() - ultimo.getTime() >= LATIDO_MINIMO_MS) {
+      const tabla = terminal.tipo === 'pantalla' ? pantallas : mesas;
+      await this.db.update(tabla).set({ ultimoContactoAt: ahora }).where(eq(tabla.id, terminal.id));
+    }
+    return terminal;
+  }
 
+  /** El latido de la terminal que pide la pestaña (cabecera `X-Terminal` o `?terminal=`). */
+  beatRequest(request: FastifyRequest): Promise<TerminalConectada> {
+    const { sesion, terminalId } = getSesionTerminal(request);
+    return this.beat(sesion, terminalId);
+  }
+
+  /** Cada sesión de terminal del navegador con su terminal (`null` si ya no sirve). */
+  async listConectadas(
+    cookies: readonly { readonly nombre: string; readonly sesion: string }[],
+  ): Promise<{ nombre: string; sesion: string; terminal: TerminalConectada | null }[]> {
+    const filas = [];
+    for (const cookie of cookies.slice(0, MAXIMO_TERMINALES_POR_NAVEGADOR)) {
+      const encontrada = await this.find(cookie.sesion);
+      filas.push({ ...cookie, terminal: encontrada?.terminal ?? null });
+    }
+    return filas;
+  }
+
+  /** De quién es la sesión, sin contarlo como latido. `null` si no es de ninguna terminal. */
+  async find(sesion: string): Promise<{ terminal: TerminalConectada; ultimo: Date | null } | null> {
+    const hash = hashToken(sesion);
     const [pantalla] = await this.db
       .select({
         id: pantallas.id,
@@ -157,19 +236,16 @@ export class ConexionService {
       .leftJoin(lugares, eq(lugares.id, pantallas.lugarId))
       .where(eq(pantallas.sessionTokenHash, hash));
     if (pantalla) {
-      if (!reciente(pantalla.ultimo)) {
-        await this.db
-          .update(pantallas)
-          .set({ ultimoContactoAt: ahora })
-          .where(eq(pantallas.id, pantalla.id));
-      }
       return {
-        tipo: 'pantalla',
-        id: pantalla.id,
-        nombre: pantalla.nombre,
-        lugar: pantalla.lugar,
-        evento: { id: pantalla.eventoId, nombre: pantalla.evento },
-        organizacionId: pantalla.organizacionId,
+        ultimo: pantalla.ultimo,
+        terminal: {
+          tipo: 'pantalla',
+          id: pantalla.id,
+          nombre: pantalla.nombre,
+          lugar: pantalla.lugar,
+          evento: { id: pantalla.eventoId, nombre: pantalla.evento },
+          organizacionId: pantalla.organizacionId,
+        },
       };
     }
     const [mesa] = await this.db
@@ -187,18 +263,18 @@ export class ConexionService {
       .leftJoin(lugares, eq(lugares.id, mesas.lugarId))
       .where(eq(mesas.sessionTokenHash, hash));
     if (!mesa) {
-      throw new AppError('TERMINAL_DESCONECTADA');
-    }
-    if (!reciente(mesa.ultimo)) {
-      await this.db.update(mesas).set({ ultimoContactoAt: ahora }).where(eq(mesas.id, mesa.id));
+      return null;
     }
     return {
-      tipo: 'mesa',
-      id: mesa.id,
-      nombre: mesa.nombre,
-      lugar: mesa.lugar,
-      evento: { id: mesa.eventoId, nombre: mesa.evento },
-      organizacionId: mesa.organizacionId,
+      ultimo: mesa.ultimo,
+      terminal: {
+        tipo: 'mesa',
+        id: mesa.id,
+        nombre: mesa.nombre,
+        lugar: mesa.lugar,
+        evento: { id: mesa.eventoId, nombre: mesa.evento },
+        organizacionId: mesa.organizacionId,
+      },
     };
   }
 

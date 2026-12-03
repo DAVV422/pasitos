@@ -4,16 +4,20 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { LATIDO_MS, MENSAJES_CONEXION } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 import { ErrorApi } from './error-api';
+import { TerminalActual } from './terminal-actual';
+
+export type TipoTerminal = 'pantalla' | 'mesa';
 
 export interface TerminalConectada {
-  readonly tipo: 'pantalla' | 'mesa';
+  readonly tipo: TipoTerminal;
   readonly id: string;
   readonly nombre: string;
   readonly lugar: string | null;
   readonly evento: { readonly id: string; readonly nombre: string };
 }
 
-export type EstadoTerminal = 'revisando' | 'conectando' | 'conectada' | 'sin_conectar' | 'error';
+export type EstadoTerminal =
+  'revisando' | 'conectando' | 'conectada' | 'eligiendo' | 'sin_conectar' | 'error';
 
 export interface LlavePublicaTerminal {
   readonly kty: 'EC';
@@ -22,50 +26,114 @@ export interface LlavePublicaTerminal {
   readonly y: string;
 }
 
+/** Al conectar: a qué terminal llevaba el enlace y cuál quedó (otra si se reemplazó). */
+export interface ResultadoConexion {
+  readonly revisada: string | null;
+  readonly conectada: TerminalConectada;
+}
+
 /**
  * La sesión de una pantalla o una mesa (HU-209 §4): conectarse con el token de un solo uso y avisar
- * cada 30 s que sigue en línea. La cookie `px_terminal` la maneja el navegador.
+ * cada 30 s que sigue en línea. Cada terminal tiene su cookie `px_terminal_<id>` (la maneja el
+ * navegador) y la pestaña recuerda cuál es (`TerminalActual`): así en el mismo navegador conviven
+ * varias, una por pestaña.
  */
 @Injectable({ providedIn: 'root' })
 export class TerminalService {
   private readonly http = inject(HttpClient);
+  private readonly actual = inject(TerminalActual);
   private intervalo: ReturnType<typeof setInterval> | null = null;
 
   readonly estado = signal<EstadoTerminal>('revisando');
   readonly terminal = signal<TerminalConectada | null>(null);
   readonly mensaje = signal<string | null>(null);
+  /** Con `eligiendo`: las terminales de este navegador que puede abrir la pestaña. */
+  readonly opciones = signal<readonly TerminalConectada[]>([]);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopLatido());
   }
 
-  async connect(token: string, llavePublica?: LlavePublicaTerminal): Promise<void> {
+  /**
+   * Conecta con el token. La pantalla pasa `llaveDe`: antes de usar el enlace pregunta a qué
+   * pantalla lleva (y qué llave tiene registrada), para mandar la llave de esa pantalla (una por
+   * pantalla en el navegador).
+   */
+  async connect(
+    token: string,
+    llaveDe?: (terminalId: string, registrada: string | null) => Promise<LlavePublicaTerminal>,
+  ): Promise<ResultadoConexion | null> {
     this.estado.set('conectando');
     this.mensaje.set(null);
     try {
-      const terminal = await firstValueFrom(
+      let revisada: string | null = null;
+      let llavePublica: LlavePublicaTerminal | undefined;
+      if (llaveDe) {
+        const enlace = await firstValueFrom(
+          this.http.post<{ tipo: TipoTerminal; id: string; llavePublica: string | null }>(
+            '/api/v1/terminales/revisar',
+            { token },
+          ),
+        );
+        revisada = enlace.id;
+        llavePublica = await llaveDe(enlace.id, enlace.llavePublica);
+      }
+      const conectada = await firstValueFrom(
         this.http.post<TerminalConectada>('/api/v1/terminales/conectar', {
           token,
           ...(llavePublica ? { llavePublica } : {}),
         }),
       );
-      this.setConectada(terminal);
+      this.setConectada(conectada);
+      return { revisada, conectada };
+    } catch (error) {
+      this.setError(error);
+      return null;
+    }
+  }
+
+  /**
+   * Al abrir la app sin token: ¿qué terminal es esta pestaña? La que recuerda; si no recuerda
+   * ninguna, la de este navegador (si hay una sola del tipo) o que elija entre varias.
+   */
+  async check(tipo: TipoTerminal): Promise<void> {
+    this.estado.set('revisando');
+    try {
+      if (this.actual.id()) {
+        try {
+          const terminal = await this.beat();
+          if (terminal.tipo === tipo) {
+            this.setConectada(terminal);
+            return;
+          }
+        } catch (error) {
+          if (!(error instanceof ErrorApi && error.code === 'TERMINAL_DESCONECTADA')) throw error;
+        }
+        this.actual.clear();
+      }
+      const { items } = await firstValueFrom(
+        this.http.get<{ items: TerminalConectada[] }>('/api/v1/terminales/conectadas', {
+          params: { tipo },
+        }),
+      );
+      const [unica] = items;
+      if (items.length === 1 && unica) {
+        this.choose(unica);
+      } else if (items.length > 1) {
+        this.opciones.set(items);
+        this.estado.set('eligiendo');
+      } else {
+        this.estado.set('sin_conectar');
+      }
     } catch (error) {
       this.setError(error);
     }
   }
 
-  /** Al abrir la app sin token: ¿esta tablet ya estaba conectada? */
-  async check(): Promise<void> {
-    try {
-      this.setConectada(await this.beat());
-    } catch (error) {
-      if (error instanceof ErrorApi && error.code === 'TERMINAL_DESCONECTADA') {
-        this.estado.set('sin_conectar');
-      } else {
-        this.setError(error);
-      }
-    }
+  /** Esta pestaña pasa a ser esa terminal. */
+  choose(terminal: TerminalConectada): void {
+    this.opciones.set([]);
+    this.setConectada(terminal);
   }
 
   private beat(): Promise<TerminalConectada> {
@@ -73,6 +141,7 @@ export class TerminalService {
   }
 
   private setConectada(terminal: TerminalConectada): void {
+    this.actual.set(terminal.id);
     this.terminal.set(terminal);
     this.estado.set('conectada');
     this.stopLatido();

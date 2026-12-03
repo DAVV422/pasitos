@@ -36,7 +36,7 @@ import { MisDatosService } from './mis-datos.service';
 import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
-import { COOKIE_TERMINAL, ConexionService } from '../terminales/conexion.service';
+import { ConexionService } from '../terminales/conexion.service';
 import { QrRegistroService } from './qr-registro.service';
 import { RegistroAppService } from './registro-app.service';
 
@@ -127,7 +127,7 @@ export class QrRegistroController {
 }
 
 /**
- * La tablet en modo Registro (HU-319 §5): pide la franja con su sesión `px_terminal`. Va aparte de
+ * La tablet en modo Registro (HU-319 §5): pide la franja con su sesión `px_terminal_<id>`. Va aparte de
  * `/qr-registro/:id/franja` porque la tablet no tiene sesión del equipo.
  */
 @Controller('sala/registro')
@@ -140,7 +140,7 @@ export class SalaRegistroController {
 
   @Get('franja')
   async getFranja(@Req() request: FastifyRequest) {
-    const terminal = await this.conexion.beat(request.cookies[COOKIE_TERMINAL]);
+    const terminal = await this.conexion.beatRequest(request);
     return { franja: await this.qr.getFranjaPantalla(terminal) };
   }
 }

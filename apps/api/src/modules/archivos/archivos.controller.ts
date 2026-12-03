@@ -25,7 +25,8 @@ import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/ma
 import { Publica } from '../../common/sesion/sesion';
 import { COOKIE_ASISTENTE, SesionesAsistenteService } from '../acceso/sesiones-asistente';
 import { COOKIE_EQUIPO, SesionesService } from '../auth/sesiones.service';
-import { COOKIE_TERMINAL, ConexionService } from '../terminales/conexion.service';
+import { ConexionService } from '../terminales/conexion.service';
+import { listCookiesTerminal } from '../terminales/sesion-terminal';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { ArchivosService } from './archivos.service';
 import { UbicacionService } from './ubicacion.service';
@@ -147,9 +148,9 @@ export class ArchivosController {
       const sesion = await this.asistentes.authenticate(asistente).catch(() => null);
       if (sesion && !sesion.anulada) return sesion.eventoId;
     }
-    const terminal = request.cookies[COOKIE_TERMINAL];
-    if (terminal) {
-      const conectada = await this.conexion.beat(terminal).catch(() => null);
+    // Una imagen no dice de qué pestaña viene: sirve cualquier terminal del navegador.
+    for (const { sesion } of listCookiesTerminal(request)) {
+      const conectada = await this.conexion.beat(sesion).catch(() => null);
       if (conectada) return conectada.evento.id;
     }
     return null;

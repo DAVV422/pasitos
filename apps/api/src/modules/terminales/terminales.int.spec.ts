@@ -1,7 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import { bitacora, eventos, miembroTerminales, outbox, pantallas, tokens } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
-import { createParLlaves, exportLlavePublica, type LlavePublicaEc } from '@pasitos/firmas';
+import {
+  createParLlaves,
+  exportLlavePublica,
+  toLlaveCruda,
+  type LlavePublicaEc,
+} from '@pasitos/firmas';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
   addRol,
@@ -52,18 +57,19 @@ describe('Conectar pantallas y mesas (HU-209)', () => {
     });
   }
 
-  function latido(cookie: string) {
+  function latido(cookie: string, terminalId?: string) {
     return api.app.inject({
       method: 'POST',
       url: '/api/v1/terminales/latido',
-      headers: { cookie },
+      headers: { cookie, ...(terminalId ? { 'x-terminal': terminalId } : {}) },
     });
   }
 
+  /** La cookie de la terminal: una por terminal, `px_terminal_<id>`. */
   function cookieDe(respuesta: { cookies: { name: string; value: string }[] }): string {
-    const cookie = respuesta.cookies.find((c) => c.name === 'px_terminal');
+    const cookie = respuesta.cookies.find((c) => c.name.startsWith('px_terminal_'));
     if (!cookie) throw new Error('Sin cookie de terminal');
-    return `px_terminal=${cookie.value}`;
+    return `${cookie.name}=${cookie.value}`;
   }
 
   async function newLlave() {
@@ -265,6 +271,109 @@ describe('Conectar pantallas y mesas (HU-209)', () => {
     expect((await latido(cookieDe(respuesta))).json().tipo).toBe('mesa');
     const mesas = (await pedir('GET', `/eventos/${evento.eventoId}/mesas`)).json().items;
     expect(mesas.find((m: { id: string }) => m.id === mesaId).conexion).toBe('en_linea');
+  });
+
+  it('varias terminales en el mismo navegador: cada pestaña dice cuál es y no se pisan', async () => {
+    const idA = await newPantalla('Tablet Reto A');
+    const idB = await newPantalla('Tablet Reto B');
+    const mesaId = evento.recursos.mesas;
+    const conexionA = (await pedir('POST', `/pantallas/${idA}/conexion`)).json();
+    const conexionB = (await pedir('POST', `/pantallas/${idB}/conexion`)).json();
+    const conexionMesa = (await pedir('POST', `/mesas/${mesaId}/conexion`)).json();
+    const respuestaA = await conectar(conexionA.enlace, await newLlave());
+    expect(respuestaA.cookies.find((c) => c.name.startsWith('px_terminal_'))?.name).toBe(
+      `px_terminal_${idA}`,
+    );
+    // El navegador guarda las tres cookies y manda todas en cada pedido.
+    const navegador = [
+      cookieDe(respuestaA),
+      cookieDe(await conectar(conexionB.enlace, await newLlave())),
+      cookieDe(await conectar(conexionMesa.enlace)),
+    ].join('; ');
+
+    expect((await latido(navegador, idA)).json()).toMatchObject({ tipo: 'pantalla', id: idA });
+    expect((await latido(navegador, idB)).json()).toMatchObject({ tipo: 'pantalla', id: idB });
+    expect((await latido(navegador, mesaId)).json()).toMatchObject({ tipo: 'mesa', id: mesaId });
+    // Sin decir cuál, con varias no adivina.
+    expect((await latido(navegador)).json().code).toBe('TERMINAL_DESCONECTADA');
+
+    // La pantalla A ve su reto; la mesa sigue cobrando (cada una con su sesión).
+    const estadoA = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/sala/estado',
+      headers: { cookie: navegador, 'x-terminal': idA },
+    });
+    expect(estadoA.json().pantalla.id).toBe(idA);
+    const catalogo = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/mesa/catalogo',
+      headers: { cookie: navegador, 'x-terminal': mesaId },
+    });
+    expect(catalogo.statusCode).toBe(200);
+
+    // Las terminales de este navegador, para abrir una en una pestaña nueva.
+    const conectadas = await api.app.inject({
+      method: 'GET',
+      url: '/api/v1/terminales/conectadas?tipo=pantalla',
+      headers: { cookie: navegador },
+    });
+    expect(
+      conectadas
+        .json()
+        .items.map((t: { id: string }) => t.id)
+        .sort(),
+    ).toEqual([idA, idB].sort());
+
+    // Desconectar una no toca a las otras.
+    expect((await pedir('DELETE', `/pantallas/${idA}/conexion`)).statusCode).toBe(204);
+    expect((await latido(navegador, idA)).statusCode).toBe(401);
+    expect((await latido(navegador, idB)).statusCode).toBe(200);
+  });
+
+  it('la sesión de una terminal no sirve para hacerse pasar por otra', async () => {
+    const idA = await newPantalla('Tablet Propia');
+    const idB = await newPantalla('Tablet Ajena');
+    const conexion = (await pedir('POST', `/pantallas/${idA}/conexion`)).json();
+    const cookie = cookieDe(await conectar(conexion.enlace, await newLlave()));
+    const [, sesion] = cookie.split('=');
+    // La sesión de A guardada con el nombre de B: no pasa.
+    expect((await latido(`px_terminal_${idB}=${sesion}`, idB)).statusCode).toBe(401);
+  });
+
+  it('una tablet con la cookie de antes sigue conectada y pasa a la cookie de su terminal', async () => {
+    const id = await newPantalla('Tablet de antes');
+    const conexion = (await pedir('POST', `/pantallas/${id}/conexion`)).json();
+    const [, sesion] = cookieDe(await conectar(conexion.enlace, await newLlave())).split('=');
+    const respuesta = await latido(`px_terminal=${sesion}`);
+    expect(respuesta.json()).toMatchObject({ tipo: 'pantalla', id });
+    expect(respuesta.cookies.find((c) => c.name === `px_terminal_${id}`)?.value).toBe(sesion);
+    expect(respuesta.cookies.find((c) => c.name === 'px_terminal')?.value).toBe('');
+    // También diciendo su terminal, antes de que el navegador guarde la cookie nueva.
+    expect((await latido(`px_terminal=${sesion}`, id)).statusCode).toBe(200);
+  });
+
+  it('revisar dice a qué pantalla lleva el enlace (y su llave) sin usarlo', async () => {
+    const id = await newPantalla('Tablet Revisada');
+    const conexion = (await pedir('POST', `/pantallas/${id}/conexion`)).json();
+    const revisar = (url: string) =>
+      api.app.inject({
+        method: 'POST',
+        url: '/api/v1/terminales/revisar',
+        payload: { token: url.split('/').pop() },
+      });
+    expect((await revisar(conexion.enlace)).json()).toEqual({
+      tipo: 'pantalla',
+      id,
+      llavePublica: null,
+    });
+    const llave = await newLlave();
+    expect((await conectar(conexion.qr, llave)).statusCode).toBe(200);
+    const otra = (await pedir('POST', `/pantallas/${id}/conexion`)).json();
+    expect((await revisar(otra.enlace)).json().llavePublica).toBe(
+      Buffer.from(toLlaveCruda(llave)).toString('base64url'),
+    );
+    expect((await conectar(otra.enlace, llave)).statusCode).toBe(200);
+    expect((await revisar(otra.enlace)).json().code).toBe('ENLACE_YA_USADO');
   });
 
   it('la lista de chequeo ve la pantalla por su lugar y cuenta las mesas', async () => {

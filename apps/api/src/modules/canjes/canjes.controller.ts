@@ -10,13 +10,13 @@ import {
 } from '../../common/sesion/asistente';
 import { Publica } from '../../common/sesion/sesion';
 import { getPedidoIdempotente } from '../acceso/idempotencia';
-import { COOKIE_TERMINAL, ConexionService } from '../terminales/conexion.service';
+import { ConexionService } from '../terminales/conexion.service';
 import { CobrosAppService } from './cobros-app.service';
 import { MesaService } from './mesa.service';
 
 type RequestConCuerpo = FastifyRequest & { rawBody?: Buffer };
 
-/** La mesa de canje (HU-316, API §7), con su sesión `px_terminal`. Cada pedido cuenta como latido. */
+/** La mesa de canje (HU-316, API §7), con su sesión `px_terminal_<id>`. Cada pedido cuenta como latido. */
 @Controller('mesa')
 @Publica()
 export class MesaController {
@@ -26,7 +26,7 @@ export class MesaController {
   ) {}
 
   private terminal(request: FastifyRequest) {
-    return this.conexion.beat(request.cookies[COOKIE_TERMINAL]);
+    return this.conexion.beatRequest(request);
   }
 
   @Get('catalogo')

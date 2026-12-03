@@ -100,7 +100,7 @@ function checkMesa(terminal: TerminalConectada): void {
 
 /**
  * La mesa de canje (HU-316): el catálogo, el cobro con la reserva de stock (V7), su estado,
- * cancelarlo y el historial del día. La tablet llega con su sesión `px_terminal`.
+ * cancelarlo y el historial del día. La tablet llega con su sesión `px_terminal_<id>`.
  */
 export class MesaService {
   constructor(

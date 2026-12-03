@@ -10,6 +10,14 @@ export const VIGENCIA_ENLACE_CONEXION_MS = 24 * 3_600_000;
 export const LATIDO_MS = 30_000;
 export const EN_LINEA_MS = 90_000;
 
+/**
+ * Varias terminales en el mismo navegador (una por pestaña): cada una tiene su cookie
+ * `px_terminal_<id>` y la pestaña dice cuál es con esta cabecera. El canal en vivo
+ * (`EventSource`, que no manda cabeceras) lo dice con `?terminal=<id>`.
+ */
+export const CABECERA_TERMINAL = 'X-Terminal';
+export const PARAMETRO_TERMINAL = 'terminal';
+
 export type EstadoConexion = 'en_linea' | 'sin_conexion' | 'desconectada';
 
 export function getEstadoConexion(

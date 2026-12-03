@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
-import { isNavegadorDeOtraApp, TerminalService } from '@pasitos/web-core';
+import { isNavegadorDeOtraApp, TerminalService, type TerminalConectada } from '@pasitos/web-core';
 
 /** Conectar la mesa de canje (HU-209 §4); después, *Nuevo canje* (HU-316). */
 @Component({
@@ -19,6 +19,21 @@ import { isNavegadorDeOtraApp, TerminalService } from '@pasitos/web-core';
       }
       @case ('conectando') {
         <px-estado tipo="cargando" titulo="Conectando…" />
+      }
+      @case ('eligiendo') {
+        <section class="flex flex-col gap-3">
+          <p class="text-muted">
+            En este navegador hay varias mesas conectadas. Elige cuál usar en esta pestaña.
+          </p>
+          @for (t of terminal.opciones(); track t.id) {
+            <button type="button" pxBoton="secundario" (click)="choose(t)">
+              {{ t.nombre }}
+              @if (t.lugar) {
+                · {{ t.lugar }}
+              }
+            </button>
+          }
+        </section>
       }
       @case ('sin_conectar') {
         <p class="text-muted">
@@ -61,10 +76,15 @@ export class ConectarPage implements OnInit {
       });
     } else {
       // Ya estaba conectada: directo a *Nuevo canje*.
-      void this.terminal.check().then(() => {
+      void this.terminal.check('mesa').then(() => {
         if (this.terminal.estado() === 'conectada') void this.router.navigate(['/canje']);
       });
     }
+  }
+
+  protected choose(terminal: TerminalConectada): void {
+    this.terminal.choose(terminal);
+    void this.router.navigate(['/canje']);
   }
 
   protected start(): void {

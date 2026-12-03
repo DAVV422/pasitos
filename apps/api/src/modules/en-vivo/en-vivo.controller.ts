@@ -4,7 +4,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
 import { Publica, type RequestConSesion } from '../../common/sesion/sesion';
 import { hashToken } from '../auth/auth.repository';
-import { COOKIE_TERMINAL, ConexionService } from '../terminales/conexion.service';
+import { ConexionService } from '../terminales/conexion.service';
+import { getSesionTerminal } from '../terminales/sesion-terminal';
 import { EnVivoService } from './en-vivo.service';
 
 /** El canal del panel (API §8): cada rol recibe lo que puede ver. */
@@ -35,7 +36,7 @@ export class EnVivoController {
   }
 }
 
-/** Los canales de la pantalla y de la mesa, con la sesión de la tablet (`px_terminal`). */
+/** Los canales de la pantalla y de la mesa, con la sesión de la tablet (`px_terminal_<id>`). */
 @Controller()
 @Publica()
 export class EnVivoTerminalController {
@@ -59,9 +60,10 @@ export class EnVivoTerminalController {
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<void> {
-    const sesion = request.cookies[COOKIE_TERMINAL];
+    // La pestaña dice su terminal con `?terminal=` (EventSource no manda cabeceras).
+    const { sesion, terminalId } = getSesionTerminal(request);
     // Abrir el canal también cuenta como latido.
-    const terminal = await this.conexion.beat(sesion);
+    const terminal = await this.conexion.beat(sesion, terminalId);
     if (terminal.tipo !== tipo || !sesion) {
       throw new AppError('TERMINAL_DESCONECTADA');
     }

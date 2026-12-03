@@ -48,6 +48,14 @@ export const esquemaConectar = z.object({
   llavePublica: esquemaLlavePublica.optional(),
 });
 
+/** Saber a qué terminal lleva un enlace sin usarlo (la pantalla elige así su llave). */
+export const esquemaRevisarConexion = esquemaConectar.pick({ token: true });
+
+/** `GET /terminales/conectadas?tipo=`: las terminales de este navegador. */
+export const esquemaListarConectadas = z.object({
+  tipo: z.enum(['pantalla', 'mesa']).optional(),
+});
+
 export * from './conexion';
 
 /** HU-314 §3.6: lo que la pantalla mostró, en tandas de hasta 100. */

@@ -16,7 +16,7 @@ import {
   IconoComponent,
   QrComponent,
 } from '@pasitos/ui';
-import { EnVivoService, ErrorApi } from '@pasitos/web-core';
+import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
 import { MesaApi, type CobroGenerado, type EstadoCobro } from '../mesa-api.service';
 
 const SONDEO_MS = 3_000;
@@ -162,7 +162,7 @@ export class CobroPage implements OnInit {
   constructor() {
     const destroy = inject(DestroyRef);
     const canal = inject(EnVivoService).connect(
-      '/api/v1/mesa/en-vivo',
+      inject(TerminalActual).url('/api/v1/mesa/en-vivo'),
       ['canje.confirmado', 'canje.vencido', 'canje.rechazado'],
       destroy,
     );

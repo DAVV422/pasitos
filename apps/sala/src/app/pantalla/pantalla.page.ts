@@ -9,7 +9,7 @@ import {
 import { Router } from '@angular/router';
 import { buildQrReto, getFranjaQr, toBase64Url } from '@pasitos/firmas';
 import { AvisoComponent, IconoComponent, QrComponent } from '@pasitos/ui';
-import { EnVivoService, ErrorApi } from '@pasitos/web-core';
+import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
 import { getParLlaves } from '../conectar/llave-local';
 import { SalaApi, type EstadoSala, type QrEmitido } from '../sala-api.service';
 import { ControlesComponent } from './controles.component';
@@ -180,6 +180,7 @@ function newNonce(): string {
 export class PantallaPage {
   private readonly api = inject(SalaApi);
   private readonly router = inject(Router);
+  private readonly terminalActual = inject(TerminalActual);
 
   protected readonly estado = signal<EstadoSala | null>(null);
   protected readonly qr = signal<string | null>(null);
@@ -242,7 +243,7 @@ export class PantallaPage {
     });
 
     const canal = inject(EnVivoService).connect(
-      '/api/v1/sala/en-vivo',
+      this.terminalActual.url('/api/v1/sala/en-vivo'),
       [
         'contador.actualizado',
         'pantalla.epoca',
@@ -324,7 +325,13 @@ export class PantallaPage {
   }
 
   private async start(): Promise<void> {
-    this.llave = (await getParLlaves()).privateKey;
+    // La pestaña sabe qué pantalla es; sin eso, a conectar (o elegir entre las del navegador).
+    const pantallaId = this.terminalActual.id();
+    if (!pantallaId) {
+      await this.router.navigate(['/']);
+      return;
+    }
+    this.llave = (await getParLlaves(pantallaId)).privateKey;
     await this.loadEstado();
     void this.keepEncendida();
   }

@@ -14,7 +14,7 @@ import {
   EstadoComponent,
   IconoComponent,
 } from '@pasitos/ui';
-import { EnVivoService, ErrorApi } from '@pasitos/web-core';
+import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
 import { MesaApi, type PremioMesa } from '../mesa-api.service';
 
 /**
@@ -201,7 +201,11 @@ export class NuevoCanjePage {
       removeEventListener('online', alCambiarRed);
       removeEventListener('offline', alCambiarRed);
     });
-    const canal = inject(EnVivoService).connect('/api/v1/mesa/en-vivo', ['stock.bajo'], destroy);
+    const canal = inject(EnVivoService).connect(
+      inject(TerminalActual).url('/api/v1/mesa/en-vivo'),
+      ['stock.bajo'],
+      destroy,
+    );
     canal.on('stock.bajo', (aviso) => {
       const datos = aviso.datos as { nombre?: string; disponible?: number } | null;
       if (datos?.nombre) {
