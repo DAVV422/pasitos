@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ActividadTarjetaComponent,
+  IconoComponent,
+  SponsorTarjetaComponent,
+  type ActividadTarjeta,
+  type SponsorTarjeta,
+} from '@pasitos/ui';
+import { MarcoCelularComponent } from './marco-celular.component';
+
+/** Lo que se ve de una actividad o de un sponsor, sacado del formulario sin guardar. */
+export type ContenidoVistaPrevia =
+  | { readonly tipo: 'actividad'; readonly actividad: ActividadTarjeta }
+  | { readonly tipo: 'sponsor'; readonly sponsor: SponsorTarjeta };
+
+/**
+ * *Ver como asistente* de la Agenda y de los Sponsors (UI/UX §8.3): la tarjeta de la app en un
+ * celular, con la misma pieza que usa la app (`px-actividad-tarjeta`, `px-sponsor-tarjeta`).
+ */
+@Component({
+  selector: 'adm-contenido-vista-previa',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ActividadTarjetaComponent,
+    IconoComponent,
+    MarcoCelularComponent,
+    SponsorTarjetaComponent,
+  ],
+  template: `
+    @let c = contenido();
+    <adm-marco-celular [attr.data-testid]="'vista-previa-' + c.tipo">
+      <span class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold">
+        <px-icono nombre="back" [tamano]="18" />Más
+      </span>
+      @switch (c.tipo) {
+        @case ('actividad') {
+          <h2 class="text-2xl font-extrabold">Agenda</h2>
+          <px-actividad-tarjeta [actividad]="c.actividad" />
+        }
+        @case ('sponsor') {
+          <h2 class="text-2xl font-extrabold">Sponsors</h2>
+          <px-sponsor-tarjeta [sponsor]="c.sponsor" />
+        }
+      }
+    </adm-marco-celular>
+  `,
+})
+export class ContenidoVistaPreviaComponent {
+  readonly contenido = input.required<ContenidoVistaPrevia>();
+}

@@ -20,6 +20,8 @@ import {
   SubidaImagenComponent,
   valorDe,
   ConfirmacionService,
+  DialogoComponent,
+  getUrlArchivo,
 } from '@pasitos/panel';
 import {
   AvisoComponent,
@@ -30,6 +32,10 @@ import {
   FechaHoraDirective,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import {
+  ContenidoVistaPreviaComponent,
+  type ContenidoVistaPrevia,
+} from './contenido-vista-previa.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type FilaContenido } from './eventos-api.service';
 
@@ -149,6 +155,8 @@ function toLocal(iso: unknown): string {
     EncabezadoPaginaComponent,
     MenuAccionesComponent,
     PanelLateralComponent,
+    DialogoComponent,
+    ContenidoVistaPreviaComponent,
   ],
   template: `
     @if (config(); as c) {
@@ -168,6 +176,29 @@ function toLocal(iso: unknown): string {
         (guardar)="save($event)"
         (cerrado)="editando.set(null)"
       >
+        @if (tieneVista()) {
+          <button
+            pnlPie
+            type="button"
+            pxBoton="secundario"
+            class="pnl-panel__solo-angosto"
+            data-testid="ver-contenido-como-asistente"
+            (click)="viendo.set(true)"
+          >
+            Ver como asistente
+          </button>
+        }
+        <!-- Pantallas anchas: la tarjeta en un celular, al día con lo que se escribe (UI/UX §8.3). -->
+        <div
+          pnlAlLado
+          class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4"
+          data-testid="contenido-al-lado"
+        >
+          @if (editando() !== null && vistaContenido(); as vista) {
+            <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+            <adm-contenido-vista-previa [contenido]="vista" />
+          }
+        </div>
         @if (editando() !== null) {
           @for (campo of c.campos; track campo.clave) {
             @switch (campo.tipo) {
@@ -271,6 +302,17 @@ function toLocal(iso: unknown): string {
           }
         }
       </pnl-panel-lateral>
+
+      <pnl-dialogo
+        titulo="Así lo ve un asistente"
+        [abierto]="viendo() && editando() !== null"
+        (cerrado)="viendo.set(false)"
+      >
+        @if (viendo() && vistaContenido(); as vista) {
+          <p class="text-muted mb-3 text-sm">Con lo que escribiste, aunque no lo guardes.</p>
+          <adm-contenido-vista-previa [contenido]="vista" />
+        }
+      </pnl-dialogo>
 
       @switch (estado()) {
         @case ('cargando') {
@@ -384,6 +426,53 @@ export class ContenidoPage implements OnInit {
   protected readonly errores = signal<Record<string, string | null>>({});
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
   protected readonly valorDe = valorDe;
+
+  // ── Ver como asistente (Agenda y Sponsors) ─────────────────────────────
+
+  protected readonly viendo = signal(false);
+  protected readonly tieneVista = computed(() =>
+    ['actividades', 'sponsors'].includes(this.config()?.recurso ?? ''),
+  );
+
+  /** La actividad o el sponsor del formulario tal como sale en la app, sin guardar. */
+  protected readonly vistaContenido = computed((): ContenidoVistaPrevia | null => {
+    const f = this.formulario();
+    const texto = (clave: string): string | null => f[clave]?.trim() || null;
+    const lugar = this.lugares().find((l) => l.id === f['lugarId']);
+    const nombreLugar = lugar ? String(lugar['nombre'] ?? '') : null;
+    switch (this.config()?.recurso) {
+      case 'actividades':
+        return {
+          tipo: 'actividad',
+          actividad: {
+            titulo: texto('titulo') ?? 'Sin título todavía',
+            // El formulario ya está en la hora del evento: `AAAA-MM-DDTHH:mm`.
+            inicio: f['inicioAt']?.slice(11, 16) || '--:--',
+            fin: f['finAt']?.slice(11, 16) || '--:--',
+            lugar: nombreLugar,
+            expositor: texto('expositor'),
+            ahora: false,
+            terminada: false,
+          },
+        };
+      case 'sponsors': {
+        const logo = texto('logoArchivoId');
+        const enlace = texto('enlace');
+        return {
+          tipo: 'sponsor',
+          sponsor: {
+            nombre: texto('nombre') ?? 'Sin nombre todavía',
+            logoUrl: logo ? getUrlArchivo(logo, '400') : null,
+            lugar: nombreLugar,
+            descripcion: texto('descripcion'),
+            enlace: enlace?.startsWith('https://') ? enlace : null,
+          },
+        };
+      }
+      default:
+        return null;
+    }
+  });
 
   ngOnInit(): void {
     void this.load();

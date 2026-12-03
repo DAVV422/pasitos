@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EstadoComponent, IconoComponent } from '@pasitos/ui';
+import { EstadoComponent, IconoComponent, SponsorTarjetaComponent } from '@pasitos/ui';
 import { getRetosVista } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 
@@ -8,7 +8,7 @@ import { SesionAsistente } from '../sesion-asistente';
 @Component({
   selector: 'app-sponsors-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EstadoComponent, IconoComponent, RouterLink],
+  imports: [EstadoComponent, IconoComponent, RouterLink, SponsorTarjetaComponent],
   template: `
     <a
       routerLink="/cuenta"
@@ -23,26 +23,7 @@ import { SesionAsistente } from '../sesion-asistente';
       <px-estado tipo="cargando" titulo="Cargando los sponsors…" />
     } @else {
       @for (sponsor of sponsors(); track sponsor.id) {
-        <article class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
-          <div class="flex items-center gap-4">
-            @if (sponsor.logoUrl) {
-              <img
-                [src]="sponsor.logoUrl"
-                [alt]="'Logo de ' + sponsor.nombre"
-                loading="lazy"
-                class="h-16 w-16 shrink-0 rounded-lg object-contain"
-              />
-            }
-            <div class="flex min-w-0 flex-col">
-              <h2 class="text-lg font-bold">{{ sponsor.nombre }}</h2>
-              @if (sponsor.lugar) {
-                <p class="text-muted text-sm">Está en {{ sponsor.lugar }}</p>
-              }
-            </div>
-          </div>
-          @if (sponsor.descripcion) {
-            <p>{{ sponsor.descripcion }}</p>
-          }
+        <px-sponsor-tarjeta [sponsor]="sponsor">
           @for (reto of sponsor.retos; track reto.id) {
             <a
               [routerLink]="['/retos', reto.id]"
@@ -50,16 +31,7 @@ import { SesionAsistente } from '../sesion-asistente';
               >{{ reto.nombre }} · +{{ reto.puntos }}</a
             >
           }
-          @if (sponsor.enlace) {
-            <a
-              [href]="sponsor.enlace"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-semibold underline"
-              >Visitar su página</a
-            >
-          }
-        </article>
+        </px-sponsor-tarjeta>
       } @empty {
         <px-estado tipo="vacio" titulo="Este evento todavía no tiene sponsors." />
       }
