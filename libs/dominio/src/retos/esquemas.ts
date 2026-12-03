@@ -4,6 +4,15 @@ import { AUTORIZACIONES_USO } from './fotos';
 /** Retos (HU-207 §2). Los usan el API y el panel. */
 /** HU-322: `foto`, con su instrucción y sus responsables. */
 export const TIPOS_RETO = ['qr', 'otorgado', 'foto'] as const;
+/**
+ * Los tipos con responsables: en `foto` revisan las fotos (HU-323); en `otorgado` dan el reto desde
+ * su celular, por ejemplo en el stand (HU-415).
+ */
+export const TIPOS_RETO_CON_RESPONSABLES = ['foto', 'otorgado'] as const;
+
+export function hasResponsables(tipo: string): boolean {
+  return (TIPOS_RETO_CON_RESPONSABLES as readonly string[]).includes(tipo);
+}
 /** En el piloto: por tiempo y de un solo uso (los otros dos, P2). */
 export const MODOS_QR = ['por_tiempo', 'un_uso'] as const;
 export const ROTACIONES_QR = [15, 30, 60] as const;
@@ -73,7 +82,7 @@ export const esquemaReto = z.object({
   permiteGaleria: z.boolean().default(true),
   autorizacionUso: z.enum(AUTORIZACIONES_USO).default('opcional'),
   intentosMax: z.number().int().min(1).max(10).default(3),
-  /** Los miembros del equipo que revisan (`miembros_evento.id`). */
+  /** Los miembros del equipo que revisan las fotos o dan el reto (`miembros_evento.id`). */
   responsables: z.array(z.uuid()).max(50).default([]),
 });
 

@@ -141,7 +141,7 @@ describe('Ajustes y anulaciones (HU-317)', () => {
     expect(r.statusCode).toBe(403);
   });
 
-  it('otorgar a 10 personas con 3 cupos: 3 ok y 7 tope; y los ya completados', async () => {
+  it('otorgar a 10 personas con 3 cupos: 3 ok y 7 sin cupo del reto; y los ya completados', async () => {
     const retoId = uuidv7();
     await base.sistema.db.insert(retos).values({
       id: retoId,
@@ -159,14 +159,84 @@ describe('Ajustes y anulaciones (HU-317)', () => {
     expect(respuesta.statusCode).toBe(200);
     const resultados = respuesta.json().resultados as { resultado: string }[];
     expect(resultados.filter((r) => r.resultado === 'ok')).toHaveLength(3);
-    expect(resultados.filter((r) => r.resultado === 'tope')).toHaveLength(7);
+    expect(resultados.filter((r) => r.resultado === 'tope_reto')).toHaveLength(7);
     const otra = await post(`/retos/${retoId}/otorgamientos`, coorganizadora, {
       asistentes: [personas[0]?.codigo ?? '', 'A-9999'],
     });
     expect(otra.json().resultados).toEqual([
-      { codigo: personas[0]?.codigo, resultado: expect.stringMatching(/ya_completado|tope/) },
+      { codigo: personas[0]?.codigo, resultado: expect.stringMatching(/ya_completado|tope_reto/) },
       { codigo: 'A-9999', resultado: 'no_encontrado' },
     ]);
+  });
+
+  it('cada causa por separado: cancelado, máximo por persona y reto desactivado (HU-415 §1)', async () => {
+    const retoId = uuidv7();
+    await base.sistema.db.insert(retos).values({
+      id: retoId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      nombre: 'Causas',
+      tipo: 'otorgado',
+      puntos: 30,
+      topeTotal: 50,
+    });
+    const cancelada = await newAsistente();
+    await base.sistema.db
+      .update(asistentes)
+      .set({ estado: 'cancelado' })
+      .where(eq(asistentes.id, cancelada.id));
+    const llena = await newAsistente();
+    await base.sistema.db
+      .update(eventos)
+      .set({ topePuntosPersona: 20 })
+      .where(eq(eventos.id, evento.eventoId));
+    try {
+      const respuesta = await post(`/retos/${retoId}/otorgamientos`, coorganizadora, {
+        asistentes: [cancelada.codigo, llena.codigo],
+      });
+      expect(respuesta.json().resultados).toEqual([
+        { codigo: cancelada.codigo, resultado: 'cancelado' },
+        { codigo: llena.codigo, resultado: 'tope_persona' },
+      ]);
+    } finally {
+      await base.sistema.db
+        .update(eventos)
+        .set({ topePuntosPersona: null })
+        .where(eq(eventos.id, evento.eventoId));
+    }
+    await base.sistema.db.update(retos).set({ estado: 'desactivado' }).where(eq(retos.id, retoId));
+    const desactivado = await post(`/retos/${retoId}/otorgamientos`, coorganizadora, {
+      asistentes: [llena.codigo],
+    });
+    expect(desactivado.json().code).toBe('RETO_NO_DISPONIBLE');
+  });
+
+  it('el motivo queda con cada movimiento y se ve en el historial (HU-415 §2)', async () => {
+    const retoId = uuidv7();
+    await base.sistema.db.insert(retos).values({
+      id: retoId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      nombre: 'Ayudó a armar',
+      tipo: 'otorgado',
+      puntos: 10,
+      topeTotal: 10,
+    });
+    const persona = await newAsistente();
+    const respuesta = await post(`/retos/${retoId}/otorgamientos`, coorganizadora, {
+      asistentes: [persona.codigo],
+      motivo: 'Armó el stand de Kodara',
+    });
+    expect(respuesta.json().resultados).toEqual([{ codigo: persona.codigo, resultado: 'ok' }]);
+    const historial = await api.app.inject({
+      method: 'GET',
+      url: `/api/v1/eventos/${evento.eventoId}/ajustes?tipo=otorgado`,
+      headers: { cookie: coorganizadora.cookie },
+    });
+    const fila = (
+      historial.json().items as { asistente: { codigo: string }; motivo: string; detalle: string }[]
+    ).find((i) => i.asistente.codigo === persona.codigo);
+    expect(fila).toMatchObject({ motivo: 'Ayudó a armar', detalle: 'Armó el stand de Kodara' });
   });
 
   it('anular un canje devuelve los puntos y el stock, una sola vez', async () => {

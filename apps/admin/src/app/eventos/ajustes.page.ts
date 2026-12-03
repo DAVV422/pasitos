@@ -31,9 +31,12 @@ type Pestana = 'ajustar' | 'otorgar' | 'canjear' | 'canjes';
 const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> = {
   ok: 'Otorgado',
   ya_completado: 'Ya lo ganó antes (aunque se haya anulado): si corresponde, usa un ajuste',
-  tope: 'Sin cupo',
-  sin_check_in: 'Sin check-in',
-  no_encontrado: 'No encontrado',
+  tope_reto: 'El reto ya entregó todos sus cupos: sube el tope en Retos',
+  tope_persona: 'Llegó al máximo de puntos por persona del evento',
+  sin_check_in: 'Sin check-in: márcalo en la puerta primero',
+  cancelado: 'Su registro está cancelado',
+  no_encontrado: 'No hay nadie con ese código en este evento',
+  no_se_pudo: 'No se pudo: intenta de nuevo',
 };
 
 /**
@@ -156,12 +159,18 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                   }
                 </select>
               </px-campo>
-              @if (pideMotivoReto()) {
-                <!-- HU-412: un reto que no es de tipo otorgado se da por cumplido como excepción. -->
+              @if (retoId()) {
+                <!-- HU-412: un reto que no es de tipo otorgado se da por cumplido como excepción y
+                  pide el motivo. HU-415: en uno otorgado, el motivo es opcional. Queda en el historial. -->
                 <px-campo
                   #cMotReto="pxCampo"
                   etiqueta="Motivo"
-                  ayuda="Por ejemplo: «No le funcionó la cámara; lo hizo frente al equipo». Queda en la bitácora."
+                  [opcional]="!pideMotivoReto()"
+                  [ayuda]="
+                    pideMotivoReto()
+                      ? 'Por ejemplo: «No le funcionó la cámara; lo hizo frente al equipo». Se ve en el historial.'
+                      : 'Por ejemplo: «Ayudó a armar el stand». Se ve en el historial.'
+                  "
                 >
                   <input
                     [id]="cMotReto.idControl"
@@ -590,7 +599,12 @@ export class AjustesPage {
       );
       this.motivoReto.set('');
       this.otorgados.set(resultados);
-      this.avisos.ok(`Otorgado a ${resultados.filter((r) => r.resultado === 'ok').length}.`);
+      const ok = resultados.filter((r) => r.resultado === 'ok').length;
+      this.avisos.ok(
+        ok === resultados.length
+          ? `Otorgado a ${ok}.`
+          : `Otorgado a ${ok} de ${resultados.length}. Abajo está qué pasó con cada código.`,
+      );
     });
   }
 

@@ -392,6 +392,8 @@ export class FotosRevisionService {
         and(
           eq(retoResponsables.miembroId, contexto.miembroId),
           eq(retos.eventoId, contexto.eventoId),
+          // HU-415: también hay responsables de retos otorgados; aquí solo cuentan los de foto.
+          eq(retos.tipo, 'foto'),
         ),
       )
       .orderBy(asc(retos.numero));

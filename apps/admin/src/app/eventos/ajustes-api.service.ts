@@ -35,7 +35,15 @@ export interface CanjeManualHecho {
 
 export interface ResultadoOtorgamiento {
   readonly codigo: string;
-  readonly resultado: 'ok' | 'ya_completado' | 'tope' | 'sin_check_in' | 'no_encontrado';
+  readonly resultado:
+    | 'ok'
+    | 'ya_completado'
+    | 'tope_reto'
+    | 'tope_persona'
+    | 'sin_check_in'
+    | 'cancelado'
+    | 'no_encontrado'
+    | 'no_se_pudo';
 }
 
 function conClave(): { headers: HttpHeaders } {

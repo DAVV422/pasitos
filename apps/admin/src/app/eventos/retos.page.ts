@@ -8,8 +8,13 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { NOMBRES_ROL, canDo, findSponsorEnNombre } from '@pasitos/dominio';
-import { MODOS_QR, NOMBRES_MODO_QR, ROTACIONES_QR } from '@pasitos/dominio/esquemas';
+import { NOMBRES_ROL, canDo, findSponsorEnNombre, type RolEvento } from '@pasitos/dominio';
+import {
+  hasResponsables,
+  MODOS_QR,
+  NOMBRES_MODO_QR,
+  ROTACIONES_QR,
+} from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
   DialogoComponent,
@@ -299,8 +304,8 @@ function toIso(local: string): string | null {
                 />
                 <span class="pnl-opcion__titulo">Otorgado</span>
                 <span class="pnl-opcion__detalle"
-                  >Sin QR: no aparece en las pantallas. El equipo lo da por cumplido en
-                  Ajustes.</span
+                  >Sin QR: no aparece en las pantallas. Lo dan sus responsables desde el celular
+                  (Dar un reto), o el organizador en Ajustes.</span
                 >
               </label>
               <label class="pnl-opcion">
@@ -394,6 +399,36 @@ function toIso(local: string): string | null {
                 </label>
               } @empty {
                 <p class="text-muted text-sm">Invita a alguien en Equipo para asignarlo.</p>
+              }
+              @if (errores()['responsables']; as e) {
+                <p class="text-danger text-sm" role="alert">{{ e }}</p>
+              }
+            </fieldset>
+          </pnl-seccion>
+        }
+        @if (form().tipo === 'otorgado') {
+          <!-- HU-415: quiénes lo dan desde su celular, por ejemplo en el stand. -->
+          <pnl-seccion titulo="Quiénes lo dan">
+            <fieldset class="flex flex-col gap-2">
+              <legend class="sr-only">Quiénes lo dan</legend>
+              <p class="text-muted text-sm">
+                Además del dueño y los coorganizadores. Lo dan desde su celular en
+                <b>Dar un reto</b>, escaneando Mi entrada de la persona. Ven solo este reto.
+              </p>
+              @for (m of dadores(); track m.id) {
+                <label class="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    [checked]="form().responsables.includes(m.id)"
+                    (change)="toggleResponsable(m.id)"
+                  />
+                  {{ m.nombre }}
+                </label>
+              } @empty {
+                <p class="text-muted text-sm">
+                  Invita en Equipo a quien atiende el stand (por ejemplo, como Operador de stand)
+                  para asignarlo.
+                </p>
               }
               @if (errores()['responsables']; as e) {
                 <p class="text-danger text-sm" role="alert">{{ e }}</p>
@@ -777,7 +812,13 @@ export class RetosPage implements OnInit {
   protected readonly noGuardados = signal<readonly string[]>([]);
   protected readonly grupos = signal<readonly GrupoPanel[]>([]);
   /** HU-322: el equipo que puede revisar fotos (los miembros que aceptaron). */
-  protected readonly revisores = signal<readonly { id: string; nombre: string }[]>([]);
+  protected readonly revisores = signal<readonly { id: string; nombre: string; rol: RolEvento }[]>(
+    [],
+  );
+  /** HU-415: quienes pueden dar un reto otorgado (un financiador no da puntos). */
+  protected readonly dadores = computed(() =>
+    this.revisores().filter((m) => m.rol !== 'financiador'),
+  );
   private readonly gruposApi = inject(GruposApi);
   protected readonly editando = signal<'nuevo' | RetoPanel | null>(null);
   protected readonly form = signal<FormularioReto>(VACIO);
@@ -909,9 +950,9 @@ export class RetosPage implements OnInit {
             permiteGaleria: f.permiteGaleria,
             autorizacionUso: f.autorizacionUso,
             intentosMax: Number(f.intentosMax),
-            responsables: f.responsables,
           }
         : {}),
+      ...(hasResponsables(f.tipo) ? { responsables: f.responsables } : {}),
     };
     this.guardando.set(true);
     this.errores.set({});
@@ -1041,7 +1082,11 @@ export class RetosPage implements OnInit {
       this.revisores.set(
         miembros
           .filter((m) => m.estado === 'activo' && m.rol !== 'coorganizador')
-          .map((m) => ({ id: m.id, nombre: `${m.nombre ?? m.email} · ${NOMBRES_ROL[m.rol]}` })),
+          .map((m) => ({
+            id: m.id,
+            nombre: `${m.nombre ?? m.email} · ${NOMBRES_ROL[m.rol]}`,
+            rol: m.rol,
+          })),
       );
       this.retos.set(retos);
       this.lugares.set(lugares);

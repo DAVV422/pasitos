@@ -54,5 +54,8 @@ export function getComoSeCompleta(reto: DefinicionReto): string {
   if (reto.tipo === 'verificacion_ci') {
     return 'Pasa por la puerta o el stand de Pasitos con tu carnet';
   }
-  return reto.lugar ? `Te lo dan en ${reto.lugar}` : 'Te lo da el equipo del evento';
+  // HU-415: lo da el equipo escaneando *Mi entrada*.
+  return reto.lugar
+    ? `Te lo dan en ${reto.lugar}: muestra Mi entrada`
+    : 'Te lo da el equipo: muéstrale Mi entrada';
 }

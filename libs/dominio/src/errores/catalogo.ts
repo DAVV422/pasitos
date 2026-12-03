@@ -348,6 +348,12 @@ export const CATALOGO_ERRORES = {
     title: 'No verifica carnets',
     mensaje: 'No tienes permiso para verificar carnets en este evento.',
   },
+  // HU-415: dar un reto otorgado desde el stand, solo quien es responsable de ese reto.
+  NO_RESPONSABLE_RETO: {
+    status: 403,
+    title: 'Reto de otra persona',
+    mensaje: 'Este reto no está a tu cargo. Pídele al organizador que te sume como responsable.',
+  },
   VERIFICACION_CI_INACTIVA: {
     status: 422,
     title: 'Verificación apagada',

@@ -18,7 +18,7 @@ import {
   type Tx,
 } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
-import type { DatosReto } from '@pasitos/dominio/esquemas';
+import { hasResponsables, type DatosReto } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -104,14 +104,19 @@ export class RetosService {
         ...this.toColumnas(datos),
         createdBy: contexto.usuarioId,
       });
-      await this.setResponsables(tx, contexto, id, datos.tipo === 'foto' ? datos.responsables : []);
+      await this.setResponsables(
+        tx,
+        contexto,
+        id,
+        hasResponsables(datos.tipo) ? datos.responsables : [],
+      );
       if (publicado) {
         await this.notifyCambio(tx, contexto.eventoId, id);
       }
       await this.record(tx, contexto, 'reto.create', id, datos.nombre, undefined, datos);
       return this.toReto(
         await this.getReto(tx, contexto, id),
-        datos.tipo === 'foto' ? datos.responsables : [],
+        hasResponsables(datos.tipo) ? datos.responsables : [],
       );
     });
   }
@@ -153,7 +158,7 @@ export class RetosService {
           tx,
           contexto,
           id,
-          final.tipo === 'foto' ? final.responsables : [],
+          hasResponsables(final.tipo) ? final.responsables : [],
         );
       }
       if (publicado && subioElTope) {
@@ -173,7 +178,7 @@ export class RetosService {
       }
       return this.toReto(
         await this.getReto(tx, contexto, id),
-        final.tipo === 'foto' ? final.responsables : [],
+        hasResponsables(final.tipo) ? final.responsables : [],
       );
     });
   }
@@ -254,12 +259,15 @@ export class RetosService {
     evento: { inicioAt: Date; finAt: Date },
     datos: DatosReto,
   ): Promise<void> {
-    // HU-322: un reto con foto dice qué foto pedir, y sus responsables son del equipo del evento.
+    // HU-322: un reto con foto dice qué foto pedir.
     if (datos.tipo === 'foto') {
       const largo = datos.instruccionFoto?.length ?? 0;
       if (largo < 5 || largo > 200) {
         throw errorCampo('instruccionFoto', 'Cuenta qué foto pedir (de 5 a 200 caracteres).');
       }
+    }
+    // HU-322 y HU-415: los responsables (de un reto con foto u otorgado) son del equipo del evento.
+    if (hasResponsables(datos.tipo)) {
       const unicos = [...new Set(datos.responsables)];
       if (unicos.length > 0) {
         const validos = await tx

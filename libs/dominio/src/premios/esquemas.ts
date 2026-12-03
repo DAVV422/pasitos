@@ -75,6 +75,20 @@ export const esquemaOtorgamiento = z.object({
   motivo: z.string().trim().max(300).optional(),
 });
 
+/** HU-415: buscar a quién darle un reto otorgado, por *Mi entrada* o por nombre o código. */
+export const esquemaBuscarParaReto = z
+  .object({
+    qr: z.string().trim().min(1).max(200).optional(),
+    q: z.string().trim().min(1).max(120).optional(),
+  })
+  .refine((d) => !!d.qr !== !!d.q, { error: 'Escanea Mi entrada o busca por nombre o código.' });
+
+/** HU-415: dar un reto otorgado a una persona, con una nota opcional para el historial. */
+export const esquemaDarReto = z.object({
+  asistenteId: z.uuid(),
+  nota: z.string().trim().max(300).optional(),
+});
+
 /** Los retos que D y C pueden dar por cumplidos a mano (HU-412). El carnet tiene su flujo. */
 export const TIPOS_RETO_MANUALES = ['otorgado', 'qr', 'encuesta', 'foto'] as const;
 

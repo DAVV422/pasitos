@@ -91,6 +91,13 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./eventos/ajustes.page').then((m) => m.AjustesPage),
       },
       {
+        // HU-415: D y C, y los responsables de un reto otorgado (el servidor filtra sus retos).
+        path: 'dar-retos',
+        canActivate: [canDoActivate('evento.read')],
+        title: 'Dar un reto · Pasitos',
+        loadComponent: () => import('./eventos/dar-retos.page').then((m) => m.DarRetosPage),
+      },
+      {
         path: 'mis-pantallas',
         canActivate: [canDoActivate('pantallas.control')],
         title: 'Mis pantallas · Pasitos',

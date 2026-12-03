@@ -9,6 +9,7 @@ import {
   mesas,
   pantallas,
   premios,
+  retoResponsables,
   retos,
   withOrganizacion,
   type Db,
@@ -19,6 +20,7 @@ import {
   PUNTOS_VERIFICACION_CI,
   TOPE_VERIFICACION_CI,
   AppError,
+  canDo,
   type RolEvento,
 } from '@pasitos/dominio';
 import {
@@ -147,8 +149,29 @@ export class EventosService {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const evento = await this.getFila(tx, contexto.eventoId);
       const contadores = await this.getContadores(tx, contexto.eventoId);
-      return this.toEvento(evento, contexto.rol, contadores, contexto.sponsorAlcance);
+      return {
+        ...this.toEvento(evento, contexto.rol, contadores, contexto.sponsorAlcance),
+        miDaRetos: await this.hasRetosParaDar(tx, contexto),
+      };
     });
+  }
+
+  /** HU-415: si ve *Dar un reto* (D y C, o responsable de algún reto otorgado). */
+  private async hasRetosParaDar(tx: Tx, contexto: ContextoEvento): Promise<boolean> {
+    if (canDo(contexto.rol, 'puntos.ajustar')) return true;
+    if (!contexto.miembroId || contexto.sponsorAlcance) return false;
+    const [fila] = await tx
+      .select({ total: count() })
+      .from(retoResponsables)
+      .innerJoin(retos, eq(retos.id, retoResponsables.retoId))
+      .where(
+        and(
+          eq(retoResponsables.miembroId, contexto.miembroId),
+          eq(retos.eventoId, contexto.eventoId),
+          eq(retos.tipo, 'otorgado'),
+        ),
+      );
+    return (fila?.total ?? 0) > 0;
   }
 
   /**

@@ -91,6 +91,8 @@ export interface EventoDetalle {
   };
   readonly miRol: RolEvento;
   readonly miSponsorAlcance?: string | null;
+  /** HU-415: ve *Dar un reto* (D y C, o responsable de algún reto otorgado). */
+  readonly miDaRetos?: boolean;
   readonly stellar: { readonly contratoId: string | null; readonly enlace: string | null };
   /** HU-401. */
   readonly cierre: {

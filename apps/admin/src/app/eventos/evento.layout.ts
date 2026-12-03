@@ -85,6 +85,8 @@ const MENU_EVENTO: readonly (ItemMenu & { accion: AccionEvento })[] = [
   { ruta: 'fotos', texto: 'Fotos', grupo: 'Juego', exacto: true, accion: 'evento.read' },
   { ruta: 'catalogo', texto: 'Catálogo', grupo: 'Juego', accion: 'contenido.read' },
   { ruta: 'ajustes', texto: 'Ajustes', grupo: 'Juego', accion: 'puntos.ajustar' },
+  // HU-415: D y C, y los responsables de algún reto otorgado (`miDaRetos`).
+  { ruta: 'dar-retos', texto: 'Dar un reto', grupo: 'Juego', accion: 'evento.read' },
   { ruta: 'pantallas', texto: 'Pantallas', grupo: 'Dispositivos', accion: 'terminales.read' },
   { ruta: 'mesas', texto: 'Mesas', grupo: 'Dispositivos', accion: 'terminales.read' },
   {
@@ -108,6 +110,7 @@ const SOLO_CON_EVENTO_ABIERTO: ReadonlySet<string> = new Set([
   'cierre',
   'puerta',
   'ajustes',
+  'dar-retos',
   'fotos/revisar',
   'mis-pantallas',
   'carnets',
@@ -179,7 +182,8 @@ export class EventoLayout {
         // Cerrado, lo que solo sirve para operar el día del evento ya no aparece (HU-401 §5.1).
         !(cerrado && SOLO_CON_EVENTO_ABIERTO.has(item.ruta)) &&
         !(!cerrado && SOLO_CON_EVENTO_CERRADO.has(item.ruta)) &&
-        (!item.ruta.startsWith('fotos') || fotos?.puedeRevisar === true),
+        (!item.ruta.startsWith('fotos') || fotos?.puedeRevisar === true) &&
+        (item.ruta !== 'dar-retos' || evento.miDaRetos === true),
     ).map((item): ItemMenu => ({
       texto: item.texto,
       ruta: `/eventos/${evento.id}${item.ruta ? `/${item.ruta}` : ''}`,

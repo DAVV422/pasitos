@@ -29,8 +29,37 @@ import type { AnulacionesService } from './anulaciones.service';
 
 type Pedido = Pick<FirmaVerificada, 'clave' | 'hashCuerpo' | 'ruta'>;
 
+/**
+ * Lo que pasó con cada persona al otorgar un reto. Cada causa por separado, para que el panel diga
+ * qué hacer (HU-415 §1).
+ */
 export type ResultadoOtorgamiento =
-  'ok' | 'ya_completado' | 'tope' | 'sin_check_in' | 'no_encontrado';
+  | 'ok'
+  | 'ya_completado'
+  | 'tope_reto'
+  | 'tope_persona'
+  | 'sin_check_in'
+  | 'cancelado'
+  | 'no_encontrado'
+  | 'no_se_pudo';
+
+/** El código del libro → el resultado de una persona. */
+export function toResultadoOtorgamiento(codigo: string): ResultadoOtorgamiento {
+  switch (codigo) {
+    case 'RETO_YA_COMPLETADO':
+      return 'ya_completado';
+    case 'TOPE_ALCANZADO':
+      return 'tope_reto';
+    case 'TOPE_PUNTOS_PERSONA':
+      return 'tope_persona';
+    case 'SIN_CHECK_IN':
+      return 'sin_check_in';
+    case 'NO_ENCONTRADO':
+      return 'no_encontrado';
+    default:
+      return 'no_se_pudo';
+  }
+}
 
 /**
  * Corregir puntos, otorgar un reto a mano y anular un canje (HU-317). Todo con
@@ -126,10 +155,16 @@ export class AjustesService {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       runIdempotente(tx, `usuario:${contexto.usuarioId}`, pedido, async () => {
         const [reto] = await tx
-          .select({ id: retos.id, nombre: retos.nombre, tipo: retos.tipo })
+          .select({ id: retos.id, nombre: retos.nombre, tipo: retos.tipo, estado: retos.estado })
           .from(retos)
           .where(and(eq(retos.id, retoId), eq(retos.eventoId, contexto.eventoId)));
         if (!reto) throw new AppError('NO_ENCONTRADO');
+        // Un reto desactivado no se otorga a nadie: se avisa una vez, no persona por persona.
+        if (reto.estado !== 'activo') {
+          throw new AppError('RETO_NO_DISPONIBLE', {
+            detail: 'Este reto está desactivado. Actívalo en Retos para poder otorgarlo.',
+          });
+        }
         // HU-412: D y C dan por cumplido cualquier reto, menos el del carnet (tiene su flujo). Si no
         // es de tipo `otorgado`, es una excepción: pide el motivo.
         if (!(TIPOS_RETO_MANUALES as readonly string[]).includes(reto.tipo)) {
@@ -152,6 +187,7 @@ export class AjustesService {
           .select({ requiereCheckIn: eventos.retosRequierenCheckIn })
           .from(eventos)
           .where(eq(eventos.id, contexto.eventoId));
+        const motivo = datos.motivo?.trim() || null;
         const codigos = [...new Set(datos.asistentes.map((c) => c.toUpperCase()))];
         const filas = await tx
           .select({
@@ -170,8 +206,12 @@ export class AjustesService {
         const resultados: { codigo: string; resultado: ResultadoOtorgamiento }[] = [];
         for (const codigo of codigos) {
           const persona = porCodigo.get(codigo);
-          if (!persona || persona.estado === 'cancelado') {
+          if (!persona) {
             resultados.push({ codigo, resultado: 'no_encontrado' });
+            continue;
+          }
+          if (persona.estado === 'cancelado') {
+            resultados.push({ codigo, resultado: 'cancelado' });
             continue;
           }
           if (evento?.requiereCheckIn && persona.estado !== 'presente') {
@@ -179,28 +219,29 @@ export class AjustesService {
             continue;
           }
           try {
-            await tx.transaction((punto) =>
-              this.libro.addMovimiento(punto, {
+            await tx.transaction(async (punto) => {
+              const { movimiento } = await this.libro.addMovimiento(punto, {
                 eventoId: contexto.eventoId,
                 asistenteId: persona.id,
                 tipo: 'reto',
                 origen: 'equipo',
                 retoId: reto.id,
                 autorId: contexto.usuarioId,
-              }),
-            );
+              });
+              // HU-415 §2: el motivo, aparte del libro (no va al lote público), para el historial.
+              if (motivo) {
+                await punto.insert(notasMovimiento).values({
+                  movimientoId: movimiento.id,
+                  organizacionId: contexto.organizacionId,
+                  eventoId: contexto.eventoId,
+                  texto: motivo,
+                });
+              }
+            });
             resultados.push({ codigo, resultado: 'ok' });
           } catch (error) {
             if (!(error instanceof AppError)) throw error;
-            resultados.push({
-              codigo,
-              resultado:
-                error.code === 'RETO_YA_COMPLETADO'
-                  ? 'ya_completado'
-                  : error.code === 'TOPE_ALCANZADO' || error.code === 'TOPE_PUNTOS_PERSONA'
-                    ? 'tope'
-                    : 'no_encontrado',
-            });
+            resultados.push({ codigo, resultado: toResultadoOtorgamiento(error.code) });
           }
         }
         await this.bitacora.record(tx, {
