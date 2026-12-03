@@ -78,39 +78,60 @@ const RESULTADOS: Readonly<Record<string, string>> = {
               </p>
             }
             @if (p.conectada) {
-              <div class="flex flex-wrap gap-2">
-                <button
-                  pxBoton
-                  type="button"
-                  [cargando]="enviando() === p.id"
-                  (click)="run(p, 'generar_otro')"
-                >
-                  Generar otro
-                </button>
-                @if (p.estado === 'pausada') {
-                  <button pxBoton="secundario" type="button" (click)="run(p, 'reanudar')">
-                    Reanudar
-                  </button>
-                } @else {
-                  <button pxBoton="secundario" type="button" (click)="run(p, 'pausar')">
-                    Pausar
-                  </button>
-                }
-                @if (p.opciones.length > 0 || p.fijado) {
-                  <select
-                    class="px-control h-11"
-                    aria-label="Cambiar de reto"
-                    (change)="run(p, 'cambiar_reto', $any($event.target).value || null)"
+              <!-- Celular: las dos acciones en grilla y el reto debajo, a todo el ancho (UI/UX §6.2 D). -->
+              <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  <button
+                    pxBoton
+                    type="button"
+                    class="w-full sm:w-auto"
+                    [cargando]="enviando() === p.id"
+                    (click)="run(p, 'generar_otro')"
                   >
-                    <option value="">Según la agenda</option>
-                    @for (o of p.opciones; track o.id) {
-                      <option [value]="o.id" [selected]="p.fijado && o.id === p.reto?.id">
-                        {{ o.nombre }}
-                      </option>
-                    }
-                  </select>
+                    Generar otro
+                  </button>
+                  @if (p.estado === 'pausada') {
+                    <button
+                      pxBoton="secundario"
+                      type="button"
+                      class="w-full sm:w-auto"
+                      (click)="run(p, 'reanudar')"
+                    >
+                      Reanudar
+                    </button>
+                  } @else {
+                    <button
+                      pxBoton="secundario"
+                      type="button"
+                      class="w-full sm:w-auto"
+                      (click)="run(p, 'pausar')"
+                    >
+                      Pausar
+                    </button>
+                  }
+                </div>
+                @if (p.opciones.length > 0 || p.fijado) {
+                  <label class="flex flex-col gap-1 font-semibold">
+                    Reto en pantalla
+                    <select
+                      class="px-control h-11 w-full font-normal sm:max-w-sm"
+                      (change)="run(p, 'cambiar_reto', $any($event.target).value || null)"
+                    >
+                      <option value="">Según la agenda</option>
+                      @for (o of p.opciones; track o.id) {
+                        <option [value]="o.id" [selected]="p.fijado && o.id === p.reto?.id">
+                          {{ o.nombre }}
+                        </option>
+                      }
+                    </select>
+                  </label>
                 }
-                <button pxBoton="fantasma" type="button" (click)="toggleHistorial(p.id)">
+                <button
+                  pxBoton="fantasma"
+                  type="button"
+                  class="self-start"
+                  (click)="toggleHistorial(p.id)"
+                >
                   {{ abierta() === p.id ? 'Ocultar historial' : 'Historial' }}
                 </button>
               </div>
