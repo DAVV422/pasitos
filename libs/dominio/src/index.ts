@@ -28,6 +28,8 @@ export * from './app/agenda';
 export * from './reporte/reporte';
 export * from './reporte/presentacion';
 export * from './reporte/sponsor';
+export * from './reporte/operacion';
+export * from './reporte/comparar';
 export * from './reporte/revision';
 export * from './registro/celular';
 export * from './premios/horario';

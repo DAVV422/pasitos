@@ -36,3 +36,27 @@ export const esquemaExportarReporte = z
     },
   );
 export type DatosExportarReporte = z.infer<typeof esquemaExportarReporte>;
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** `GET /reportes/comparar?eventos=<id>,<id>[,<id>,<id>]` (HU-M111 §2). */
+export const esquemaCompararEventos = z.object({
+  eventos: z
+    .string()
+    .transform((s) =>
+      s
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    )
+    .refine((ids) => ids.length >= 2 && ids.length <= 4, {
+      message: 'Elige entre 2 y 4 eventos para comparar.',
+    })
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Los eventos a comparar tienen que ser distintos.',
+    })
+    .refine((ids) => ids.every((id) => UUID_REGEX.test(id)), {
+      message: 'Identificador de evento inválido.',
+    }),
+});
+export type DatosCompararEventos = z.infer<typeof esquemaCompararEventos>;

@@ -4,3 +4,4 @@ export * from './semillas/movimientos-prueba';
 export * from './cierre';
 export * from './reporte';
 export * from './reporte-sponsor';
+export * from './reporte-operacion';

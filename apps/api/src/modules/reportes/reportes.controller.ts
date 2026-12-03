@@ -7,12 +7,16 @@ import {
 import type { FastifyReply } from 'fastify';
 import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
+import { OperacionService } from './operacion.service';
 import { ReportesService } from './reportes.service';
 
 /** El reporte del evento cerrado (HU-402): lo ven D C F; regeneran D C; comparte solo el dueño. */
 @Controller()
 export class ReportesController {
-  constructor(private readonly reportes: ReportesService) {}
+  constructor(
+    private readonly reportes: ReportesService,
+    private readonly operacion: OperacionService,
+  ) {}
 
   @Get('eventos/:eventoId/reporte')
   @Permiso('reporte.read')
@@ -74,5 +78,27 @@ export class ReportesController {
   @HttpCode(200)
   regenerate(@Contexto() contexto: ContextoEvento) {
     return this.reportes.regenerate(contexto);
+  }
+
+  /** Reporte interno de operación (HU-M110): solo D y C (`reporte.operacion.read`). */
+  @Get('eventos/:eventoId/reporte/operacion')
+  @Permiso('reporte.operacion.read')
+  getOperacion(@Contexto() contexto: ContextoEvento) {
+    return this.operacion.get(contexto);
+  }
+
+  @Get('eventos/:eventoId/reporte/operacion/csv')
+  @Permiso('reporte.operacion.read')
+  @AccionBitacoraDe('reporte.descargar')
+  async getOperacionCsv(
+    @Contexto() contexto: ContextoEvento,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { contenido, archivo } = await this.operacion.getCsv(contexto);
+    void reply
+      .header('Cache-Control', 'no-store')
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${archivo}"`);
+    return contenido;
   }
 }

@@ -84,6 +84,8 @@ export const PERMISOS = {
   'panel.read': [...DC, 'registrador', 'operador_stand', 'financiador'],
   'bitacora.read': DC,
   'reporte.read': [...DC, 'financiador'],
+  /** HU-M110: reporte interno de operación (puerta, ajustes, fotos, alertas, inventario). */
+  'reporte.operacion.read': DC,
   /** HU-402: volver a armar el reporte desde la base. */
   'reporte.regenerate': DC,
   /** HU-402 §5: hacerlo público, dejar de compartir y cambiar el enlace. */
