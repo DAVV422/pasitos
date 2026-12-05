@@ -511,12 +511,48 @@ textarea::placeholder {
   padding: 12px 22px 26px;
 }
 
+.px-hoja::backdrop {
+  background: var(--dim);
+}
+
+/* La asa al centro y el ✕ a la derecha; queda fija arriba al desplazar una hoja larga. */
+.px-hoja__cabecera {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: -12px -14px 4px;
+  padding: 6px 0 0;
+  background: var(--sheet);
+}
+
 .px-hoja__asa {
+  grid-column: 2;
   width: 40px;
   height: 5px;
   border-radius: 3px;
   background: var(--handle);
-  margin: 0 auto 12px;
+}
+
+.px-hoja__cerrar {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.px-hoja__cerrar:hover {
+  color: var(--text);
 }
 
 .px-dialogo {

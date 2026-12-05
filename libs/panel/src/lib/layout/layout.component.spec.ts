@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SesionService } from '../sesion/sesion.service';
 import { LayoutComponent, type ItemMenu } from './layout.component';
@@ -19,6 +19,7 @@ describe('pnl-layout en el celular (UI/UX §6.1)', () => {
     };
     HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
       this.open = false;
+      this.dispatchEvent(new Event('close'));
     };
     await TestBed.configureTestingModule({
       imports: [LayoutComponent],
@@ -29,8 +30,10 @@ describe('pnl-layout en el celular (UI/UX §6.1)', () => {
     }).compileComponents();
   });
 
+  let fixture: ComponentFixture<LayoutComponent>;
+
   async function render(menu: readonly ItemMenu[]): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(LayoutComponent);
+    fixture = TestBed.createComponent(LayoutComponent);
     fixture.componentRef.setInput('menu', menu);
     fixture.componentRef.setInput('contexto', 'Feria Demo');
     fixture.detectChanges();
@@ -60,5 +63,31 @@ describe('pnl-layout en el celular (UI/UX §6.1)', () => {
   it('sin accesos rápidos (evento cerrado, consola), no hay grilla', async () => {
     const html = await render(MENU.map(({ rapido: _rapido, ...item }) => item));
     expect(html.querySelector('[data-testid="accesos-rapidos"]')).toBeNull();
+  });
+
+  describe('cerrar el menú sin elegir una opción (en el celular no hay Escape)', () => {
+    it('con el botón ✕', async () => {
+      const html = await render(MENU);
+      const hoja = html.querySelector<HTMLDialogElement>('dialog.px-hoja');
+      expect(hoja?.open).toBe(true);
+      html.querySelector<HTMLButtonElement>('[data-testid="cerrar-hoja"]')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(hoja?.open).toBe(false);
+      expect(html.querySelector('.pnl-barra__menu')?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('tocando el fondo, fuera de la hoja', async () => {
+      const html = await render(MENU);
+      const hoja = html.querySelector<HTMLDialogElement>('dialog.px-hoja');
+      vi.spyOn(hoja as HTMLDialogElement, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 300, width: 400, height: 500 }),
+      );
+      // Un toque dentro de la hoja (en su relleno) no la cierra.
+      hoja?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 50, clientY: 400 }));
+      expect(hoja?.open).toBe(true);
+      hoja?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 50, clientY: 100 }));
+      expect(hoja?.open).toBe(false);
+    });
   });
 });
