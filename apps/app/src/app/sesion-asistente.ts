@@ -206,7 +206,12 @@ export class SesionAsistente {
   }
 
   private readonly alVolver = (): void => {
-    if (document.visibilityState === 'visible') void this.refresh();
+    if (document.visibilityState === 'visible') {
+      void this.refresh();
+      // Si el canal en vivo estuvo cerrado, se pudo perder un `contenido.actualizado`. Con el
+      // `ETag`, si nada cambió, la respuesta es un `304` sin cuerpo.
+      if (this.evento()) void this.loadEvento();
+    }
   };
 
   /** Vuelve a pedir el estado; si la sesión ya no sirve, lleva a su aviso. */

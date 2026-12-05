@@ -112,6 +112,8 @@ export class RetosService {
       );
       if (publicado) {
         await this.notifyCambio(tx, contexto.eventoId, id);
+      } else {
+        await this.notifyContenido(tx, contexto.eventoId);
       }
       await this.record(tx, contexto, 'reto.create', id, datos.nombre, undefined, datos);
       return this.toReto(
@@ -161,10 +163,13 @@ export class RetosService {
           hasResponsables(final.tipo) ? final.responsables : [],
         );
       }
+      const recortado = diff(antes, final);
       if (publicado && subioElTope) {
         await this.notifyCambio(tx, contexto.eventoId, id);
+      } else if (Object.keys(recortado.despues).length > 0) {
+        // La descripción, los enlaces o el horario: la app tiene que volver a pedir el contenido.
+        await this.notifyContenido(tx, contexto.eventoId);
       }
-      const recortado = diff(antes, final);
       if (Object.keys(recortado.despues).length > 0) {
         await this.record(
           tx,
@@ -225,6 +230,7 @@ export class RetosService {
         });
       }
       await tx.delete(retos).where(eq(retos.id, id));
+      await this.notifyContenido(tx, contexto.eventoId);
       await this.record(
         tx,
         contexto,
@@ -352,6 +358,8 @@ export class RetosService {
       { estado: actual.estado },
       { estado },
     );
+    // Un reto desactivado deja de verse en la app; uno reactivado vuelve a aparecer.
+    await this.notifyContenido(tx, contexto.eventoId);
   }
 
   private async notifyCambio(tx: Tx, eventoId: string, retoId: string) {
@@ -359,6 +367,19 @@ export class RetosService {
     await tx
       .insert(outbox)
       .values({ id: uuidv7(), tipo: 'reto.cambiado', eventoId, payload: { eventoId, retoId } });
+  }
+
+  /**
+   * HU-309: lo que ve el asistente cambió (sin tocar el contrato). Invalida la caché de
+   * `GET /app/evento` y avisa a los celulares, que vuelven a pedir el contenido.
+   */
+  private async notifyContenido(tx: Tx, eventoId: string) {
+    await tx.insert(outbox).values({
+      id: uuidv7(),
+      tipo: 'evento.contenido_actualizado',
+      eventoId,
+      payload: { eventoId },
+    });
   }
 
   private async getEvento(tx: Tx, eventoId: string) {

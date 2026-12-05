@@ -124,6 +124,38 @@ describe('Retos (HU-207)', () => {
     expect(puntos.json().code).toBe('VALIDACION');
   });
 
+  it('editar la descripción o los enlaces avisa a la app (evento.contenido_actualizado)', async () => {
+    await setEstado('en_curso');
+    const creado = await pedir('POST', `/eventos/${evento.eventoId}/retos`, {
+      ...charla(),
+      nombre: 'Seguinos en redes',
+    });
+    const contar = async () =>
+      (
+        await base.sistema.db
+          .select({ id: outbox.id })
+          .from(outbox)
+          .where(
+            and(
+              eq(outbox.eventoId, evento.eventoId),
+              eq(outbox.tipo, 'evento.contenido_actualizado'),
+            ),
+          )
+      ).length;
+    const antes = await contar();
+    const editado = await pedir('PATCH', `/retos/${creado.json().id}`, {
+      enlaces: [{ url: 'https://instagram.com/pasitos', etiqueta: null }],
+    });
+    expect(editado.statusCode).toBe(200);
+    expect(await contar()).toBe(antes + 1);
+    // Sin cambios no hay aviso.
+    await pedir('PATCH', `/retos/${creado.json().id}`, {
+      enlaces: [{ url: 'https://instagram.com/pasitos', etiqueta: null }],
+    });
+    expect(await contar()).toBe(antes + 1);
+    await setEstado('borrador');
+  });
+
   it('en borrador el tope baja libre y el reto se borra; publicado, el tope solo sube', async () => {
     const reto = (await pedir('POST', `/eventos/${evento.eventoId}/retos`, charla())).json();
     expect((await pedir('PATCH', `/retos/${reto.id}`, { topeTotal: 50 })).json().topeTotal).toBe(
