@@ -361,7 +361,8 @@ export const escaneos = pgTable(
       .on(t.pantallaId, t.qrNonce)
       .where(sql`${t.resultado} = 'aceptado' and ${t.qrNonce} is not null`),
     index('escaneos_evento').on(t.eventoId, t.createdAt),
-    index('escaneos_asistente').on(t.asistenteId),
+    // HU-M201: la A5 busca los escaneos de la persona en los últimos 10 s.
+    index('escaneos_asistente').on(t.asistenteId, t.createdAt),
   ],
 );
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, count, eq, gte, isNotNull } from 'drizzle-orm';
 import {
   asistentes,
   dispositivos,
@@ -100,42 +100,57 @@ export async function checkA4(
   });
 }
 
-/** A5: el mismo asistente reclama en dos lugares distintos en menos de 60 s. */
+/**
+ * A5 (HU-M201): la misma persona escanea 3 o más veces en 10 s en al menos 2 lugares distintos.
+ * Corre en cada escaneo: una consulta por el índice `escaneos_asistente` (asistente, fecha). Una
+ * alerta por persona y minuto, para que una ráfaga no genere varias.
+ */
 export async function checkA5(
   tx: Tx,
   datos: {
     organizacionId: string;
     eventoId: string;
     asistenteId: string;
-    pantallaId: string;
-    escaneoId: string;
     ahora: Date;
   },
 ): Promise<void> {
-  const [actual] = await tx
-    .select({ lugarId: pantallas.lugarId })
-    .from(pantallas)
-    .where(eq(pantallas.id, datos.pantallaId));
-  const [anterior] = await tx
-    .select({ lugarId: pantallas.lugarId, at: escaneos.createdAt, pantallaId: escaneos.pantallaId })
+  const desde = new Date(datos.ahora.getTime() - UMBRALES_ALERTAS.a5VentanaMs);
+  // Los aceptados de la ventana, contando el actual (ya está escrito en esta transacción).
+  const filas = await tx
+    .select({
+      pantallaId: escaneos.pantallaId,
+      lugarId: pantallas.lugarId,
+      at: escaneos.createdAt,
+    })
     .from(escaneos)
     .innerJoin(pantallas, eq(pantallas.id, escaneos.pantallaId))
     .where(
       and(
         eq(escaneos.asistenteId, datos.asistenteId),
         eq(escaneos.resultado, 'aceptado'),
-        ne(escaneos.id, datos.escaneoId),
+        gte(escaneos.createdAt, desde),
       ),
     )
-    .orderBy(desc(escaneos.createdAt))
-    .limit(1);
-  if (!isA5(anterior ?? null, { lugarId: actual?.lugarId ?? null, at: datos.ahora })) return;
+    .orderBy(asc(escaneos.createdAt))
+    .limit(20);
+  if (!isA5(filas)) return;
+  const conLugar = filas.filter((f) => f.lugarId !== null);
+  const primero = conLugar[0]?.at.getTime() ?? 0;
+  const ultimo = conLugar[conLugar.length - 1]?.at.getTime() ?? 0;
   await raiseAlerta(tx, datos.organizacionId, {
     eventoId: datos.eventoId,
     tipo: 'A5',
     asistenteId: datos.asistenteId,
-    datos: { pantallas: [anterior?.pantallaId, datos.pantallaId] },
-    clave: `A5:${datos.asistenteId}:${getVentana(datos.ahora, UMBRALES_ALERTAS.a5VentanaMs)}`,
+    // Sin datos personales: los ids de pantalla y lugar, y los segundos.
+    datos: {
+      escaneos: conLugar.map((f) => ({
+        pantallaId: f.pantallaId,
+        lugarId: f.lugarId,
+        at: f.at.toISOString(),
+      })),
+      segundos: Math.max(1, Math.ceil((ultimo - primero) / 1000)),
+    },
+    clave: `A5:${datos.asistenteId}:${getVentana(datos.ahora, 60_000)}`,
   });
 }
 

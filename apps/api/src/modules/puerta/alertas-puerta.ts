@@ -3,6 +3,7 @@ import {
   alertas,
   asistentes,
   dispositivos,
+  lugares,
   outbox,
   usuarios,
   withOrganizacion,
@@ -73,8 +74,19 @@ export function describeAlerta(
       return `${nombreDe('registradorId')} registró o vinculó ${String(ctx.datos['personas'] ?? 'muchas')} personas en 10 minutos`;
     case 'A4':
       return `Muchas revinculaciones: ${quien} o ${nombreDe('registradorId')}`;
-    case 'A5':
-      return `${quien} reclamó en dos lugares distintos en menos de un minuto`;
+    case 'A5': {
+      // HU-M201: los lugares en orden y los segundos. Las de antes (`datos.pantallas`) conservan
+      // su frase.
+      const escaneos = ctx.datos['escaneos'];
+      if (!Array.isArray(escaneos)) {
+        return `${quien} reclamó en dos lugares distintos en menos de un minuto`;
+      }
+      const donde = escaneos.map((e: { lugarId?: unknown }) =>
+        typeof e.lugarId === 'string' ? (ctx.nombres.get(e.lugarId) ?? 'otro lugar') : 'otro lugar',
+      );
+      const segundos = String(ctx.datos['segundos'] ?? 10);
+      return `${quien} escaneó ${String(donde.length)} veces en ${segundos} s en ${joinLista(donde)}`;
+    }
     case 'A6':
       return 'Muchos QR vencidos después de cada cambio en una pantalla: puede circular una foto del QR';
     case 'A7':
@@ -94,6 +106,12 @@ export function describeAlerta(
     default:
       return `Alerta ${tipo} sobre ${quien}`;
   }
+}
+
+/** «Stand 4, Stand 5 y Stand 4». */
+function joinLista(partes: readonly string[]): string {
+  if (partes.length <= 1) return partes.join('');
+  return `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1] ?? ''}`;
 }
 
 /** El aviso, después de escribirlo: avisa a todos los que lo ven en vivo (T-301). */
@@ -179,15 +197,30 @@ export class AlertasPuertaService {
           alertas.createdAt,
         )
         .limit(100);
-      // Los nombres que aparecen en las frases (la otra persona de una A1, el registrador de una A3).
+      // Los nombres que aparecen en las frases (la otra persona de una A1, el registrador de una A3,
+      // los lugares de una A5).
       const ids = new Set<string>();
+      const lugarIds = new Set<string>();
       for (const f of filas) {
         const d = (f.datos ?? {}) as Record<string, unknown>;
         for (const clave of ['otroAsistenteId', 'registradorId']) {
           if (typeof d[clave] === 'string') ids.add(d[clave]);
         }
+        if (Array.isArray(d['escaneos'])) {
+          for (const e of d['escaneos'] as { lugarId?: unknown }[]) {
+            if (typeof e.lugarId === 'string') lugarIds.add(e.lugarId);
+          }
+        }
       }
       const nombres = new Map<string, string>();
+      if (lugarIds.size > 0) {
+        for (const l of await tx
+          .select({ id: lugares.id, nombre: lugares.nombre })
+          .from(lugares)
+          .where(inArray(lugares.id, [...lugarIds]))) {
+          nombres.set(l.id, l.nombre);
+        }
+      }
       if (ids.size > 0) {
         const lista = [...ids];
         for (const p of await tx

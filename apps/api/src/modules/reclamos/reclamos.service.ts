@@ -249,13 +249,11 @@ export class ReclamosService {
       if (isNonceRepetido(error)) throw new AppError('QR_YA_USADO');
       throw error;
     }
-    // HU-318: A5 si reclamó en otro lugar hace menos de 60 s.
+    // HU-M201: A5 si escaneó 3 veces en 10 s en al menos 2 lugares.
     await checkA5(tx, {
       organizacionId: asistente.organizacionId,
       eventoId: asistente.eventoId,
       asistenteId: asistente.asistenteId,
-      pantallaId: pantalla.id,
-      escaneoId,
       ahora: new Date(),
     });
     const [contador] = await tx

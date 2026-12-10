@@ -12,8 +12,10 @@ export const UMBRALES_ALERTAS = {
   a4VentanaMs: 30 * 60 * 1000,
   /** …o del mismo asistente en todo el evento. */
   a4PorAsistente: 2,
-  /** A5: reclamos en dos lugares distintos con menos de esta distancia. */
-  a5VentanaMs: 60 * 1000,
+  /** A5 (HU-M201): 3 o más escaneos aceptados… */
+  a5Escaneos: 3,
+  /** …en esta ventana, en al menos 2 lugares distintos. */
+  a5VentanaMs: 10 * 1000,
   /** A6: escaneos vencidos en el minuto siguiente a un cambio de QR… */
   a6Vencidos: 10,
   a6VentanaMs: 60 * 1000,
@@ -46,16 +48,24 @@ export function isA4(revinculaciones: { delRegistrador: number; delAsistente: nu
   );
 }
 
-/** A5: dos lugares distintos en menos de 60 s. */
-export function isA5(
-  anterior: { lugarId: string | null; at: Date } | null,
-  actual: { lugarId: string | null; at: Date },
-): boolean {
-  if (!anterior || anterior.lugarId === null || actual.lugarId === null) return false;
-  return (
-    anterior.lugarId !== actual.lugarId &&
-    actual.at.getTime() - anterior.at.getTime() < UMBRALES_ALERTAS.a5VentanaMs
-  );
+/**
+ * A5 (HU-M201): 3 o más escaneos aceptados en 10 s, en al menos 2 lugares distintos. Recibe los
+ * aceptados de la persona en la ventana, **contando el actual**. Los de pantallas sin lugar no
+ * cuentan, ni para el total ni para los lugares. Tres retos del mismo stand no son alerta.
+ */
+export function isA5(escaneos: readonly { lugarId: string | null; at: Date }[]): boolean {
+  const conLugar = escaneos
+    .filter((e): e is { lugarId: string; at: Date } => e.lugarId !== null)
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  // Cualquier tramo de 10 s (el límite cuenta) con 3 o más escaneos en 2 o más lugares.
+  return conLugar.some((inicio, i) => {
+    const tramo = conLugar
+      .slice(i)
+      .filter((e) => e.at.getTime() - inicio.at.getTime() <= UMBRALES_ALERTAS.a5VentanaMs);
+    return (
+      tramo.length >= UMBRALES_ALERTAS.a5Escaneos && new Set(tramo.map((e) => e.lugarId)).size >= 2
+    );
+  });
 }
 
 /** A6: más de 10 vencidos después de cada uno de los últimos 3 cambios. */

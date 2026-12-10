@@ -579,7 +579,7 @@ describe('Pantalla de sala y reclamos (HU-314, HU-310)', () => {
       expect(cuerpo.qr.length).toBeGreaterThan(0);
     });
   });
-  it('A5 (HU-318): reclamar en dos lugares distintos en menos de 60 s crea una alerta, sin bloquear', async () => {
+  it('A5 (HU-M201): dos lugares seguidos no son alerta; el tercer escaneo en 10 s sí, sin bloquear', async () => {
     const otroLugar = uuidv7();
     await base.sistema.db.insert(lugares).values({
       id: otroLugar,
@@ -624,11 +624,20 @@ describe('Pantalla de sala y reclamos (HU-314, HU-310)', () => {
     });
     const segundo = await reclamar(celular, qrB);
     expect(segundo.statusCode).toBe(201);
-    const a5 = await base.sistema.db
-      .select()
-      .from(alertas)
-      .where(and(eq(alertas.asistenteId, celular.asistenteId), eq(alertas.tipo, 'A5')));
-    expect(a5).toHaveLength(1);
+    const getA5 = () =>
+      base.sistema.db
+        .select()
+        .from(alertas)
+        .where(and(eq(alertas.asistenteId, celular.asistenteId), eq(alertas.tipo, 'A5')));
+    // Del stand al de al lado: sin alerta.
+    expect(await getA5()).toHaveLength(0);
+    const retoC = await newReto();
+    const tercero = await reclamar(
+      celular,
+      await qrPorTiempo(retoC.numero, { epoca: propia?.epoca ?? 0 }),
+    );
+    expect(tercero.statusCode).toBe(201);
+    expect(await getA5()).toHaveLength(1);
   });
   it('HU-325: el QR de un reto de un grupo solo suma a las personas del grupo', async () => {
     const grupoId = uuidv7();

@@ -1,10 +1,19 @@
 import { and, eq } from 'drizzle-orm';
-import { alertas, asistentes, bitacora } from '@pasitos/db';
+import {
+  alertas,
+  asistentes,
+  bitacora,
+  escaneos,
+  lugares,
+  pantallas,
+  withOrganizacion,
+} from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { VERSION_TERMINOS } from '@pasitos/dominio';
 import { createParLlaves, exportLlavePublica } from '@pasitos/firmas';
 import { uuidv7 } from 'uuidv7';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
+import { checkA5 } from '../acceso/reglas-alertas';
 import {
   addRol,
   createEventoDePrueba,
@@ -16,7 +25,7 @@ import {
 const CHROME_ANDROID =
   'Mozilla/5.0 (Linux; Android 14; SM-A145M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
-/** Las reglas de alerta A3, A4 y A7 y la lista del panel (HU-318). Requiere Docker. */
+/** Las reglas de alerta A3, A4, A5 y A7 y la lista del panel (HU-318, HU-M201). Requiere Docker. */
 describe('Alertas de trampa (HU-318)', () => {
   let base: BaseDePrueba;
   let api: ApiDePrueba;
@@ -94,6 +103,152 @@ describe('Alertas de trampa (HU-318)', () => {
     });
     return id;
   }
+
+  /** Una pantalla en un lugar nuevo (HU-M201). */
+  async function newPantallaEn(nombreLugar: string) {
+    const lugarId = uuidv7();
+    await base.sistema.db.insert(lugares).values({
+      id: lugarId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      tipo: 'stand',
+      nombre: nombreLugar,
+    });
+    const pantallaId = uuidv7();
+    await base.sistema.db.insert(pantallas).values({
+      id: pantallaId,
+      organizacionId: evento.organizacionId,
+      eventoId: evento.eventoId,
+      nombre: `Tablet ${nombreLugar}`,
+      lugarId,
+      estado: 'activa',
+    });
+    return pantallaId;
+  }
+
+  /** A mitad de un minuto: la clave de la A5 es por minuto y no debe partirse la ráfaga. */
+  const T0 = Date.UTC(2026, 11, 10, 15, 0, 20);
+  const enSegundo = (s: number) => new Date(T0 + s * 1000);
+
+  /** Un escaneo aceptado escrito como lo deja el reclamo, y la regla A5 en la misma transacción. */
+  async function escanear(asistenteId: string, pantallaId: string, segundo: number) {
+    await withOrganizacion(base.app.db, evento.organizacionId, async (tx) => {
+      await tx.insert(escaneos).values({
+        id: uuidv7(),
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        pantallaId,
+        asistenteId,
+        resultado: 'aceptado',
+        createdAt: enSegundo(segundo),
+      });
+      await checkA5(tx, {
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        asistenteId,
+        ahora: enSegundo(segundo),
+      });
+    });
+  }
+
+  describe('A5 (HU-M201): 3 escaneos en 10 s en al menos 2 lugares', () => {
+    let standCuatro: string;
+    let standCinco: string;
+
+    beforeAll(async () => {
+      standCuatro = await newPantallaEn('Stand Cuatro');
+      standCinco = await newPantallaEn('Stand Cinco');
+    });
+
+    const deLaPersona = async (asistenteId: string) =>
+      (await getAlertas('A5')).filter((a) => a.asistenteId === asistenteId);
+
+    it('stands pegados a 1 s: sin alerta', async () => {
+      const asistenteId = await newAsistente();
+      await escanear(asistenteId, standCuatro, 0);
+      await escanear(asistenteId, standCinco, 1);
+      expect(await deLaPersona(asistenteId)).toHaveLength(0);
+    });
+
+    it('tres retos del mismo stand en 5 s: sin alerta', async () => {
+      const asistenteId = await newAsistente();
+      await escanear(asistenteId, standCuatro, 0);
+      await escanear(asistenteId, standCuatro, 2);
+      await escanear(asistenteId, standCuatro, 5);
+      expect(await deLaPersona(asistenteId)).toHaveLength(0);
+    });
+
+    it('tres en 11 s: sin alerta', async () => {
+      const asistenteId = await newAsistente();
+      await escanear(asistenteId, standCuatro, 0);
+      await escanear(asistenteId, standCinco, 5);
+      await escanear(asistenteId, standCuatro, 11);
+      expect(await deLaPersona(asistenteId)).toHaveLength(0);
+    });
+
+    it('Stand Cuatro → Stand Cinco → Stand Cuatro en 8 s: alerta con los lugares y los segundos', async () => {
+      const asistenteId = await newAsistente();
+      await escanear(asistenteId, standCuatro, 0);
+      await escanear(asistenteId, standCinco, 4);
+      await escanear(asistenteId, standCuatro, 8);
+      const a5 = await deLaPersona(asistenteId);
+      expect(a5).toHaveLength(1);
+      expect(a5[0]?.clave).toBe(`A5:${asistenteId}:${String(Math.floor(T0 / 60_000))}`);
+      expect(a5[0]?.datos).toMatchObject({
+        segundos: 8,
+        escaneos: [
+          { pantallaId: standCuatro },
+          { pantallaId: standCinco },
+          { pantallaId: standCuatro },
+        ],
+      });
+      // Sin datos personales en la alerta.
+      expect(JSON.stringify(a5[0]?.datos)).not.toMatch(/Persona|@/);
+
+      const lista = await api.app.inject({
+        method: 'GET',
+        url: `/api/v1/eventos/${evento.eventoId}/alertas?tipo=A5`,
+        headers: { cookie: dueno.cookie },
+      });
+      const item = (lista.json().items as { id: string; frase: string }[]).find(
+        (i) => i.id === a5[0]?.id,
+      );
+      expect(item?.frase).toBe(
+        `Persona ${asistenteId.slice(-6)} escaneó 3 veces en 8 s en Stand Cuatro, Stand Cinco y Stand Cuatro`,
+      );
+    });
+
+    it('una ráfaga de 6 escaneos en 10 s en 2 lugares: una sola alerta', async () => {
+      const asistenteId = await newAsistente();
+      for (let i = 0; i < 6; i++) {
+        await escanear(asistenteId, i % 2 === 0 ? standCuatro : standCinco, i * 2);
+      }
+      expect(await deLaPersona(asistenteId)).toHaveLength(1);
+    });
+
+    it('una A5 de antes (con `pantallas`) conserva su frase', async () => {
+      const asistenteId = await newAsistente();
+      const id = uuidv7();
+      await base.sistema.db.insert(alertas).values({
+        id,
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        tipo: 'A5',
+        asistenteId,
+        datos: { pantallas: [standCuatro, standCinco] },
+        clave: `A5:${asistenteId}:vieja`,
+      });
+      const lista = await api.app.inject({
+        method: 'GET',
+        url: `/api/v1/eventos/${evento.eventoId}/alertas?tipo=A5`,
+        headers: { cookie: dueno.cookie },
+      });
+      const item = (lista.json().items as { id: string; frase: string }[]).find((i) => i.id === id);
+      expect(item?.frase).toBe(
+        `Persona ${asistenteId.slice(-6)} reclamó en dos lugares distintos en menos de un minuto`,
+      );
+    });
+  });
 
   it('A3: más de 15 personas registradas por el mismo registrador en 10 minutos, una sola alerta', async () => {
     for (let i = 0; i < 15; i++) {
