@@ -56,6 +56,19 @@ export const esquemaResolverAlerta = z
     { error: 'Cuenta qué revisaste (al menos 5 letras).', path: ['nota'] },
   );
 
+/**
+ * HU-M202: *Descartar todas*. Se mandan los ids que se ven, no el filtro: una alerta que llega con
+ * el diálogo abierto no se cierra sin que nadie la vea.
+ */
+export const esquemaDescartarAlertas = z.object({
+  ids: z
+    .array(z.uuid())
+    .min(1)
+    .max(100, { error: 'Hasta 100 alertas a la vez.' })
+    .transform((ids) => [...new Set(ids)]),
+  nota: z.string().trim().min(5, { error: 'Cuenta qué revisaste (al menos 5 letras).' }).max(500),
+});
+
 export const esquemaAnularCheckIn = z.object({
   motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
 });

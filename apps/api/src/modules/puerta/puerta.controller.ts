@@ -12,6 +12,7 @@ import {
 import {
   esquemaAnularCheckIn,
   esquemaCheckIn,
+  esquemaDescartarAlertas,
   esquemaEscanearEntrada,
   esquemaGenerarAcceso,
   esquemaListarAlertas,
@@ -67,6 +68,15 @@ export class PuertaController {
     @Body() cuerpo: unknown,
   ) {
     return this.alertas.resolve(contexto, id, esquemaResolverAlerta.parse(cuerpo));
+  }
+
+  /** HU-M202: *Descartar todas*, con los ids que el organizador ve. */
+  @Post('eventos/:eventoId/alertas/descartar')
+  @Permiso('puerta.use')
+  @AccionBitacoraDe('alerta.resolver')
+  @HttpCode(200)
+  discardAlertas(@Contexto() contexto: ContextoEvento, @Body() cuerpo: unknown) {
+    return this.alertas.discard(contexto, esquemaDescartarAlertas.parse(cuerpo));
   }
 
   /** HU-303: registrar a alguien que no estaba en la lista; queda presente. */

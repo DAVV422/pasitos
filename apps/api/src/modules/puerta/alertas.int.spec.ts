@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { alertas, asistentes, bitacora, outbox } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { VERSION_TERMINOS } from '@pasitos/dominio';
@@ -148,6 +148,91 @@ describe('Avisos No fui yo (HU-305)', () => {
     // Los derivados van arriba en la lista del dueño.
     const items = (await list(dueno, '?tipo=no_fui_yo')).json().items as { id: string }[];
     expect(items[0]?.id).toBe(tercero.id);
+  });
+
+  describe('Descartar todas (HU-M202)', () => {
+    const descartar = (persona: PersonaDePrueba, cuerpo: object) =>
+      post(`/eventos/${evento.eventoId}/alertas/descartar`, persona, cuerpo);
+
+    it('cierra las abiertas como falsa alarma; omite las cerradas, las que atiende otro y los No fui yo', async () => {
+      const abiertas = [await newAviso('A5'), await newAviso('A5'), await newAviso('A1')];
+      const cerrada = await newAviso('A5');
+      await post(`/alertas/${cerrada.id}/resolver`, dueno, {
+        resolucion: 'descartar',
+        nota: 'Ya la había revisado',
+      });
+      const tomada = await newAviso();
+      expect((await post(`/alertas/${tomada.id}/atender`, luis)).statusCode).toBe(200);
+
+      // Los No fui yo no se cierran en lote.
+      const noFuiYo = await newAviso();
+      const ids = [...abiertas.map((a) => a.id), cerrada.id, tomada.id, noFuiYo.id];
+      const respuesta = await descartar(dueno, { ids, nota: 'Stands pegados, no era trampa' });
+      expect(respuesta.statusCode).toBe(200);
+      expect(respuesta.json()).toEqual({ descartadas: 3, omitidas: 3 });
+
+      const filas = await base.sistema.db
+        .select({ id: alertas.id, estado: alertas.estado, resolucion: alertas.resolucion })
+        .from(alertas)
+        .where(inArray(alertas.id, ids));
+      const estado = new Map(filas.map((f) => [f.id, f]));
+      for (const a of abiertas) {
+        expect(estado.get(a.id)).toMatchObject({ estado: 'descartada', resolucion: 'descartar' });
+      }
+      // La que atiende Luis sigue con él.
+      expect(estado.get(tomada.id)?.estado).toBe('atendiendo');
+      expect(estado.get(noFuiYo.id)?.estado).toBe('abierta');
+
+      // Una fila de bitácora y un aviso en vivo por alerta.
+      const registros = await base.sistema.db
+        .select({ objetoId: bitacora.objetoId, despues: bitacora.despues })
+        .from(bitacora)
+        .where(
+          and(
+            eq(bitacora.accion, 'alerta.resolver'),
+            inArray(
+              bitacora.objetoId,
+              abiertas.map((a) => a.id),
+            ),
+          ),
+        );
+      expect(registros).toHaveLength(3);
+      for (const r of registros) {
+        expect(r.despues).toMatchObject({
+          estado: 'descartada',
+          resolucion: 'descartar',
+          nota: 'Stands pegados, no era trampa',
+          lote: true,
+        });
+      }
+      const avisos = await base.sistema.db
+        .select({ payload: outbox.payload })
+        .from(outbox)
+        .where(eq(outbox.tipo, 'alerta.actualizada'));
+      const avisados = avisos.map((x) => (x.payload as { alertaId: string }).alertaId);
+      for (const a of abiertas) expect(avisados).toContain(a.id);
+    });
+
+    it('el registrador no descarta en lote', async () => {
+      const aviso = await newAviso();
+      const respuesta = await descartar(luis, { ids: [aviso.id], nota: 'Lo reconoce, todo bien' });
+      expect(respuesta.statusCode).toBe(403);
+      expect(respuesta.json().code).toBe('SIN_PERMISO');
+    });
+
+    it('valida la nota y hasta 100 ids', async () => {
+      const aviso = await newAviso('A5');
+      expect((await descartar(dueno, { ids: [aviso.id], nota: 'ok' })).json().code).toBe(
+        'VALIDACION',
+      );
+      expect((await descartar(dueno, { ids: [], nota: 'Falsas alarmas' })).json().code).toBe(
+        'VALIDACION',
+      );
+      const muchos = Array.from({ length: 101 }, () => uuidv7());
+      expect((await descartar(dueno, { ids: muchos, nota: 'Falsas alarmas' })).json().code).toBe(
+        'VALIDACION',
+      );
+    });
   });
 
   it('revincular cierra el aviso al vincular el celular nuevo', async () => {

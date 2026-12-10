@@ -44,6 +44,20 @@ export class AlertasApi {
   resolve(id: string, resolucion: 'revisada' | 'descartar', nota: string): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/v1/alertas/${id}/resolver`, { resolucion, nota }));
   }
+
+  /** HU-M202: *Descartar todas* con los ids que se ven en la lista. */
+  discard(
+    eventoId: string,
+    ids: readonly string[],
+    nota: string,
+  ): Promise<{ descartadas: number; omitidas: number }> {
+    return firstValueFrom(
+      this.http.post<{ descartadas: number; omitidas: number }>(
+        `/api/v1/eventos/${eventoId}/alertas/descartar`,
+        { ids, nota },
+      ),
+    );
+  }
 }
 
 /**

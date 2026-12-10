@@ -326,29 +326,89 @@ export class AlertasPuertaService {
           detail: 'Derivar es para el registrador: tú puedes resolverlo.',
         });
       }
-      const ahora = this.reloj.now();
-      const cambios =
-        datos.resolucion === 'descartar'
-          ? { estado: 'descartada', resueltaAt: ahora }
-          : datos.resolucion === 'revisada'
-            ? { estado: 'resuelta', resueltaAt: ahora, atendidaPor: contexto.usuarioId }
-            : datos.resolucion === 'derivar'
-              ? // Pasa a los coorganizadores: se suelta para que la tome uno de ellos.
-                { estado: 'derivada', atendidaPor: null, atendidaAt: null }
-              : // Revincular: sigue en atención hasta que el celular nuevo se vincule.
-                { estado: 'atendiendo', atendidaPor: contexto.usuarioId, atendidaAt: ahora };
-      await tx
-        .update(alertas)
-        .set({ ...cambios, resolucion: datos.resolucion, nota: datos.nota ?? null })
-        .where(eq(alertas.id, alertaId));
-      await notify(tx, contexto.eventoId, alertaId, alerta.tipo, cambios.estado);
-      await this.record(tx, contexto, 'alerta.resolver', alerta, {
-        estado: cambios.estado,
-        resolucion: datos.resolucion,
-        ...(datos.nota ? { nota: datos.nota } : {}),
-      });
-      return { id: alertaId, estado: cambios.estado, resolucion: datos.resolucion };
+      return this.close(tx, contexto, alerta, datos);
     });
+  }
+
+  /**
+   * *Descartar todas* (HU-M202 §2): cierra como falsa alarma (`descartada`) las alertas que el
+   * organizador ve en la lista. Se omiten las que ya se cerraron, las que atiende otra persona y
+   * los *No fui yo*.
+   * Cada una deja su fila de bitácora y su aviso en vivo, como al cerrarlas de a una.
+   */
+  discard(contexto: ContextoEvento, datos: { ids: readonly string[]; nota: string }) {
+    // El registrador solo ve los *No fui yo* y no resuelve en lote.
+    if (contexto.rol === 'registrador') throw new AppError('SIN_PERMISO');
+    return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      const filas = await tx
+        .select({
+          id: alertas.id,
+          tipo: alertas.tipo,
+          estado: alertas.estado,
+          atendidaPor: alertas.atendidaPor,
+          asistenteId: alertas.asistenteId,
+        })
+        .from(alertas)
+        .where(and(eq(alertas.eventoId, contexto.eventoId), inArray(alertas.id, [...datos.ids])))
+        // Siempre en el mismo orden: dos lotes a la vez no se bloquean entre sí.
+        .orderBy(alertas.id)
+        .for('update');
+      let descartadas = 0;
+      for (const alerta of filas) {
+        // Los *No fui yo* son quejas de una persona: se atienden de a uno, nunca en lote.
+        if (alerta.tipo === 'no_fui_yo') continue;
+        const abierta =
+          alerta.estado === 'abierta' ||
+          alerta.estado === 'derivada' ||
+          (alerta.estado === 'atendiendo' && alerta.atendidaPor === contexto.usuarioId);
+        if (!abierta) continue;
+        await this.close(
+          tx,
+          contexto,
+          alerta,
+          { resolucion: 'descartar', nota: datos.nota },
+          { lote: true },
+        );
+        descartadas++;
+      }
+      return { descartadas, omitidas: datos.ids.length - descartadas };
+    });
+  }
+
+  /** Cierra una alerta ya bloqueada: el cambio, el aviso en vivo y la bitácora. */
+  private async close(
+    tx: Tx,
+    contexto: ContextoEvento,
+    alerta: { id: string; tipo: string; estado: string },
+    datos: {
+      resolucion: 'revincular' | 'descartar' | 'derivar' | 'revisada';
+      nota?: string | undefined;
+    },
+    extra: Record<string, unknown> = {},
+  ) {
+    const ahora = this.reloj.now();
+    const cambios =
+      datos.resolucion === 'descartar'
+        ? { estado: 'descartada', resueltaAt: ahora }
+        : datos.resolucion === 'revisada'
+          ? { estado: 'resuelta', resueltaAt: ahora, atendidaPor: contexto.usuarioId }
+          : datos.resolucion === 'derivar'
+            ? // Pasa a los coorganizadores: se suelta para que la tome uno de ellos.
+              { estado: 'derivada', atendidaPor: null, atendidaAt: null }
+            : // Revincular: sigue en atención hasta que el celular nuevo se vincule.
+              { estado: 'atendiendo', atendidaPor: contexto.usuarioId, atendidaAt: ahora };
+    await tx
+      .update(alertas)
+      .set({ ...cambios, resolucion: datos.resolucion, nota: datos.nota ?? null })
+      .where(eq(alertas.id, alerta.id));
+    await notify(tx, contexto.eventoId, alerta.id, alerta.tipo, cambios.estado);
+    await this.record(tx, contexto, 'alerta.resolver', alerta, {
+      estado: cambios.estado,
+      resolucion: datos.resolucion,
+      ...(datos.nota ? { nota: datos.nota } : {}),
+      ...extra,
+    });
+    return { id: alerta.id, estado: cambios.estado, resolucion: datos.resolucion };
   }
 
   private async lock(tx: Tx, contexto: ContextoEvento, alertaId: string) {
