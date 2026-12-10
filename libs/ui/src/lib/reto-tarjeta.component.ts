@@ -5,7 +5,8 @@ import { IconoComponent } from './icono.component';
 import { getIconoTipoReto } from './reto-descripcion.component';
 
 /** Dónde está un reto para la persona (lo decide el servidor). */
-export type EstadoRetoTarjeta = 'disponible' | 'desde' | 'completado' | 'agotado' | 'desactivado';
+export type EstadoRetoTarjeta =
+  'disponible' | 'desde' | 'completado' | 'agotado' | 'desactivado' | 'anulado';
 
 /** Un reto tal como sale en *Retos*, ya con su estado para la persona y las horas en texto. */
 export interface RetoTarjeta {
@@ -104,6 +105,11 @@ export interface RetoTarjeta {
         @case ('agotado') {
           <p class="text-muted flex items-center gap-2 text-sm">
             <px-icono nombre="lock" [tamano]="16" />{{ textoAgotado }}
+          </p>
+        }
+        @case ('anulado') {
+          <p class="text-muted flex items-center gap-2 text-sm" data-testid="reto-anulado">
+            <px-icono nombre="lock" [tamano]="16" />Anulado: el equipo del evento anuló este reto.
           </p>
         }
         @default {

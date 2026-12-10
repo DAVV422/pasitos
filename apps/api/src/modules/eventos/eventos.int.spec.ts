@@ -5,6 +5,7 @@ import { ROLES_EVENTO } from '@pasitos/dominio';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
   addInvitado,
+  addMovimientoDePrueba,
   createRecursoDePrueba,
   addRol,
   createEventoDePrueba,
@@ -236,7 +237,12 @@ describe('Eventos (HU-205)', () => {
     actores.push({ nombre: 'ajena', cookie: ajena.cookie, rol: null });
     const { resultados, rutas } = await runV9(api.app, actores, {
       eventoId: evento.eventoId,
-      recursos: { ...evento.recursos, miembros: await addInvitado(base, evento) },
+      recursos: {
+        ...evento.recursos,
+        miembros: await addInvitado(base, evento),
+        // HU-M203: `/movimientos/:id/anular`.
+        movimientos: await addMovimientoDePrueba(base, evento),
+      },
       parametros: {
         asistenteId: evento.recursos.asistentes,
         sponsorId: evento.recursos.sponsors,

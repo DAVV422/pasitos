@@ -306,9 +306,13 @@ interface Candidato {
                 class="col-start-1 row-start-2 flex gap-2 overflow-x-auto md:col-start-auto md:row-start-auto"
                 style="scrollbar-width: none"
               >
-                <px-chip [variante]="a.estado === 'cancelado' ? 'atenuado' : 'ok'">
-                  {{ nombreEstado(a.estado) }}
-                </px-chip>
+                @if (a.sacado) {
+                  <px-chip variante="peligro">Sacada del evento</px-chip>
+                } @else {
+                  <px-chip [variante]="a.estado === 'cancelado' ? 'atenuado' : 'ok'">
+                    {{ nombreEstado(a.estado) }}
+                  </px-chip>
+                }
                 @for (g of a.grupos ?? []; track g.id) {
                   <px-chip [variante]="$any(g.color)">{{ g.nombre }}</px-chip>
                 }
@@ -397,6 +401,8 @@ export class InvitadosPage implements OnInit {
       { clave: 'registrado', texto: 'Registrados', cuenta: c?.registrados ?? 0 },
       { clave: 'presente', texto: 'Presentes', cuenta: c?.presentes ?? 0 },
       { clave: 'cancelado', texto: 'Quitados', cuenta: c?.cancelados ?? 0 },
+      // HU-M204: las sacadas del evento (también cuentan en *Quitados*).
+      { clave: 'sacado', texto: 'Sacadas', cuenta: c?.sacados ?? 0 },
     ];
   });
   private readonly esCelular = injectEsCelular();
@@ -609,7 +615,8 @@ export class InvitadosPage implements OnInit {
     try {
       const { operacionId } = await this.api.createExportacion(
         this.eventoId(),
-        this.filtros().estado,
+        // HU-M204: *Sacadas* exporta los quitados (la exportación filtra por estado).
+        this.filtros().estado === 'sacado' ? 'cancelado' : this.filtros().estado,
       );
       for (let intento = 0; intento < 60; intento++) {
         const operacion = await this.api.getOperacion(operacionId);

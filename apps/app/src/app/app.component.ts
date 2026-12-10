@@ -23,9 +23,18 @@ const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
     <px-encabezado />
     @if (conBarra()) {
       @if (
-        sesion.estado()?.evento?.estado === 'pausado' || cierreProximo() || sesion.sinConexion()
+        sacado() ||
+        sesion.estado()?.evento?.estado === 'pausado' ||
+        cierreProximo() ||
+        sesion.sinConexion()
       ) {
         <div class="bg-bg/95 sticky top-0 z-10 mx-auto flex max-w-xl flex-col gap-2 px-5 pt-2">
+          @if (sacado()) {
+            <!-- HU-M204 §3: la sesión sigue; solo ve su historial y su saldo. -->
+            <px-aviso variante="peligro" data-testid="franja-sacado"
+              >Ya no participas en este evento.</px-aviso
+            >
+          }
           @if (sesion.estado()?.evento?.estado === 'pausado') {
             <px-aviso variante="advertencia"
               >Pausamos un momento. Tus puntos están seguros.</px-aviso
@@ -75,9 +84,13 @@ export class AppComponent {
     () => this.sesion.estado() !== null && !SIN_BARRA.test(this.ruta()),
   );
 
+  /** HU-M204: la sacaron del evento. */
+  protected readonly sacado = computed(() => this.sesion.estado()?.sacado === true);
+
   /** Por qué no se puede escanear ni canjear ahora; `null` si se puede. */
   protected readonly motivo = computed(() => {
     const estado = this.sesion.estado()?.evento.estado;
+    if (this.sacado()) return 'Ya no participas en este evento';
     if (this.sesion.sinConexion()) return 'Necesitas conexión';
     if (estado === 'pausado') return 'El evento está en pausa';
     if (estado === 'cerrado') return 'El evento terminó';

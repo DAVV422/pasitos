@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CATEGORIAS_AJUSTE, TIPOS_MOTIVO_AJUSTE, type TipoMotivoAjuste } from '@pasitos/dominio';
 import { TIPOS_RETO_MANUALES } from '@pasitos/dominio/esquemas';
 import {
@@ -341,6 +342,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                   [id]="cCanje.idControl"
                   [attr.aria-describedby]="cCanje.idDescripcion"
                   type="search"
+                  [value]="qCanje()"
                   (input)="onBuscarCanjes($any($event.target).value)"
                 />
               </px-campo>
@@ -494,10 +496,18 @@ export class AjustesPage {
   );
   // Canjes.
   protected readonly canjes = signal<readonly CanjeBuscado[]>([]);
+  /** HU-M203: el comprobante con el que se abre (`?canje=C-0031`, desde *Era trampa*). */
+  protected readonly qCanje = signal('');
   protected readonly motivoAnulacion = signal('');
   private esperaBusqueda: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    const canje = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('canje');
+    if (canje) {
+      this.pestana.set('canjes');
+      this.qCanje.set(canje);
+      void this.searchCanjes(canje);
+    }
     void this.loadHistorial();
     void this.eventos.listRetos(this.eventoId()).then(
       (lista) => this.retos.set(lista),

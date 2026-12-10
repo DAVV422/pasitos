@@ -156,6 +156,28 @@ fn agrega_retos_nuevos_pero_no_repetidos() {
     );
 }
 
+/// T-M201: anular un reto sube su tope en 1 y `entregados` no baja. El lote siguiente, con el
+/// cupo liberado, se sella sin `TopeSuperado`.
+#[test]
+fn con_el_tope_subido_por_una_anulacion_el_lote_siguiente_se_acepta() {
+    let e = crear(&[(1, 10), (2, 2)]);
+    let genesis = e.cliente.get_ultimo().huella;
+    e.cliente
+        .anchor(&1, &genesis, &raiz(&e.env, 1), &vec![&e.env, (2, 2)]);
+    let h1 = e.cliente.get_ultimo().huella;
+    // Sin subir el tope, un tercero se rechaza.
+    assert_eq!(
+        e.cliente
+            .try_anchor(&2, &h1, &raiz(&e.env, 2), &vec![&e.env, (2, 1)]),
+        Err(Ok(Error::TopeSuperado))
+    );
+    e.cliente.raise_tope(&2, &3);
+    e.cliente
+        .anchor(&2, &h1, &raiz(&e.env, 2), &vec![&e.env, (2, 1)]);
+    let reto = e.cliente.get_reto(&2).unwrap();
+    assert_eq!((reto.tope, reto.entregados), (3, 3));
+}
+
 #[test]
 fn raise_tope_sube_pero_nunca_baja() {
     let e = crear(RETOS_BASE);

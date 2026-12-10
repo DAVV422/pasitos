@@ -62,7 +62,8 @@ export const NOMBRES_ESTADO_EMAIL: Readonly<Record<(typeof ESTADOS_EMAIL)[number
 
 export const esquemaBuscarAsistentes = z.object({
   q: z.string().trim().max(120).optional(),
-  estado: z.enum(ESTADOS_ASISTENTE).optional(),
+  // HU-M204: `sacado` filtra las personas sacadas del evento (su estado es `cancelado`).
+  estado: z.enum([...ESTADOS_ASISTENTE, 'sacado']).optional(),
   emailEstado: z.enum(ESTADOS_EMAIL).optional(),
   // HU-303: los registrados en la puerta; HU-320: los que se registraron con un QR.
   origen: z.enum(['lista', 'csv', 'puerta', 'autoregistro']).optional(),

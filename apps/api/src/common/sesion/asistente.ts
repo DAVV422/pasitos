@@ -25,6 +25,11 @@ export interface OpcionesAsistente {
    * HU-312 §3: el celular anulado por una vinculación nueva también llega (solo *No fui yo*).
    */
   readonly permiteAnulado?: boolean;
+  /**
+   * HU-M204 §3: la ruta hace participar (escanear, enviar una foto, confirmar un canje). Una
+   * persona sacada del evento recibe `ASISTENTE_SACADO`; las de solo lectura siguen.
+   */
+  readonly participa?: boolean;
 }
 
 /** Ruta del asistente vinculado (`/app/*`): sesión `px_asistente`, no la del equipo. */

@@ -44,6 +44,7 @@ describe('reporte de operación (HU-M110)', () => {
           { numero: 1, nombre: 'Reto Uno', tope: 50, agotadoAt: '2026-11-22T18:00:00.000Z' },
         ],
         sinParticipaciones: [{ numero: 2, nombre: 'Reto Vacío' }],
+        conAnulados: [{ numero: 1, nombre: 'Reto Uno', tope: 51, anulados: 1 }],
       },
       premios: {
         inventario: [
@@ -77,6 +78,7 @@ describe('reporte de operación (HU-M110)', () => {
     expect(csv.startsWith('\uFEFFseccion,indicador,detalle,valor\r\n')).toBe(true);
     expect(csv).toContain('puerta,por_forma,Registro en la puerta,12');
     expect(csv).toContain('retos,agotado_at,Reto Uno,2026-11-22T18:00:00.000Z');
+    expect(csv).toContain('retos,anulados,Reto Uno,1');
     expect(csv).toContain('premios,reservado,Botella,0');
     expect(csv).toContain('fotos,tiempo_revision_mediana_seg,,45');
     expect(csv).toContain('alertas,total,A1 · alta · resuelta · revisado,2');

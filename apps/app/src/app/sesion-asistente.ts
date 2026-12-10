@@ -33,6 +33,9 @@ const AVISOS = [
   'evento.cierre_proximo',
   'aviso.publicado',
   'contenido.actualizado',
+  // HU-M204: la sacaron del evento o la volvieron a admitir.
+  'asistente.sacado',
+  'asistente.readmitido',
 ] as const;
 
 /**
@@ -192,6 +195,8 @@ export class SesionAsistente {
       'evento.reanudado',
       'evento.cerrado',
       'evento.cierre_proximo',
+      'asistente.sacado',
+      'asistente.readmitido',
       'reiniciar',
     ]) {
       conexion.on(tipo, () => void this.refresh());

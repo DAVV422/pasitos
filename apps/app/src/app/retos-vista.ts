@@ -36,8 +36,12 @@ export function groupRetos(retos: readonly RetoVista[]) {
     porHacer: retos.filter((r) => r.estadoPersona.estado === 'disponible'),
     masTarde: retos.filter((r) => r.estadoPersona.estado === 'desde'),
     completados: retos.filter((r) => r.estadoPersona.estado === 'completado'),
+    // HU-M203: un reto anulado no vuelve a *Por hacer*: va con los cerrados.
     cerrados: retos.filter(
-      (r) => r.estadoPersona.estado === 'agotado' || r.estadoPersona.estado === 'desactivado',
+      (r) =>
+        r.estadoPersona.estado === 'agotado' ||
+        r.estadoPersona.estado === 'desactivado' ||
+        r.estadoPersona.estado === 'anulado',
     ),
   };
 }

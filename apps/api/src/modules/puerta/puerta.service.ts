@@ -54,6 +54,12 @@ export interface FichaPuerta {
   readonly grupos: readonly string[];
   /** HU-321: el carnet enmascarado (`•••890`) y si está verificado. */
   readonly carnet: { readonly ci: string; readonly verificado: boolean } | null;
+  /** HU-M204: sacada del evento, con el motivo y quién (en lugar de *Generar acceso nuevo*). */
+  readonly sacado: {
+    readonly at: string;
+    readonly motivo: string;
+    readonly por: string | null;
+  } | null;
 }
 
 /** HU-321: el carnet de la ficha, siempre enmascarado (el completo, solo en *Verificar carnet*). */
@@ -267,9 +273,13 @@ export class PuertaService {
         celular: asistentes.celular,
         estado: asistentes.estado,
         saldo: saldos.puntos,
+        sacadoAt: asistentes.sacadoAt,
+        sacadoMotivo: asistentes.sacadoMotivo,
+        sacadoPor: usuarios.nombre,
       })
       .from(asistentes)
       .leftJoin(saldos, eq(saldos.asistenteId, asistentes.id))
+      .leftJoin(usuarios, eq(usuarios.id, asistentes.sacadoPor))
       .where(and(eq(asistentes.id, asistenteId), eq(asistentes.eventoId, contexto.eventoId)));
     if (!fila) throw new AppError('NO_ENCONTRADO');
     // Solo el modelo: nunca la IP ni la huella (Acceso §6.3).
@@ -320,6 +330,13 @@ export class PuertaService {
       checkIn: activo ? { at: activo.at.toISOString(), por: getNombreCorto(activo.por) } : null,
       grupos: (await listGruposDe(tx, asistenteId)).map((g) => g.nombre),
       carnet: await getCarnet(tx, asistenteId),
+      sacado: fila.sacadoAt
+        ? {
+            at: fila.sacadoAt.toISOString(),
+            motivo: fila.sacadoMotivo ?? '',
+            por: getNombreCorto(fila.sacadoPor),
+          }
+        : null,
     };
   }
 }

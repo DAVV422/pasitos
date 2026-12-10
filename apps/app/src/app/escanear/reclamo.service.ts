@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { CATALOGO_ERRORES } from '@pasitos/dominio';
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type ReclamoAceptado } from '../asistente-api.service';
 import { formatHora } from '../formato';
@@ -64,6 +65,10 @@ export class ReclamoService {
           await esperar(espera);
           continue;
         }
+        // HU-M204: la sacaron del evento; el estado trae la franja.
+        if (error instanceof ErrorApi && error.code === 'ASISTENTE_SACADO') {
+          void this.sesion.refresh();
+        }
         this.resultado.set(this.toError(error));
         return;
       }
@@ -114,6 +119,8 @@ export class ReclamoService {
         return conAccion('Este código no es de Pasitos.', 'escanear');
       case 'SIN_CONEXION':
         return conAccion('No pudimos conectar. Intenta de nuevo.', 'escanear');
+      case 'ASISTENTE_SACADO':
+        return conAccion(CATALOGO_ERRORES.ASISTENTE_SACADO.mensaje);
       default:
         return conAccion(error.detail, 'escanear');
     }

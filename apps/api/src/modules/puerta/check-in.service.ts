@@ -58,7 +58,12 @@ export class CheckInService {
   async register(tx: Tx, datos: DatosCheckIn): Promise<CheckInHecho> {
     // La fila del asistente bloqueada: dos registradores a la vez no duplican.
     const [asistente] = await tx
-      .select({ id: asistentes.id, nombre: asistentes.nombre, estado: asistentes.estado })
+      .select({
+        id: asistentes.id,
+        nombre: asistentes.nombre,
+        estado: asistentes.estado,
+        sacadoMotivo: asistentes.sacadoMotivo,
+      })
       .from(asistentes)
       .where(and(eq(asistentes.id, datos.asistenteId), eq(asistentes.eventoId, datos.eventoId)))
       .for('update');
@@ -72,7 +77,13 @@ export class CheckInService {
       });
     }
     if (asistente.estado === 'cancelado') {
-      throw new AppError('ASISTENTE_CANCELADO');
+      // HU-M204 §3: la puerta dice por qué, para el equipo.
+      throw new AppError(
+        'ASISTENTE_CANCELADO',
+        asistente.sacadoMotivo
+          ? { detail: `Fue sacada del evento: ${asistente.sacadoMotivo}` }
+          : undefined,
+      );
     }
     const [evento] = await tx
       .select({ estado: eventos.estado, puntosCheckIn: eventos.puntosCheckIn })
@@ -168,6 +179,7 @@ export class CheckInService {
         const anulacion = await this.anulaciones.cancelMovimiento(tx, {
           movimientoId: activo.movimientoId,
           autorId: datos.autorId,
+          actor: datos.actor,
           motivo: datos.motivo,
         });
         saldo = anulacion.saldo;

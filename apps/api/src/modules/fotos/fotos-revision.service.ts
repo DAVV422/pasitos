@@ -311,6 +311,7 @@ export class FotosRevisionService {
           await this.anulaciones.cancelMovimiento(tx, {
             movimientoId: envio.movimientoId,
             autorId: contexto.usuarioId,
+            actor: toActor(contexto),
             motivo,
           });
           await tx

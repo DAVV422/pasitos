@@ -382,6 +382,151 @@ export function seedEventoParaAjustes(
   });
 }
 
+/** Lo que arma `seedEventoConTrampa` para *Era trampa* (HU-M203). */
+export interface EventoConTrampa {
+  readonly eventoId: string;
+  readonly asistente: string;
+  /** El enlace de invitación de la asistente: `/app/acceso/invitacion/<token>`. */
+  readonly token: string;
+  /** Los tres retos que cumplió, en orden: 20, 30 y 10 puntos (60 en total). */
+  readonly retos: readonly [string, string, string];
+}
+
+/**
+ * Un evento en curso de la organización de esa persona (dueña), con dos stands y una asistente
+ * que cumplió tres retos en 8 s (Stand Uno → Stand Dos → Stand Uno) y su alerta A5 abierta
+ * (HU-M201, HU-M203). Los movimientos se escriben como los deja el libro: el movimiento, su
+ * participación, el contador del reto y el saldo. Datos inventados.
+ */
+export function seedEventoConTrampa(
+  duena: { email: string },
+  nombre: string,
+): Promise<EventoConTrampa> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ organizacion_id: string }>(
+      `select m.organizacion_id from miembros_organizacion m join usuarios u on u.id = m.usuario_id
+        where u.email = $1 and m.rol = 'dueno'`,
+      [duena.email],
+    );
+    const organizacionId = rows[0]?.organizacion_id;
+    if (!organizacionId) throw new Error('La persona no es dueña de una organización');
+    const eventoId = uuidv7();
+    const asistenteId = uuidv7();
+    const asistente = 'Ana Inventada';
+    await cliente.query(
+      `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, inicio_at, fin_at,
+                            retos_requieren_check_in)
+       values ($1, $2, $3, $4, 'real', 'en_curso', now() - interval '1 hour',
+               now() + interval '6 hours', false)`,
+      [eventoId, organizacionId, `trampa-e2e-${eventoId.slice(-12)}`, nombre],
+    );
+    // Dos stands, con una pantalla cada uno.
+    const stands: { lugarId: string; pantallaId: string }[] = [];
+    for (const [i, nombreLugar] of ['Stand Uno', 'Stand Dos'].entries()) {
+      const lugarId = uuidv7();
+      const pantallaId = uuidv7();
+      await cliente.query(
+        `insert into lugares (id, organizacion_id, evento_id, tipo, nombre)
+         values ($1, $2, $3, 'stand', $4)`,
+        [lugarId, organizacionId, eventoId, nombreLugar],
+      );
+      await cliente.query(
+        `insert into pantallas (id, organizacion_id, evento_id, numero, nombre, lugar_id, estado)
+         values ($1, $2, $3, $4, $5, $6, 'activa')`,
+        [pantallaId, organizacionId, eventoId, i + 1, `Tablet ${nombreLugar}`, lugarId],
+      );
+      stands.push({ lugarId, pantallaId });
+    }
+    await cliente.query(
+      `insert into asistentes (id, organizacion_id, evento_id, codigo_asistente, nombre, estado)
+       values ($1, $2, $3, 'A-0042', $4, 'presente')`,
+      [asistenteId, organizacionId, eventoId, asistente],
+    );
+    const token = randomBytes(32).toString('base64url');
+    await cliente.query(
+      `insert into invitaciones (id, organizacion_id, evento_id, asistente_id, token_hash,
+                                 token_cifrado, estado)
+       values ($1, $2, $3, $4, $5, $6, 'enviada')`,
+      [
+        uuidv7(),
+        organizacionId,
+        eventoId,
+        asistenteId,
+        createHash('sha256').update(token, 'utf8').digest(),
+        Buffer.from('cifrado-de-prueba'),
+      ],
+    );
+    // Tres retos cumplidos en 8 s: Stand Uno → Stand Dos → Stand Uno.
+    const cumplidos = [
+      { reto: 'Selfie en el stand', puntos: 20, stand: 0, segundo: 0 },
+      { reto: 'Trivia Marca Uno', puntos: 30, stand: 1, segundo: 4 },
+      { reto: 'Seguir redes', puntos: 10, stand: 0, segundo: 8 },
+    ];
+    const escaneos: { pantallaId: string; lugarId: string; at: string; movimientoId: string }[] =
+      [];
+    for (const [i, c] of cumplidos.entries()) {
+      const retoId = uuidv7();
+      const movimientoId = uuidv7();
+      const stand = stands[c.stand];
+      if (!stand) throw new Error('Falta el stand');
+      await cliente.query(
+        `insert into retos (id, organizacion_id, evento_id, numero, nombre, tipo, puntos,
+                            tope_total, entregados)
+         values ($1, $2, $3, $4, $5, 'qr', $6, 100, 1)`,
+        [retoId, organizacionId, eventoId, i + 1, c.reto, c.puntos],
+      );
+      const { rows: hora } = await cliente.query<{ at: Date }>(
+        `insert into movimientos (id, organizacion_id, evento_id, asistente_id, tipo, puntos,
+                                  reto_id, pantalla_id, origen, created_at)
+         values ($1, $2, $3, $4, 'reto', $5, $6, $7, 'asistente',
+                 now() - interval '1 minute' + make_interval(secs => $8))
+         returning created_at as at`,
+        [
+          movimientoId,
+          organizacionId,
+          eventoId,
+          asistenteId,
+          c.puntos,
+          retoId,
+          stand.pantallaId,
+          c.segundo,
+        ],
+      );
+      await cliente.query(
+        `insert into participaciones (id, organizacion_id, evento_id, reto_id, asistente_id, numero,
+                                      movimiento_id)
+         values ($1, $2, $3, $4, $5, 1, $6)`,
+        [uuidv7(), organizacionId, eventoId, retoId, asistenteId, movimientoId],
+      );
+      escaneos.push({
+        pantallaId: stand.pantallaId,
+        lugarId: stand.lugarId,
+        at: (hora[0]?.at ?? new Date()).toISOString(),
+        movimientoId,
+      });
+    }
+    await cliente.query('update saldos set puntos = 60 where asistente_id = $1', [asistenteId]);
+    await cliente.query(
+      `insert into alertas (id, organizacion_id, evento_id, tipo, asistente_id, datos, clave)
+       values ($1, $2, $3, 'A5', $4, $5, $6)`,
+      [
+        uuidv7(),
+        organizacionId,
+        eventoId,
+        asistenteId,
+        JSON.stringify({ escaneos, segundos: 8 }),
+        `A5:${asistenteId}:e2e`,
+      ],
+    );
+    return {
+      eventoId,
+      asistente,
+      token,
+      retos: cumplidos.map((c) => c.reto) as unknown as [string, string, string],
+    };
+  });
+}
+
 /**
  * Un evento en curso (privado) de la organización de esa persona (dueña), con su **plano**, un
  * stand con su sponsor y una asistente invitada, para el mapa (HU-414). El plano es una imagen

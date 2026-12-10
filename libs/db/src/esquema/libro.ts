@@ -69,6 +69,11 @@ export const asistentes = pgTable(
     ciVerificadoAt: timestamp('ci_verificado_at', { withTimezone: true }),
     ciVerificadoPor: uuid('ci_verificado_por').references(() => usuarios.id),
     ciHashVerificado: bytea('ci_hash_verificado'),
+    // HU-M204: sacada del evento por el equipo (con `estado = 'cancelado'`). Nulo en *Quitar de la
+    // lista*.
+    sacadoAt: timestamp('sacado_at', { withTimezone: true }),
+    sacadoPor: uuid('sacado_por').references(() => usuarios.id),
+    sacadoMotivo: text('sacado_motivo'),
     // Lo reemplaza siempre el trigger `asignar_id_anonimo` (0002_libro.sql).
     idAnonimo: bytea('id_anonimo')
       .notNull()
@@ -97,7 +102,10 @@ export const asistentes = pgTable(
     // Ajuste 7: en el autorregistro el correo se repite sin problema (D60).
     uniqueIndex('asistentes_email')
       .on(t.eventoId, t.email)
-      .where(sql`${t.email} is not null and ${t.origen} <> 'autoregistro'`),
+      // HU-M204: una persona sacada deja de ocupar el correo (puede volver a registrarse; A12).
+      .where(
+        sql`${t.email} is not null and ${t.origen} <> 'autoregistro' and ${t.sacadoAt} is null`,
+      ),
     index('asistentes_qr_registro').on(t.qrRegistroId, t.createdAt),
     uniqueIndex('asistentes_ci_verificado')
       .on(t.eventoId, t.ciHashVerificado)
@@ -105,6 +113,13 @@ export const asistentes = pgTable(
     uniqueIndex('asistentes_codigo_externo')
       .on(t.eventoId, t.codigoExterno)
       .where(sql`${t.codigoExterno} is not null`),
+    check(
+      'asistentes_sacado',
+      sql`(${t.sacadoAt} is null and ${t.sacadoPor} is null and ${t.sacadoMotivo} is null) or (${t.sacadoAt} is not null and ${t.sacadoPor} is not null and char_length(${t.sacadoMotivo}) between 5 and 300)`,
+    ),
+    index('asistentes_sacados')
+      .on(t.eventoId)
+      .where(sql`${t.sacadoAt} is not null`),
   ],
 );
 

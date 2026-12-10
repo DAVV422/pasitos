@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -27,9 +28,11 @@ import {
   PuertaApi,
   type AlertaPuerta,
   type FichaPuerta,
+  type LoQueSeHizo,
   type ResultadoBusqueda,
   type ResumenPuerta,
 } from './puerta-api.service';
+import { SacarDelEventoComponent, type PersonaASacar } from './sacar-del-evento.component';
 
 type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha' | 'acceso' | 'registrar';
 
@@ -52,6 +55,7 @@ const ESPERA_BUSQUEDA_MS = 250;
     FotosAsistenteComponent,
     RegistroPuertaComponent,
     RouterLink,
+    SacarDelEventoComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -165,9 +169,13 @@ const ESPERA_BUSQUEDA_MS = 250;
                 }
               </div>
               <div class="flex flex-wrap gap-2">
-                <px-chip [variante]="f.estado === 'presente' ? 'ok' : 'atenuado'">{{
-                  nombreEstado(f.estado)
-                }}</px-chip>
+                @if (f.sacado) {
+                  <px-chip variante="peligro" data-testid="chip-sacada">Sacada del evento</px-chip>
+                } @else {
+                  <px-chip [variante]="f.estado === 'presente' ? 'ok' : 'atenuado'">{{
+                    nombreEstado(f.estado)
+                  }}</px-chip>
+                }
                 @for (grupo of f.grupos; track grupo) {
                   <px-chip variante="puntos">{{ grupo }}</px-chip>
                 }
@@ -247,6 +255,26 @@ const ESPERA_BUSQUEDA_MS = 250;
                     Deshacer el check-in
                   </button>
                 }
+              } @else if (f.sacado; as s) {
+                <!-- HU-M204 §3: en lugar de *Generar acceso nuevo*, el motivo y volver a admitir. -->
+                <px-aviso variante="peligro" data-testid="aviso-sacada">
+                  Fue sacada del evento el {{ fecha(s.at) }}{{ s.por ? ' por ' + s.por : '' }}:
+                  {{ s.motivo }}
+                </px-aviso>
+                @if (puedeDeshacer()) {
+                  <button
+                    pxBoton="secundario"
+                    type="button"
+                    data-testid="readmitir"
+                    (click)="readmitiendo.set(true)"
+                  >
+                    Volver a admitir
+                  </button>
+                } @else {
+                  <p class="text-muted text-sm">
+                    Fue sacada del evento. Pide a un coorganizador que la vuelva a admitir.
+                  </p>
+                }
               } @else if (f.estado === 'cancelado') {
                 <px-aviso variante="peligro">Esta persona ya no está en la lista.</px-aviso>
               } @else {
@@ -279,6 +307,34 @@ const ESPERA_BUSQUEDA_MS = 250;
                     <px-icono nombre="ticket" [tamano]="18" />Imprimir tarjeta
                   </a>
                 </div>
+              }
+              @if (!f.sacado && puedeDeshacer()) {
+                <button
+                  pxBoton="secundario"
+                  type="button"
+                  data-testid="abrir-sacar"
+                  (click)="sacando.set({ id: f.id, nombre: f.nombre })"
+                >
+                  Sacar del evento
+                </button>
+              }
+              @if (loQueSeHizo().length > 0) {
+                <!-- HU-M204 §6: lo que el equipo hizo con ella, del más nuevo al más viejo. -->
+                <section class="flex flex-col gap-2 text-sm" aria-labelledby="lo-que-se-hizo">
+                  <h3 id="lo-que-se-hizo" class="font-semibold">Lo que se hizo</h3>
+                  <ul class="flex flex-col gap-2" data-testid="lo-que-se-hizo">
+                    @for (h of loQueSeHizo(); track $index) {
+                      <li>
+                        <p>
+                          <b>{{ h.titulo }}</b> · {{ fecha(h.at) }}{{ h.por ? ' · ' + h.por : '' }}
+                        </p>
+                        @if (h.detalle) {
+                          <p class="text-muted">{{ h.detalle }}</p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </section>
               }
               @if (error(); as e) {
                 <px-aviso variante="peligro">{{ e }}</px-aviso>
@@ -414,6 +470,49 @@ const ESPERA_BUSQUEDA_MS = 250;
       </button>
     </pnl-dialogo>
 
+    <adm-sacar-del-evento
+      [persona]="sacando()"
+      [eventoId]="eventoId()"
+      [zonaHoraria]="zona()"
+      (cerrado)="sacando.set(null)"
+      (sacada)="onSacada()"
+    />
+
+    <pnl-dialogo
+      titulo="Volver a admitir"
+      [abierto]="readmitiendo()"
+      (cerrado)="readmitiendo.set(false)"
+    >
+      <p class="mb-3">
+        Vuelve al estado que tenía y podrá participar otra vez. Los retos anulados no se devuelven:
+        si corresponde, haz un ajuste.
+      </p>
+      <px-campo
+        #campoReadmitir="pxCampo"
+        etiqueta="Motivo"
+        ayuda="Entre 5 y 300 letras. Queda en la bitácora."
+      >
+        <textarea
+          [id]="campoReadmitir.idControl"
+          [attr.aria-describedby]="campoReadmitir.idDescripcion"
+          rows="3"
+          maxlength="300"
+          [value]="motivo()"
+          (input)="motivo.set($any($event.target).value)"
+        ></textarea>
+      </px-campo>
+      <button
+        pnlPie
+        pxBoton
+        type="button"
+        [deshabilitado]="motivo().trim().length < 5"
+        [cargando]="marcando()"
+        (click)="readmitir()"
+      >
+        Volver a admitir
+      </button>
+    </pnl-dialogo>
+
     <pnl-dialogo
       titulo="Deshacer el check-in"
       [abierto]="deshaciendo()"
@@ -468,6 +567,10 @@ export class PuertaPage {
   protected readonly error = signal<string | null>(null);
   protected readonly deshaciendo = signal(false);
   protected readonly motivo = signal('');
+  /** HU-M204: sacar, volver a admitir y *Lo que se hizo*. */
+  protected readonly sacando = signal<PersonaASacar | null>(null);
+  protected readonly readmitiendo = signal(false);
+  protected readonly loQueSeHizo = signal<readonly LoQueSeHizo[]>([]);
   /** El último `acceso.vinculado` en vivo, para **Vinculado ✓** (HU-302). */
   protected readonly avisoVinculado = signal<AvisoVinculado | null>(null);
   /** HU-305: los *No fui yo* abiertos, el que se atiende y la nota al descartar. */
@@ -509,9 +612,25 @@ export class PuertaPage {
         'alerta.creada',
         'alerta.actualizada',
         'acceso.vinculado',
+        'asistente.sacado',
+        'asistente.readmitido',
       ],
       inject(DestroyRef),
     );
+    // HU-M204: si otra persona del equipo la saca o la vuelve a admitir, la ficha se actualiza.
+    for (const tipo of ['asistente.sacado', 'asistente.readmitido']) {
+      canal.on(tipo, (aviso) => {
+        const ficha = this.ficha();
+        if (ficha && (aviso.datos as { asistenteId?: unknown } | null)?.asistenteId === ficha.id) {
+          void this.reloadFicha(ficha.id);
+        }
+      });
+    }
+    effect(() => {
+      const id = this.ficha()?.id;
+      this.loQueSeHizo.set([]);
+      if (id) void this.loadLoQueSeHizo(id);
+    });
     for (const tipo of [
       'asistencia.registrada',
       'asistencia.anulada',
@@ -719,6 +838,42 @@ export class PuertaPage {
     } finally {
       this.marcando.set(false);
     }
+  }
+
+  protected async onSacada(): Promise<void> {
+    this.sacando.set(null);
+    const ficha = this.ficha();
+    if (ficha) await this.reloadFicha(ficha.id);
+  }
+
+  protected async readmitir(): Promise<void> {
+    const ficha = this.ficha();
+    if (!ficha || this.marcando()) return;
+    this.marcando.set(true);
+    try {
+      await this.api.readmitir(this.eventoId(), ficha.id, this.motivo().trim());
+      this.readmitiendo.set(false);
+      this.motivo.set('');
+      await this.reloadFicha(ficha.id);
+    } catch (error) {
+      this.readmitiendo.set(false);
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.marcando.set(false);
+    }
+  }
+
+  private async reloadFicha(id: string): Promise<void> {
+    try {
+      this.ficha.set(await this.api.getFicha(id));
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    }
+  }
+
+  private async loadLoQueSeHizo(id: string): Promise<void> {
+    const items = await this.api.listLoQueSeHizo(this.eventoId(), id).catch(() => []);
+    if (this.ficha()?.id === id) this.loQueSeHizo.set(items);
   }
 
   protected nombreEstado(estado: string): string {

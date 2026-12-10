@@ -178,6 +178,16 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         ? { evento: aviso.tipo, datos }
         : null;
 
+    // HU-M204: la puerta y las alertas se refrescan; la persona ve la franja al momento. Solo ids.
+    case 'asistente.sacado':
+    case 'asistente.readmitido':
+      if (suscriptor.tipo === 'asistente') {
+        return suscriptor.asistenteId === texto(payload, 'asistenteId')
+          ? { evento: aviso.tipo, datos: {} }
+          : null;
+      }
+      return isEquipo(suscriptor, PUERTA) ? { evento: aviso.tipo, datos } : null;
+
     // El registrador ve solo los avisos *No fui yo* (API §4.7).
     case 'alerta.creada':
     case 'alerta.actualizada':

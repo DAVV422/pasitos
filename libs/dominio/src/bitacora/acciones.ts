@@ -67,6 +67,8 @@ export const ACCIONES_BITACORA = {
   'puntos.ajustar': 'Ajustó puntos',
   'reto.otorgar': 'Otorgó un reto a mano',
   'canje.anular': 'Anuló un canje',
+  // HU-M203: anular un reto que cumplió una persona (por ejemplo, desde una alerta).
+  'reto.anular': 'Anuló un reto de una persona',
   // HU-412.
   'canje.manual': 'Canjeó un premio a mano',
   'mesa.create': 'Creó una mesa',
@@ -77,6 +79,9 @@ export const ACCIONES_BITACORA = {
   'asistente.create': 'Agregó un invitado',
   'asistente.update': 'Editó un invitado',
   'asistente.cancel': 'Anuló a un invitado',
+  // HU-M204.
+  'asistente.sacar': 'Sacó a una persona del evento',
+  'asistente.readmitir': 'Volvió a admitir a una persona en el evento',
   'importacion.confirm': 'Importó invitados',
   'invitaciones.send': 'Envió invitaciones',
   'invitacion.resend': 'Reenvió una invitación',

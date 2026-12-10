@@ -12,8 +12,10 @@ import {
 import {
   esquemaAjuste,
   esquemaAnularCanje,
+  esquemaAnularReto,
   esquemaCanjeManual,
   esquemaListarAjustes,
+  esquemaListarRetosCumplidos,
   esquemaOtorgamiento,
 } from '@pasitos/dominio/esquemas';
 import type { FastifyRequest } from 'fastify';
@@ -22,6 +24,7 @@ import { getPedidoIdempotente } from '../acceso/idempotencia';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { AjustesService } from './ajustes.service';
 import { CanjesManualesService } from './canjes-manuales.service';
+import { RetosCumplidosService } from './retos-cumplidos.service';
 
 type RequestConCuerpo = FastifyRequest & { rawBody?: Buffer };
 
@@ -31,6 +34,7 @@ export class AjustesController {
   constructor(
     private readonly ajustes: AjustesService,
     private readonly canjesManuales: CanjesManualesService,
+    private readonly retosCumplidos: RetosCumplidosService,
   ) {}
 
   @Post('asistentes/:id/ajustes')
@@ -98,6 +102,46 @@ export class AjustesController {
   ) {
     const { motivo } = esquemaAnularCanje.parse(cuerpo);
     return this.ajustes.cancelCanje(contexto, id, motivo, getPedidoIdempotente(request));
+  }
+
+  /** HU-M203: anular un reto cumplido (*Era trampa*). Mueve puntos: con `Idempotency-Key`. */
+  @Post('movimientos/:id/anular')
+  @Permiso('puntos.ajustar', { recurso: 'movimientos' })
+  @AccionBitacoraDe('reto.anular')
+  @HttpCode(200)
+  cancelReto(
+    @Contexto() contexto: ContextoEvento,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() cuerpo: unknown,
+    @Req() request: RequestConCuerpo,
+  ) {
+    return this.retosCumplidos.cancel(
+      contexto,
+      id,
+      esquemaAnularReto.parse(cuerpo),
+      getPedidoIdempotente(request),
+    );
+  }
+
+  /** HU-M203: los retos que cumplió la persona, con los anulados y los de la alerta. */
+  @Get('eventos/:eventoId/asistentes/:asistenteId/retos-cumplidos')
+  @Permiso('bitacora.read')
+  listRetosCumplidos(
+    @Contexto() contexto: ContextoEvento,
+    @Param('asistenteId', new ParseUUIDPipe()) id: string,
+    @Query() query: unknown,
+  ) {
+    return this.retosCumplidos.list(contexto, id, esquemaListarRetosCumplidos.parse(query));
+  }
+
+  /** HU-M203 §4: los canjes de la persona, para decidir si anular alguno en *Ajustes*. */
+  @Get('eventos/:eventoId/asistentes/:asistenteId/canjes')
+  @Permiso('bitacora.read')
+  listCanjesDeAsistente(
+    @Contexto() contexto: ContextoEvento,
+    @Param('asistenteId', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.retosCumplidos.listCanjes(contexto, id);
   }
 
   /** Lo que se lee va con `bitacora.read`: los mismos roles (D y C). */

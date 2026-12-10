@@ -109,6 +109,13 @@ function formatSegundos(segundos: number): string {
               Check-ins anulados:
               <strong class="tabular-nums">{{ formatMiles(op.puerta.checkInsAnulados) }}</strong>
             </p>
+            <!-- HU-M204: siguen contando como presentes; sus retos anulados ya no suman. -->
+            <p data-testid="personas-sacadas">
+              Personas sacadas:
+              <strong class="tabular-nums">{{
+                formatMiles(op.puerta.personasSacadas ?? 0)
+              }}</strong>
+            </p>
             @if (op.puerta.motivosAnulacion.length > 0) {
               <ul class="mt-2 flex flex-col gap-1">
                 @for (m of op.puerta.motivosAnulacion; track m.motivo) {
@@ -207,6 +214,25 @@ function formatSegundos(segundos: number): string {
                 }
               </ul>
             </div>
+            @if (op.retos.conAnulados.length > 0) {
+              <!-- T-M201: cada anulación liberó un cupo, por eso subió el tope. -->
+              <div data-testid="retos-anulados">
+                <h3 class="text-muted mb-2 text-xs font-bold tracking-wide uppercase">
+                  Retos con participaciones anuladas
+                </h3>
+                <ul class="flex flex-col gap-1 text-sm">
+                  @for (r of op.retos.conAnulados; track r.numero) {
+                    <li class="flex justify-between gap-2">
+                      <span>#{{ r.numero }} {{ r.nombre }} (tope {{ r.tope }})</span>
+                      <span class="tabular-nums">Anulados: {{ r.anulados }}</span>
+                    </li>
+                  }
+                </ul>
+                <p class="text-muted mt-1 text-xs">
+                  Cada anulación liberó un cupo: el tope subió en 1.
+                </p>
+              </div>
+            }
           </div>
         </px-tarjeta>
 

@@ -3,7 +3,14 @@
  * Puro: lo usa `GET /app/estado`. Los estados de los retos de foto (`en_revision`, `rechazada`)
  * llegan con HU-322.
  */
-export type EstadoRetoAsistente = 'disponible' | 'completado' | 'desde' | 'agotado' | 'desactivado';
+export type EstadoRetoAsistente =
+  | 'disponible'
+  | 'completado'
+  | 'desde'
+  | 'agotado'
+  | 'desactivado'
+  /** HU-M203: el equipo anuló lo que hizo; no se puede volver a hacer. */
+  | 'anulado';
 
 export interface RetoParaEstado {
   readonly estado: string;
@@ -17,6 +24,8 @@ export interface RetoParaEstado {
 export interface ParticipacionDeLaPersona {
   readonly completadas: number;
   readonly ultimaAt: Date | null;
+  /** HU-M203: de esas, cuántas anuló el equipo. */
+  readonly anuladas?: number;
 }
 
 export interface EstadoRetoCalculado {
@@ -28,7 +37,7 @@ export interface EstadoRetoCalculado {
 }
 
 /**
- * Por orden: lo que ya completó, lo apagado o vencido, lo que falta para empezar, lo agotado y,
+ * Por orden: lo que ya completó (o se le anuló), lo apagado o vencido, lo que falta para empezar, lo agotado y,
  * si no, disponible. Antes de que el evento empiece, todo dice *"Desde las HH:MM"*.
  */
 export function getEstadoReto(
@@ -39,6 +48,8 @@ export function getEstadoReto(
 ): EstadoRetoCalculado {
   const base = { completadas: persona.completadas, desde: null, completadoAt: null };
   if (persona.completadas >= reto.vecesPorPersona) {
+    // Ya no puede hacerlo más y el equipo anuló alguna vez: se ve *Anulado*, no *Completado*.
+    if ((persona.anuladas ?? 0) > 0) return { ...base, estado: 'anulado' };
     return { ...base, estado: 'completado', completadoAt: persona.ultimaAt };
   }
   if (reto.estado !== 'activo' || (reto.disponibleHasta && reto.disponibleHasta <= ahora)) {

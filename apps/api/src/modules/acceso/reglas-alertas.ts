@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, isNotNull } from 'drizzle-orm';
+import { and, asc, count, eq, gte, isNotNull, ne } from 'drizzle-orm';
 import {
   asistentes,
   dispositivos,
@@ -6,9 +6,19 @@ import {
   pantallas,
   registrosTecnicos,
   vinculaciones,
+  type Cifrador,
   type Tx,
 } from '@pasitos/db';
-import { getVentana, isA3, isA4, isA5, isA7, isA9, UMBRALES_ALERTAS } from '@pasitos/dominio';
+import {
+  getVentana,
+  isA3,
+  isA4,
+  isA5,
+  isA7,
+  isA9,
+  normalizeCi,
+  UMBRALES_ALERTAS,
+} from '@pasitos/dominio';
 import { raiseAlerta } from './registro-tecnico';
 
 /**
@@ -121,6 +131,7 @@ export async function checkA5(
       pantallaId: escaneos.pantallaId,
       lugarId: pantallas.lugarId,
       at: escaneos.createdAt,
+      movimientoId: escaneos.movimientoId,
     })
     .from(escaneos)
     .innerJoin(pantallas, eq(pantallas.id, escaneos.pantallaId))
@@ -147,6 +158,8 @@ export async function checkA5(
         pantallaId: f.pantallaId,
         lugarId: f.lugarId,
         at: f.at.toISOString(),
+        // HU-M203: para marcar *En la alerta* los retos de estos escaneos.
+        movimientoId: f.movimientoId,
       })),
       segundos: Math.max(1, Math.ceil((ultimo - primero) / 1000)),
     },
@@ -220,4 +233,72 @@ export async function checkA9(
     datos: { qrRegistroId: datos.qrRegistroId, cuentas },
     clave: `A9:${datos.qrRegistroId}:${getVentana(datos.ahora, UMBRALES_ALERTAS.a9VentanaMs)}`,
   });
+}
+
+/** Qué coincide en una A12: nunca el dato en sí. */
+export type CoincidenciaA12 = 'correo' | 'telefono' | 'carnet';
+
+/**
+ * A12 (HU-M204 §4): alguien se registra (en la puerta, con un QR de registro) o verifica un carnet
+ * con el correo, el teléfono o el carnet de una persona **sacada** del mismo evento. El registro
+ * se permite como siempre: solo avisa, con prioridad alta. Una por cuenta (`A12:<id>`). En
+ * `datos`, qué coincide, nunca el dato. Los quitados de la lista (*Quitar de la lista*, sin
+ * `sacado_at`) no cuentan.
+ */
+export async function checkA12(
+  tx: Tx,
+  datos: {
+    organizacionId: string;
+    eventoId: string;
+    asistenteId: string;
+    email: string | null;
+    celular: string | null;
+    ci: string | null;
+  },
+  cifrador?: Pick<Cifrador, 'decrypt'>,
+): Promise<void> {
+  if (!datos.email && !datos.celular && !datos.ci) return;
+  const sacados = await tx
+    .select({
+      id: asistentes.id,
+      email: asistentes.email,
+      celular: asistentes.celular,
+      ciCifrado: asistentes.ciCifrado,
+    })
+    .from(asistentes)
+    .where(
+      and(
+        eq(asistentes.eventoId, datos.eventoId),
+        isNotNull(asistentes.sacadoAt),
+        ne(asistentes.id, datos.asistenteId),
+      ),
+    )
+    .orderBy(asc(asistentes.sacadoAt));
+  if (sacados.length === 0) return;
+  const email = datos.email?.trim().toLowerCase() ?? null;
+  const ci = datos.ci ? normalizeCi(datos.ci) : null;
+  for (const sacado of sacados) {
+    const coincide: CoincidenciaA12[] = [];
+    if (email && sacado.email?.toLowerCase() === email) coincide.push('correo');
+    if (datos.celular && sacado.celular === datos.celular) coincide.push('telefono');
+    if (ci && cifrador && sacado.ciCifrado) {
+      try {
+        if (normalizeCi(cifrador.decrypt(sacado.ciCifrado).toString('utf8')) === ci) {
+          coincide.push('carnet');
+        }
+      } catch {
+        // Un carnet que no se puede leer no coincide con nada.
+      }
+    }
+    if (coincide.length < UMBRALES_ALERTAS.a12Coincidencias) continue;
+    await raiseAlerta(tx, datos.organizacionId, {
+      eventoId: datos.eventoId,
+      tipo: 'A12',
+      asistenteId: datos.asistenteId,
+      datos: { otroAsistenteId: sacado.id, coincide },
+      clave: `A12:${datos.asistenteId}`,
+      prioridad: 'alta',
+    });
+    return;
+  }
 }

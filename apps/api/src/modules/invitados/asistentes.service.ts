@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import {
   asistenteGrupos,
   grupos,
@@ -39,7 +39,8 @@ export interface DatosAsistente {
 
 export interface FiltrosAsistentes {
   readonly q?: string | undefined;
-  readonly estado?: (typeof ESTADOS_ASISTENTE)[number] | undefined;
+  /** HU-M204: `sacado`, las sacadas del evento. */
+  readonly estado?: (typeof ESTADOS_ASISTENTE)[number] | 'sacado' | undefined;
   readonly emailEstado?: (typeof ESTADOS_EMAIL)[number] | undefined;
   readonly origen?: 'lista' | 'csv' | 'puerta' | 'autoregistro' | undefined;
   readonly qrRegistroId?: string | undefined;
@@ -71,7 +72,8 @@ export class AsistentesService {
   async search(contexto: ContextoEvento, filtros: FiltrosAsistentes) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const condiciones: SQL[] = [eq(asistentes.eventoId, contexto.eventoId)];
-      if (filtros.estado) condiciones.push(eq(asistentes.estado, filtros.estado));
+      if (filtros.estado === 'sacado') condiciones.push(isNotNull(asistentes.sacadoAt));
+      else if (filtros.estado) condiciones.push(eq(asistentes.estado, filtros.estado));
       if (filtros.emailEstado) condiciones.push(eq(asistentes.emailEstado, filtros.emailEstado));
       if (filtros.origen) condiciones.push(eq(asistentes.origen, filtros.origen));
       if (filtros.qrRegistroId) condiciones.push(eq(asistentes.qrRegistroId, filtros.qrRegistroId));
@@ -146,11 +148,17 @@ export class AsistentesService {
         .where(eq(asistentes.eventoId, contexto.eventoId))
         .groupBy(asistentes.estado);
       const de = (estado: string) => filas.find((f) => f.estado === estado)?.total ?? 0;
+      const [sacados] = await tx
+        .select({ total: count() })
+        .from(asistentes)
+        .where(and(eq(asistentes.eventoId, contexto.eventoId), isNotNull(asistentes.sacadoAt)));
       return {
         invitados: de('invitado'),
         registrados: de('registrado'),
         presentes: de('presente'),
         cancelados: de('cancelado'),
+        // HU-M204: de los cancelados, las sacadas del evento.
+        sacados: sacados?.total ?? 0,
         total: filas.reduce((suma, f) => suma + f.total, 0),
       };
     });
@@ -439,6 +447,8 @@ export class AsistentesService {
       celular: contexto.rol === 'registrador' ? maskCelular(a.celular) : a.celular,
       codigoExterno: a.codigoExterno,
       estado: a.estado,
+      // HU-M204: sacada del evento (no solo quitada de la lista).
+      sacado: a.sacadoAt !== null,
       emailEstado: a.emailEstado,
       origen: a.origen,
       // HU-320: el carnet, siempre enmascarado en la lista (el completo, en la verificación).

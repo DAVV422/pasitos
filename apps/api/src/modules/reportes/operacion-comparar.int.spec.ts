@@ -543,6 +543,7 @@ describe('Etapa 6: Financiador de sponsor (HU-M115), Operación (HU-M110) y Comp
     expect(op.retos.agotados).toHaveLength(1);
     expect(op.retos.agotados[0]?.nombre).toBe('Reto Limitado');
     expect(op.retos.sinParticipaciones.map((r) => r.nombre)).toContain('Reto Sin Uso');
+    expect(Array.isArray(op.retos.conAnulados)).toBe(true);
     expect(op.premios.inventario[0]).toMatchObject({
       nombre: 'Polera Oficial',
       stockTotal: 2,

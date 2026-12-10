@@ -22,6 +22,8 @@ export interface DatosOperacion {
     readonly porForma: readonly { readonly forma: FormaDeEntrar; readonly total: number }[];
     readonly porRegistrador: readonly { readonly nombre: string; readonly total: number }[];
     readonly checkInsAnulados: number;
+    /** HU-M204: personas sacadas del evento (siguen contando como presentes). */
+    readonly personasSacadas?: number;
     /** Top 10 motivos de texto libre agrupados; solo para el panel, nunca en CSV. */
     readonly motivosAnulacion: readonly MotivoAgrupado[];
   };
@@ -46,6 +48,16 @@ export interface DatosOperacion {
       readonly agotadoAt: string;
     }[];
     readonly sinParticipaciones: readonly { readonly numero: number; readonly nombre: string }[];
+    /**
+     * T-M201: los retos con participaciones anuladas. Cada anulación subió el tope en 1: el tope
+     * que se ve es el nuevo.
+     */
+    readonly conAnulados: readonly {
+      readonly numero: number;
+      readonly nombre: string;
+      readonly tope: number;
+      readonly anulados: number;
+    }[];
   };
   readonly premios: {
     readonly inventario: readonly {
@@ -119,6 +131,7 @@ export function buildCsvOperacion(datos: DatosOperacion): string {
     fila('puerta', 'por_registrador', r.nombre, r.total);
   }
   fila('puerta', 'check_ins_anulados', '', datos.puerta.checkInsAnulados);
+  fila('puerta', 'personas_sacadas', '', datos.puerta.personasSacadas ?? 0);
 
   for (const c of datos.ajustes.porCategoria) {
     fila('ajustes', 'cantidad', c.categoria, c.cantidad);
@@ -137,6 +150,9 @@ export function buildCsvOperacion(datos: DatosOperacion): string {
   }
   for (const r of datos.retos.sinParticipaciones) {
     fila('retos', 'sin_participaciones', r.nombre, 0);
+  }
+  for (const r of datos.retos.conAnulados) {
+    fila('retos', 'anulados', r.nombre, r.anulados);
   }
 
   for (const p of datos.premios.inventario) {

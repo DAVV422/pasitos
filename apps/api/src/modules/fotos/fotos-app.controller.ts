@@ -63,7 +63,7 @@ export class FotosAppController {
 
   /** Firmado sobre el SHA-256 del archivo (no del cuerpo), con `Idempotency-Key`. Responde `202`. */
   @Post('retos/:id/fotos')
-  @Asistente({ firmaDeArchivo: true, momento: 'foto' })
+  @Asistente({ firmaDeArchivo: true, momento: 'foto', participa: true })
   @HttpCode(202)
   async submit(
     @AsistenteActual() asistente: ContextoAsistente,

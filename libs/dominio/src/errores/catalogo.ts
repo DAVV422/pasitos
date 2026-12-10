@@ -200,6 +200,12 @@ export const CATALOGO_ERRORES = {
     title: 'Fuera de la lista',
     mensaje: 'Esta persona ya no está en la lista del evento.',
   },
+  // HU-M204: la persona fue sacada del evento. Sin datos personales en el mensaje.
+  ASISTENTE_SACADO: {
+    status: 403,
+    title: 'Fuera del evento',
+    mensaje: 'Ya no participas en este evento. Si crees que es un error, habla con el equipo.',
+  },
   MOTIVO_REQUERIDO: {
     status: 422,
     title: 'Falta el motivo',

@@ -39,6 +39,31 @@ export interface FichaPuerta {
   readonly checkIn: { readonly at: string; readonly por: string | null } | null;
   readonly grupos: readonly string[];
   readonly carnet: null;
+  /** HU-M204: sacada del evento, con el motivo y quién. */
+  readonly sacado: {
+    readonly at: string;
+    readonly motivo: string;
+    readonly por: string | null;
+  } | null;
+}
+
+/** HU-M204 §2: lo que pasó al sacarla. */
+export interface Sacada {
+  readonly asistenteId: string;
+  readonly retosAnulados: number;
+  readonly descontados: number;
+  readonly faltaron: number;
+  readonly cobrosCancelados: number;
+  readonly saldo: number;
+}
+
+/** HU-M204 §6: una línea de *Lo que se hizo*. */
+export interface LoQueSeHizo {
+  readonly at: string;
+  readonly tipo: 'reto_anulado' | 'sacada' | 'readmitida' | 'alerta';
+  readonly titulo: string;
+  readonly detalle: string | null;
+  readonly por: string | null;
 }
 
 export interface ResultadoBusqueda {
@@ -191,6 +216,44 @@ export class PuertaApi {
     return firstValueFrom(
       this.http.get<TarjetaImpresa>(`${BASE}/asistentes/${asistenteId}/tarjeta`),
     );
+  }
+
+  /**
+   * HU-M204: sacar del evento. Puede mover puntos (*Anular también sus retos*): la clave la da
+   * quien llama, una por diálogo.
+   */
+  sacar(
+    eventoId: string,
+    asistenteId: string,
+    datos: { motivo: string; anularRetos: boolean; alertaId?: string },
+    clave: string,
+  ): Promise<Sacada> {
+    return firstValueFrom(
+      this.http.post<Sacada>(
+        `${BASE}/eventos/${eventoId}/asistentes/${asistenteId}/sacar`,
+        datos,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** HU-M204 §5: volver a admitir. No devuelve los puntos anulados. */
+  readmitir(eventoId: string, asistenteId: string, motivo: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`${BASE}/eventos/${eventoId}/asistentes/${asistenteId}/readmitir`, {
+        motivo,
+      }),
+    );
+  }
+
+  async listLoQueSeHizo(eventoId: string, asistenteId: string): Promise<readonly LoQueSeHizo[]> {
+    return (
+      await firstValueFrom(
+        this.http.get<{ items: LoQueSeHizo[] }>(
+          `${BASE}/eventos/${eventoId}/asistentes/${asistenteId}/lo-que-se-hizo`,
+        ),
+      )
+    ).items;
   }
 
   undo(asistenteId: string, motivo: string): Promise<FichaPuerta> {

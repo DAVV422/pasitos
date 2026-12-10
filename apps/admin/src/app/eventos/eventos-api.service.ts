@@ -161,6 +161,8 @@ export interface AsistentePanel {
   /** HU-411: completo para D y C (`+59171234567`); el registrador, oculto. */
   readonly celular: string | null;
   readonly estado: 'invitado' | 'registrado' | 'presente' | 'cancelado';
+  /** HU-M204: sacada del evento. */
+  readonly sacado?: boolean;
   readonly emailEstado: 'sin_correo' | 'pendiente' | 'en_cola' | 'enviado' | 'rebotado';
   readonly origen: 'lista' | 'csv' | 'puerta' | 'autoregistro';
   /** HU-325: sus grupos, para el chip. */
@@ -196,6 +198,8 @@ export interface ContadoresInvitados {
   readonly registrados: number;
   readonly presentes: number;
   readonly cancelados: number;
+  /** HU-M204. */
+  readonly sacados?: number;
   readonly total: number;
 }
 

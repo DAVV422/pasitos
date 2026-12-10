@@ -19,7 +19,7 @@ import { uuidv7 } from 'uuidv7';
 import { hashDeviceId, type AccesoService } from '../acceso/acceso.service';
 import { getEstadoApp, type EstadoApp } from '../acceso/estado-app';
 import { getHuella, type RegistroTecnicoService } from '../acceso/registro-tecnico';
-import { checkA9 } from '../acceso/reglas-alertas';
+import { checkA12, checkA9 } from '../acceso/reglas-alertas';
 import { Limitador } from '../auth/limitador';
 import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
@@ -219,6 +219,19 @@ export class AutoregistroService {
           huella: getHuella(datos.senales),
           ahora,
         });
+        // HU-M204 §4: A12 si coincide con alguien sacado del evento (el registro pasa igual).
+        await checkA12(
+          tx,
+          {
+            organizacionId,
+            eventoId: evento.id,
+            asistenteId,
+            email: datos.email,
+            celular,
+            ci: datos.ci,
+          },
+          this.cifrador,
+        );
 
         // 9. Bitácora, sin el carnet ni el correo.
         await this.bitacora.record(tx, {

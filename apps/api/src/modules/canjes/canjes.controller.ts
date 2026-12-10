@@ -74,7 +74,7 @@ export class CobrosAppController {
   }
 
   @Post('cobros/:token/confirmar')
-  @Asistente({ firmado: true, momento: 'canje' })
+  @Asistente({ firmado: true, momento: 'canje', participa: true })
   @HttpCode(201)
   confirm(
     @AsistenteActual() asistente: ContextoAsistente,

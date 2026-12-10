@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import {
+  asistentes,
   dispositivos,
   sessions,
   vinculaciones,
@@ -23,6 +24,11 @@ const TOQUE_CADA_MS = 5 * 60 * 1000;
 /** El contexto, con la llave del dispositivo para verificar las firmas. */
 export interface SesionAsistente extends ContextoAsistente {
   readonly llavePublica: Buffer | null;
+  /**
+   * HU-M204 §3: sacada del evento. La sesión **no se corta** (sigue viendo su historial y su
+   * saldo); el guard rechaza las rutas que hacen participar (`participa`).
+   */
+  readonly sacado: boolean;
 }
 
 export function getVencimientoSesion(finEvento: Date): Date {
@@ -105,9 +111,11 @@ export class SesionesAsistenteService {
           anuladaAt: vinculaciones.anuladaAt,
           motivoAnulacion: vinculaciones.motivoAnulacion,
           llavePublica: dispositivos.llavePublica,
+          sacadoAt: asistentes.sacadoAt,
         })
         .from(vinculaciones)
         .innerJoin(dispositivos, eq(dispositivos.id, vinculaciones.dispositivoId))
+        .innerJoin(asistentes, eq(asistentes.id, vinculaciones.asistenteId))
         .where(eq(vinculaciones.id, vinculacionId));
       if (!fila?.anuladaAt) {
         return fila;
@@ -154,6 +162,10 @@ export class SesionesAsistenteService {
     if (ahora.getTime() - sesion.ultimoUsoAt.getTime() >= TOQUE_CADA_MS) {
       await this.db.update(sessions).set({ ultimoUsoAt: ahora }).where(eq(sessions.id, sesion.id));
     }
-    return { ...contexto, llavePublica: vinculacion.llavePublica };
+    return {
+      ...contexto,
+      llavePublica: vinculacion.llavePublica,
+      sacado: vinculacion.sacadoAt !== null,
+    };
   }
 }

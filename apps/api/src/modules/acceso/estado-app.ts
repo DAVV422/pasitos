@@ -40,6 +40,11 @@ export interface EstadoApp {
     readonly celularCargado: boolean;
   };
   readonly saldo: number;
+  /**
+   * HU-M204 §3: sacada del evento. La app muestra la franja *"Ya no participas en este evento."*;
+   * sigue viendo su historial y su saldo.
+   */
+  readonly sacado: boolean;
   /** HU-401: lo que venció al cierre (*"Tus 120 pasos vencieron al cierre"*). */
   readonly vencidos: number;
   readonly evento: {
@@ -122,6 +127,7 @@ export async function getEstadoApp(
       codigo: asistentes.codigoAsistente,
       nombre: asistentes.nombre,
       estado: asistentes.estado,
+      sacadoAt: asistentes.sacadoAt,
       saldo: saldos.puntos,
       eventoId: eventos.id,
       evento: eventos.nombre,
@@ -157,6 +163,11 @@ export async function getEstadoApp(
       retoId: participaciones.retoId,
       completadas: count().as('completadas'),
       ultimaAt: max(participaciones.createdAt).as('ultima_at'),
+      // HU-M203: las que el equipo anuló (su movimiento tiene una anulación).
+      anuladas:
+        sql<number>`count(*) filter (where exists (select 1 from movimientos a where a.anula_movimiento_id = ${participaciones.movimientoId}))`.as(
+          'anuladas',
+        ),
     })
     .from(participaciones)
     .where(eq(participaciones.asistenteId, asistenteId))
@@ -176,6 +187,7 @@ export async function getEstadoApp(
         disponibleHasta: retos.disponibleHasta,
         completadas: deLaPersona.completadas,
         ultimaAt: deLaPersona.ultimaAt,
+        anuladas: deLaPersona.anuladas,
       })
       .from(retos)
       .leftJoin(deLaPersona, eq(deLaPersona.retoId, retos.id))
@@ -244,6 +256,7 @@ export async function getEstadoApp(
       celularCargado: fila.celularCargado,
     },
     saldo: fila.saldo ?? 0,
+    sacado: fila.sacadoAt !== null,
     vencidos: Number(fila.vencidos ?? 0),
     evento: {
       id: fila.eventoId,
@@ -260,7 +273,11 @@ export async function getEstadoApp(
     retos: filasRetos.map((reto) => {
       const calculado = getEstadoReto(
         reto,
-        { completadas: Number(reto.completadas ?? 0), ultimaAt: toFecha(reto.ultimaAt) },
+        {
+          completadas: Number(reto.completadas ?? 0),
+          ultimaAt: toFecha(reto.ultimaAt),
+          anuladas: Number(reto.anuladas ?? 0),
+        },
         evento,
         ahora,
       );

@@ -28,6 +28,11 @@ export const UMBRALES_ALERTAS = {
   a9VentanaMs: 10 * 60 * 1000,
   /** A11 (HU-322): distancia de Hamming del hash perceptual. */
   a11DistanciaMaxima: 6,
+  /**
+   * A12 (HU-M204): sin umbral, basta **una** coincidencia (correo, teléfono o carnet) con una
+   * persona sacada del evento. Prioridad alta.
+   */
+  a12Coincidencias: 1,
 } as const;
 
 /** A3: más de 15 en 10 minutos. */

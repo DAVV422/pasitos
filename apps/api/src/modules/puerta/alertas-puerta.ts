@@ -99,6 +99,20 @@ export function describeAlerta(
       return `Intentaron verificar en la cuenta de ${quien} un carnet que ya está verificado en la de ${nombreDe('otroAsistenteId')}`;
     case 'A11':
       return `${quien} y ${nombreDe('otroAsistenteId')} mandaron la misma foto (o casi) en un reto`;
+    case 'A12': {
+      // HU-M204 §4: qué coincide, nunca el dato. *"…coincide el correo con Ana P., a quien sacaron
+      // del evento"*.
+      const coincide = Array.isArray(ctx.datos['coincide'])
+        ? (ctx.datos['coincide'] as unknown[]).flatMap((c) =>
+            typeof c === 'string' && c in COINCIDENCIAS ? [COINCIDENCIAS[c] ?? c] : [],
+          )
+        : [];
+      const otroId = ctx.datos['otroAsistenteId'];
+      const otro =
+        getNombreCorto(typeof otroId === 'string' ? (ctx.nombres.get(otroId) ?? null) : null) ??
+        'otra persona';
+      return `${quien} se registró de nuevo: coincide ${joinLista(coincide.length > 0 ? coincide : ['un dato'])} con ${otro}, a quien sacaron del evento`;
+    }
     case 'foto_inapropiada':
       return `Una foto de ${quien} se marcó como inapropiada`;
     case 'no_fui_yo':
@@ -107,6 +121,13 @@ export function describeAlerta(
       return `Alerta ${tipo} sobre ${quien}`;
   }
 }
+
+/** Qué coincide en una A12, en palabras. */
+const COINCIDENCIAS: Readonly<Record<string, string>> = {
+  correo: 'el correo',
+  telefono: 'el teléfono',
+  carnet: 'el carnet',
+};
 
 /** «Stand 4, Stand 5 y Stand 4». */
 function joinLista(partes: readonly string[]): string {
@@ -147,7 +168,7 @@ export async function closeAlertaRevincular(
 
 /**
  * Los avisos *No fui yo* en la puerta (HU-305): verlos, tomarlos y resolverlos. El registrador
- * solo ve los *No fui yo*; las alertas A1–A11 son del organizador (HU-318).
+ * solo ve los *No fui yo*; las alertas A1–A12 son del organizador (HU-318).
  */
 export class AlertasPuertaService {
   private readonly bitacora = new BitacoraService();
@@ -423,7 +444,7 @@ export class AlertasPuertaService {
       .from(alertas)
       .where(and(eq(alertas.id, alertaId), eq(alertas.eventoId, contexto.eventoId)))
       .for('update');
-    // El registrador no ve las alertas A1–A11: para él no existen.
+    // El registrador no ve las alertas A1–A12: para él no existen.
     if (!alerta || (contexto.rol === 'registrador' && alerta.tipo !== 'no_fui_yo')) {
       throw new AppError('NO_ENCONTRADO');
     }

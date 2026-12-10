@@ -198,7 +198,7 @@ export const registrosTecnicos = pgTable(
 );
 
 /**
- * Alertas de trampa del evento (HU-307 y HU-318, Acceso §6.2): A1…A11 y los *No fui yo*. **Solo
+ * Alertas de trampa del evento (HU-307 y HU-318, Acceso §6.2): A1…A12 y los *No fui yo*. **Solo
  * avisan, nunca bloquean.** `datos` dice con qué se cruzó (ids, nunca la IP ni la huella).
  */
 export const alertas = pgTable(
@@ -229,7 +229,7 @@ export const alertas = pgTable(
   (t) => [
     check(
       'alertas_tipo',
-      sql`${t.tipo} in ('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'no_fui_yo', 'foto_inapropiada')`,
+      sql`${t.tipo} in ('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'no_fui_yo', 'foto_inapropiada')`,
     ),
     check('alertas_prioridad', sql`${t.prioridad} in ('normal', 'alta')`),
     check(

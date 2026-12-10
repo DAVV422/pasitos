@@ -64,6 +64,18 @@ export class LibroService {
     return saldo;
   }
 
+  /**
+   * El saldo bloqueado (`for update`) hasta el fin de la transacción: para decidir cuánto descontar
+   * sin que otra operación lo cambie en el medio (HU-M203 §4). `addMovimiento` lo vuelve a tomar.
+   */
+  async lockSaldo(tx: Tx, asistenteId: string): Promise<number> {
+    const saldo = await this.repositorio.lockSaldo(tx, asistenteId);
+    if (!saldo) {
+      throw new AppError('NO_ENCONTRADO');
+    }
+    return saldo.puntos;
+  }
+
   /** El saldo reconstruido sumando el libro. Para la conciliación nocturna y los tests. */
   rebuildSaldo(tx: Tx, asistenteId: string): Promise<number> {
     return this.repositorio.sumMovimientos(tx, asistenteId);

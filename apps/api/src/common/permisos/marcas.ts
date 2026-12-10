@@ -42,6 +42,8 @@ export const TABLAS_RECURSO = {
   qrRegistro: 'qr_registro',
   grupos: 'grupos',
   fotos: 'envios_foto',
+  // HU-M203: anular un reto cumplido (`/movimientos/:id/anular`).
+  movimientos: 'movimientos',
 } as const;
 export type RecursoEvento = keyof typeof TABLAS_RECURSO;
 

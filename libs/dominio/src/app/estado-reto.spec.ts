@@ -37,6 +37,22 @@ describe('estado del reto para la persona (HU-308)', () => {
     ).toBe('completado');
   });
 
+  it('anulado (HU-M203): lo hizo, el equipo lo anuló y no puede volver a hacerlo', () => {
+    const hecho = new Date('2026-11-21T13:30:00Z');
+    expect(
+      getEstadoReto(RETO, { completadas: 1, ultimaAt: hecho, anuladas: 1 }, EN_CURSO, AHORA),
+    ).toEqual({ estado: 'anulado', completadas: 1, desde: null, completadoAt: null });
+    // Con veces por persona de sobra, todavía puede hacerlo.
+    expect(
+      getEstadoReto(
+        { ...RETO, vecesPorPersona: 2 },
+        { completadas: 1, ultimaAt: hecho, anuladas: 1 },
+        EN_CURSO,
+        AHORA,
+      ).estado,
+    ).toBe('disponible');
+  });
+
   it('desde: por la hora del reto o porque el evento no empezó', () => {
     const luego = new Date('2026-11-21T17:00:00Z');
     expect(getEstadoReto({ ...RETO, disponibleDesde: luego }, NADA, EN_CURSO, AHORA)).toMatchObject(

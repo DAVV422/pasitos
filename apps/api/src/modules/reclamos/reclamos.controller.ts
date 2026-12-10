@@ -15,7 +15,7 @@ export class ReclamosController {
   constructor(private readonly reclamos: ReclamosService) {}
 
   @Post('reclamos')
-  @Asistente({ firmado: true, momento: 'reclamo' })
+  @Asistente({ firmado: true, momento: 'reclamo', participa: true })
   @HttpCode(201)
   claim(
     @AsistenteActual() asistente: ContextoAsistente,

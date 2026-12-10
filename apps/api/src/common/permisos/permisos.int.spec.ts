@@ -13,6 +13,7 @@ import {
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
   addInvitado,
+  addMovimientoDePrueba,
   createRecursoDePrueba,
   addRol,
   createEventoDePrueba,
@@ -110,7 +111,11 @@ describe('Permisos por rol (HU-204)', () => {
     ];
     const { resultados, rutas } = await runV9(api.app, actores, {
       eventoId: eventoA.eventoId,
-      recursos: { ...eventoA.recursos, miembros: await addInvitado(base, eventoA) },
+      recursos: {
+        ...eventoA.recursos,
+        miembros: await addInvitado(base, eventoA),
+        movimientos: await addMovimientoDePrueba(base, eventoA),
+      },
       parametros: {
         asistenteId: eventoA.recursos.asistentes,
         sponsorId: eventoA.recursos.sponsors,

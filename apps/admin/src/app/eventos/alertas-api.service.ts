@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { AvisosService } from '@pasitos/panel';
 import { getTextoAvisoAgotado } from '@pasitos/dominio';
@@ -22,6 +22,38 @@ export interface AlertaPanel {
   readonly resolucion: string | null;
 }
 
+/** HU-M203: un reto que cumplió la persona, para anularlo desde *Era trampa*. */
+export interface RetoCumplido {
+  readonly movimientoId: string;
+  readonly reto: { readonly id: string; readonly nombre: string };
+  readonly lugar: string | null;
+  readonly at: string;
+  readonly como: 'qr' | 'foto' | 'otorgado';
+  readonly puntos: number;
+  readonly enAlerta: boolean;
+  readonly anulado: {
+    readonly at: string;
+    readonly por: string | null;
+    readonly descontados: number;
+  } | null;
+}
+
+export interface CanjeDeLaPersona {
+  readonly id: string;
+  readonly comprobante: string;
+  readonly premios: readonly { readonly nombre: string; readonly cantidad: number }[];
+  readonly puntos: number;
+  readonly at: string | null;
+  readonly estado: 'confirmado' | 'anulado';
+}
+
+export interface RetoAnulado {
+  readonly movimientoId: string;
+  readonly descontados: number;
+  readonly faltaron: number;
+  readonly saldo: number;
+}
+
 /** El API de las alertas (HU-318): ningún componente usa HttpClient directo. */
 @Injectable({ providedIn: 'root' })
 export class AlertasApi {
@@ -43,6 +75,49 @@ export class AlertasApi {
 
   resolve(id: string, resolucion: 'revisada' | 'descartar', nota: string): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/v1/alertas/${id}/resolver`, { resolucion, nota }));
+  }
+
+  /** HU-M203: los retos que cumplió la persona; `alertaId` marca los de la alerta. */
+  async listRetosCumplidos(
+    eventoId: string,
+    asistenteId: string,
+    alertaId?: string,
+  ): Promise<readonly RetoCumplido[]> {
+    const params = alertaId ? new HttpParams().set('alertaId', alertaId) : new HttpParams();
+    return (
+      await firstValueFrom(
+        this.http.get<{ items: RetoCumplido[] }>(
+          `/api/v1/eventos/${eventoId}/asistentes/${asistenteId}/retos-cumplidos`,
+          { params },
+        ),
+      )
+    ).items;
+  }
+
+  async listCanjes(eventoId: string, asistenteId: string): Promise<readonly CanjeDeLaPersona[]> {
+    return (
+      await firstValueFrom(
+        this.http.get<{ items: CanjeDeLaPersona[] }>(
+          `/api/v1/eventos/${eventoId}/asistentes/${asistenteId}/canjes`,
+        ),
+      )
+    ).items;
+  }
+
+  /**
+   * Anula un reto (mueve puntos): la clave la da quien llama, una por diálogo, para que dos
+   * clics seguidos sean una sola anulación.
+   */
+  cancelReto(
+    movimientoId: string,
+    datos: { motivo: string; alertaId: string },
+    clave: string,
+  ): Promise<RetoAnulado> {
+    return firstValueFrom(
+      this.http.post<RetoAnulado>(`/api/v1/movimientos/${movimientoId}/anular`, datos, {
+        headers: new HttpHeaders({ 'Idempotency-Key': clave }),
+      }),
+    );
   }
 
   /** HU-M202: *Descartar todas* con los ids que se ven en la lista. */

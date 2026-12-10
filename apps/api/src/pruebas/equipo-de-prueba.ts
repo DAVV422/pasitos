@@ -15,6 +15,7 @@ import {
   miembrosOrganizacion,
   organizaciones,
   mesas,
+  movimientos,
   pantallas,
   preguntasFrecuentes,
   premios,
@@ -266,6 +267,37 @@ export async function createEventoDePrueba(
       fotos: envioFotoId,
     },
   };
+}
+
+/**
+ * HU-M203: un movimiento del evento para V9 (`/movimientos/:id/anular`). Un check-in de 0 de una
+ * persona nueva: anularlo por la ruta de retos da VALIDACION, sin efectos. Aparte del evento de
+ * prueba para no sumar actividad a los reportes.
+ */
+export async function addMovimientoDePrueba(
+  base: BaseDePrueba,
+  evento: EventoDePrueba,
+): Promise<string> {
+  const { organizacionId, eventoId } = evento;
+  const asistenteId = uuidv7();
+  await base.sistema.db.insert(asistentes).values({
+    id: asistenteId,
+    organizacionId,
+    eventoId,
+    nombre: 'Persona V9',
+    estado: 'registrado',
+  });
+  const id = uuidv7();
+  await base.sistema.db.insert(movimientos).values({
+    id,
+    organizacionId,
+    eventoId,
+    asistenteId,
+    tipo: 'checkin',
+    puntos: 0,
+    origen: 'asistente',
+  });
+  return id;
 }
 
 export interface PersonaDePrueba {

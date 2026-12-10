@@ -16,6 +16,12 @@ export async function buildDatosOperacion(
       from check_ins
      where evento_id = ${eventoId} and anulado_at is not null
   `);
+  // HU-M204: las personas sacadas del evento.
+  const sacadasRes = await tx.execute<{ total: number }>(sql`
+    select count(*)::int as total
+      from asistentes
+     where evento_id = ${eventoId} and sacado_at is not null
+  `);
   const ajustesCatRes = await tx.execute<{ categoria: string; cantidad: number; puntos: number }>(
     sql`
     select coalesce(motivo, 'sin_motivo') as categoria,
@@ -47,6 +53,24 @@ export async function buildDatosOperacion(
      group by coalesce(orig.tipo, 'desconocido')
      order by total desc, tipo asc
   `);
+  // T-M201: anular un reto sube su tope y `entregados` cuenta también lo anulado (como el
+  // contrato). Se agota cuando el movimiento número `tope` llega, anulados incluidos.
+  const retosAnuladosRes = await tx.execute<{
+    numero: number;
+    nombre: string;
+    tope: number;
+    anulados: number;
+  }>(sql`
+    select r.numero, r.nombre, r.tope_total as tope, count(*)::int as anulados
+      from movimientos an
+      join movimientos m on m.id = an.anula_movimiento_id
+      join retos r on r.id = m.reto_id
+     where an.evento_id = ${eventoId}
+       and an.tipo = 'anulacion'
+       and m.tipo = 'reto'
+     group by r.numero, r.nombre, r.tope_total
+     order by r.numero asc
+  `);
   const retosAgotadosRes = await tx.execute<{
     numero: number;
     nombre: string;
@@ -62,12 +86,6 @@ export async function buildDatosOperacion(
          and m.tipo = 'reto'
          and r.tope_total is not null
          and r.tope_total > 0
-         and not exists (
-           select 1 from movimientos an
-            where an.evento_id = ${eventoId}
-              and an.tipo = 'anulacion'
-              and an.anula_movimiento_id = m.id
-         )
     )
     select numero, nombre, tope, created_at as agotado_at
       from ordenados
@@ -184,6 +202,7 @@ export async function buildDatosOperacion(
       porForma: datosEvento.asistencia.porForma,
       porRegistrador: datosEvento.asistencia.porRegistrador ?? [],
       checkInsAnulados: checkInsAnuladosRes.rows.length,
+      personasSacadas: Number(sacadasRes.rows[0]?.total ?? 0),
       motivosAnulacion: groupMotivosTexto(checkInsAnuladosRes.rows.map((r) => r.motivo_anulacion)),
     },
     ajustes: {
@@ -208,6 +227,13 @@ export async function buildDatosOperacion(
         nombre: r.nombre,
         tope: Number(r.tope),
         agotadoAt: new Date(r.agotado_at).toISOString(),
+      })),
+      // T-M201: por qué subió el tope de un reto.
+      conAnulados: retosAnuladosRes.rows.map((r) => ({
+        numero: Number(r.numero),
+        nombre: r.nombre,
+        tope: Number(r.tope),
+        anulados: Number(r.anulados),
       })),
       sinParticipaciones: datosEvento.participacion.porReto
         .filter((r) => r.participaciones === 0)

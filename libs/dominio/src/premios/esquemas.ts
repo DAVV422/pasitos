@@ -110,6 +110,31 @@ export const esquemaAnularCanje = z.object({
   motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
 });
 
+/** HU-M203: anular un reto que cumplió una persona; `alertaId` si viene de una alerta. */
+export const esquemaAnularReto = z.object({
+  motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
+  alertaId: z.uuid().optional(),
+});
+
+/**
+ * HU-M204: sacar a una persona del evento. *Anular también sus retos* viene **sin marcar** (§2).
+ */
+export const esquemaSacarAsistente = z.object({
+  motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
+  anularRetos: z.boolean().default(false),
+  alertaId: z.uuid().optional(),
+});
+
+/** HU-M204 §5: volver a admitir, con motivo. No devuelve los puntos anulados. */
+export const esquemaReadmitirAsistente = z.object({
+  motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
+});
+
+/** HU-M203: los retos cumplidos de una persona, marcando los de una alerta. */
+export const esquemaListarRetosCumplidos = z.object({
+  alertaId: z.uuid().optional(),
+});
+
 export const esquemaListarAjustes = z.object({
   tipo: z.enum(['ajuste', 'otorgado', 'anulacion']).optional(),
   autor: z.uuid().optional(),

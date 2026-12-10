@@ -400,6 +400,13 @@
       "when": 1796600000000,
       "tag": "0056_pantallas_rapidas",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0057_sacar_del_evento",
+      "breakpoints": true
     }
   ]
 }

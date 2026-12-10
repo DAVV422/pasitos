@@ -15,6 +15,7 @@ import {
   IconoComponent,
 } from '@pasitos/ui';
 import { AlertasAbiertasService, AlertasApi, type AlertaPanel } from './alertas-api.service';
+import { EraTrampaComponent } from './era-trampa.component';
 import { EventoActualService } from './evento.layout';
 
 const TIPOS = [
@@ -31,6 +32,7 @@ const TIPOS = [
   'A9',
   'A10',
   'A11',
+  'A12',
 ] as const;
 const ESTADOS = [
   { valor: '', texto: 'Por revisar' },
@@ -56,6 +58,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
     ChipComponent,
     DialogoComponent,
     EncabezadoPaginaComponent,
+    EraTrampaComponent,
     EstadoComponent,
     IconoComponent,
     RouterLink,
@@ -135,7 +138,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
                     >Ver persona</a
                   >
                 }
-                <button pxBoton type="button" (click)="abrir(a, 'revisada')">Era trampa</button>
+                <button pxBoton type="button" (click)="openEraTrampa(a)">Era trampa</button>
                 <button pxBoton="fantasma" type="button" (click)="abrir(a, 'descartar')">
                   Falsa alarma
                 </button>
@@ -190,6 +193,14 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
       </button>
     </pnl-dialogo>
 
+    <adm-era-trampa
+      [alerta]="trampa()"
+      [eventoId]="eventoId()"
+      [zonaHoraria]="zona()"
+      (cerrado)="trampa.set(null)"
+      (resuelta)="onResuelta()"
+    />
+
     <pnl-dialogo titulo="Descartar todas" [abierto]="lote() !== null" (cerrado)="lote.set(null)">
       <p data-testid="texto-lote">{{ textoLote() }}</p>
       <px-campo
@@ -237,6 +248,9 @@ export class AlertasPage {
   /** Los ids que se veían al abrir *Descartar todas*: las que lleguen después no se cierran. */
   protected readonly lote = signal<readonly string[] | null>(null);
   protected readonly enviando = signal(false);
+  /** HU-M203: la alerta con persona abierta en *Era trampa*. */
+  protected readonly trampa = signal<AlertaPanel | null>(null);
+  protected readonly zona = computed(() => this.actual.evento()?.zonaHoraria ?? 'America/La_Paz');
   /** Las que entran en *Descartar todas*: los *No fui yo* se atienden de a uno. */
   protected readonly paraLote = computed(() =>
     (this.alertas() ?? []).filter((a) => a.tipo !== 'no_fui_yo'),
@@ -290,6 +304,22 @@ export class AlertasPage {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  /**
+   * HU-M203: con persona, abre sus retos para anular los que correspondan; sin persona (A3, A6),
+   * pide la nota como siempre.
+   */
+  protected openEraTrampa(alerta: AlertaPanel): void {
+    if (alerta.asistente) this.trampa.set(alerta);
+    else this.abrir(alerta, 'revisada');
+  }
+
+  protected async onResuelta(): Promise<void> {
+    this.trampa.set(null);
+    this.avisos.ok('Alerta cerrada como «Era trampa».');
+    await this.load();
+    void this.abiertas.refresh();
   }
 
   protected abrir(alerta: AlertaPanel, accion: 'revisada' | 'descartar'): void {

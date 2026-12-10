@@ -85,8 +85,11 @@ export class AsistenteGuard implements CanActivate {
           (tx) => checkA7(tx, contexto),
         ),
     });
-    const { llavePublica, ...contexto } = sesion;
+    const { llavePublica, sacado, ...contexto } = sesion;
     request.asistente = contexto;
+    if (opciones.participa && sacado) {
+      throw new AppError('ASISTENTE_SACADO');
+    }
     if (opciones.firmaDeArchivo) {
       // HU-322: se verifica al leer el archivo, con su hash.
       request.verifyFirmaArchivo = async (hashArchivo) => {

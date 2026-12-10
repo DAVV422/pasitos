@@ -74,11 +74,22 @@ export class AccesosPuertaService {
   ): Promise<AccesoGenerado> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const [asistente] = await tx
-        .select({ id: asistentes.id, nombre: asistentes.nombre, estado: asistentes.estado })
+        .select({
+          id: asistentes.id,
+          nombre: asistentes.nombre,
+          estado: asistentes.estado,
+          sacadoAt: asistentes.sacadoAt,
+        })
         .from(asistentes)
         .where(and(eq(asistentes.id, asistenteId), eq(asistentes.eventoId, contexto.eventoId)))
         .for('update');
       if (!asistente) throw new AppError('NO_ENCONTRADO');
+      // HU-M204 §3: a una persona sacada no se le genera acceso: primero hay que volver a admitirla.
+      if (asistente.sacadoAt) {
+        throw new AppError('ASISTENTE_SACADO', {
+          detail: 'Fue sacada del evento. Pide a un coorganizador que la vuelva a admitir.',
+        });
+      }
       if (asistente.estado === 'cancelado') throw new AppError('ASISTENTE_CANCELADO');
       const [evento] = await tx
         .select({ estado: eventos.estado })

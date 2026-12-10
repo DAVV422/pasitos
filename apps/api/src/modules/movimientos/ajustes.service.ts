@@ -294,6 +294,7 @@ export class AjustesService {
             ? await this.anulaciones.cancelMovimiento(tx, {
                 movimientoId: canje.movimientoId,
                 autorId: contexto.usuarioId,
+                actor: toActor(contexto),
                 motivo,
               })
             : null;

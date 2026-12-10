@@ -19,6 +19,7 @@ import type { ContextoEvento } from '../../common/permisos/marcas';
 import { verifyQrEntrada } from '../acceso/entrada';
 import type { FirmaVerificada } from '../../common/sesion/asistente';
 import { runIdempotente } from '../acceso/idempotencia';
+import { checkA12 } from '../acceso/reglas-alertas';
 import type { RegistroTecnicoService } from '../acceso/registro-tecnico';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
@@ -193,6 +194,19 @@ export class CarnetsService {
               },
             });
           }
+          // HU-M204 §4: por si el carnet llega después del registro (A12, solo avisa).
+          await checkA12(
+            tx,
+            {
+              organizacionId: contexto.organizacionId,
+              eventoId: contexto.eventoId,
+              asistenteId,
+              email: null,
+              celular: null,
+              ci,
+            },
+            this.cifrador,
+          );
           // Los puntos del reto, con su tope, como cualquier reto otorgado por el equipo. Si ya los
           // ganó (se deshizo y se vuelve a verificar), no se repiten: el reto es una vez por persona
           // y el libro cuenta también la participación anulada.
@@ -341,6 +355,7 @@ export class CarnetsService {
               await this.anulaciones.cancelMovimiento(tx, {
                 movimientoId: movimiento.id,
                 autorId: contexto.usuarioId,
+                actor: toActor(contexto),
                 motivo,
               });
             }

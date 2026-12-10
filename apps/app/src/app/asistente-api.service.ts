@@ -38,6 +38,8 @@ export interface EstadoApp {
     readonly celularCargado: boolean;
   };
   readonly saldo: number;
+  /** HU-M204: sacada del evento; la franja *"Ya no participas en este evento."* */
+  readonly sacado?: boolean;
   /** HU-401: lo que venció al cierre. */
   readonly vencidos: number;
   readonly evento: {

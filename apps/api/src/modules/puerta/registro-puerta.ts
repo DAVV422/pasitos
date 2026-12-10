@@ -19,7 +19,7 @@ import { toActor } from '../bitacora/actores';
 import { resolveCelular } from '../registro/celular';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { normalizado } from '../invitados/asistentes.service';
-import { checkA3 } from '../acceso/reglas-alertas';
+import { checkA12, checkA3 } from '../acceso/reglas-alertas';
 import type { CheckInService } from './check-in.service';
 import type { FichaPuerta } from './puerta.service';
 
@@ -102,6 +102,15 @@ export class RegistroPuertaService {
           eventoId: contexto.eventoId,
           registradorId: contexto.usuarioId,
           ahora: new Date(),
+        });
+        // HU-M204 §4: A12 si coincide con alguien sacado del evento (el registro pasa igual).
+        await checkA12(tx, {
+          organizacionId: contexto.organizacionId,
+          eventoId: contexto.eventoId,
+          asistenteId: id,
+          email,
+          celular,
+          ci: null,
         });
         if (email) {
           // V22: solo un aviso, con la prioridad de la puerta (D57).
