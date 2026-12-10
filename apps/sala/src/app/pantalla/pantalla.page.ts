@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { TEXTOS_RETO_AGOTADO } from '@pasitos/dominio';
 import { buildQrReto, getFranjaQr, toBase64Url } from '@pasitos/firmas';
 import { AvisoComponent, IconoComponent, QrComponent } from '@pasitos/ui';
 import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
@@ -161,9 +162,14 @@ function newNonce(): string {
           </section>
         }
         @case ('agotado') {
-          <section class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <h1 class="font-display text-4xl font-extrabold">{{ e.reto?.nombre }}</h1>
-            <p class="text-2xl">Este reto ya entregó todos sus premios.</p>
+          <!-- HU-M209: se queda en el reto agotado hasta que el operador lo cambie. -->
+          <section
+            class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+            data-testid="reto-agotado"
+          >
+            <p class="font-display text-3xl font-bold">{{ e.reto?.nombre }}</p>
+            <h1 class="font-display text-5xl font-extrabold">{{ textosAgotado.titulo }}</h1>
+            <p class="text-2xl">{{ textosAgotado.explicacion }}</p>
           </section>
         }
         @default {
@@ -195,6 +201,7 @@ function newNonce(): string {
               [fijado]="e.fijado"
               [pinCambioReto]="e.pinCambioReto"
               [pantallaNumero]="e.pantalla.numero"
+              [destacado]="e.estado === 'agotado'"
               (cambio)="loadEstado()"
             />
           }
@@ -209,6 +216,7 @@ function newNonce(): string {
   `,
 })
 export class PantallaPage {
+  protected readonly textosAgotado = TEXTOS_RETO_AGOTADO;
   private readonly api = inject(SalaApi);
   private readonly router = inject(Router);
   private readonly terminalActual = inject(TerminalActual);
@@ -290,6 +298,8 @@ export class PantallaPage {
         'pantalla.reanudada',
         'pantalla.reto',
         'pantalla.config',
+        'reto.agotado',
+        'reto.cambiado',
         'evento.pausado',
         'evento.reanudado',
         'evento.cerrado',
@@ -323,6 +333,9 @@ export class PantallaPage {
       'pantalla.reto',
       // T-M202: cambió si se pide el PIN para cambiar de reto.
       'pantalla.config',
+      // HU-M209: un reto se agotó, o subió su tope y la pantalla vuelve sola al QR.
+      'reto.agotado',
+      'reto.cambiado',
       'evento.pausado',
       'evento.reanudado',
       'evento.cerrado',

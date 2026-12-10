@@ -93,7 +93,7 @@ describe('Ver como asistente', () => {
     chooseEstado(html, 'agotado');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(html.textContent).toContain('Se acabaron los puntos de este reto');
+    expect(html.textContent).toContain('Agotado: llegó a su límite de participación.');
   });
 
   it('sin hora de inicio no ofrece *Todavía no empieza*', async () => {

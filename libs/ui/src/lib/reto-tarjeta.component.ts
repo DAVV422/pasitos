@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TEXTOS_RETO_AGOTADO } from '@pasitos/dominio';
 import { ChipComponent, type VarianteChip } from './chip.component';
 import { IconoComponent } from './icono.component';
 import { getIconoTipoReto } from './reto-descripcion.component';
@@ -102,7 +103,7 @@ export interface RetoTarjeta {
         }
         @case ('agotado') {
           <p class="text-muted flex items-center gap-2 text-sm">
-            <px-icono nombre="lock" [tamano]="16" />Se acabaron los puntos de este reto
+            <px-icono nombre="lock" [tamano]="16" />{{ textoAgotado }}
           </p>
         }
         @default {
@@ -116,6 +117,8 @@ export interface RetoTarjeta {
 })
 export class RetoTarjetaComponent {
   readonly reto = input.required<RetoTarjeta>();
+  /** HU-M209: el mismo texto que la pantalla y el panel. */
+  protected readonly textoAgotado = TEXTOS_RETO_AGOTADO.enLaApp;
   /** En la lista: el nombre lleva al detalle y se ve el comienzo de la descripción. */
   readonly enlace = input(true);
 

@@ -447,6 +447,45 @@ describe('Pantallas rápidas en la feria (fase M2, etapa 3)', () => {
     ).toBe(404);
   });
 
+  it('HU-M209: el reto agotado se queda en su pantalla, no se elige y vuelve al QR al subir el tope', async () => {
+    const { tablet, reto } = await soloEn('Agotado');
+    const otro = (await estado(tablet)).json().opciones.find((o: { id: string }) => o.id !== reto)
+      .id as string;
+    expect(
+      (await control(tablet, { accion: 'cambiar_reto', retoId: reto, pin: PIN })).statusCode,
+    ).toBe(200);
+    await base.sistema.db.update(retos).set({ entregados: 100 }).where(eq(retos.id, reto));
+    await base.sistema.db.update(retos).set({ entregados: 100 }).where(eq(retos.id, otro));
+
+    const agotada = (await estado(tablet)).json();
+    expect([agotada.estado, agotada.reto.id]).toEqual(['agotado', reto]);
+    expect(agotada.opciones.every((o: { agotado: boolean }) => o.agotado)).toBe(true);
+    // El que ya está fijado puede quedarse; otro agotado, no (ni en otra pestaña).
+    expect(
+      (await control(tablet, { accion: 'cambiar_reto', retoId: reto, pin: PIN })).statusCode,
+    ).toBe(200);
+    for (const respuesta of [
+      await control(tablet, { accion: 'cambiar_reto', retoId: otro, pin: PIN }),
+      await abrirPestana(tablet, { retoId: otro, pin: PIN }),
+    ]) {
+      expect(respuesta.statusCode).toBe(400);
+      expect(respuesta.json().errors).toEqual([
+        { field: 'retoId', code: 'AGOTADO', message: 'Ese reto ya llegó a su límite.' },
+      ]);
+    }
+
+    // Subir el tope (HU-207): aviso `reto.cambiado` y la pantalla vuelve sola al QR.
+    expect((await pedir('PATCH', `/retos/${reto}`, dueno, { topeTotal: 150 })).statusCode).toBe(
+      200,
+    );
+    const avisos = await base.sistema.db
+      .select({ payload: outbox.payload })
+      .from(outbox)
+      .where(and(eq(outbox.eventoId, evento.eventoId), eq(outbox.tipo, 'reto.cambiado')));
+    expect(avisos.some((a) => (a.payload as { retoId?: string }).retoId === reto)).toBe(true);
+    expect((await estado(tablet)).json().estado).toBe('activa');
+  });
+
   it('HU-M207: al cerrar el evento se desconectan todas las pestañas', async () => {
     const { tablet, reto } = await soloEn('Cierre');
     const { pantallaId } = (await abrirPestana(tablet, { retoId: reto, pin: PIN })).json();

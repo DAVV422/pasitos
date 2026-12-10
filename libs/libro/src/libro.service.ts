@@ -163,6 +163,22 @@ export class LibroService {
         movimientoId: movimiento.id,
       });
       await this.repositorio.incrementEntregados(tx, nuevo.retoId);
+      // HU-M209: con este llegó a su tope. Un aviso para el equipo y las pantallas del lugar.
+      if (contextoReto.entregados + 1 >= contextoReto.topeTotal) {
+        const reto = await this.repositorio.getRetoParaAviso(tx, nuevo.retoId);
+        await this.repositorio.insertOutbox(tx, {
+          id: uuidv7(),
+          tipo: 'reto.agotado',
+          eventoId: nuevo.eventoId,
+          payload: {
+            eventoId: nuevo.eventoId,
+            retoId: nuevo.retoId,
+            nombre: reto?.nombre ?? '',
+            lugar: reto?.lugar ?? null,
+            pantallas: reto?.pantallas ?? [],
+          },
+        });
+      }
     }
 
     const saldoNuevo = await this.repositorio.addSaldo(tx, nuevo.asistenteId, puntos);

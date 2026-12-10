@@ -159,6 +159,9 @@ export class EventoLayout {
       const evento = this.actual.evento();
       if (evento && canDo(evento.miRol, 'bitacora.read'))
         this.alertas.watch(evento.id, this.destroy);
+      // HU-M209: el operador de stand se entera de un reto agotado de su lugar.
+      else if (evento?.miRol === 'operador_stand')
+        this.alertas.watch(evento.id, this.destroy, false);
       // HU-323: las fotos por revisar, para quien revisa (D, C o responsable de un reto).
       // HU-M115: un financiador limitado a un sponsor no accede a fotos ni alertas.
       if (evento && !evento.miSponsorAlcance) this.fotos.watch(evento.id, this.destroy);

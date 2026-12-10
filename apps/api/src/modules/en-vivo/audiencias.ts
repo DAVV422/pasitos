@@ -216,10 +216,46 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
 
     // HU-309: el contenido cambió; la app vuelve a pedir `/app/evento` (la caché ya se invalidó).
     case 'evento.contenido_actualizado':
-    case 'reto.cambiado':
       return suscriptor.tipo === 'asistente'
         ? { evento: 'contenido.actualizado', datos: {}, agrupar: 'contenido' }
         : null;
+
+    // HU-M209: si subió el tope (HU-207, T-M201), las pantallas vuelven solas al QR.
+    case 'reto.cambiado':
+      if (suscriptor.tipo === 'pantalla') {
+        return {
+          evento: 'reto.cambiado',
+          datos: { retoId: texto(payload, 'retoId') },
+          agrupar: 'reto',
+        };
+      }
+      return suscriptor.tipo === 'asistente'
+        ? { evento: 'contenido.actualizado', datos: {}, agrupar: 'contenido' }
+        : null;
+
+    // HU-M209: un reto llegó a su tope. Un aviso (no una alerta) para D y C, y para el operador de
+    // stand con pantallas en ese lugar; las pantallas del lugar refrescan su estado.
+    case 'reto.agotado': {
+      const delLugar = Array.isArray(payload['pantallas'])
+        ? (payload['pantallas'] as unknown[]).filter((p): p is string => typeof p === 'string')
+        : [];
+      const datosAviso = {
+        retoId: texto(payload, 'retoId'),
+        nombre: texto(payload, 'nombre'),
+        lugar: texto(payload, 'lugar'),
+      };
+      if (suscriptor.tipo === 'pantalla') {
+        return delLugar.includes(suscriptor.pantallaId)
+          ? { evento: aviso.tipo, datos: datosAviso }
+          : null;
+      }
+      if (suscriptor.tipo !== 'equipo') return null;
+      const leToca =
+        ORGANIZADORES.includes(suscriptor.rol) ||
+        (suscriptor.rol === 'operador_stand' &&
+          delLugar.some((p) => suscriptor.pantallas.includes(p)));
+      return leToca ? { evento: aviso.tipo, datos: datosAviso } : null;
+    }
 
     // Lo del evento entero: a todos los canales. HU-401: `evento.cierre_proximo` es *"Los puntos
     // vencen a las 19:00"* (los datos traen la hora, `cierreAt`).

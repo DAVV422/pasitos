@@ -1,5 +1,15 @@
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
-import { eventos, movimientos, outbox, participaciones, retos, saldos, type Tx } from '@pasitos/db';
+import {
+  eventos,
+  lugares,
+  movimientos,
+  outbox,
+  pantallas,
+  participaciones,
+  retos,
+  saldos,
+  type Tx,
+} from '@pasitos/db';
 import { TIPOS_GANANCIA } from '@pasitos/dominio';
 
 export type FilaMovimiento = typeof movimientos.$inferSelect;
@@ -92,6 +102,23 @@ export class LibroRepository {
       .update(retos)
       .set({ entregados: sql`${retos.entregados} + 1`, updatedAt: sql`now()` })
       .where(eq(retos.id, retoId));
+  }
+
+  /** HU-M209: lo que dice el aviso de un reto agotado (su lugar y las pantallas de ese lugar). */
+  async getRetoParaAviso(tx: Tx, retoId: string) {
+    const [reto] = await tx
+      .select({ nombre: retos.nombre, lugarId: retos.lugarId, lugar: lugares.nombre })
+      .from(retos)
+      .leftJoin(lugares, eq(lugares.id, retos.lugarId))
+      .where(eq(retos.id, retoId));
+    if (!reto) return null;
+    const delLugar = reto.lugarId
+      ? await tx
+          .select({ id: pantallas.id })
+          .from(pantallas)
+          .where(eq(pantallas.lugarId, reto.lugarId))
+      : [];
+    return { ...reto, pantallas: delLugar.map((p) => p.id) };
   }
 
   async addSaldo(tx: Tx, asistenteId: string, puntos: number): Promise<number> {

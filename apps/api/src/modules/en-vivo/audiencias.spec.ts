@@ -59,7 +59,42 @@ describe('Audiencias de los avisos en vivo (T-301)', () => {
         agrupar: 'contenido',
       });
       expect(toAvisoEnVivo(aviso(tipo, {}), equipo('dueno'))).toBeNull();
-      expect(toAvisoEnVivo(aviso(tipo, {}), pantalla())).toBeNull();
+    }
+    expect(toAvisoEnVivo(aviso('evento.contenido_actualizado', {}), pantalla())).toBeNull();
+  });
+
+  it('HU-M209: un reto que cambia (subió el tope) hace que las pantallas refresquen su estado', () => {
+    expect(toAvisoEnVivo(aviso('reto.cambiado', { retoId: 'r-1' }), pantalla())).toEqual({
+      evento: 'reto.cambiado',
+      datos: { retoId: 'r-1' },
+      agrupar: 'reto',
+    });
+  });
+
+  it('HU-M209: el reto agotado llega a D y C, al operador del lugar y a las pantallas del lugar', () => {
+    const agotado = aviso('reto.agotado', {
+      retoId: 'r-1',
+      nombre: 'Trivia Marca Uno',
+      lugar: 'Stand 4',
+      pantallas: ['p-1'],
+    });
+    const datos = { retoId: 'r-1', nombre: 'Trivia Marca Uno', lugar: 'Stand 4' };
+    for (const s of [equipo('dueno'), equipo('coorganizador'), pantalla('p-1')]) {
+      expect(toAvisoEnVivo(agotado, s)).toEqual({ evento: 'reto.agotado', datos });
+    }
+    expect(toAvisoEnVivo(agotado, equipo('operador_stand', { pantallas: ['p-1'] }))).toEqual({
+      evento: 'reto.agotado',
+      datos,
+    });
+    for (const s of [
+      equipo('operador_stand', { pantallas: ['p-2'] }),
+      equipo('financiador'),
+      equipo('registrador'),
+      pantalla('p-2'),
+      asistente(),
+      mesa(),
+    ]) {
+      expect(toAvisoEnVivo(agotado, s)).toBeNull();
     }
   });
 

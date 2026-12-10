@@ -259,6 +259,45 @@ describe('libro de movimientos', () => {
       expect(codigos.filter((c) => c === 'TOPE_ALCANZADO')).toHaveLength(40);
       const [filaReto] = await base.sistema.db.select().from(retos).where(eq(retos.id, reto.id));
       expect(filaReto?.entregados).toBe(10);
+      // HU-M209: el aviso de agotado sale una sola vez.
+      const avisos = await base.sistema.db
+        .select()
+        .from(outbox)
+        .where(and(eq(outbox.eventoId, eventoId), eq(outbox.tipo, 'reto.agotado')));
+      expect(avisos).toHaveLength(1);
+    });
+
+    it('HU-M209: el escaneo que llega al tope avisa que el reto se agotó; el siguiente, TOPE_ALCANZADO', async () => {
+      const { organizacionId, eventoId } = await createOrganizacionYEvento(base.sistema.db);
+      const [a, b, c] = await createAsistentes(base.app.db, organizacionId, eventoId, 3);
+      const reto = await createReto(base.app.db, organizacionId, eventoId, { topeTotal: 2 });
+      const avisos = () =>
+        base.sistema.db
+          .select()
+          .from(outbox)
+          .where(and(eq(outbox.eventoId, eventoId), eq(outbox.tipo, 'reto.agotado')));
+      const reclamar = (asistenteId: string | undefined) =>
+        mover(organizacionId, {
+          eventoId,
+          asistenteId: asistenteId ?? '',
+          tipo: 'reto',
+          origen: 'asistente',
+          retoId: reto.id,
+        });
+
+      await reclamar(a);
+      expect(await avisos()).toHaveLength(0);
+      await reclamar(b);
+      const [aviso] = await avisos();
+      expect(aviso?.payload).toEqual({
+        eventoId,
+        retoId: reto.id,
+        nombre: expect.any(String),
+        lugar: null,
+        pantallas: [],
+      });
+      await expect(reclamar(c)).rejects.toMatchObject({ code: 'TOPE_ALCANZADO' });
+      expect(await avisos()).toHaveLength(1);
     });
 
     it('dos descuentos simultáneos con saldo para uno: uno pasa y el otro no', async () => {

@@ -28,10 +28,11 @@ export const MARCA_PESTANA = '#pestana';
   host: { '(click)': '$event.stopPropagation()' },
   template: `
     @if (!abierto()) {
+      <!-- HU-M209: con el reto agotado, más visible para que el operador lo note. -->
       <button
-        pxBoton="secundario"
+        [pxBoton]="destacado() ? 'primario' : 'secundario'"
         type="button"
-        class="h-12 px-5 text-lg shadow-sm"
+        [class]="destacado() ? 'h-16 px-6 text-xl shadow-md' : 'h-12 px-5 text-lg shadow-sm'"
         data-testid="cambiar-reto"
         (click)="open()"
       >
@@ -123,6 +124,8 @@ export class CambiarRetoComponent {
   /** T-M202: el evento pide el PIN para cambiar de reto. */
   readonly pinCambioReto = input(true);
   readonly pantallaNumero = input(0);
+  /** HU-M209: el reto de la pantalla está agotado. */
+  readonly destacado = input(false);
   /** El servidor confirmó: hay que volver a pedir el estado. */
   readonly cambio = output<void>();
 

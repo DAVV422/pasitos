@@ -138,6 +138,7 @@ export class ControlesPantallaService {
         ahora,
       ).find((r) => r.id === datos.retoId);
       if (!reto) throw errorRetoNoDisponible();
+      if (reto.entregados >= reto.topeTotal) throw errorRetoAgotado();
       const id = uuidv7();
       const [nueva] = await tx
         .insert(pantallas)
@@ -392,7 +393,10 @@ export class ControlesPantallaService {
             pantalla.lugarId,
             ahora,
           );
-          if (!opciones.some((o) => o.id === retoId)) throw errorRetoNoDisponible();
+          const opcion = opciones.find((o) => o.id === retoId);
+          if (!opcion) throw errorRetoNoDisponible();
+          // HU-M209: un reto agotado no se elige (el que ya está fijado puede quedarse).
+          if (opcion.agotado && retoId !== pantalla.retoFijadoId) throw errorRetoAgotado();
         }
         cambios = { retoActualId: retoId, epoca: pantalla.epoca + 1 };
         break;
@@ -548,5 +552,12 @@ function errorRetoNoDisponible(): AppError {
         message: 'Ese reto no es de este lugar o no está en horario.',
       },
     ],
+  });
+}
+
+/** HU-M209: el reto llegó a su tope. */
+function errorRetoAgotado(): AppError {
+  return new AppError('VALIDACION', {
+    errors: [{ field: 'retoId', code: 'AGOTADO', message: 'Ese reto ya llegó a su límite.' }],
   });
 }

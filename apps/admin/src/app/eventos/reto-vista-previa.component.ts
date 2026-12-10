@@ -52,7 +52,7 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
   { valor: 'disponible', texto: 'Por hacer', grupo: 'Por hacer' },
   { valor: 'desde', texto: 'Todavía no empieza', grupo: 'Más tarde' },
   { valor: 'completado', texto: 'Ya lo completó', grupo: 'Completados' },
-  { valor: 'agotado', texto: 'Se acabaron los puntos', grupo: 'Cerrados' },
+  { valor: 'agotado', texto: 'Agotado', grupo: 'Cerrados' },
 ];
 
 /**

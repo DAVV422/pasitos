@@ -8,7 +8,13 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { NOMBRES_ROL, canDo, findSponsorEnNombre, type RolEvento } from '@pasitos/dominio';
+import {
+  NOMBRES_ROL,
+  canDo,
+  findSponsorEnNombre,
+  getTextoTopeAlcanzado,
+  type RolEvento,
+} from '@pasitos/dominio';
 import {
   hasResponsables,
   MODOS_QR,
@@ -686,6 +692,9 @@ function toIso(local: string): string | null {
                 @if (reto.estado === 'desactivado') {
                   <px-chip variante="atenuado">Desactivado</px-chip>
                 }
+                @if (reto.entregados >= reto.topeTotal) {
+                  <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
+                }
                 @if (publicado() && !reto.registradoEnStellar && reto.estado === 'activo') {
                   <px-chip variante="puntos">Registrando en Stellar…</px-chip>
                 }
@@ -714,9 +723,25 @@ function toIso(local: string): string | null {
                   [style.width.%]="(100 * reto.entregados) / reto.topeTotal"
                 ></div>
               </div>
-              <p class="text-muted mt-1 text-sm">
-                {{ reto.entregados }} de {{ reto.topeTotal }} participaciones
-              </p>
+              @if (reto.entregados >= reto.topeTotal) {
+                <!-- HU-M209: agotado, con el atajo para subir el tope. -->
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+                  <span>{{ textoTope(reto) }}</span>
+                  @if (puedeEditar()) {
+                    <button
+                      type="button"
+                      class="text-brand min-h-11 font-semibold underline"
+                      (click)="start(reto)"
+                    >
+                      Subir el tope
+                    </button>
+                  }
+                </p>
+              } @else {
+                <p class="text-muted mt-1 text-sm">
+                  {{ reto.entregados }} de {{ reto.topeTotal }} participaciones
+                </p>
+              }
             </div>
             @if (reto.tipo === 'qr' && !reto.tienePantalla) {
               <px-aviso class="mt-2" variante="advertencia"
@@ -928,6 +953,11 @@ export class RetosPage implements OnInit {
       ...this.form(),
       enlaces: this.form().enlaces.filter((_, i) => i !== indice),
     });
+  }
+
+  /** HU-M209: *"Llegó a su tope: 100 de 100."*. */
+  protected textoTope(reto: RetoPanel): string {
+    return getTextoTopeAlcanzado(reto.entregados, reto.topeTotal);
   }
 
   protected start(reto: RetoPanel | null): void {
