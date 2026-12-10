@@ -75,6 +75,8 @@ export const eventos = pgTable(
     topeAjuste: integer('tope_ajuste').notNull().default(100),
     // D30: si los retos piden haber pasado por la puerta (ajuste 10).
     retosRequierenCheckIn: boolean('retos_requieren_check_in').notNull().default(true),
+    // T-M202: cambiar de reto en la pantalla (y abrir otra pestaña) pide el PIN.
+    pinCambioReto: boolean('pin_cambio_reto').notNull().default(true),
     // HU-206: información para asistentes y la página pública.
     descripcion: text('descripcion'),
     contacto: text('contacto'),

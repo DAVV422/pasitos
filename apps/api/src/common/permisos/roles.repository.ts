@@ -1,10 +1,11 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   archivos,
   eventos,
   miembroTerminales,
   miembrosEvento,
   miembrosOrganizacion,
+  pantallas,
   type Db,
 } from '@pasitos/db';
 import { isRolEvento, type RolEvento } from '@pasitos/dominio';
@@ -111,12 +112,21 @@ export class RolesRepository {
       .select({ pantallaId: miembroTerminales.pantallaId, mesaId: miembroTerminales.mesaId })
       .from(miembroTerminales)
       .where(eq(miembroTerminales.miembroEventoId, miembro.id));
+    const suyas = terminales.flatMap((t) => (t.pantallaId ? [t.pantallaId] : []));
+    // HU-M207: las pestañas abiertas desde una pantalla son de quien tiene la pantalla.
+    const pestanas =
+      suyas.length === 0
+        ? []
+        : await this.sistema
+            .select({ id: pantallas.id })
+            .from(pantallas)
+            .where(inArray(pantallas.pantallaMadreId, suyas));
     return {
       rol: miembro.rol,
       miembroId: miembro.id,
       sponsorAlcance: miembro.rol === 'financiador' ? miembro.sponsorId : null,
       terminales: {
-        pantallas: terminales.flatMap((t) => (t.pantallaId ? [t.pantallaId] : [])),
+        pantallas: [...suyas, ...pestanas.map((p) => p.id)],
         mesas: terminales.flatMap((t) => (t.mesaId ? [t.mesaId] : [])),
       },
     };

@@ -89,6 +89,8 @@ export const esquemaEditarEvento = z
     retosRequierenCheckIn: z.boolean(),
     topePuntosPersona: z.number().int().min(1).max(1_000_000).nullable(),
     topeAjuste: z.number().int().min(1).max(10_000),
+    // T-M202: pedir el PIN para cambiar de reto (y abrir otra pestaña) en las pantallas.
+    pinCambioReto: z.boolean(),
   })
   .partial()
   .strict()

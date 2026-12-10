@@ -28,8 +28,20 @@ export interface EstadoSala {
   /** HU-319: con un QR de registro asignado, la tablet muestra ese QR en vez del de los retos. */
   readonly modo: 'reto' | 'registro';
   readonly registro: { readonly nombre: string; readonly registros: number } | null;
-  readonly opciones: readonly { readonly id: string; readonly nombre: string }[];
+  readonly opciones: readonly OpcionReto[];
   readonly fijado: boolean;
+  /** T-M202: si cambiar de reto (y abrir otra pestaña) pide el PIN. */
+  readonly pinCambioReto: boolean;
+  /** HU-M207: si es una pestaña abierta desde otra pantalla. */
+  readonly pestana: boolean;
+}
+
+/** HU-M206: un reto que se puede elegir, con la pantalla que lo muestra. */
+export interface OpcionReto {
+  readonly id: string;
+  readonly nombre: string;
+  readonly enPantalla: { readonly numero: number; readonly nombre: string } | null;
+  readonly agotado: boolean;
 }
 
 /** HU-319: la franja del QR de registro, firmada por el servidor. */
@@ -75,12 +87,26 @@ export class SalaApi {
     ).franja;
   }
 
-  control(accion: AccionPantalla, pin: string, retoId?: string | null): Promise<unknown> {
+  /** Sin PIN (`null`) solo si el evento no lo pide para cambiar de reto (T-M202). */
+  control(accion: AccionPantalla, pin: string | null, retoId?: string | null): Promise<unknown> {
     return firstValueFrom(
       this.http.post('/api/v1/sala/controles', {
         accion,
-        pin,
+        ...(pin !== null ? { pin } : {}),
         ...(retoId !== undefined ? { retoId } : {}),
+      }),
+    );
+  }
+
+  /** HU-M207: otra pantalla del lugar, fijada a ese reto, con su enlace para conectarla. */
+  createPestana(
+    retoId: string,
+    pin: string | null,
+  ): Promise<{ pantallaId: string; enlace: string }> {
+    return firstValueFrom(
+      this.http.post<{ pantallaId: string; enlace: string }>('/api/v1/sala/pestanas', {
+        retoId,
+        ...(pin !== null ? { pin } : {}),
       }),
     );
   }

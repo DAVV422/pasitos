@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import {
   canjeItems,
   canjes,
@@ -7,6 +7,7 @@ import {
   eventos,
   invitaciones,
   outbox,
+  pantallas,
   premios,
   qrRegistro,
   registrosTecnicos,
@@ -178,6 +179,24 @@ export async function closeEvento(
     .update(qrRegistro)
     .set({ estado: 'invalidado' })
     .where(and(eq(qrRegistro.eventoId, eventoId), eq(qrRegistro.estado, 'activo')));
+
+  // HU-M207: las pestañas abiertas desde una pantalla se desconectan solas (sin borrarlas: tienen
+  // QR emitidos y escaneos).
+  await tx
+    .update(pantallas)
+    .set({
+      sessionTokenHash: null,
+      estado: 'desconectada',
+      epoca: sql`${pantallas.epoca} + 1`,
+      updatedAt: ahora,
+    })
+    .where(
+      and(
+        eq(pantallas.eventoId, eventoId),
+        isNotNull(pantallas.pantallaMadreId),
+        ne(pantallas.estado, 'desconectada'),
+      ),
+    );
 
   // 6. Los 30 días de los datos del dispositivo cuentan desde el cierre (HU-409, ajuste 1).
   const borrarAt = new Date(ahora.getTime() + DIAS_DESPUES_DEL_CIERRE * 86_400_000);

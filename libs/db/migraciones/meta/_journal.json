@@ -386,6 +386,13 @@
       "when": 1796400000000,
       "tag": "0054_alertas_huella_iphone",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0056_pantallas_rapidas",
+      "breakpoints": true
     }
   ]
 }

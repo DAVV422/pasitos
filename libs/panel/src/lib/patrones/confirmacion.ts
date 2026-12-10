@@ -16,6 +16,8 @@ export interface PedidoConfirmacion {
   readonly texto?: string | undefined;
   /** El botón que acepta: un verbo (*Borrar*, *Publicar*), nunca *Aceptar*. */
   readonly aceptar: string;
+  /** El botón que no hace nada, si conviene decir qué se conserva (*Mantener el PIN*). */
+  readonly cancelar?: string;
   /** En rojo: borra, quita o no se puede deshacer. */
   readonly peligro?: boolean;
 }
@@ -104,7 +106,7 @@ export class ConfirmacionService {
         }
       }
       <button pnlPie type="button" pxBoton="secundario" (click)="confirmacion.resolve(null)">
-        Cancelar
+        {{ actual?.pedido?.cancelar ?? 'Cancelar' }}
       </button>
       <button
         pnlPie

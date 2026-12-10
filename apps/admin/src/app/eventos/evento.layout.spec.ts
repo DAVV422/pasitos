@@ -35,6 +35,7 @@ function buildEvento(miRol: RolEvento): EventoDetalle {
       retosRequierenCheckIn: true,
       topePuntosPersona: null,
       topeAjuste: 100,
+      pinCambioReto: true,
     },
     descripcion: null,
     contacto: null,

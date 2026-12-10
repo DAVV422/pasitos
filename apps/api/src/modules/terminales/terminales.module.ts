@@ -20,7 +20,8 @@ import { TerminalesService } from './terminales.service';
         new TerminalesService(db.db, reloj, config.PUBLIC_URL),
     },
   ],
-  // Los canales en vivo de la sala y la mesa resuelven la tablet con su sesión (T-301).
-  exports: [ConexionService],
+  // Los canales en vivo de la sala y la mesa resuelven la tablet con su sesión (T-301). Las
+  // pestañas de la pantalla se cierran con la desconexión de siempre (HU-M207).
+  exports: [ConexionService, TerminalesService],
 })
 export class TerminalesModule {}

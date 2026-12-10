@@ -40,6 +40,7 @@ interface Formulario {
   retosRequierenCheckIn: boolean;
   topePuntosPersona: string;
   topeAjuste: string;
+  pinCambioReto: boolean;
 }
 
 const toTexto = (n: number | null) => (n === null ? '' : String(n));
@@ -237,6 +238,23 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
             />
           </px-campo>
         </div>
+        <!-- T-M202. -->
+        <h2 class="mt-2 text-xl font-bold">Pantallas</h2>
+        <label class="pnl-interruptor">
+          <span class="pnl-interruptor__texto">
+            Pedir el PIN para cambiar de reto en las pantallas
+            <span class="pnl-interruptor__ayuda">
+              También para abrir un reto en otra pestaña. Pausar y Generar otro siempre lo piden.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            data-testid="pin-cambio-reto"
+            [checked]="form().pinCambioReto"
+            (change)="togglePinCambioReto($event)"
+          />
+        </label>
         <div class="pnl-pie-fijo">
           <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
         </div>
@@ -300,6 +318,25 @@ export class ReglasPuertaComponent implements OnInit {
     this.form.set({ ...this.form(), [campo]: valor });
   }
 
+  /** T-M202: quitar el PIN pide confirmación; volver a ponerlo, no. */
+  protected async togglePinCambioReto(evento: Event): Promise<void> {
+    const casilla = evento.target as HTMLInputElement;
+    if (casilla.checked) {
+      this.set('pinCambioReto', true);
+      return;
+    }
+    const quitar = await this.confirmacion.confirm({
+      titulo: '¿Quitar el PIN para cambiar de reto?',
+      texto:
+        'Sin PIN, cualquier persona que toque la pantalla podrá cambiar el reto que muestra o abrir otro. Si el operador del stand no está atento, alguien más puede cambiarlo.',
+      aceptar: 'Quitar el PIN',
+      cancelar: 'Mantener el PIN',
+      peligro: true,
+    });
+    casilla.checked = !quitar;
+    this.set('pinCambioReto', !quitar);
+  }
+
   protected async save(evento: Event): Promise<void> {
     evento.preventDefault();
     const e = this.actual.evento();
@@ -317,6 +354,7 @@ export class ReglasPuertaComponent implements OnInit {
       retosRequierenCheckIn: f.retosRequierenCheckIn,
       topePuntosPersona: toNumero(f.topePuntosPersona),
       topeAjuste: Number(f.topeAjuste),
+      pinCambioReto: f.pinCambioReto,
     };
     const validado = esquemaEditarEvento.safeParse(cambios);
     if (!validado.success) {
@@ -403,6 +441,7 @@ export class ReglasPuertaComponent implements OnInit {
       retosRequierenCheckIn: reglas?.retosRequierenCheckIn ?? true,
       topePuntosPersona: toTexto(reglas?.topePuntosPersona ?? null),
       topeAjuste: String(reglas?.topeAjuste ?? 100),
+      pinCambioReto: reglas?.pinCambioReto ?? true,
     };
   }
 }

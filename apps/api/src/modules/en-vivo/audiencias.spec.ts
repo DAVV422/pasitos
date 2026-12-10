@@ -142,6 +142,18 @@ describe('Audiencias de los avisos en vivo (T-301)', () => {
     }
   });
 
+  it('T-M202: el cambio del PIN para cambiar de reto llega a todas las pantallas del evento', () => {
+    const config = aviso('pantalla.config', { pinCambioReto: false });
+    expect(toAvisoEnVivo(config, pantalla('p-1'))).toEqual({
+      evento: 'pantalla.config',
+      datos: { pinCambioReto: false },
+    });
+    expect(toAvisoEnVivo(config, pantalla('p-2'))?.evento).toBe('pantalla.config');
+    for (const s of [equipo('dueno'), asistente(), mesa()]) {
+      expect(toAvisoEnVivo(config, s)).toBeNull();
+    }
+  });
+
   it('los avisos de Stellar y del contenido no salen por los canales', () => {
     for (const tipo of ['evento.publicado', 'reto.cambiado', 'evento.contenido_actualizado']) {
       expect(toAvisoEnVivo(aviso(tipo, {}), equipo('dueno'))).toBeNull();

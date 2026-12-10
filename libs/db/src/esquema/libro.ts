@@ -206,6 +206,8 @@ export const pantallas = pgTable(
     ultimoContactoAt: timestamp('ultimo_contacto_at', { withTimezone: true }),
     reemplazadaPor: uuid('reemplazada_por').references((): AnyPgColumn => pantallas.id),
     motivoReemplazo: text('motivo_reemplazo'),
+    // HU-M207: una pestaña abierta desde otra pantalla (un solo nivel: la madre nunca es pestaña).
+    pantallaMadreId: uuid('pantalla_madre_id').references((): AnyPgColumn => pantallas.id),
     createdBy: uuid('created_by').references(() => usuarios.id),
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
@@ -217,6 +219,9 @@ export const pantallas = pgTable(
       sql`${t.motivoReemplazo} is null or char_length(${t.motivoReemplazo}) between 5 and 300`,
     ),
     index('pantallas_lugar').on(t.lugarId),
+    index('pantallas_madre')
+      .on(t.pantallaMadreId)
+      .where(sql`${t.pantallaMadreId} is not null`),
     unique('pantallas_numero').on(t.eventoId, t.numero),
     check('pantallas_numero_positivo', sql`${t.numero} >= 1`),
     check(

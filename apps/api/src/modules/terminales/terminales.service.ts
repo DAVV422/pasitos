@@ -25,6 +25,7 @@ import { hashPassword } from '../auth/password';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
+import { notifyHermanas } from './hermanas';
 
 export type TipoTerminal = 'pantalla' | 'mesa';
 
@@ -51,6 +52,60 @@ export interface Conexion {
 
 const PROPOSITO = { pantalla: 'conexion_pantalla', mesa: 'conexion_mesa' } as const;
 const RUTA_APP = { pantalla: 'sala', mesa: 'mesa' } as const;
+
+/**
+ * Los dos tokens de un solo uso para conectar una terminal: el del QR (2 min) y el del enlace
+ * (24 h). Revoca los anteriores sin usar. Sin contexto de usuario: también la usa la pantalla al
+ * abrir otra pestaña (HU-M207), con `creadoPor` nulo.
+ */
+export async function createTokensConexion(
+  tx: Tx,
+  datos: {
+    readonly tipo: TipoTerminal;
+    readonly id: string;
+    readonly eventoId: string;
+    readonly creadoPor: string | null;
+    readonly motivo: string | null;
+    readonly ahora: Date;
+    readonly publicUrl: string;
+  },
+): Promise<Conexion> {
+  const { tipo, id, ahora } = datos;
+  await tx
+    .update(tokens)
+    .set({ revocadoAt: ahora })
+    .where(
+      and(
+        eq(tokens.proposito, PROPOSITO[tipo]),
+        eq(tokens.refId, id),
+        isNull(tokens.usadoAt),
+        isNull(tokens.revocadoAt),
+      ),
+    );
+  const crear = async (vigenciaMs: number) => {
+    const { token, hash } = createTokenAleatorio();
+    const expiraAt = new Date(ahora.getTime() + vigenciaMs);
+    await tx.insert(tokens).values({
+      id: uuidv7(),
+      tokenHash: hash,
+      proposito: PROPOSITO[tipo],
+      eventoId: datos.eventoId,
+      refId: id,
+      creadoPor: datos.creadoPor,
+      motivo: datos.motivo,
+      expiraAt,
+    });
+    return { url: `${datos.publicUrl}/${RUTA_APP[tipo]}/conectar/${token}`, expiraAt };
+  };
+  const qr = await crear(VIGENCIA_QR_CONEXION_MS);
+  const enlace = await crear(VIGENCIA_ENLACE_CONEXION_MS);
+  return {
+    qr: qr.url,
+    enlace: enlace.url,
+    expiraQrAt: qr.expiraAt.toISOString(),
+    expiraEnlaceAt: enlace.expiraAt.toISOString(),
+  };
+}
 
 /**
  * Pantallas y mesas desde el panel (HU-209 §2 y §5): crearlas, generar su conexión y
@@ -99,6 +154,8 @@ export class TerminalesService {
         reemplazaA:
           filas.find((f) => f.pantalla.reemplazadaPor === pantalla.id)?.pantalla.id ?? null,
         motivoReemplazo: pantalla.motivoReemplazo,
+        // HU-M207: las pestañas abiertas desde otra pantalla (las cerradas se ocultan en el panel).
+        pantallaMadreId: pantalla.pantallaMadreId,
         operadores: operadores.get(pantalla.id) ?? [],
       }));
     });
@@ -301,42 +358,16 @@ export class TerminalesService {
       } else {
         await this.getMesa(tx, contexto, id);
       }
-      const ahora = this.reloj.now();
-      await tx
-        .update(tokens)
-        .set({ revocadoAt: ahora })
-        .where(
-          and(
-            eq(tokens.proposito, PROPOSITO[tipo]),
-            eq(tokens.refId, id),
-            isNull(tokens.usadoAt),
-            isNull(tokens.revocadoAt),
-          ),
-        );
-      const crear = async (vigenciaMs: number) => {
-        const { token, hash } = createTokenAleatorio();
-        const expiraAt = new Date(ahora.getTime() + vigenciaMs);
-        await tx.insert(tokens).values({
-          id: uuidv7(),
-          tokenHash: hash,
-          proposito: PROPOSITO[tipo],
-          eventoId: contexto.eventoId,
-          refId: id,
-          creadoPor: contexto.usuarioId,
-          motivo: requiereMotivo ? (motivo ?? null) : null,
-          expiraAt,
-        });
-        return { url: `${this.publicUrl}/${RUTA_APP[tipo]}/conectar/${token}`, expiraAt };
-      };
-      const qr = await crear(VIGENCIA_QR_CONEXION_MS);
-      const enlace = await crear(VIGENCIA_ENLACE_CONEXION_MS);
-      return {
-        qr: qr.url,
-        enlace: enlace.url,
-        expiraQrAt: qr.expiraAt.toISOString(),
-        expiraEnlaceAt: enlace.expiraAt.toISOString(),
-        requiereMotivo,
-      };
+      const conexion = await createTokensConexion(tx, {
+        tipo,
+        id,
+        eventoId: contexto.eventoId,
+        creadoPor: contexto.usuarioId,
+        motivo: requiereMotivo ? (motivo ?? null) : null,
+        ahora: this.reloj.now(),
+        publicUrl: this.publicUrl,
+      });
+      return { ...conexion, requiereMotivo };
     });
   }
 
@@ -357,6 +388,7 @@ export class TerminalesService {
             updatedAt: ahora,
           })
           .where(eq(pantallas.id, id));
+        if (actual.estado !== 'desconectada') await notifyHermanas(tx, actual);
       } else {
         nombre = (await this.getMesa(tx, contexto, id)).nombre;
         await tx

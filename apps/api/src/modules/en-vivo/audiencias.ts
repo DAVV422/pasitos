@@ -131,6 +131,10 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         ? { evento: aviso.tipo, datos }
         : null;
 
+    // T-M202: cambió si se pide el PIN para cambiar de reto. A las pantallas del evento.
+    case 'pantalla.config':
+      return suscriptor.tipo === 'pantalla' ? { evento: aviso.tipo, datos } : null;
+
     case 'pantalla.conectada':
       return isEquipo(suscriptor, ORGANIZADORES)
         ? { evento: 'terminal.conectada', datos: { tipo: 'pantalla', ...datos } }

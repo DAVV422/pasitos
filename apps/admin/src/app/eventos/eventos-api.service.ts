@@ -34,6 +34,8 @@ export interface ReglasEvento {
   readonly retosRequierenCheckIn: boolean;
   readonly topePuntosPersona: number | null;
   readonly topeAjuste: number;
+  /** T-M202: cambiar de reto en las pantallas (y abrir otra pestaña) pide el PIN. */
+  readonly pinCambioReto: boolean;
 }
 
 /** HU-401: la tarjeta del cierre en el Resumen (`GET /eventos/:id/cierre`). */
@@ -248,6 +250,8 @@ export interface TerminalPanel {
   readonly reemplazadaPor?: string | null;
   readonly reemplazaA?: string | null;
   readonly motivoReemplazo?: string | null;
+  /** HU-M207: si es una pestaña abierta desde otra pantalla, esa pantalla. */
+  readonly pantallaMadreId?: string | null;
   readonly operadores: readonly string[];
 }
 

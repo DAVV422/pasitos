@@ -1,7 +1,8 @@
-import { and, count, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ne, sql } from 'drizzle-orm';
 import {
   escaneos,
   eventos,
+  lugares,
   outbox,
   pantallas,
   qrEmitidos,
@@ -11,20 +12,29 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError, listRetosElegibles, pickRetoDePantalla } from '@pasitos/dominio';
-import type { AccionPantalla } from '@pasitos/dominio/esquemas';
+import { AppError, listRetosElegibles, pickRetosDePantallas } from '@pasitos/dominio';
+import { MAXIMO_PESTANAS, type AccionPantalla } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
+import { Limitador } from '../auth/limitador';
 import { verifyPassword } from '../auth/password';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
 import { getNombreCorto } from '../puerta/check-in.service';
 import type { TerminalConectada } from '../terminales/conexion.service';
+import { notifyHermanas } from '../terminales/hermanas';
+import { createTokensConexion, type TerminalesService } from '../terminales/terminales.service';
 
 /** HU-315 §2: 5 PIN incorrectos bloquean los controles 5 minutos. */
 export const FALLOS_PIN = 5;
 export const BLOQUEO_PIN_MS = 5 * 60 * 1000;
+/** T-M202: sin PIN, como mucho un cambio de reto cada 2 s por pantalla. */
+export const CAMBIO_RETO_CADA_MS = 2_000;
+const CON_PIN: ActorBitacora = { tipo: 'sistema', nombre: 'PIN en la tablet' };
+const SIN_PIN: ActorBitacora = { tipo: 'sistema', nombre: 'Pantalla, sin PIN' };
+/** El nombre de una pantalla cabe en 60 caracteres (`esquemaPantalla`). */
+const LARGO_NOMBRE = 60;
 
 const OUTBOX_POR_ACCION: Readonly<Record<AccionPantalla, string>> = {
   generar_otro: 'pantalla.epoca',
@@ -44,56 +54,145 @@ export interface DatosControl {
  */
 export class ControlesPantallaService {
   private readonly bitacora = new BitacoraService();
+  private readonly cambiosDeReto: Limitador;
 
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
-  ) {}
+    private readonly terminales: TerminalesService,
+    private readonly publicUrl: string,
+  ) {
+    this.cambiosDeReto = new Limitador([{ maximo: 1, ms: CAMBIO_RETO_CADA_MS }], () =>
+      this.reloj.now().getTime(),
+    );
+  }
 
   /**
-   * Desde la tablet: el PIN, con su bloqueo guardado en la pantalla. El PIN se revisa antes de
-   * bloquear la fila: así el fallo se guarda en su propia transacción sin esperar a la otra.
+   * Desde la tablet: el PIN, con su bloqueo guardado en la pantalla. T-M202: si el evento no lo
+   * pide, *Cambiar de reto* va sin PIN; *Pausar* y *Generar otro* lo piden siempre.
    */
-  async controlDesdeTablet(terminal: TerminalConectada, datos: DatosControl & { pin: string }) {
+  async controlDesdeTablet(
+    terminal: TerminalConectada,
+    datos: DatosControl & { pin?: string | undefined },
+  ) {
     if (terminal.tipo !== 'pantalla') throw new AppError('TERMINAL_DESCONECTADA');
-    const [pantalla] = await withOrganizacion(this.db, terminal.organizacionId, (tx) =>
-      tx
-        .select({
-          pinHash: pantallas.pinHash,
-          fallos: pantallas.pinFallos,
-          bloqueadaHasta: pantallas.controlesBloqueadosHasta,
-        })
-        .from(pantallas)
-        .where(eq(pantallas.id, terminal.id)),
-    );
-    if (!pantalla) throw new AppError('TERMINAL_DESCONECTADA');
-    const ahora = this.reloj.now();
-    if (pantalla.bloqueadaHasta && pantalla.bloqueadaHasta > ahora) {
-      throw new AppError('DEMASIADOS_INTENTOS', {
-        detail: 'Demasiados PIN incorrectos. Espera 5 minutos.',
-        meta: {
-          reintentarEnSegundos: Math.ceil(
-            (pantalla.bloqueadaHasta.getTime() - ahora.getTime()) / 1000,
-          ),
-        },
-      });
-    }
-    if (!pantalla.pinHash || !(await verifyPassword(pantalla.pinHash, datos.pin))) {
-      await this.recordFallo(terminal, pantalla.fallos + 1, ahora);
-      throw new AppError('PIN_INVALIDO');
-    }
-    return withOrganizacion(this.db, terminal.organizacionId, async (tx) => {
-      if (pantalla.fallos > 0) {
-        await tx.update(pantallas).set({ pinFallos: 0 }).where(eq(pantallas.id, terminal.id));
-      }
-      return this.apply(tx, {
+    const actor = await this.checkPin(terminal, datos.pin, datos.accion === 'cambiar_reto');
+    if (actor === SIN_PIN) this.checkRitmo(terminal.id);
+    return withOrganizacion(this.db, terminal.organizacionId, (tx) =>
+      this.apply(tx, {
         pantallaId: terminal.id,
         eventoId: terminal.evento.id,
         organizacionId: terminal.organizacionId,
         datos,
-        actor: { tipo: 'sistema', nombre: 'PIN en la tablet' },
+        actor,
+      }),
+    );
+  }
+
+  /**
+   * HU-M207: abrir otro reto en otra pestaña. Crea una pantalla del mismo lugar, fijada a ese reto,
+   * y su enlace de conexión. Cada pestaña es una pantalla con su llave (regla 6 de la fase).
+   */
+  async createPestana(
+    terminal: TerminalConectada,
+    datos: { readonly retoId: string; readonly pin?: string | undefined },
+  ): Promise<{ pantallaId: string; enlace: string }> {
+    if (terminal.tipo !== 'pantalla') throw new AppError('TERMINAL_DESCONECTADA');
+    await this.checkPin(terminal, datos.pin, true);
+    return withOrganizacion(this.db, terminal.organizacionId, async (tx) => {
+      const [desde] = await tx
+        .select({ id: pantallas.id, madreId: pantallas.pantallaMadreId })
+        .from(pantallas)
+        .where(eq(pantallas.id, terminal.id));
+      if (!desde) throw new AppError('TERMINAL_DESCONECTADA');
+      // Un solo nivel: desde una pestaña, la madre es la de esa pestaña.
+      const madreId = desde.madreId ?? desde.id;
+      const [madre] = await tx
+        .select({
+          id: pantallas.id,
+          numero: pantallas.numero,
+          nombre: pantallas.nombre,
+          lugarId: pantallas.lugarId,
+          pinHash: pantallas.pinHash,
+          eventoEstado: eventos.estado,
+        })
+        .from(pantallas)
+        .innerJoin(eventos, eq(eventos.id, pantallas.eventoId))
+        .where(eq(pantallas.id, madreId))
+        .for('update', { of: pantallas });
+      if (!madre) throw new AppError('TERMINAL_DESCONECTADA');
+      if (madre.eventoEstado === 'cerrado') throw new AppError('EVENTO_CERRADO');
+      const [abiertas] = await tx
+        .select({ total: count() })
+        .from(pantallas)
+        .where(and(eq(pantallas.pantallaMadreId, madre.id), ne(pantallas.estado, 'desconectada')));
+      if ((abiertas?.total ?? 0) >= MAXIMO_PESTANAS) {
+        throw new AppError('VALIDACION', {
+          detail: `Ya hay ${MAXIMO_PESTANAS} pestañas abiertas de esta pantalla. Cierra alguna en Mis pantallas.`,
+        });
+      }
+      const ahora = this.reloj.now();
+      const reto = listRetosElegibles(
+        await this.listRetos(tx, terminal.evento.id),
+        madre.lugarId,
+        ahora,
+      ).find((r) => r.id === datos.retoId);
+      if (!reto) throw errorRetoNoDisponible();
+      const id = uuidv7();
+      const [nueva] = await tx
+        .insert(pantallas)
+        .values({
+          id,
+          organizacionId: terminal.organizacionId,
+          eventoId: terminal.evento.id,
+          nombre: `${madre.nombre} · ${reto.nombre}`.slice(0, LARGO_NOMBRE).trim(),
+          lugarId: madre.lugarId,
+          pinHash: madre.pinHash,
+          retoActualId: reto.id,
+          pantallaMadreId: madre.id,
+          createdBy: null,
+        })
+        .returning({ nombre: pantallas.nombre });
+      const conexion = await createTokensConexion(tx, {
+        tipo: 'pantalla',
+        id,
+        eventoId: terminal.evento.id,
+        creadoPor: null,
+        motivo: null,
+        ahora,
+        publicUrl: this.publicUrl,
       });
+      await this.bitacora.record(tx, {
+        actor: { tipo: 'sistema', nombre: `Pantalla ${madre.numero}` },
+        accion: 'pantalla.create',
+        organizacionId: terminal.organizacionId,
+        eventoId: terminal.evento.id,
+        objeto: { tipo: 'pantalla', id, nombre: nueva?.nombre ?? madre.nombre },
+        despues: { madre: madre.id, retoId: reto.id },
+      });
+      return { pantallaId: id, enlace: conexion.enlace };
     });
+  }
+
+  /**
+   * HU-M207: cerrar una pestaña desde *Mis pantallas*. Usa la desconexión de siempre; no se borra
+   * (tiene QR emitidos y escaneos): el panel la oculta. El operador de stand, en las suyas.
+   */
+  async closePestana(contexto: ContextoEvento, pantallaId: string): Promise<void> {
+    const [pestana] = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
+      tx
+        .select({ madreId: pantallas.pantallaMadreId, estado: pantallas.estado })
+        .from(pantallas)
+        .where(and(eq(pantallas.id, pantallaId), eq(pantallas.eventoId, contexto.eventoId))),
+    );
+    if (!pestana) throw new AppError('NO_ENCONTRADO');
+    if (!pestana.madreId) {
+      throw new AppError('VALIDACION', {
+        detail: 'Solo se cierran aquí las pestañas. Las pantallas se desconectan en Terminales.',
+      });
+    }
+    if (pestana.estado === 'desconectada') return;
+    await this.terminales.disconnect(contexto, 'pantalla', pantallaId);
   }
 
   /** Desde el panel, sin PIN: D y C, y el operador de stand en sus pantallas (lo cuida el guard). */
@@ -110,8 +209,9 @@ export class ControlesPantallaService {
   }
 
   /**
-   * *Mis pantallas* (HU-315 §4): el operador de stand ve solo las suyas; D, C y F, todas. Al
-   * registrador le responde vacío.
+   * *Mis pantallas* (HU-315 §4 y HU-M208): el operador de stand ve solo las suyas (y sus pestañas);
+   * D, C y F, todas. Al registrador le responde vacío. El reto de cada una sale del reparto entre
+   * todas las pantallas del lugar, también las que no ve.
    */
   listPantallas(contexto: ContextoEvento) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
@@ -121,7 +221,7 @@ export class ControlesPantallaService {
         contexto.rol === 'registrador' ||
         (soloSuyas && contexto.terminales.pantallas.length === 0)
       ) {
-        return { items: [], pagination: { nextCursor: null } };
+        return { items: [], pagination: { nextCursor: null }, retosPorLugar: {} };
       }
       const filas = await tx
         .select({
@@ -131,15 +231,14 @@ export class ControlesPantallaService {
           estado: pantallas.estado,
           lugarId: pantallas.lugarId,
           retoFijadoId: pantallas.retoActualId,
+          pantallaMadreId: pantallas.pantallaMadreId,
           ultimoContactoAt: pantallas.ultimoContactoAt,
+          lugarNombre: lugares.nombre,
+          lugarNumeroMapa: lugares.numeroMapa,
         })
         .from(pantallas)
-        .where(
-          and(
-            eq(pantallas.eventoId, contexto.eventoId),
-            soloSuyas ? inArray(pantallas.id, contexto.terminales.pantallas) : undefined,
-          ),
-        )
+        .leftJoin(lugares, eq(lugares.id, pantallas.lugarId))
+        .where(eq(pantallas.eventoId, contexto.eventoId))
         .orderBy(pantallas.numero);
       const filasRetos = await this.listRetos(tx, contexto.eventoId);
       const [evento] = await tx
@@ -147,27 +246,37 @@ export class ControlesPantallaService {
         .from(eventos)
         .where(eq(eventos.id, contexto.eventoId));
       const ahora = this.reloj.now();
+      const elegidos = pickRetosDePantallas(
+        filas,
+        filasRetos,
+        { estado: evento?.estado ?? '' },
+        ahora,
+      );
+      const visibles = soloSuyas
+        ? filas.filter((p) => contexto.terminales.pantallas.includes(p.id))
+        : filas;
+      const lugaresVisibles = [...new Set(visibles.flatMap((p) => (p.lugarId ? [p.lugarId] : [])))];
       return {
-        items: filas.map((p) => {
-          const elegido = pickRetoDePantalla(
-            p,
-            filasRetos,
-            { estado: evento?.estado ?? '' },
-            ahora,
-          );
+        items: visibles.map((p) => {
+          const elegido = elegidos.get(p.id);
+          const reto = elegido?.reto ?? null;
           return {
             id: p.id,
             numero: p.numero,
             nombre: p.nombre,
-            estado: elegido.estado,
+            estado: elegido?.estado ?? 'espera',
             conectada: p.estado !== 'desconectada',
             ultimoContactoAt: p.ultimoContactoAt?.toISOString() ?? null,
-            reto: elegido.reto
+            lugar: p.lugarId
+              ? { id: p.lugarId, nombre: p.lugarNombre ?? '', numeroMapa: p.lugarNumeroMapa }
+              : null,
+            pantallaMadreId: p.pantallaMadreId,
+            reto: reto
               ? {
-                  id: elegido.reto.id,
-                  nombre: elegido.reto.nombre,
-                  entregados: elegido.reto.entregados,
-                  tope: elegido.reto.topeTotal,
+                  id: reto.id,
+                  nombre: reto.nombre,
+                  entregados: reto.entregados,
+                  tope: reto.topeTotal,
                 }
               : null,
             fijado: p.retoFijadoId !== null,
@@ -175,6 +284,10 @@ export class ControlesPantallaService {
           };
         }),
         pagination: { nextCursor: null },
+        // HU-M208: los retos en horario de cada lugar, para avisar los que no están en ninguna.
+        retosPorLugar: Object.fromEntries(
+          lugaresVisibles.map((lugarId) => [lugarId, this.getOpciones(filasRetos, lugarId, ahora)]),
+        ),
       };
     });
   }
@@ -279,17 +392,7 @@ export class ControlesPantallaService {
             pantalla.lugarId,
             ahora,
           );
-          if (!opciones.some((o) => o.id === retoId)) {
-            throw new AppError('VALIDACION', {
-              errors: [
-                {
-                  field: 'retoId',
-                  code: 'NO_DISPONIBLE',
-                  message: 'Ese reto no es de este lugar o no está en horario.',
-                },
-              ],
-            });
-          }
+          if (!opciones.some((o) => o.id === retoId)) throw errorRetoNoDisponible();
         }
         cambios = { retoActualId: retoId, epoca: pantalla.epoca + 1 };
         break;
@@ -299,6 +402,10 @@ export class ControlesPantallaService {
       .update(pantallas)
       .set({ ...cambios, updatedAt: ahora })
       .where(eq(pantallas.id, pantalla.id));
+    // HU-M205: fijar o soltar un reto cambia el reparto de las demás pantallas del lugar.
+    if (accion === 'cambiar_reto' && (paso.datos.retoId ?? null) !== pantalla.retoFijadoId) {
+      await notifyHermanas(tx, { ...pantalla, eventoId: paso.eventoId });
+    }
     await tx.insert(outbox).values({
       id: uuidv7(),
       tipo: OUTBOX_POR_ACCION[accion],
@@ -323,6 +430,66 @@ export class ControlesPantallaService {
     };
   }
 
+  /**
+   * El PIN de la tablet. `puedeSinPin`: cambiar de reto y abrir otra pestaña, que van sin PIN si el
+   * evento no lo pide (T-M202). Sin PIN, la bitácora dice *"Pantalla, sin PIN"*. El PIN se revisa
+   * antes de bloquear la fila: así el fallo se guarda en su propia transacción sin esperar a la otra.
+   */
+  private async checkPin(
+    terminal: TerminalConectada,
+    pin: string | undefined,
+    puedeSinPin: boolean,
+  ): Promise<ActorBitacora> {
+    const [pantalla] = await withOrganizacion(this.db, terminal.organizacionId, (tx) =>
+      tx
+        .select({
+          pinHash: pantallas.pinHash,
+          fallos: pantallas.pinFallos,
+          bloqueadaHasta: pantallas.controlesBloqueadosHasta,
+          pinCambioReto: eventos.pinCambioReto,
+        })
+        .from(pantallas)
+        .innerJoin(eventos, eq(eventos.id, pantallas.eventoId))
+        .where(eq(pantallas.id, terminal.id)),
+    );
+    if (!pantalla) throw new AppError('TERMINAL_DESCONECTADA');
+    if (puedeSinPin && !pantalla.pinCambioReto && pin === undefined) return SIN_PIN;
+    const ahora = this.reloj.now();
+    if (pantalla.bloqueadaHasta && pantalla.bloqueadaHasta > ahora) {
+      throw new AppError('DEMASIADOS_INTENTOS', {
+        detail: 'Demasiados PIN incorrectos. Espera 5 minutos.',
+        meta: {
+          reintentarEnSegundos: Math.ceil(
+            (pantalla.bloqueadaHasta.getTime() - ahora.getTime()) / 1000,
+          ),
+        },
+      });
+    }
+    // Sin PIN no hubo intento: no cuenta como fallo.
+    if (pin === undefined) throw new AppError('PIN_INVALIDO');
+    if (!pantalla.pinHash || !(await verifyPassword(pantalla.pinHash, pin))) {
+      await this.recordFallo(terminal, pantalla.fallos + 1, ahora);
+      throw new AppError('PIN_INVALIDO');
+    }
+    if (pantalla.fallos > 0) {
+      await withOrganizacion(this.db, terminal.organizacionId, (tx) =>
+        tx.update(pantallas).set({ pinFallos: 0 }).where(eq(pantallas.id, terminal.id)),
+      );
+    }
+    return CON_PIN;
+  }
+
+  /** T-M202: que nadie "juegue" con la pantalla sin PIN: un cambio de reto cada 2 s. */
+  private checkRitmo(pantallaId: string): void {
+    const espera = this.cambiosDeReto.hit(pantallaId);
+    if (espera > 0) {
+      throw new AppError('DEMASIADOS_INTENTOS', {
+        detail: 'Espera un momento antes de cambiar de reto otra vez.',
+        meta: { reintentarEnSegundos: espera },
+      });
+    }
+  }
+
   private async recordFallo(terminal: TerminalConectada, fallos: number, ahora: Date) {
     await withOrganizacion(this.db, terminal.organizacionId, (tx) =>
       tx
@@ -343,6 +510,7 @@ export class ControlesPantallaService {
     return tx
       .select({
         id: retos.id,
+        numero: retos.numero,
         nombre: retos.nombre,
         lugarId: retos.lugarId,
         tipo: retos.tipo,
@@ -362,7 +530,23 @@ export class ControlesPantallaService {
     filas: Awaited<ReturnType<ControlesPantallaService['listRetos']>>,
     lugarId: string | null,
     ahora: Date,
-  ): { id: string; nombre: string }[] {
-    return listRetosElegibles(filas, lugarId, ahora).map((r) => ({ id: r.id, nombre: r.nombre }));
+  ): { id: string; nombre: string; agotado: boolean }[] {
+    return listRetosElegibles(filas, lugarId, ahora).map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      agotado: r.entregados >= r.topeTotal,
+    }));
   }
+}
+
+function errorRetoNoDisponible(): AppError {
+  return new AppError('VALIDACION', {
+    errors: [
+      {
+        field: 'retoId',
+        code: 'NO_DISPONIBLE',
+        message: 'Ese reto no es de este lugar o no está en horario.',
+      },
+    ],
+  });
 }

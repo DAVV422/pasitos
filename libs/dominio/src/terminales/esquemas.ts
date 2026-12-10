@@ -89,6 +89,16 @@ export const esquemaControlPanel = z.object({
   retoId: z.uuid().nullable().optional(),
 });
 
-export const esquemaControlTablet = esquemaControlPanel.extend({ pin: esquemaPin });
+/**
+ * Desde la tablet, con el PIN. T-M202: si el evento no pide PIN para cambiar de reto, puede faltar
+ * en *cambiar_reto*; el servicio lo exige en lo demás.
+ */
+export const esquemaControlTablet = esquemaControlPanel.extend({ pin: esquemaPin.optional() });
+
+/** HU-M207: abrir otro reto en otra pestaña (una pantalla nueva del mismo lugar). */
+export const esquemaPestana = z.object({ retoId: z.uuid(), pin: esquemaPin.optional() });
+
+/** HU-M207: como mucho tantas pestañas conectadas por pantalla. */
+export const MAXIMO_PESTANAS = 5;
 
 export const esquemaHistorialPantalla = z.object({ desde: z.iso.datetime().optional() });

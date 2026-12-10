@@ -10,6 +10,7 @@ export * from './bitacora/acciones';
 export * from './plataforma/terminos';
 export * from './archivos/propositos';
 export * from './terminales/conexion';
+export * from './terminales/avisos-lugar';
 export * from './terminales/reto-pantalla';
 export * from './acceso/navegador';
 export * from './acceso/tipos';

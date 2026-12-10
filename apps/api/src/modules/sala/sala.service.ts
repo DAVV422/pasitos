@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import {
   eventos,
   lugares,
@@ -12,7 +12,7 @@ import {
 import {
   AppError,
   listRetosElegibles,
-  pickRetoDePantalla,
+  pickRetosDePantallas,
   type EstadoSala,
 } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
@@ -49,10 +49,24 @@ export interface EstadoSalaApi {
    */
   readonly modo: 'reto' | 'registro';
   readonly registro: { readonly nombre: string; readonly registros: number } | null;
-  /** HU-315: los retos que se pueden elegir con *Cambiar de reto*. */
-  readonly opciones: readonly { readonly id: string; readonly nombre: string }[];
+  /**
+   * HU-315: los retos que se pueden elegir con *Cambiar de reto*. HU-M206: con la pantalla que lo
+   * muestra (esta u otra del lugar) y si se agotó.
+   */
+  readonly opciones: readonly OpcionReto[];
   /** Si el operador fijó un reto (si no, sigue la agenda). */
   readonly fijado: boolean;
+  /** T-M202: si cambiar de reto (y abrir otra pestaña) pide el PIN. */
+  readonly pinCambioReto: boolean;
+  /** HU-M207: si es una pestaña abierta desde otra pantalla. */
+  readonly pestana: boolean;
+}
+
+export interface OpcionReto {
+  readonly id: string;
+  readonly nombre: string;
+  readonly enPantalla: { readonly numero: number; readonly nombre: string } | null;
+  readonly agotado: boolean;
 }
 
 export interface QrEmitido {
@@ -85,9 +99,11 @@ export class SalaService {
           epoca: pantallas.epoca,
           lugarId: pantallas.lugarId,
           retoFijadoId: pantallas.retoActualId,
+          pantallaMadreId: pantallas.pantallaMadreId,
           lugar: lugares.nombre,
           eventoEstado: eventos.estado,
           eventoNombre: eventos.nombre,
+          pinCambioReto: eventos.pinCambioReto,
         })
         .from(pantallas)
         .innerJoin(eventos, eq(eventos.id, pantallas.eventoId))
@@ -116,9 +132,46 @@ export class SalaService {
         .select({ nombre: qrRegistro.nombre, registros: qrRegistro.registros })
         .from(qrRegistro)
         .where(and(eq(qrRegistro.pantallaId, pantalla.id), eq(qrRegistro.estado, 'activo')));
+      // HU-M205: las demás pantallas conectadas del lugar, para repartirse los retos.
+      const hermanas = pantalla.lugarId
+        ? await tx
+            .select({
+              id: pantallas.id,
+              numero: pantallas.numero,
+              nombre: pantallas.nombre,
+              estado: pantallas.estado,
+              lugarId: pantallas.lugarId,
+              retoFijadoId: pantallas.retoActualId,
+            })
+            .from(pantallas)
+            .where(
+              and(
+                eq(pantallas.eventoId, terminal.evento.id),
+                eq(pantallas.lugarId, pantalla.lugarId),
+                ne(pantallas.id, pantalla.id),
+                ne(pantallas.estado, 'desconectada'),
+              ),
+            )
+        : [];
       const ahora = this.reloj.now();
-      const elegido = pickRetoDePantalla(pantalla, filas, { estado: pantalla.eventoEstado }, ahora);
+      const delLugar = [pantalla, ...hermanas];
+      const elegidos = pickRetosDePantallas(
+        delLugar,
+        filas,
+        { estado: pantalla.eventoEstado },
+        ahora,
+      );
+      const elegido = elegidos.get(pantalla.id) ?? {
+        estado: 'espera' as const,
+        reto: null,
+        proximo: null,
+      };
       const reto = elegido.reto;
+      // HU-M206: qué pantalla muestra cada reto (esta primero).
+      const enPantalla = (retoId: string) => {
+        const p = delLugar.find((d) => elegidos.get(d.id)?.reto?.id === retoId);
+        return p ? { numero: p.numero, nombre: p.nombre } : null;
+      };
       return {
         pantalla: {
           id: pantalla.id,
@@ -153,8 +206,12 @@ export class SalaService {
         opciones: listRetosElegibles(filas, pantalla.lugarId, ahora).map((r) => ({
           id: r.id,
           nombre: r.nombre,
+          enPantalla: enPantalla(r.id),
+          agotado: r.entregados >= r.topeTotal,
         })),
         fijado: pantalla.retoFijadoId !== null,
+        pinCambioReto: pantalla.pinCambioReto,
+        pestana: pantalla.pantallaMadreId !== null,
       };
     });
   }

@@ -510,7 +510,9 @@ describe('Pantalla de sala y reclamos (HU-314, HU-310)', () => {
           headers: { cookie: cookieTablet },
         })
       ).json();
-      expect(estadoAntes.opciones).toContainEqual({ id: delLugar.id, nombre: 'Taller del lugar' });
+      expect(estadoAntes.opciones).toContainEqual(
+        expect.objectContaining({ id: delLugar.id, nombre: 'Taller del lugar', agotado: false }),
+      );
       expect(
         (await controlar({ accion: 'cambiar_reto', pin: '4821', retoId: delLugar.id })).statusCode,
       ).toBe(200);

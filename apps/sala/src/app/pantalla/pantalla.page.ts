@@ -12,6 +12,7 @@ import { AvisoComponent, IconoComponent, QrComponent } from '@pasitos/ui';
 import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
 import { getParLlaves } from '../conectar/llave-local';
 import { SalaApi, type EstadoSala, type QrEmitido } from '../sala-api.service';
+import { CambiarRetoComponent } from './cambiar-reto.component';
 import { ControlesComponent } from './controles.component';
 import { RegistroComponent } from './registro.component';
 
@@ -34,7 +35,14 @@ function newNonce(): string {
 @Component({
   selector: 'sala-pantalla-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, ControlesComponent, IconoComponent, QrComponent, RegistroComponent],
+  imports: [
+    AvisoComponent,
+    CambiarRetoComponent,
+    ControlesComponent,
+    IconoComponent,
+    QrComponent,
+    RegistroComponent,
+  ],
   host: { class: 'bg-bg fixed inset-0 z-20 flex flex-col', '(click)': 'onToque()' },
   template: `
     @if (sinRed()) {
@@ -48,27 +56,62 @@ function newNonce(): string {
       @switch (e.estado) {
         @case ('activa') {
           @if (e.reto; as r) {
-            <div
-              class="flex flex-1 flex-col justify-between gap-4 p-6 lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12 lg:px-16 lg:py-10"
-            >
-              <div class="flex flex-col gap-4 lg:gap-6">
-                <header
-                  class="flex flex-wrap items-baseline justify-between gap-4 lg:flex-col lg:items-start"
-                >
-                  <p class="text-muted text-lg font-semibold">{{ e.evento.nombre }}</p>
-                  <h1 class="font-display text-4xl font-extrabold lg:text-5xl">{{ r.nombre }}</h1>
-                  <p
-                    class="text-points font-display text-4xl font-extrabold whitespace-nowrap lg:text-5xl"
+            <!-- HU-M206: con *Cambiar reto*, espacio abajo para que no tape el contador. -->
+            <div class="flex flex-1 flex-col" [class.pb-14]="e.opciones.length >= 2">
+              <div
+                class="flex flex-1 flex-col justify-between gap-4 p-6 lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12 lg:px-16 lg:py-10"
+              >
+                <div class="flex flex-col gap-4 lg:gap-6">
+                  <header
+                    class="flex flex-wrap items-baseline justify-between gap-4 lg:flex-col lg:items-start"
                   >
-                    +{{ r.puntos }} puntos
+                    <p class="text-muted text-lg font-semibold">{{ e.evento.nombre }}</p>
+                    <div>
+                      <h1 class="font-display text-4xl font-extrabold lg:text-5xl">
+                        {{ r.nombre }}
+                      </h1>
+                      @if (numeroDeReto(); as n) {
+                        <!-- HU-M206: cuántos retos tiene el lugar. -->
+                        <p class="text-muted text-base" data-testid="reto-de">
+                          Reto {{ n.i }} de {{ n.de }}
+                        </p>
+                      }
+                    </div>
+                    <p
+                      class="text-points font-display text-4xl font-extrabold whitespace-nowrap lg:text-5xl"
+                    >
+                      +{{ r.puntos }} puntos
+                    </p>
+                  </header>
+                  <p class="text-muted text-xl">
+                    Escanea el código QR con Pasitos para sumar tus puntos.
                   </p>
-                </header>
-                <p class="text-muted text-xl">
-                  Escanea el código QR con Pasitos para sumar tus puntos.
-                </p>
-                <div class="hidden flex-col gap-4 lg:flex">
+                  <div class="hidden flex-col gap-4 lg:flex">
+                    @if (r.modo === 'por_tiempo') {
+                      <div class="flex max-w-md flex-col gap-1.5" aria-hidden="true">
+                        <div class="bg-surface2 h-3 w-full overflow-hidden rounded-full">
+                          <div
+                            class="bg-points h-full transition-[width] duration-200"
+                            [style.width.%]="avance()"
+                          ></div>
+                        </div>
+                        <p class="text-muted text-sm">Cambia en {{ restantes() }} s</p>
+                      </div>
+                    } @else {
+                      <p class="text-muted text-lg">Un solo uso: cambia al escanearlo</p>
+                    }
+                  </div>
+                </div>
+
+                <section class="flex flex-1 items-center justify-center">
+                  @if (qr(); as texto) {
+                    <px-qr [texto]="texto" [tamano]="tamanoQr()" descripcion="QR del reto" />
+                  }
+                </section>
+
+                <footer class="flex items-center justify-between gap-6 lg:col-span-2">
                   @if (r.modo === 'por_tiempo') {
-                    <div class="flex max-w-md flex-col gap-1.5" aria-hidden="true">
+                    <div class="flex flex-1 flex-col gap-1 lg:hidden" aria-hidden="true">
                       <div class="bg-surface2 h-3 w-full overflow-hidden rounded-full">
                         <div
                           class="bg-points h-full transition-[width] duration-200"
@@ -78,41 +121,19 @@ function newNonce(): string {
                       <p class="text-muted text-sm">Cambia en {{ restantes() }} s</p>
                     </div>
                   } @else {
-                    <p class="text-muted text-lg">Un solo uso: cambia al escanearlo</p>
+                    <p class="text-muted text-lg lg:hidden">Un solo uso: cambia al escanearlo</p>
                   }
-                </div>
+                  <p
+                    class="font-display text-3xl font-extrabold tabular-nums transition-transform duration-300 lg:text-4xl"
+                    [class.scale-125]="destello()"
+                    [class.text-success]="destello()"
+                    aria-live="polite"
+                    data-testid="contador"
+                  >
+                    {{ contador() }} {{ contador() === 1 ? 'persona' : 'personas' }}
+                  </p>
+                </footer>
               </div>
-
-              <section class="flex flex-1 items-center justify-center">
-                @if (qr(); as texto) {
-                  <px-qr [texto]="texto" [tamano]="tamanoQr()" descripcion="QR del reto" />
-                }
-              </section>
-
-              <footer class="flex items-center justify-between gap-6 lg:col-span-2">
-                @if (r.modo === 'por_tiempo') {
-                  <div class="flex flex-1 flex-col gap-1 lg:hidden" aria-hidden="true">
-                    <div class="bg-surface2 h-3 w-full overflow-hidden rounded-full">
-                      <div
-                        class="bg-points h-full transition-[width] duration-200"
-                        [style.width.%]="avance()"
-                      ></div>
-                    </div>
-                    <p class="text-muted text-sm">Cambia en {{ restantes() }} s</p>
-                  </div>
-                } @else {
-                  <p class="text-muted text-lg lg:hidden">Un solo uso: cambia al escanearlo</p>
-                }
-                <p
-                  class="font-display text-3xl font-extrabold tabular-nums transition-transform duration-300 lg:text-4xl"
-                  [class.scale-125]="destello()"
-                  [class.text-success]="destello()"
-                  aria-live="polite"
-                  data-testid="contador"
-                >
-                  {{ contador() }} {{ contador() === 1 ? 'persona' : 'personas' }}
-                </p>
-              </footer>
             </div>
           }
         }
@@ -165,14 +186,24 @@ function newNonce(): string {
     }
     @if (estado(); as e) {
       @if (e.modo !== 'registro') {
-        <sala-controles
-          [pausada]="e.estado === 'pausada'"
-          [fijado]="e.fijado"
-          [retoActual]="e.reto?.id ?? null"
-          [opciones]="e.opciones"
-          (optimista)="onOptimista($event)"
-          (cambio)="loadEstado()"
-        />
+        <!-- HU-M206: Cambiar reto al lado del candado, sin tapar el QR. -->
+        <div class="absolute right-3 bottom-3 flex items-center gap-2">
+          @if (e.opciones.length >= 2) {
+            <sala-cambiar-reto
+              [opciones]="e.opciones"
+              [retoActual]="e.reto?.id ?? null"
+              [fijado]="e.fijado"
+              [pinCambioReto]="e.pinCambioReto"
+              [pantallaNumero]="e.pantalla.numero"
+              (cambio)="loadEstado()"
+            />
+          }
+          <sala-controles
+            [pausada]="e.estado === 'pausada'"
+            (optimista)="onOptimista($event)"
+            (cambio)="loadEstado()"
+          />
+        </div>
       }
     }
   `,
@@ -197,6 +228,14 @@ export class PantallaPage {
   private candado: WakeLockSentinel | null = null;
   private firmando = false;
   private anterior: EstadoSala | null = null;
+
+  /** HU-M206: *Reto 1 de 3* bajo el nombre, si el lugar tiene 2 o más. */
+  protected readonly numeroDeReto = computed(() => {
+    const e = this.estado();
+    if (!e?.reto || e.opciones.length < 2) return null;
+    const i = e.opciones.findIndex((o) => o.id === e.reto?.id);
+    return i < 0 ? null : { i: i + 1, de: e.opciones.length };
+  });
 
   protected readonly tamanoQr = signal(Math.round(Math.min(innerHeight * 0.62, innerWidth * 0.7)));
   protected readonly avance = computed(() => {
@@ -250,6 +289,7 @@ export class PantallaPage {
         'pantalla.pausada',
         'pantalla.reanudada',
         'pantalla.reto',
+        'pantalla.config',
         'evento.pausado',
         'evento.reanudado',
         'evento.cerrado',
@@ -281,6 +321,8 @@ export class PantallaPage {
       'pantalla.pausada',
       'pantalla.reanudada',
       'pantalla.reto',
+      // T-M202: cambió si se pide el PIN para cambiar de reto.
+      'pantalla.config',
       'evento.pausado',
       'evento.reanudado',
       'evento.cerrado',

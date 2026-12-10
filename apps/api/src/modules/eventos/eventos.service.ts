@@ -245,6 +245,15 @@ export class EventosService {
         throw error;
       }
       const puntosAntes = await this.syncRetoVerificacion(tx, actual, datos);
+      // T-M202: las pantallas abiertas toman el valor nuevo sin recargar.
+      if (datos.pinCambioReto !== undefined && datos.pinCambioReto !== actual.pinCambioReto) {
+        await tx.insert(outbox).values({
+          id: uuidv7(),
+          tipo: 'pantalla.config',
+          eventoId: actual.id,
+          payload: { eventoId: actual.id, pinCambioReto: datos.pinCambioReto },
+        });
+      }
       const antes = Object.fromEntries(
         Object.keys(cambios).map((campo) => [campo, actual[campo as keyof typeof actual]]),
       );
@@ -595,6 +604,7 @@ export class EventosService {
         retosRequierenCheckIn: evento.retosRequierenCheckIn,
         topePuntosPersona: evento.topePuntosPersona,
         topeAjuste: evento.topeAjuste,
+        pinCambioReto: evento.pinCambioReto,
       },
       descripcion: evento.descripcion,
       contacto: evento.contacto,

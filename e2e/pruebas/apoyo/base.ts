@@ -494,3 +494,76 @@ export function getUbicacionEvento(
     return rows[0] ?? { lat: null, lng: null };
   });
 }
+
+/** Lo que arma `seedEventoConPantalla` para la prueba de las pantallas rápidas. */
+export interface EventoConPantalla {
+  readonly eventoId: string;
+  /** El enlace de conexión de la pantalla: `/sala/conectar/<token>`. */
+  readonly token: string;
+  /** Los tres retos con QR del stand, en el orden de la agenda. */
+  readonly retos: readonly [string, string, string];
+}
+
+/**
+ * Un evento en curso de la organización de esa persona (dueña) con un stand, tres retos con QR en
+ * horario y una pantalla sin conectar, con su enlace. El evento no pide el PIN para cambiar de
+ * reto (T-M202). Datos inventados.
+ */
+export function seedEventoConPantalla(
+  duena: { email: string },
+  nombre: string,
+): Promise<EventoConPantalla> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ organizacion_id: string }>(
+      `select m.organizacion_id from miembros_organizacion m join usuarios u on u.id = m.usuario_id
+        where u.email = $1 and m.rol = 'dueno'`,
+      [duena.email],
+    );
+    const organizacionId = rows[0]?.organizacion_id;
+    if (!organizacionId) throw new Error('La persona no es dueña de una organización');
+    const eventoId = uuidv7();
+    const lugarId = uuidv7();
+    const pantallaId = uuidv7();
+    await cliente.query(
+      `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, inicio_at, fin_at,
+                            retos_requieren_check_in, pin_cambio_reto)
+       values ($1, $2, $3, $4, 'real', 'en_curso', now() - interval '1 hour',
+               now() + interval '6 hours', false, false)`,
+      [eventoId, organizacionId, `pantallas-e2e-${eventoId.slice(-12)}`, nombre],
+    );
+    await cliente.query(
+      `insert into lugares (id, organizacion_id, evento_id, tipo, nombre)
+       values ($1, $2, $3, 'stand', 'Stand Uno')`,
+      [lugarId, organizacionId, eventoId],
+    );
+    const pinHash = await hash('4821', {
+      algorithm: Algorithm.Argon2id,
+      memoryCost: 19_456,
+      timeCost: 2,
+      parallelism: 1,
+    });
+    await cliente.query(
+      `insert into pantallas (id, organizacion_id, evento_id, numero, nombre, lugar_id, pin_hash)
+       values ($1, $2, $3, 1, 'Tablet Stand Uno', $4, $5)`,
+      [pantallaId, organizacionId, eventoId, lugarId, pinHash],
+    );
+    // El primero empezó más tarde: va primero en la agenda.
+    const retos = ['Reto Uno', 'Reto Dos', 'Reto Tres'] as const;
+    for (const [i, reto] of retos.entries()) {
+      await cliente.query(
+        `insert into retos (id, organizacion_id, evento_id, numero, nombre, tipo, puntos,
+                            tope_total, lugar_id, disponible_desde)
+         values ($1, $2, $3, $4, $5, 'qr', 20, 100, $6,
+                 now() - make_interval(mins => $7))`,
+        [uuidv7(), organizacionId, eventoId, i + 1, reto, lugarId, i === 0 ? 10 : 60],
+      );
+    }
+    const token = randomBytes(32).toString('base64url');
+    await cliente.query(
+      `insert into tokens (id, token_hash, proposito, evento_id, ref_id, expira_at)
+       values ($1, $2, 'conexion_pantalla', $3, $4, now() + interval '1 hour')`,
+      [uuidv7(), createHash('sha256').update(token, 'utf8').digest(), eventoId, pantallaId],
+    );
+    return { eventoId, token, retos: [...retos] };
+  });
+}

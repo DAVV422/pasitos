@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
-import { esquemaControlTablet, esquemaQrEmitidos } from '@pasitos/dominio/esquemas';
+import { esquemaControlTablet, esquemaPestana, esquemaQrEmitidos } from '@pasitos/dominio/esquemas';
 import type { FastifyRequest } from 'fastify';
 import { Publica } from '../../common/sesion/sesion';
 import { ConexionService } from '../terminales/conexion.service';
@@ -25,6 +25,14 @@ export class SalaController {
   async control(@Req() request: FastifyRequest, @Body() cuerpo: unknown) {
     const terminal = await this.conexion.beatRequest(request);
     return this.controles.controlDesdeTablet(terminal, esquemaControlTablet.parse(cuerpo));
+  }
+
+  /** HU-M207: abrir otro reto en otra pestaña (una pantalla nueva, ya con su enlace). */
+  @Post('pestanas')
+  @HttpCode(201)
+  async createPestana(@Req() request: FastifyRequest, @Body() cuerpo: unknown) {
+    const terminal = await this.conexion.beatRequest(request);
+    return this.controles.createPestana(terminal, esquemaPestana.parse(cuerpo));
   }
 
   @Get('estado')

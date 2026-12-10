@@ -17,7 +17,28 @@ export interface PantallaEnVivo {
     readonly tope: number;
   } | null;
   readonly fijado: boolean;
-  readonly opciones: readonly { readonly id: string; readonly nombre: string }[];
+  readonly opciones: readonly RetoDeLugar[];
+  /** HU-M208: para agrupar por lugar (en el orden del mapa). */
+  readonly lugar: {
+    readonly id: string;
+    readonly nombre: string;
+    readonly numeroMapa: number | null;
+  } | null;
+  /** HU-M207: si es una pestaña, la pantalla desde la que se abrió. */
+  readonly pantallaMadreId: string | null;
+}
+
+/** Un reto en horario de un lugar (HU-M208). */
+export interface RetoDeLugar {
+  readonly id: string;
+  readonly nombre: string;
+  readonly agotado: boolean;
+}
+
+/** `GET …/mis-pantallas`: las pantallas y los retos en horario de cada lugar. */
+export interface MisPantallas {
+  readonly items: readonly PantallaEnVivo[];
+  readonly retosPorLugar: Readonly<Record<string, readonly RetoDeLugar[]>>;
 }
 
 export interface HistorialPantalla {
@@ -39,12 +60,16 @@ export interface HistorialPantalla {
 export class PantallasControlApi {
   private readonly http = inject(HttpClient);
 
-  async list(eventoId: string): Promise<readonly PantallaEnVivo[]> {
-    return (
-      await firstValueFrom(
-        this.http.get<{ items: PantallaEnVivo[] }>(`/api/v1/eventos/${eventoId}/mis-pantallas`),
-      )
-    ).items;
+  async list(eventoId: string): Promise<MisPantallas> {
+    const { items, retosPorLugar } = await firstValueFrom(
+      this.http.get<MisPantallas>(`/api/v1/eventos/${eventoId}/mis-pantallas`),
+    );
+    return { items, retosPorLugar: retosPorLugar ?? {} };
+  }
+
+  /** HU-M207: cerrar una pestaña (la desconecta; se oculta). */
+  closePestana(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/v1/pantallas/${id}/cerrar`, {}));
   }
 
   control(id: string, accion: AccionPantalla, retoId?: string | null): Promise<unknown> {

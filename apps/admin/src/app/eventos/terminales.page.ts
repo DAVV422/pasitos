@@ -66,6 +66,11 @@ const VARIANTE_CONEXION: Readonly<Record<EstadoConexion, 'ok' | 'peligro' | 'ate
   desconectada: 'atenuado',
 };
 
+/** HU-M207: una pestaña cerrada (se oculta salvo con *Ver cerradas*). */
+function isPestanaCerrada(terminal: TerminalPanel): boolean {
+  return !!terminal.pantallaMadreId && terminal.conexion === 'desconectada';
+}
+
 /** Pantallas (O7) y mesas (O5) del evento (HU-209 §5): crear, conectar con QR o enlace, desconectar. */
 @Component({
   selector: 'adm-terminales-page',
@@ -234,13 +239,32 @@ const VARIANTE_CONEXION: Readonly<Record<EstadoConexion, 'ok' | 'peligro' | 'ate
         />
       }
       @default {
-        @for (terminal of terminales(); track terminal.id) {
+        @if (cerradas() > 0) {
+          <!-- HU-M207: las pestañas cerradas no se borran (tienen QR y escaneos): se ocultan. -->
+          <button
+            type="button"
+            pxBoton="fantasma"
+            [chico]="true"
+            class="self-start"
+            (click)="verCerradas.set(!verCerradas())"
+          >
+            {{
+              verCerradas() ? 'Ocultar las pestañas cerradas' : 'Ver cerradas (' + cerradas() + ')'
+            }}
+          </button>
+        }
+        @for (terminal of visibles(); track terminal.id) {
           <px-tarjeta>
             <div class="flex flex-wrap items-start justify-between gap-2">
               <span>
                 <b>{{ terminal.nombre }}</b>
                 @if (terminal.numero) {
                   <span class="text-muted"> · n.º {{ terminal.numero }}</span>
+                }
+                @if (terminal.pantallaMadreId) {
+                  <span class="text-muted">
+                    · pestaña de «{{ nombreDe(terminal.pantallaMadreId) }}»</span
+                  >
                 }
                 <span class="text-muted block text-sm">
                   {{ terminal.lugar?.nombre ?? 'Sin lugar' }}
@@ -326,6 +350,14 @@ export class TerminalesPage implements OnInit {
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
   protected readonly terminales = signal<readonly TerminalPanel[]>([]);
+  /** HU-M207: las pestañas cerradas, ocultas salvo con *Ver cerradas*. */
+  protected readonly verCerradas = signal(false);
+  protected readonly cerradas = computed(
+    () => this.terminales().filter((t) => isPestanaCerrada(t)).length,
+  );
+  protected readonly visibles = computed(() =>
+    this.verCerradas() ? this.terminales() : this.terminales().filter((t) => !isPestanaCerrada(t)),
+  );
   protected readonly lugares = signal<readonly FilaContenido[]>([]);
   protected readonly editando = signal<'nuevo' | TerminalPanel | null>(null);
   protected readonly nombre = signal('');

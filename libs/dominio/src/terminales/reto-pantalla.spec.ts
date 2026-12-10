@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickRetoDePantalla, type RetoDeSala } from './reto-pantalla';
+import { pickRetoDePantalla, pickRetosDePantallas, type RetoDeSala } from './reto-pantalla';
 
 const AHORA = new Date('2026-11-21T15:00:00Z');
 const h = (hora: string) => new Date(`2026-11-21T${hora}:00Z`);
@@ -76,5 +76,87 @@ describe('qué reto muestra la pantalla (HU-314 §2)', () => {
     expect(
       pickRetoDePantalla(PANTALLA, [reto('a', { tipo: 'otorgado' })], EN_CURSO, AHORA).estado,
     ).toBe('espera');
+  });
+});
+
+describe('repartir los retos entre las pantallas de un lugar (HU-M205)', () => {
+  const tres = [
+    reto('a', { disponibleDesde: h('14:30'), numero: 1 }),
+    reto('b', { disponibleDesde: h('14:00'), numero: 2 }),
+    reto('c', { disponibleDesde: h('14:00'), numero: 3 }),
+  ];
+  const pantalla = (numero: number, retoFijadoId: string | null = null) => ({
+    id: `p${numero}`,
+    numero,
+    estado: 'activa',
+    lugarId: SALA_A,
+    retoFijadoId,
+  });
+  const repartir = (pantallas: ReturnType<typeof pantalla>[], retos = tres) =>
+    pantallas.map(
+      (p) => pickRetosDePantallas(pantallas, retos, EN_CURSO, AHORA).get(p.id)?.reto?.id,
+    );
+
+  it('dos pantallas sin fijar muestran retos distintos (por agenda y después por número)', () => {
+    expect(repartir([pantalla(3), pantalla(5)])).toEqual(['a', 'b']);
+  });
+
+  it('una pantalla fija el reto B: la otra no lo muestra', () => {
+    expect(repartir([pantalla(3), pantalla(5, 'a')])).toEqual(['b', 'a']);
+  });
+
+  it('tres pantallas y dos retos: la tercera repite el primero', () => {
+    expect(repartir([pantalla(1), pantalla(2), pantalla(3)], tres.slice(0, 2))).toEqual([
+      'a',
+      'b',
+      'a',
+    ]);
+  });
+
+  it('al conectar una segunda pantalla, la primera no cambia de reto', () => {
+    const antes = repartir([pantalla(3)]);
+    const despues = repartir([pantalla(3), pantalla(8)]);
+    expect([antes[0], despues[0]]).toEqual(['a', 'a']);
+  });
+
+  it('un reto agotado no cambia el reparto (la pantalla se queda en él)', () => {
+    const agotado = [
+      reto('a', { disponibleDesde: h('14:30'), entregados: 100 }),
+      reto('b', { disponibleDesde: h('14:00') }),
+    ];
+    const r = pickRetosDePantallas([pantalla(1), pantalla(2)], agotado, EN_CURSO, AHORA);
+    expect([r.get('p1')?.estado, r.get('p1')?.reto?.id, r.get('p2')?.reto?.id]).toEqual([
+      'agotado',
+      'a',
+      'b',
+    ]);
+  });
+
+  it('las desconectadas, las de otro lugar y los fijados fuera de horario no cuentan', () => {
+    const fuera = [...tres, reto('tarde', { disponibleDesde: h('18:00') })];
+    // La 1 tiene fijado un reto que todavía no empieza: sigue la agenda, como la 4.
+    const [primera, , otroLugar, cuarta] = repartir(
+      [
+        pantalla(1, 'tarde'),
+        { ...pantalla(2), estado: 'desconectada' },
+        { ...pantalla(3), lugarId: 'sala-b' },
+        pantalla(4),
+      ],
+      fuera,
+    );
+    expect([primera, otroLugar, cuarta]).toEqual(['a', undefined, 'b']);
+  });
+
+  it('todos los retos fijados en otras pantallas: el primero de la agenda', () => {
+    expect(repartir([pantalla(1, 'a'), pantalla(2, 'b'), pantalla(3, 'c'), pantalla(4)])).toEqual([
+      'a',
+      'b',
+      'c',
+      'a',
+    ]);
+  });
+
+  it('una sola pantalla se comporta como antes', () => {
+    expect(repartir([pantalla(9)])).toEqual(['a']);
   });
 });

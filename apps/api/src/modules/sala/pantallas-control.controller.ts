@@ -31,6 +31,18 @@ export class PantallasControlController {
     return this.controles.controlDesdePanel(contexto, id, esquemaControlPanel.parse(cuerpo));
   }
 
+  /** HU-M207: cerrar una pestaña (la desconecta). El operador de stand, en las suyas. */
+  @Post('pantallas/:id/cerrar')
+  @Permiso('pantallas.control', { recurso: 'pantallas' })
+  @AccionBitacoraDe('pantalla.disconnect')
+  @HttpCode(204)
+  async closePestana(
+    @Contexto() contexto: ContextoEvento,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    await this.controles.closePestana(contexto, id);
+  }
+
   @Get('pantallas/:id/historial')
   @Permiso('panel.read', { recurso: 'pantallas' })
   getHistorial(

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, type OnInit } from '
 import { Router } from '@angular/router';
 import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
 import { isNavegadorDeOtraApp, TerminalService, type TerminalConectada } from '@pasitos/web-core';
+import { MARCA_PESTANA } from '../pantalla/cambiar-reto.component';
 import { getLlavePublica, moveParLlaves } from './llave-local';
 
 /** Conectar la pantalla de sala (HU-209 §4, mockup M2); después, el QR del reto (HU-314). */
@@ -75,12 +76,15 @@ export class ConectarPage implements OnInit {
   ngOnInit(): void {
     const token = this.token();
     if (token) {
+      // HU-M207: una pestaña abierta desde otra pantalla va directo a su QR.
+      const pestana = location.hash === MARCA_PESTANA;
       // Cada pantalla con su llave: en el mismo navegador puede haber varias, una por pestaña.
       void this.terminal.connect(token, getLlavePublica).then(async (resultado) => {
         // Si se reemplazó (otro número en Stellar), la llave pasa a la pantalla nueva.
         if (resultado?.revisada) await moveParLlaves(resultado.revisada, resultado.conectada.id);
         // El token ya se usó: que recargar no lo vuelva a mandar.
         history.replaceState(null, '', document.baseURI);
+        if (resultado && pestana) await this.router.navigate(['/pantalla']);
       });
     } else {
       // Ya estaba conectada (se recargó o se volvió a abrir): directo al QR.

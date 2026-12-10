@@ -61,6 +61,8 @@ describe('Configurar la puerta (HU-212)', () => {
       retosRequierenCheckIn: true,
       topePuntosPersona: null,
       topeAjuste: 100,
+      // T-M202: cambiar de reto en las pantallas pide el PIN.
+      pinCambioReto: true,
     });
   });
 

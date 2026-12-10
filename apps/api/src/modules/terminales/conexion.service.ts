@@ -24,6 +24,7 @@ import { createTokenAleatorio, hashToken } from '../auth/auth.repository';
 import { Limitador } from '../auth/limitador';
 import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
+import { notifyHermanas } from './hermanas';
 import { getSesionTerminal, MAXIMO_TERMINALES_POR_NAVEGADOR } from './sesion-terminal';
 import type { TipoTerminal } from './terminales.service';
 
@@ -377,6 +378,8 @@ export class ConexionService {
         updatedAt: ahora,
       })
       .where(eq(pantallas.id, pantalla.id));
+    // HU-M205: las demás pantallas del lugar vuelven a repartirse los retos.
+    if (pantalla.estado === 'desconectada') await notifyHermanas(tx, pantalla);
     if (PUBLICADOS.includes(evento.estado) && pantalla.registradaEnStellarAt === null) {
       await tx.insert(outbox).values({
         id: uuidv7(),
