@@ -279,7 +279,9 @@ describe('Pantallas rápidas en la feria (fase M2, etapa 3)', () => {
       .select()
       .from(outbox)
       .where(and(eq(outbox.eventoId, evento.eventoId), eq(outbox.tipo, 'pantalla.reto')));
-    expect(avisos.some((a) => a.payload['pantallaId'] === primera.id)).toBe(true);
+    expect(
+      avisos.some((a) => (a.payload as Record<string, unknown>)['pantallaId'] === primera.id),
+    ).toBe(true);
 
     // Un reto agotado no cambia el reparto: la segunda sigue en A, agotado.
     await base.sistema.db.update(retos).set({ entregados: 100 }).where(eq(retos.id, retoA));
@@ -356,7 +358,9 @@ describe('Pantallas rápidas en la feria (fase M2, etapa 3)', () => {
       .select()
       .from(outbox)
       .where(eq(outbox.tipo, 'pantalla.conectada'));
-    expect(registro.some((a) => a.payload['pantallaId'] === pantallaId)).toBe(true);
+    expect(
+      registro.some((a) => (a.payload as Record<string, unknown>)['pantallaId'] === pantallaId),
+    ).toBe(true);
 
     // Desde una pestaña, la madre es la de esa pestaña (un solo nivel).
     const nieta = await abrirPestana(pestana, { retoId: retoB, pin: PIN });
