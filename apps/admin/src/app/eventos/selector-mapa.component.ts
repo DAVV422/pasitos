@@ -19,8 +19,8 @@ export interface PuntoMapa {
   readonly lng: number;
 }
 
-/** Sin punto todavía: el centro de La Paz, lejos. */
-const CENTRO_INICIAL: PuntoMapa = { lat: -16.5, lng: -68.15 };
+/** Sin punto todavía: el centro de Santa Cruz de la Sierra, lejos. */
+const CENTRO_INICIAL: PuntoMapa = { lat: -17.7834, lng: -63.1821 };
 
 /**
  * El CSS de Leaflet va aparte (`vendor/leaflet.css`, copiado al compilar): pasa el límite de
@@ -64,7 +64,7 @@ async function searchDireccion(texto: string): Promise<PuntoMapa | null> {
             [id]="cb.idControl"
             type="search"
             maxlength="200"
-            placeholder="Por ejemplo: Plaza Murillo, La Paz"
+            placeholder="Por ejemplo: Plaza 24 de Septiembre, Santa Cruz"
             data-testid="buscar-mapa"
             [value]="consulta()"
             (input)="consulta.set($any($event.target).value)"

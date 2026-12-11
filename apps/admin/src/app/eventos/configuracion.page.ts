@@ -265,7 +265,7 @@ function toIso(local: string): string {
                       [id]="u3.idControl"
                       [attr.aria-describedby]="u3.idDescripcion"
                       inputmode="decimal"
-                      placeholder="-16.5000"
+                      placeholder="-17.7834"
                       [value]="ubicacion().lat"
                       (input)="setUbicacion('lat', valorDe($event))"
                     />
@@ -275,7 +275,7 @@ function toIso(local: string): string {
                       [id]="u4.idControl"
                       [attr.aria-describedby]="u4.idDescripcion"
                       inputmode="decimal"
-                      placeholder="-68.1500"
+                      placeholder="-63.1821"
                       [value]="ubicacion().lng"
                       (input)="setUbicacion('lng', valorDe($event))"
                     />

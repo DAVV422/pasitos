@@ -135,7 +135,7 @@ test('la ubicación del evento se elige tocando el mapa', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect.poll(async () => (await getUbicacionEvento(eventoId)).lat).not.toBeNull();
   const { lat, lng } = await getUbicacionEvento(eventoId);
-  // El centro inicial es La Paz.
-  expect(lat).toBeCloseTo(-16.5, 0);
-  expect(lng).toBeCloseTo(-68.15, 0);
+  // El centro inicial es Santa Cruz de la Sierra.
+  expect(lat).toBeCloseTo(-17.78, 0);
+  expect(lng).toBeCloseTo(-63.18, 0);
 });
