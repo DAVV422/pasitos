@@ -6,9 +6,11 @@ export interface ActividadTarjeta {
   readonly titulo: string;
   /** *10:00* */
   readonly inicio: string;
-  readonly fin: string;
+  /** `null`: sin hora de fin. */
+  readonly fin: string | null;
   readonly lugar: string | null;
   readonly expositor: string | null;
+  readonly descripcion?: string | null;
   readonly ahora: boolean;
   readonly terminada: boolean;
 }
@@ -36,13 +38,18 @@ export interface ActividadTarjeta {
         }
         <h3 class="leading-snug font-bold break-words">{{ a.titulo }}</h3>
         <p class="text-muted text-sm">
-          {{ a.inicio }}–{{ a.fin }}
+          {{ a.inicio }}{{ a.fin ? '–' + a.fin : '' }}
           @if (a.lugar) {
             · {{ a.lugar }}
           }
         </p>
         @if (a.expositor) {
           <p class="text-sm">{{ a.expositor }}</p>
+        }
+        @if (a.descripcion) {
+          <p class="text-sm break-words whitespace-pre-line" data-testid="descripcion-actividad">
+            {{ a.descripcion }}
+          </p>
         }
         <ng-content />
       </div>

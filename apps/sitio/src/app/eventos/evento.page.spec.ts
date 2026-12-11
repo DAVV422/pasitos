@@ -26,6 +26,15 @@ const EVENTO: EventoPagina = {
       finAt: '2026-12-05T14:30:00Z',
       lugar: 'Sala A',
       expositor: null,
+      descripcion: 'Para empezar con todo.',
+    },
+    {
+      titulo: 'Feria de proyectos',
+      inicioAt: '2026-12-05T16:00:00Z',
+      finAt: null,
+      lugar: null,
+      expositor: null,
+      descripcion: null,
     },
   ],
   sponsors: [],
@@ -67,6 +76,9 @@ describe('página pública del evento (HU-406)', () => {
     expect(pagina.textContent).toContain('También puedes registrarte en la puerta');
     expect(pagina.textContent).not.toContain('QR para registrarte');
     expect(pagina.textContent).toContain('Charla de apertura');
+    expect(pagina.textContent).toContain('Para empezar con todo.');
+    expect(pagina.textContent).toMatch(/09:30 a 10:30/);
+    expect(pagina.textContent).toContain('Feria de proyectos');
     expect(pagina.textContent).toContain('Visita el stand');
     expect(pagina.textContent).toContain('Quedan pocos');
     expect(pagina.textContent).toContain('¿Hay parqueo?');

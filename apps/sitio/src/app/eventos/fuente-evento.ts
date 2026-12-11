@@ -24,9 +24,11 @@ export interface EventoPagina {
   readonly agenda: readonly {
     readonly titulo: string;
     readonly inicioAt: string;
-    readonly finAt: string;
+    /** `null`: sin hora de fin. */
+    readonly finAt: string | null;
     readonly lugar: string | null;
     readonly expositor: string | null;
+    readonly descripcion: string | null;
   }[];
   readonly sponsors: readonly {
     readonly nombre: string;

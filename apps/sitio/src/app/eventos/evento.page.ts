@@ -175,13 +175,21 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                 <ul class="flex flex-col gap-2">
                   @for (a of e.agenda; track $index) {
                     <li class="border-line bg-surface flex flex-col rounded-xl border p-4">
-                      <span class="text-muted text-sm">{{ hora(a.inicioAt, e.zonaHoraria) }}</span>
+                      <span class="text-muted text-sm"
+                        >{{ hora(a.inicioAt, e.zonaHoraria)
+                        }}{{ a.finAt ? ' a ' + horaFin(a.finAt, e.zonaHoraria) : '' }}</span
+                      >
                       <b>{{ a.titulo }}</b>
                       @if (a.expositor || a.lugar) {
                         <span class="text-muted text-sm"
                           >{{ a.expositor }}{{ a.expositor && a.lugar ? ' · ' : ''
                           }}{{ a.lugar }}</span
                         >
+                      }
+                      @if (a.descripcion) {
+                        <p class="mt-1 text-sm break-words whitespace-pre-line">
+                          {{ a.descripcion }}
+                        </p>
                       }
                     </li>
                   }
@@ -354,6 +362,13 @@ export class EventoPage {
       minute: '2-digit',
       hourCycle: 'h23',
     }).format(new Date(iso));
+  }
+
+  /** La hora de fin de una actividad, sin el día: *"11:30"*. */
+  protected horaFin(iso: string, zona: string): string {
+    return formato(zona, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(
+      new Date(iso),
+    );
   }
 
   private async load(): Promise<Estado> {

@@ -1,3 +1,4 @@
+import { getFinActividad } from '@pasitos/dominio';
 import type { ActividadApp } from '../asistente-api.service';
 
 /** Una actividad de la agenda como se ve (HU-309 §2): si es *ahora* y los puntos de su reto. */
@@ -49,7 +50,7 @@ export function groupAgenda(
     .sort((a, b) => Date.parse(a.inicioAt) - Date.parse(b.inicioAt) || a.id.localeCompare(b.id));
   for (const actividad of ordenada) {
     const inicio = Date.parse(actividad.inicioAt);
-    const fin = Date.parse(actividad.finAt);
+    const fin = getFinActividad(actividad, agenda);
     const clave = getClaveDia(actividad.inicioAt, opciones.zona);
     const lista = dias.get(clave) ?? [];
     lista.push({

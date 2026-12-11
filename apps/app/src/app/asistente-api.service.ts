@@ -186,10 +186,13 @@ export interface ActividadApp {
   readonly id: string;
   readonly titulo: string;
   readonly inicioAt: string;
-  readonly finAt: string;
+  /** `null`: sin hora de fin. */
+  readonly finAt: string | null;
   readonly lugar: string | null;
   readonly expositor: string | null;
   readonly retoId: string | null;
+  /** Opcional: la copia sin conexión de antes no la trae. */
+  readonly descripcion?: string | null;
 }
 
 /** `GET /app/mi-entrada` (HU-311 §1). */

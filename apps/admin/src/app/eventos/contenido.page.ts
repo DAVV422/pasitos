@@ -92,7 +92,7 @@ export const CONTENIDOS: Readonly<Record<string, ConfigContenido>> = {
     campos: [
       { clave: 'titulo', etiqueta: 'Título', tipo: 'texto' },
       { clave: 'inicioAt', etiqueta: 'Empieza', tipo: 'fechaHora' },
-      { clave: 'finAt', etiqueta: 'Termina', tipo: 'fechaHora' },
+      { clave: 'finAt', etiqueta: 'Termina', tipo: 'fechaHora', opcional: true },
       { clave: 'lugarId', etiqueta: 'Lugar', tipo: 'lugar', opcional: true },
       { clave: 'expositor', etiqueta: 'Expositor', tipo: 'texto', opcional: true },
       { clave: 'sponsorId', etiqueta: 'Sponsor', tipo: 'sponsor', opcional: true },
@@ -340,8 +340,8 @@ function toLocal(iso: unknown): string {
                         }}
                       }
                       @case ('actividades') {
-                        {{ $any(fila['inicioAt']) | date: 'dd/MM HH:mm' }}–{{
-                          $any(fila['finAt']) | date: 'HH:mm'
+                        {{ $any(fila['inicioAt']) | date: 'dd/MM HH:mm'
+                        }}{{ fila['finAt'] ? '–' + ($any(fila['finAt']) | date: 'HH:mm') : ''
                         }}{{ nombreLugar(fila['lugarId'])
                         }}{{ fila['expositor'] ? ' · ' + fila['expositor'] : '' }}
                       }
@@ -448,9 +448,10 @@ export class ContenidoPage implements OnInit {
             titulo: texto('titulo') ?? 'Sin título todavía',
             // El formulario ya está en la hora del evento: `AAAA-MM-DDTHH:mm`.
             inicio: f['inicioAt']?.slice(11, 16) || '--:--',
-            fin: f['finAt']?.slice(11, 16) || '--:--',
+            fin: f['finAt']?.slice(11, 16) || null,
             lugar: nombreLugar,
             expositor: texto('expositor'),
+            descripcion: texto('descripcion'),
             ahora: false,
             terminada: false,
           },
@@ -522,7 +523,10 @@ export class ContenidoPage implements OnInit {
         const valor = this.formulario()[campo.clave] ?? '';
         if (campo.tipo === 'numero') return [campo.clave, valor ? Number(valor) : null];
         if (campo.tipo === 'fechaHora')
-          return [campo.clave, valor ? new Date(`${valor}:00-04:00`).toISOString() : ''];
+          return [
+            campo.clave,
+            valor ? new Date(`${valor}:00-04:00`).toISOString() : campo.opcional ? null : '',
+          ];
         if (['lugar', 'sponsor', 'logoSponsor'].includes(campo.tipo))
           return [campo.clave, valor || null];
         return [campo.clave, valor];

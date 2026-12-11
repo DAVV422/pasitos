@@ -119,18 +119,20 @@ export class AgendaPage {
   protected tarjeta(a: {
     titulo: string;
     inicioAt: string;
-    finAt: string;
+    finAt: string | null;
     lugar: string | null;
     expositor: string | null;
+    descripcion?: string | null;
     ahora: boolean;
     terminada: boolean;
   }): ActividadTarjeta {
     return {
       titulo: a.titulo,
       inicio: this.hora(a.inicioAt),
-      fin: this.hora(a.finAt),
+      fin: a.finAt ? this.hora(a.finAt) : null,
       lugar: a.lugar,
       expositor: a.expositor,
+      descripcion: a.descripcion ?? null,
       ahora: a.ahora,
       terminada: a.terminada,
     };
