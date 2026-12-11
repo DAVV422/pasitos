@@ -30,7 +30,7 @@ import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { renderPdfSponsor } from './pdf/sponsor-pdf';
 import { getTokenReporte, hashTokenReporte, type OpcionesReportes } from './reportes.service';
-import { buildZip, type EntradaZip } from './zip';
+import { buildZip, type EntradaZip } from '../../common/archivos/zip';
 
 type FilaReporteSponsor = typeof reportesSponsor.$inferSelect;
 

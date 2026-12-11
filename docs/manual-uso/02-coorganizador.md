@@ -116,8 +116,12 @@ Cuando un asistente no reconoce un dispositivo o un canje en su cuenta, aparece 
 - Con el evento cerrado, puedes ver el **Reporte**, descargarlo en **PDF** o **CSV** y **Regenerarlo**. Compartirlo con un enlace público lo hace el dueño.
 - Descarga las **fotos autorizadas para redes** desde **Fotos** antes de que se borren (90 días después del cierre).
 
-## 6. Cuidar los datos
+## 6. Sorteos
 
-- Puedes ver los carnets completos y descargar la lista de invitados: **cada vez queda en la bitácora**.
+Puedes descargar en Excel la lista de quienes cumplieron un reto (**Retos** → ⋯ → **Descargar lista para sorteo**) o canjearon un premio (**Catálogo** → ⋯ → **Descargar lista para sorteo**), en cualquier momento, también con el evento cerrado. Eliges si cada persona es una fila o si cada vez que cumplió o canjeó es un boleto. Si el premio pide un reto, trae además a quienes lo cumplen aunque no lo hayan canjeado. No entran los retos anulados ni las personas sacadas del evento. El detalle está en el [manual del organizador §8](01-organizador.md#8-sorteos-la-lista-de-quienes-cumplieron-un-reto-o-canjearon-un-premio).
+
+## 7. Cuidar los datos
+
+- Puedes ver los carnets completos y descargar la lista de invitados o una lista para sorteo: **cada vez queda en la bitácora**. Usa la lista para sorteo solo para ese sorteo y bórrala al terminar.
 - No compartas listas, enlaces personales ni capturas con datos de las personas.
 - Los enlaces de invitación son personales: *Ver enlace* queda registrado.

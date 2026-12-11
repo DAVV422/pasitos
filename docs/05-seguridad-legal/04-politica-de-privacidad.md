@@ -1,6 +1,7 @@
 # Política de privacidad de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-02
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.4 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-11
+> ✅ **1.4 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma las **listas para sorteos**. El organizador y el coorganizador pueden descargar la lista de quienes cumplieron un reto o canjearon un premio, **con el carnet completo**. Hasta ahora el organizador solo veía el carnet oculto. Cambian §2 (carnet), §4, §6, §7 y el anexo. Va junto con los [términos 1.3](03-terminos-y-condiciones.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte (decidido el 11/12).
 > ✅ **1.3 aprobada el 02/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-02'`): Pasitos pasa de **piloto a beta** (§1 y donde decía *"en el piloto"*); las fotos de los retos **ya no se borran a los 30 o 90 días**; se guardan para que la persona las vea y las descargue en *Mi cuenta → Mis fotos*. Solo las inapropiadas se siguen borrando a los 7 días. Cambian §2 (fotos), §7, §8 y el anexo.
 > ✅ **1.2 vigente desde el 21/11/2026:** suma el **número de celular** del asistente (HU-411): solo si el evento lo pide, para que el organizador lo contacte; Pasitos no manda mensajes. Cambian §2, §4, §6, §7, §8 y §11.
 > ✅ **1.1 aprobada el 19/11/2026.** Puesta al día con lo que la app hace desde la fase 3: el **carnet**, las **fotos de los retos**, el **autorregistro**, los **grupos** y el formulario de contacto. El responsable es el equipo del proyecto (ver los [Términos §13](03-terminos-y-condiciones.md#13-si-pasitos-se-constituye-como-empresa)). Las notas para el equipo están en el [anexo](#anexo-notas-para-el-equipo-no-se-publica), que no se publica.
@@ -8,7 +9,7 @@
 
 ---
 
-**Versión:** beta 1.3 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.4 · **Vigente desde:** {vigenteDesde}
 
 En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo y qué puedes hacer con ellos. Lo escribimos en palabras simples.
 
@@ -43,8 +44,9 @@ Contacto para temas de privacidad: **{correoPrivacidad}**.
 
 ### El carnet de identidad
 
-Algunos eventos piden el carnet para **comprobar que cada persona participa una sola vez** y para entregar ciertos premios.
+Algunos eventos piden el carnet para **comprobar que cada persona participa una sola vez**, para entregar ciertos premios y para entregar el premio de un **sorteo** a la persona correcta.
 - **Se guarda cifrado.** La persona del equipo que lo verifica lo ve completo **solo en la pantalla de verificación**, para compararlo con tu documento. En el resto del panel se ve oculto (`•••567`).
+- **El organizador y el coorganizador lo ven completo en las listas para sorteos** que descargan (sección 6). Nadie más del equipo descarga esas listas.
 - **No sale nunca** en el reporte, en Stellar, en los registros técnicos ni en los correos.
 - El mismo carnet **no se puede verificar en dos cuentas** del mismo evento.
 - **Se borra 30 días después del cierre** del evento. Después solo queda que tu carnet fue verificado, no el número.
@@ -101,6 +103,7 @@ Tu entrada en Pasitos queda **vinculada al navegador de tu celular**. Para que n
 | Darte los puntos de los retos con foto y, si lo autorizaste, usar la foto en redes | Fotos |
 | Avisarte: invitación, confirmación de que te registraste, recordatorio la víspera | Correo, si lo diste |
 | Que el **organizador** te pueda contactar sobre el evento, por ejemplo por WhatsApp. **Pasitos no te manda mensajes al celular** | Celular, si lo diste |
+| Que el **organizador** haga **sorteos** entre quienes completaron un reto o canjearon un premio, avise a quien gana y le entregue el premio | Nombre, correo, celular y carnet, si los diste; los retos que completaste y los premios que canjeaste |
 | Evitar trampas y proteger tu entrada | Datos técnicos del dispositivo, fotos repetidas, carnet repetido |
 | Darle al organizador y a los sponsors el **reporte del evento** | Solo totales, por ejemplo *"287 asistentes, 140 en la charla de las 10:00"*. Nunca tu nombre, tu correo, tu celular ni tu carnet |
 | Guardar tu **historial de participación**, para que más adelante lo veas en tu cuenta (sección 7) | Nombre, correo, asistencia y movimientos |
@@ -124,9 +127,12 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 
 ## 6. Con quién compartimos tus datos
 
-- **El organizador del evento:** tu nombre, correo, celular, código, grupo, asistencia, puntos, canjes, tus fotos, si autorizaste su uso, y las alertas de seguridad de tu entrada. Tu carnet, solo oculto (`•••567`).
+- **El organizador del evento:** tu nombre, correo, celular, código, grupo, asistencia, puntos, canjes, tus fotos, si autorizaste su uso, y las alertas de seguridad de tu entrada. Tu carnet, oculto (`•••567`), salvo en las **listas para sorteos**:
+  - el organizador y su coorganizador pueden descargar la lista de quienes completaron un reto o canjearon un premio, con tu **nombre, correo, celular y carnet completo**, para hacer el sorteo y entregar el premio;
+  - **no entras en esas listas** si te sacaron del evento o si los retos o canjes se anularon por trampa;
+  - **cada descarga queda registrada** con el nombre de quien la hizo, y quien la descarga se compromete a usarla solo para ese sorteo y a borrarla al terminar ([Términos §7](03-terminos-y-condiciones.md#7-si-formas-parte-del-equipo-de-un-evento)).
 - **El equipo del evento**, según su rol. Por ejemplo, el registrador ve tu nombre, tu correo y tu celular parcialmente ocultos (`va•••@gmail.com`, `•••• 4567`); quien verifica carnets ve el tuyo completo solo en esa pantalla; el responsable de un reto ve las fotos de ese reto.
-- **Sponsors y financiadores:** solo los totales del reporte, nunca tus datos personales.
+- **Sponsors y financiadores:** solo los totales del reporte, nunca tus datos personales. **Pasitos no les da las listas para sorteos**, aunque el sorteo sea de su premio.
 - **El público, si el organizador lo publica:** el reporte del evento (solo totales) y, si autorizaste su uso, tu foto en las redes del organizador o de Pasitos.
 - **Proveedores que nos ayudan a operar.** Solo usan los datos para darnos su servicio. **Algunos están fuera de Bolivia:**
   - **Servidores:** Hetzner, en **Alemania**. Ahí se guardan la base de datos y las fotos.
@@ -144,7 +150,8 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 | Datos | Cuánto tiempo |
 |---|---|
 | **Datos técnicos del dispositivo** (sección 3) | Se borran **30 días después del cierre** del evento |
-| **Número del carnet** | Se borra **30 días después del cierre**. Queda solo que fue verificado |
+| **Número del carnet** | Se borra **30 días después del cierre**. Queda solo que fue verificado. Desde entonces, las listas para sorteos salen sin el número |
+| **Listas para sorteos** | **Pasitos no guarda el archivo:** lo arma en el momento de la descarga. Queda solo el registro de quién la descargó y cuándo, sin tus datos. La copia descargada la cuida el organizador, que se compromete a borrarla al terminar el sorteo |
 | **Fotos de los retos** | Inapropiadas: se borran **7 días** después del cierre. Las demás **se conservan**, para que las veas en *Mis fotos*, hasta que pidas borrarlas |
 | Mensajes del formulario de contacto | **12 meses** |
 | Nombre, correo, celular, código, grupo, asistencia y movimientos | **Se conservan** como tu historial de participación y para los reportes del evento |
@@ -214,10 +221,14 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
   - los datos que salen del país (servidores en Alemania, Cloudflare, Google Drive);
   - si conservar el nombre y el correo sin plazo, para el historial y los reportes, requiere ofrecer un derecho de borrado también para esos datos;
   - lo mismo para **las fotos de los retos**, que desde el 02/12/2026 se conservan sin plazo (salvo las inapropiadas). Las autorizadas para redes siguen siendo las únicas que el organizador descarga;
-  - si el acuerdo con el organizador necesita una cláusula de encargo de tratamiento.
+  - si el acuerdo con el organizador necesita una cláusula de encargo de tratamiento;
+  - **los sorteos (1.4, HU-M210):** si un sorteo con premios en un evento es un *juego promocional* que necesita autorización de la Autoridad de Fiscalización del Juego (Ley 060 de Juegos de Lotería y de Azar). Por ahora los Términos §4 dejan los permisos a cargo del organizador; conviene decírselo también en el acuerdo con él;
+  - si darle al organizador el **carnet completo** en las listas para sorteos necesita un consentimiento aparte, o alcanza con esta política. Lo que lo justifica: entregar el premio a la persona correcta y que el carnet ya se pedía para eso.
 
   Ver [Legal y cumplimiento](02-legal-y-cumplimiento.md).
 - **La sección 3 sale de** Acceso del asistente §6 *(interno)*. Si cambia lo que se registra, hay que actualizar esta política.
 - **El borrado a los 30 días** tiene que ser un proceso automático, verificado en las pruebas (V21).
 - **Aviso de la 1.3 (§12):** conservar las fotos más tiempo es un cambio importante. Hay que avisarlo a los asistentes de los eventos abiertos, en la app o por correo. Todavía no hay un aviso automático en la app.
+- **Aviso de la 1.4 (§12):** decidido el 11/12 **no mandar aviso aparte**: se publica la versión nueva con su fecha y se acepta al vincular el celular o registrarse. El permiso de la Ley 060 para los sorteos se lo menciona el equipo a cada organizador en el acuerdo.
+- **Las listas para sorteos** (HU-M210) salen de `GET retos/:id/personas/xlsx` y `GET premios/:id/personas/xlsx`, con el permiso `invitados.export` (D y C) y la acción de bitácora `sorteo.export`. Si cambia quién las descarga o qué columnas tienen, hay que actualizar §2, §4 y §6.
 - **Asociar el historial a una cuenta futura** exige verificar el correo, porque el correo que se anota en la puerta no está verificado.

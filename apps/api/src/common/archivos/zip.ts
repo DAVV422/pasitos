@@ -1,6 +1,6 @@
 import { crc32 } from 'node:zlib';
 
-/** ZIP mínimo en memoria sin compresión (misma pieza de HU-324, usada para el ZIP de sponsors). */
+/** ZIP mínimo en memoria sin compresión (misma pieza de HU-324): el ZIP de sponsors y los `.xlsx` (HU-M210). */
 export interface EntradaZip {
   readonly nombre: string;
   readonly datos: Buffer;

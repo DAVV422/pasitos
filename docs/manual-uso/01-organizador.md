@@ -391,16 +391,41 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 
 **Verificar este reporte:** cualquiera con el enlace público puede comprobar que los números coinciden con lo registrado en Stellar.
 
-## 8. Datos personales: lo que debes saber
+## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
+
+Para sortear un premio, descarga en Excel la lista de quienes pueden participar, con su **nombre, correo, carnet completo y celular**. Se puede en cualquier momento, también con el evento cerrado. Lo pueden hacer tú y tu coorganizador.
+
+**Dos formas de armar un sorteo:**
+
+| Sorteo | Cómo se arma | Desde dónde se descarga |
+|---|---|---|
+| **Por cumplir un reto** (*"entre quienes visitaron el stand de Marca Uno"*) | No hace falta nada más: entra todo el que cumplió el reto | **Retos** → ⋯ del reto → **Descargar lista para sorteo** |
+| **Con inscripción** (*"cambia 50 puntos por un boleto"*) | Crea un premio *Boleto al sorteo*. Si quieres que además hayan cumplido un reto, elígelo en la sección *Para canjearlo* | **Catálogo** → ⋯ del premio → **Descargar lista para sorteo** |
+
+**Al descargar eliges cómo armar la lista:**
+- **Una fila por persona:** cada persona aparece una vez, con cuántas veces cumplió el reto (o cuántas unidades canjeó).
+- **Una fila por cada vez:** cada vez es un boleto. Quien cumplió el reto 3 veces, o canjeó 3 boletos, aparece 3 veces, con un **N.º** para sortear por número.
+
+**Qué trae el archivo:**
+- **Desde un reto:** la hoja *Cumplieron*.
+- **Desde un premio:** la hoja *Canjearon* (solo canjes confirmados). Si el premio pide un reto, también la hoja *Cumplen el requisito*: quienes lo cumplen **lo hayan canjeado o no**, con la columna *Canjeó el premio* (Sí / No). Sirve si el sorteo es entre quienes cumplieron el reto, aunque no hayan pasado por la mesa.
+- **Acerca de:** el evento, qué lista es, cuándo y quién la descargó, y los criterios.
+- **Nunca entran** los retos anulados (*Era trampa*) ni las personas sacadas del evento.
+
+**La columna *Estado del carnet*** explica por qué un carnet está vacío: `No lo registró` o `Verificado, número borrado` (30 días después del cierre el número se borra). Si dice `Sin verificar`, el carnet lo escribió la persona y nadie lo comparó con su documento: pídeselo al entregar el premio.
+
+> ⚠️ **El archivo tiene datos personales.** Úsalo solo para ese sorteo, no lo compartas (tampoco con el sponsor) y bórralo al terminar. Cada descarga queda en la bitácora. Los permisos que pida la ley para hacer el sorteo son responsabilidad tuya (Términos §4).
+
+## 9. Datos personales: lo que debes saber
 
 - **El nombre y el correo** de los asistentes se conservan como historial del evento.
 - **Los datos técnicos del celular** (para detectar trampas) se borran solos **30 días después del cierre**.
 - **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
 - **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Mi cuenta → Mis fotos*.
-- **Descargar la lista de invitados** queda en la bitácora.
+- **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
-## 9. Preguntas frecuentes
+## 10. Preguntas frecuentes
 
 **Un asistente dice que escaneó y no le dio puntos.**
 Revisa si tiene check-in y si el reto no estaba agotado o fuera de horario. Si de verdad falló, usa *Ajustes → Dar por cumplido un reto*.

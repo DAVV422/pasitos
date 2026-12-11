@@ -37,4 +37,5 @@ export * from './reporte/revision';
 export * from './registro/celular';
 export * from './premios/horario';
 export * from './premios/requisito';
+export * from './sorteos/listas';
 export * from './eventos/mapa';

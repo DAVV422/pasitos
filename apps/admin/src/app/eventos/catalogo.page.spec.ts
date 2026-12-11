@@ -229,3 +229,77 @@ describe('Catálogo: sponsor del premio y lo que pide (T-M105, HU-M117)', () => 
     );
   });
 });
+
+describe('Catálogo: lista para sorteo (HU-M210)', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function render(miRol: string, estado: string) {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [CatalogoPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: EventosApi,
+          useValue: {
+            listPremios: async () => [
+              ...PREMIOS,
+              buildPremio({ id: 'p4', nombre: 'Termo', stockEntregado: 3 }),
+            ],
+            listContenido: async () => SPONSORS,
+            listRetos: async () => RETOS,
+          },
+        },
+        { provide: GruposApi, useValue: { list: async () => [] } },
+        {
+          provide: EventoActualService,
+          useValue: {
+            evento: signal({
+              id: 'e1',
+              slug: 'feria',
+              estado,
+              miRol,
+              nombrePuntos: 'puntos',
+              contadores: { mesas: 1 },
+            }),
+          },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CatalogoPage);
+    fixture.detectChanges();
+    await flush();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Por premio: `true` habilitada, `false` deshabilitada; sin la acción, no aparece. */
+  function getAcciones(html: HTMLElement): Record<string, boolean> {
+    return Object.fromEntries(
+      [...html.querySelectorAll('article')].flatMap((articulo) => {
+        const boton = articulo.querySelector<HTMLButtonElement>('[data-testid="lista-sorteo"]');
+        const nombre = articulo.querySelector('h2')?.firstChild?.textContent?.trim() ?? '';
+        return boton ? [[nombre, !boton.disabled]] : [];
+      }),
+    );
+  }
+
+  it('con el evento cerrado, D y C la ven aunque ya no puedan editar', async () => {
+    const html = await render('coorganizador', 'cerrado');
+    expect(getAcciones(html)).toEqual({
+      // Con requisito: se descarga aunque nadie lo haya canjeado.
+      Botella: true,
+      Gorra: true,
+      Llavero: false,
+      Termo: true,
+    });
+    expect(
+      [...html.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Editar'),
+    ).toBe(false);
+  });
+
+  it('el financiador no la ve', async () => {
+    const html = await render('financiador', 'en_curso');
+    expect(getAcciones(html)).toEqual({});
+  });
+});

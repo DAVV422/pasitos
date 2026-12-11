@@ -28,6 +28,7 @@ import { CanjesModule } from './modules/canjes/canjes.module';
 import { AjustesModule } from './modules/movimientos/ajustes.module';
 import { EventosModule } from './modules/eventos/eventos.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
+import { SorteosModule } from './modules/sorteos/sorteos.module';
 import { PlataformaModule } from './modules/plataforma/plataforma.module';
 import { PublicoModule } from './modules/publico/publico.module';
 import { MovimientosModule } from './modules/movimientos/movimientos.module';
@@ -71,6 +72,7 @@ export class AppModule {
         CanjesModule,
         AjustesModule,
         ReportesModule,
+        SorteosModule,
       ],
       providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
     };

@@ -28,8 +28,8 @@ describe('términos y privacidad (HU-407)', () => {
       expect(html).not.toContain('Textos cortos');
       expect(html).not.toContain('.md');
       expect(titulo).toMatch(/Pasitos$/);
-      // 02/12/2026: beta, y las fotos se conservan (privacidad 1.3 y términos 1.2).
-      expect(version).toBe(tipo === 'privacidad' ? 'beta 1.3' : 'beta 1.2');
+      // 11/12/2026: listas para sorteos, HU-M210 (privacidad 1.4 y términos 1.3).
+      expect(version).toBe(tipo === 'privacidad' ? 'beta 1.4' : 'beta 1.3');
     }
   });
 

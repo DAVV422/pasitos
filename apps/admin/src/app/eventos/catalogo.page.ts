@@ -14,6 +14,7 @@ import {
   describeRequisito,
   getRequisitoPendiente,
   MAXIMO_RETOS_REQUERIDOS,
+  TEXTOS_LISTA_SORTEO,
   toRequisitoPremio,
   type TipoRequisito,
 } from '@pasitos/dominio';
@@ -45,6 +46,7 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
+import { ListaSorteoComponent, type ObjetoListaSorteo } from './lista-sorteo.component';
 import { PremioVistaPreviaComponent } from './premio-vista-previa.component';
 import {
   EventosApi,
@@ -132,6 +134,7 @@ const CAMPOS = [
     PanelLateralComponent,
     SeccionComponent,
     DialogoComponent,
+    ListaSorteoComponent,
     PremioVistaPreviaComponent,
   ],
   template: `
@@ -466,6 +469,13 @@ const CAMPOS = [
       }
     </pnl-dialogo>
 
+    <!-- HU-M210: la lista para sorteo de un premio. -->
+    <adm-lista-sorteo
+      [objeto]="listaSorteo()"
+      [eventoSlug]="eventoSlug()"
+      (cerrado)="listaSorteo.set(null)"
+    />
+
     @switch (estado()) {
       @case ('cargando') {
         <px-estado tipo="cargando" />
@@ -535,19 +545,39 @@ const CAMPOS = [
                       </span>
                     }
                   </h2>
-                  @if (puedeEditar()) {
+                  @if (puedeEditar() || puedeExportar()) {
                     <pnl-menu-acciones
                       class="-mt-1 -mr-2"
                       [etiqueta]="'Acciones de ' + premio.nombre"
                     >
-                      <button type="button" (click)="start(premio)">Editar</button>
-                      <button type="button" (click)="toggleVisible(premio)">
-                        {{ premio.estado === 'activo' ? 'Ocultar' : 'Mostrar' }}
-                      </button>
-                      <hr />
-                      <button type="button" class="pnl-acciones__peligro" (click)="remove(premio)">
-                        Borrar
-                      </button>
+                      @if (puedeEditar()) {
+                        <button type="button" (click)="start(premio)">Editar</button>
+                        <button type="button" (click)="toggleVisible(premio)">
+                          {{ premio.estado === 'activo' ? 'Ocultar' : 'Mostrar' }}
+                        </button>
+                      }
+                      @if (puedeExportar()) {
+                        <!-- HU-M210: con requisito se descarga aunque nadie lo haya canjeado. -->
+                        <button
+                          type="button"
+                          data-testid="lista-sorteo"
+                          [disabled]="!hasListaSorteo(premio)"
+                          [attr.title]="hasListaSorteo(premio) ? null : textosSorteo.sinCanjear"
+                          (click)="openListaSorteo(premio)"
+                        >
+                          {{ textosSorteo.accion }}
+                        </button>
+                      }
+                      @if (puedeEditar()) {
+                        <hr />
+                        <button
+                          type="button"
+                          class="pnl-acciones__peligro"
+                          (click)="remove(premio)"
+                        >
+                          Borrar
+                        </button>
+                      }
                     </pnl-menu-acciones>
                   }
                 </div>
@@ -613,6 +643,14 @@ export class CatalogoPage implements OnInit {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'contenido.update') && e.estado !== 'cerrado';
   });
+  /** HU-M210: D y C descargan la lista para sorteo, también con el evento cerrado. */
+  protected readonly puedeExportar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'invitados.export');
+  });
+  protected readonly eventoSlug = computed(() => this.actual.evento()?.slug ?? 'evento');
+  protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;
+  protected readonly listaSorteo = signal<ObjetoListaSorteo | null>(null);
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
   protected readonly premios = signal<readonly PremioPanel[]>([]);
@@ -743,6 +781,20 @@ export class CatalogoPage implements OnInit {
       ? describeRequisito(pendiente, { sponsor: this.nombreSponsor(sponsorId), chip: true })
       : null;
   });
+
+  /** HU-M210: hay algo que descargar si alguien lo canjeó o si el premio pide un reto. */
+  protected hasListaSorteo(premio: PremioPanel): boolean {
+    return premio.stockEntregado > 0 || (premio.requisito ?? 'ninguno') !== 'ninguno';
+  }
+
+  protected openListaSorteo(premio: PremioPanel): void {
+    this.listaSorteo.set({
+      tipo: 'premio',
+      id: premio.id,
+      nombre: premio.nombre,
+      conRequisito: (premio.requisito ?? 'ninguno') !== 'ninguno',
+    });
+  }
 
   /** HU-M117: *"Pide un reto de Marca Tres"* o *"Pide: Selfie en el stand"*, bajo el nombre. */
   protected pideReto(premio: PremioPanel): string | null {

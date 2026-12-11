@@ -13,6 +13,7 @@ import {
   canDo,
   findSponsorEnNombre,
   getTextoTopeAlcanzado,
+  TEXTOS_LISTA_SORTEO,
   type RolEvento,
 } from '@pasitos/dominio';
 import {
@@ -45,6 +46,7 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
+import { ListaSorteoComponent, type ObjetoListaSorteo } from './lista-sorteo.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import { EventosApi, type FilaContenido, type RetoPanel } from './eventos-api.service';
@@ -134,6 +136,7 @@ function toIso(local: string): string | null {
     EncabezadoPaginaComponent,
     MenuAccionesComponent,
     PanelLateralComponent,
+    ListaSorteoComponent,
     RetoVistaPreviaComponent,
     SeccionComponent,
   ],
@@ -698,17 +701,33 @@ function toIso(local: string): string | null {
                 @if (publicado() && !reto.registradoEnStellar && reto.estado === 'activo') {
                   <px-chip variante="puntos">Registrando en Stellar…</px-chip>
                 }
-                @if (puedeEditar()) {
+                @if (puedeEditar() || puedeExportar()) {
                   <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
-                    <button type="button" (click)="start(reto)">Editar</button>
-                    <button type="button" (click)="previewReto(reto)">Ver como asistente</button>
-                    <button type="button" (click)="toggleActivo(reto)">
-                      {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-                    </button>
-                    <hr />
-                    <button type="button" class="pnl-acciones__peligro" (click)="remove(reto)">
-                      Borrar
-                    </button>
+                    @if (puedeEditar()) {
+                      <button type="button" (click)="start(reto)">Editar</button>
+                      <button type="button" (click)="previewReto(reto)">Ver como asistente</button>
+                      <button type="button" (click)="toggleActivo(reto)">
+                        {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    }
+                    @if (puedeExportar()) {
+                      <!-- HU-M210: también con el evento cerrado. -->
+                      <button
+                        type="button"
+                        data-testid="lista-sorteo"
+                        [disabled]="reto.entregados === 0"
+                        [attr.title]="reto.entregados === 0 ? textosSorteo.sinCumplir : null"
+                        (click)="openListaSorteo(reto)"
+                      >
+                        {{ textosSorteo.accion }}
+                      </button>
+                    }
+                    @if (puedeEditar()) {
+                      <hr />
+                      <button type="button" class="pnl-acciones__peligro" (click)="remove(reto)">
+                        Borrar
+                      </button>
+                    }
                   </pnl-menu-acciones>
                 }
               </span>
@@ -780,6 +799,13 @@ function toIso(local: string): string | null {
       }
     </pnl-dialogo>
 
+    <!-- HU-M210: la lista para sorteo de un reto. -->
+    <adm-lista-sorteo
+      [objeto]="listaSorteo()"
+      [eventoSlug]="eventoSlug()"
+      (cerrado)="listaSorteo.set(null)"
+    />
+
     <!-- HU-M116: asignar el sponsor a los retos que lo tienen solo en el nombre. -->
     <pnl-dialogo
       titulo="Retos que nombran a un sponsor"
@@ -841,6 +867,14 @@ export class RetosPage implements OnInit {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'contenido.update') && e.estado !== 'cerrado';
   });
+  /** HU-M210: D y C descargan la lista para sorteo, también con el evento cerrado. */
+  protected readonly puedeExportar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'invitados.export');
+  });
+  protected readonly eventoSlug = computed(() => this.actual.evento()?.slug ?? 'evento');
+  protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;
+  protected readonly listaSorteo = signal<ObjetoListaSorteo | null>(null);
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
   protected readonly retos = signal<readonly RetoPanel[]>([]);
@@ -1135,6 +1169,11 @@ export class RetosPage implements OnInit {
   /** Desde el formulario, en pantallas angostas: en un diálogo. */
   protected previewForm(): void {
     this.vistaPrevia.set(this.vistaFormulario());
+  }
+
+  /** HU-M210: abre el diálogo de la lista para sorteo. */
+  protected openListaSorteo(reto: RetoPanel): void {
+    this.listaSorteo.set({ tipo: 'reto', id: reto.id, numero: reto.numero, nombre: reto.nombre });
   }
 
   /** Desde la lista: el reto guardado. */

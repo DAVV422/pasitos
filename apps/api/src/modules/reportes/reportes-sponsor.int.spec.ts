@@ -30,7 +30,7 @@ import {
   type PersonaDePrueba,
 } from '../../pruebas/equipo-de-prueba';
 import { readPdf } from './leer-pdf';
-import { readZip } from './zip';
+import { readZip } from '../../common/archivos/zip';
 
 const INICIO = Date.parse('2026-12-01T13:00:00Z');
 const MIN = 60_000;

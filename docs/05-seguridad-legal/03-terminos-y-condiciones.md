@@ -1,13 +1,14 @@
 # Términos y condiciones de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ aprobada · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-02
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.3 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-11
+> ✅ **1.3 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma los **sorteos**. §4: qué es un sorteo en Pasitos, quién entra (quien cumplió un reto o canjeó un premio, sin trampa) y que las reglas, el premio y los permisos son del organizador. §7: cómo usa el equipo una lista para sorteo. §10: Pasitos no organiza los sorteos. Va junto con la [política 1.4](04-politica-de-privacidad.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte a los asistentes.
 > ✅ **1.2 aprobada el 02/12/2026:** Pasitos pasa de **piloto a beta** (el piloto fue la Expo Fitness); para los asistentes sigue siendo gratis y las condiciones con cada organizador se acuerdan con el equipo (§1 y §10). §5: las fotos se ven y se descargan en *Mis fotos* y ya no se borran a los 30 o 90 días (solo las inapropiadas). Va junto con la [política 1.3](04-politica-de-privacidad.md).
 > ✅ **1.1 aprobada el 19/11/2026.** Escrita para que **no dependa de una razón social ni de una dirección**: el responsable es el equipo del proyecto, y el §13 dice qué pasa cuando Pasitos se constituya. La [sección final](#textos-cortos-para-la-app) tiene los textos que se muestran en la app.
 > **Lo que va entre llaves** (`{correoContacto}`, `{sitio}`, `{vigenteDesde}`) se completa solo con [`libs/dominio/src/legal/config.ts`](../../libs/dominio/src/legal/config.ts): para cambiar el correo o la fecha no hace falta tocar este texto ni las páginas. Después de cambiar este texto: `pnpm legal`.
 
 ---
 
-**Versión:** beta 1.2 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.3 · **Vigente desde:** {vigenteDesde}
 
 Estos términos explican las reglas para usar Pasitos. Al vincular tu celular a un evento, al registrarte con el QR de un evento o al aceptar una invitación para formar parte de su equipo, los aceptas junto con la [Política de privacidad](04-politica-de-privacidad.md).
 
@@ -43,12 +44,18 @@ Pasitos es la herramienta. **Cada evento lo organiza y lo controla su organizado
 - **Los premios dependen del stock** que puso el organizador. Si un producto se agota, no se puede reclamar después.
 - El organizador puede **corregir** puntos por errores, o **anular** puntos y canjes obtenidos con trampa. Cada corrección queda registrada con su motivo.
 
-## 4. Canjes
+## 4. Canjes y sorteos
 
 - El canje se confirma cuando **tu celular y la pantalla de la mesa muestran el mismo comprobante** (por ejemplo, `C-4821`). La mesa entrega el producto solo si ve el comprobante en su propia pantalla.
 - Algunos premios **piden tu carnet** en la mesa, o son **solo para un grupo** del evento.
 - Un canje confirmado no se deshace por arrepentimiento. Si hubo un error (por ejemplo, te entregaron otro producto), la mesa lo resuelve con el organizador.
 - **Los productos y su calidad son responsabilidad del organizador o del sponsor que los entrega,** no de Pasitos.
+
+**Sorteos.** Algunos eventos sortean premios entre quienes **completaron un reto** o **canjearon un premio** (por ejemplo, un boleto para el sorteo).
+- **Entras en el sorteo si cumples la condición** que puso el organizador. No hay que hacer nada más.
+- **No entras** si tus puntos o canjes se anularon por trampa, o si el organizador te sacó del evento.
+- **Para hacer el sorteo y entregarte el premio,** el organizador recibe una lista con tu nombre, tu correo, tu celular y tu carnet, como explica la [Política de privacidad](04-politica-de-privacidad.md#6-con-quién-compartimos-tus-datos). Para entregarte el premio puede pedirte que muestres tu carnet.
+- **El sorteo lo organiza el organizador, no Pasitos:** qué se sortea, cuándo, cómo se elige a quien gana, cómo se avisa y cómo se entrega. También es responsable de los permisos que pida la ley para hacer el sorteo.
 
 ## 5. Las fotos de los retos
 
@@ -80,10 +87,11 @@ Si el organizador te invita como coorganizador, registrador, operador de mesa, o
 - **Usa los datos de los asistentes solo para el evento.** No los copies, no los descargues sin permiso y no los uses para otros fines. **El carnet de una persona lo ves solo para compararlo con su documento.**
 - **Registra solo a personas reales que están en el evento.** Cada registro, check-in, vinculación, verificación, ajuste, revisión de fotos y canje queda en la bitácora con tu nombre.
 - **Las fotos que descargas para redes** son solo las que sus autores autorizaron. Antes de publicar una, revisa que la autorización siga vigente.
+- **Las listas para sorteos** (solo el organizador y el coorganizador las descargan) tienen el carnet completo y el celular de las personas. **Úsalas solo para ese sorteo y para entregar el premio:** no las compartas (tampoco con sponsors), no las uses para otros fines y **bórralas cuando termine el sorteo**. Cada descarga queda en la bitácora con tu nombre.
 - **No te des puntos a ti mismo** ni a conocidos fuera de las reglas del evento.
 - El organizador o Pasitos pueden quitarte el acceso en cualquier momento.
 
-**El organizador** es responsable de tener permiso para cargar los datos de sus invitados (por ejemplo, que se inscribieron a su evento) y de cómo usa el reporte y las fotos.
+**El organizador** es responsable de tener permiso para cargar los datos de sus invitados (por ejemplo, que se inscribieron a su evento) y de cómo usa el reporte, las fotos y las listas para sorteos.
 
 ## 8. El registro en Stellar
 
@@ -98,7 +106,7 @@ Pasitos guarda una **huella** de los movimientos de cada evento en **Stellar**, 
 
 ## 10. Responsabilidad
 
-- Pasitos **no organiza los eventos.** No responde por lo que pasa en el evento, por los premios, por las fotos que publique el organizador ni por lo que decida.
+- Pasitos **no organiza los eventos ni los sorteos.** No responde por lo que pasa en el evento, por los premios, por los sorteos y sus resultados, por las fotos que publique el organizador ni por lo que decida.
 - Pasitos **no responde** por puntos perdidos por compartir tu dispositivo o tu enlace, ni por problemas de tu celular, tu navegador o tu conexión.
 - **La beta se ofrece tal como está,** y es gratuita para los asistentes. Lo que se acuerde con un organizador para su evento rige entre él y Pasitos. En la medida en que lo permita la ley, Pasitos no responde por daños indirectos, como la pérdida de una oportunidad o de un premio, por fallas de la plataforma.
 - Nada de esto limita la responsabilidad que la ley no permite limitar, como la que nace de actuar con mala fe.
