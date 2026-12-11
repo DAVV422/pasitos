@@ -25,6 +25,7 @@ import {
   getPremiosVista,
   getTituloPuntos,
   PASO_TRAMO_MIN,
+  getFinActividad,
   TEXTOS_REPORTE,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
@@ -906,7 +907,7 @@ export class ReportePage implements OnInit {
         Date.parse(limites.desde),
       );
       const hasta = Math.min(
-        Math.ceil(Date.parse(actividad.finAt) / paso) * paso,
+        Math.ceil(getFinActividad(actividad, datos.evento.agenda) / paso) * paso,
         Date.parse(limites.hasta),
       );
       if (hasta <= desde) continue;

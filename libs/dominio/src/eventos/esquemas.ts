@@ -133,7 +133,8 @@ export const ESQUEMAS_CONTENIDO = {
   actividades: z.object({
     titulo: z.string().trim().min(3).max(120),
     inicioAt: fecha,
-    finAt: fecha,
+    // Opcional: hay actividades sin hora de fin (una pausa, *hasta agotar stock*).
+    finAt: fecha.nullable().default(null),
     lugarId: uuidONulo.default(null),
     expositor: textoOpcional(120).default(null),
     sponsorId: uuidONulo.default(null),

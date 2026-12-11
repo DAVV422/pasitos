@@ -102,10 +102,11 @@ export interface EventoApp {
     readonly id: string;
     readonly titulo: string;
     readonly inicioAt: string;
-    readonly finAt: string;
+    readonly finAt: string | null;
     readonly lugar: string | null;
     readonly expositor: string | null;
     readonly retoId: string | null;
+    readonly descripcion: string | null;
   }[];
 }
 
@@ -197,6 +198,7 @@ export async function getEventoApp(
           lugar: lugares.nombre,
           expositor: actividades.expositor,
           retoId: actividades.retoId,
+          descripcion: actividades.descripcion,
         })
         .from(actividades)
         .leftJoin(lugares, eq(lugares.id, actividades.lugarId))
@@ -285,7 +287,7 @@ export async function getEventoApp(
     agenda: filasAgenda.map((actividad) => ({
       ...actividad,
       inicioAt: actividad.inicioAt.toISOString(),
-      finAt: actividad.finAt.toISOString(),
+      finAt: actividad.finAt?.toISOString() ?? null,
     })),
   };
 }

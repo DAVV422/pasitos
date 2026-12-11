@@ -116,7 +116,8 @@ export const actividades = pgTable(
     ...base(),
     titulo: text('titulo').notNull(),
     inicioAt: timestamp('inicio_at', { withTimezone: true }).notNull(),
-    finAt: timestamp('fin_at', { withTimezone: true }).notNull(),
+    // Opcional (sin hora de fin).
+    finAt: timestamp('fin_at', { withTimezone: true }),
     lugarId: uuid('lugar_id').references(() => lugares.id),
     expositor: text('expositor'),
     sponsorId: uuid('sponsor_id').references(() => sponsors.id),
@@ -124,7 +125,7 @@ export const actividades = pgTable(
     descripcion: text('descripcion'),
   },
   (t) => [
-    check('actividades_fechas', sql`${t.finAt} > ${t.inicioAt}`),
+    check('actividades_fechas', sql`${t.finAt} is null or ${t.finAt} > ${t.inicioAt}`),
     index('actividades_evento').on(t.eventoId, t.inicioAt),
   ],
 );

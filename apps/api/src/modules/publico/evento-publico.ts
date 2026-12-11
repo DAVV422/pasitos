@@ -99,6 +99,7 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
           finAt: actividades.finAt,
           lugar: lugares.nombre,
           expositor: actividades.expositor,
+          descripcion: actividades.descripcion,
         })
         .from(actividades)
         .leftJoin(lugares, eq(lugares.id, actividades.lugarId))
@@ -192,9 +193,10 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
     agenda: agenda.map((a) => ({
       titulo: a.titulo,
       inicioAt: a.inicioAt.toISOString(),
-      finAt: a.finAt.toISOString(),
+      finAt: a.finAt?.toISOString() ?? null,
       lugar: a.lugar,
       expositor: a.expositor,
+      descripcion: a.descripcion,
     })),
     sponsors: filasSponsors.map((s) => ({
       nombre: s.nombre,

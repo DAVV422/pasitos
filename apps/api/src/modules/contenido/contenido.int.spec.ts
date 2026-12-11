@@ -187,6 +187,33 @@ describe('Información del evento (HU-206)', () => {
     expect(fuera.json()).toMatchObject({ code: 'VALIDACION', errors: [{ field: 'inicioAt' }] });
   });
 
+  it('la hora de fin de una actividad es opcional; si va, después del inicio', async () => {
+    const sinFin = await pedir('POST', `/eventos/${evento.eventoId}/actividades`, dueno, {
+      titulo: 'Pausa para el café',
+      inicioAt: '2026-12-01T16:00:00Z',
+      finAt: null,
+      descripcion: 'Café y galletas en el patio.',
+    });
+    expect(sinFin.statusCode).toBe(201);
+    expect(sinFin.json()).toMatchObject({
+      finAt: null,
+      descripcion: 'Café y galletas en el patio.',
+    });
+
+    const conFin = await pedir('PATCH', `/actividades/${sinFin.json().id}`, dueno, {
+      finAt: '2026-12-01T16:30:00Z',
+    });
+    expect(conFin.statusCode).toBe(200);
+    const alReves = await pedir('PATCH', `/actividades/${sinFin.json().id}`, dueno, {
+      finAt: '2026-12-01T15:00:00Z',
+    });
+    expect(alReves.json()).toMatchObject({ code: 'VALIDACION', errors: [{ field: 'finAt' }] });
+    const quitado = await pedir('PATCH', `/actividades/${sinFin.json().id}`, dueno, {
+      finAt: null,
+    });
+    expect(quitado.json()).toMatchObject({ finAt: null });
+  });
+
   it('sponsors: el enlace solo https; editar deja antes → después', async () => {
     const malo = await pedir('POST', `/eventos/${evento.eventoId}/sponsors`, dueno, {
       nombre: 'Banco',

@@ -280,11 +280,12 @@ export class ContenidoService {
         .from(eventos)
         .where(eq(eventos.id, contexto.eventoId));
       const inicio = new Date(String(datos['inicioAt']));
-      const fin = new Date(String(datos['finAt']));
-      if (!(fin > inicio)) {
+      // La hora de fin es opcional.
+      const fin = datos['finAt'] ? new Date(String(datos['finAt'])) : null;
+      if (fin && !(fin > inicio)) {
         throw errorCampo('finAt', 'El fin tiene que ser después del inicio.');
       }
-      if (evento && (inicio < evento.inicioAt || fin > evento.finAt)) {
+      if (evento && (inicio < evento.inicioAt || (fin ?? inicio) > evento.finAt)) {
         throw errorCampo(
           'inicioAt',
           'La actividad tiene que estar dentro de las fechas del evento.',

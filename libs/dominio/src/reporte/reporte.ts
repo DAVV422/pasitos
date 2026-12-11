@@ -127,7 +127,8 @@ export interface DatosReporte {
     readonly agenda: readonly {
       readonly titulo: string;
       readonly inicioAt: string;
-      readonly finAt: string;
+      /** `null`: sin hora de fin. */
+      readonly finAt: string | null;
     }[];
   };
   /** Del primer al último movimiento (de a 15 min): dentro de esto se elige el tramo. */

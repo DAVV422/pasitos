@@ -523,7 +523,7 @@ export async function buildDatosReporte(
     stockTotal: n(p.stock_total),
   }));
 
-  const agenda = await filas<{ titulo: string; inicio_at: string; fin_at: string }>(
+  const agenda = await filas<{ titulo: string; inicio_at: string; fin_at: string | null }>(
     tx,
     sql`select titulo, inicio_at, fin_at from actividades
          where evento_id = ${eventoId} order by inicio_at, titulo`,
@@ -548,7 +548,7 @@ export async function buildDatosReporte(
       agenda: agenda.map((x) => ({
         titulo: x.titulo,
         inicioAt: iso(x.inicio_at) ?? '',
-        finAt: iso(x.fin_at) ?? '',
+        finAt: iso(x.fin_at),
       })),
     },
     limites,
