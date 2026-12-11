@@ -51,6 +51,8 @@ function escapeXml(texto: string): string {
 const ANCHO_PNG = 1200;
 const ALTO_PNG = 1500;
 const LADO_QR_PNG = 1000;
+/** La fuente del texto en el PNG: la imagen del API instala DejaVu; las demás, por si corre en otra máquina. */
+const FUENTE_PNG = "'DejaVu Sans', 'Liberation Sans', Arial, sans-serif";
 
 export async function renderPng(datos: Imprimible): Promise<Buffer> {
   const modulos = getModulos(datos.url);
@@ -65,10 +67,10 @@ export async function renderPng(datos: Imprimible): Promise<Buffer> {
     .join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO_PNG}" height="${ALTO_PNG}">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<text x="50%" y="140" text-anchor="middle" font-family="sans-serif" font-size="64" font-weight="700" fill="#0f172a">${escapeXml(datos.evento)}</text>
+<text x="50%" y="140" text-anchor="middle" font-family="${FUENTE_PNG}" font-size="64" font-weight="700" fill="#0f172a">${escapeXml(datos.evento)}</text>
 <path d="${camino}" fill="#000000" shape-rendering="crispEdges"/>
-<text x="50%" y="${y0 + LADO_QR_PNG + 110}" text-anchor="middle" font-family="sans-serif" font-size="40" fill="#0f172a">Escanea para entrar</text>
-<text x="50%" y="${y0 + LADO_QR_PNG + 180}" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#475569">${escapeXml(datos.nombreQr)}</text>
+<text x="50%" y="${y0 + LADO_QR_PNG + 110}" text-anchor="middle" font-family="${FUENTE_PNG}" font-size="40" fill="#0f172a">Escanea para entrar</text>
+<text x="50%" y="${y0 + LADO_QR_PNG + 180}" text-anchor="middle" font-family="${FUENTE_PNG}" font-size="28" fill="#475569">${escapeXml(datos.nombreQr)}</text>
 </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
