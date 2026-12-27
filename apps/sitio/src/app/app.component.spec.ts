@@ -57,6 +57,24 @@ describe('sitio', () => {
     expect(pagina.querySelector('[data-testid="contacto-form"]')).not.toBeNull();
   });
 
+  it('la landing muestra tres pantallas reales, con su texto y su tamaño (HU-M310)', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const pagina = harness.routeNativeElement as HTMLElement;
+    const capturas = [...pagina.querySelectorAll('img')];
+    expect(capturas.map((img) => img.getAttribute('src'))).toEqual([
+      '/pantallas/app-inicio.webp',
+      '/pantallas/sala-qr.webp',
+      '/pantallas/reporte.webp',
+    ]);
+    // La primera se ve al entrar: no se difiere. Con ancho y alto, la página no salta.
+    expect(capturas.map((img) => img.getAttribute('loading'))).toEqual([null, 'lazy', 'lazy']);
+    for (const img of capturas) {
+      expect(img.alt.length).toBeGreaterThan(40);
+      expect(Number(img.getAttribute('width'))).toBeGreaterThan(0);
+      expect(Number(img.getAttribute('height'))).toBeGreaterThan(0);
+    }
+  });
+
   it('una dirección que no existe', async () => {
     const harness = await RouterTestingHarness.create('/no-existe');
     const pagina = harness.routeNativeElement as HTMLElement;

@@ -5,21 +5,6 @@ import { ContactoFormComponent } from './landing/contacto-form.component';
 import { TEXTOS_LANDING } from './landing/textos';
 
 const ICONOS_PROBLEMA: readonly NombreIcono[] = ['clock', 'gift', 'image'];
-const ICONOS_PASOS: readonly NombreIcono[] = ['scan', 'coins', 'check'];
-const RETOS_MOCK: readonly {
-  readonly icono: NombreIcono;
-  readonly titulo: string;
-  readonly puntos: string;
-  readonly ok?: boolean;
-}[] = [
-  { icono: 'check', titulo: 'Charla de apertura', puntos: '+20', ok: true },
-  { icono: 'scan', titulo: 'Stand del sponsor', puntos: '+15' },
-];
-const KPIS_MOCK = [
-  { valor: '240', etiqueta: 'Presentes' },
-  { valor: '84 %', etiqueta: 'Con reto' },
-  { valor: '195', etiqueta: 'Canjes' },
-] as const;
 const BENEFICIOS_PILOTO = [
   // 'Gratis durante el piloto para los primeros eventos.',
   'Los asistentes participan desde el navegador, sin instalar nada.',
@@ -29,7 +14,7 @@ const BENEFICIOS_PILOTO = [
 /**
  * Landing de Pasitos (HU-404, inventario P1): qué es, el problema, cómo funciona, por qué el
  * reporte es verificable, preguntas y contacto. Se prerenderiza. Los textos están en
- * `landing/textos.ts`.
+ * `landing/textos.ts` y las capturas las genera `tools/capturas-sitio.mjs` (HU-M310).
  */
 @Component({
   selector: 'sit-inicio-page',
@@ -37,9 +22,14 @@ const BENEFICIOS_PILOTO = [
   host: { class: 'flex flex-col gap-16 sm:gap-20' },
   imports: [BotonDirective, ChipComponent, ContactoFormComponent, IconoComponent],
   template: `
-    <section class="grid items-center gap-10 md:grid-cols-[1.15fr_auto]" aria-labelledby="portada">
+    <section
+      class="grid grid-cols-1 items-center gap-10 md:grid-cols-[1.15fr_auto]"
+      aria-labelledby="portada"
+    >
       <div class="flex flex-col items-start gap-5">
-        <px-chip variante="puntos">Sin descargar apps · Reportes en Stellar</px-chip>
+        <px-chip variante="puntos" class="whitespace-normal!"
+          >Sin descargar apps · Reportes en Stellar</px-chip
+        >
         <h1 id="portada" class="text-display font-extrabold tracking-tight">
           {{ t.portada.slogan }}
         </h1>
@@ -53,63 +43,27 @@ const BENEFICIOS_PILOTO = [
         </div>
       </div>
 
-      <div
-        class="border-line bg-surface mx-auto flex w-72 flex-col gap-3 rounded-[2.25rem] border-4 p-4 shadow-md"
-        aria-hidden="true"
-      >
-        <div class="bg-surface2 mx-auto h-1.5 w-14 rounded-full"></div>
-        <div class="flex items-center justify-between px-1">
-          <span class="text-etiqueta font-extrabold">Pasitos</span>
-          <px-chip variante="vivo">En curso</px-chip>
-        </div>
-        <div class="border-points bg-pts-bg/35 flex flex-col gap-1.5 rounded-2xl border p-3.5">
-          <div class="text-muted flex items-center justify-between text-etiqueta">
-            <span class="font-semibold">Tu saldo</span>
-            <span>Vence al cierre</span>
-          </div>
-          <p class="text-points text-titulo font-extrabold tabular-nums">120 pasos</p>
-          <div class="bg-track mt-1 h-1.5 overflow-hidden rounded-full">
-            <div class="bg-points-fill h-full w-2/3 rounded-full"></div>
-          </div>
-          <p class="text-muted text-etiqueta">2 de 3 retos completados</p>
-        </div>
-        @for (r of retosMock; track r.titulo) {
-          <div
-            class="border-line flex items-center justify-between rounded-xl border p-3 text-secundario font-bold"
-          >
-            <span class="flex items-center gap-2.5">
-              <span
-                class="flex h-7 w-7 items-center justify-center rounded-lg"
-                [class]="r.ok ? 'bg-ok-bg text-ok-fg' : 'bg-pts-bg text-pts-fg'"
-              >
-                <px-icono [nombre]="r.icono" [tamano]="16" />
-              </span>
-              {{ r.titulo }}
-            </span>
-            <span [class]="r.ok ? 'text-success' : 'text-points'">{{ r.puntos }}</span>
-          </div>
-        }
-        <div
-          class="border-line bg-surface2 mt-1 grid grid-cols-3 items-center gap-1 rounded-xl border p-1.5 text-center text-etiqueta font-semibold"
-        >
-          <span class="text-points py-1">Inicio</span>
-          <span class="bg-points-fill text-on-points rounded-lg py-1.5 font-bold">Escanear</span>
-          <span class="text-muted py-1">Canjear</span>
-        </div>
-      </div>
+      <img
+        class="border-line mx-auto h-auto w-72 max-w-full rounded-[2.25rem] border-4 shadow-md"
+        src="/pantallas/app-inicio.webp"
+        width="585"
+        height="1266"
+        fetchpriority="high"
+        [alt]="t.capturas.app"
+      />
     </section>
 
     <section class="flex flex-col gap-5" aria-labelledby="problema">
       <h2 id="problema" class="text-titulo font-extrabold">{{ t.problema.titulo }}</h2>
-      <ul class="grid gap-4 sm:grid-cols-3">
+      <ul class="flex flex-col gap-4">
         @for (item of t.problema.items; track item; let i = $index) {
-          <li class="border-line bg-surface flex items-start gap-3.5 rounded-2xl border p-5">
+          <li class="flex items-center gap-4 text-destacado font-semibold">
             <span
-              class="bg-warn-bg text-warn-fg flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+              class="bg-warn-bg text-warn-fg flex size-11 shrink-0 items-center justify-center rounded-xl"
             >
               <px-icono [nombre]="iconosProblema[i] ?? 'info'" [tamano]="22" />
             </span>
-            <span class="pt-1 font-semibold">{{ item }}</span>
+            {{ item }}
           </li>
         }
       </ul>
@@ -123,41 +77,47 @@ const BENEFICIOS_PILOTO = [
       <h2 id="titulo-como" class="text-titulo font-extrabold">
         {{ t.comoFunciona.titulo }}
       </h2>
-      <ol class="grid gap-4 sm:grid-cols-3">
-        @for (paso of t.comoFunciona.pasos; track paso.titulo; let i = $index) {
-          <li class="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-5">
-            <div class="flex items-center justify-between">
+      <div class="grid items-center gap-8 md:grid-cols-2">
+        <ol class="flex flex-col gap-6">
+          @for (paso of t.comoFunciona.pasos; track paso.titulo; let i = $index) {
+            <li class="flex items-start gap-4">
               <span
-                class="bg-points-fill text-on-points flex h-8 w-8 items-center justify-center rounded-lg text-secundario font-extrabold"
+                class="bg-points-fill text-on-points flex size-9 shrink-0 items-center justify-center rounded-full font-extrabold"
+                aria-hidden="true"
+                >{{ i + 1 }}</span
               >
-                {{ i + 1 }}
-              </span>
-              <span
-                class="bg-pts-bg text-pts-fg flex h-9 w-9 items-center justify-center rounded-xl"
-              >
-                <px-icono [nombre]="iconosPasos[i] ?? 'info'" [tamano]="20" />
-              </span>
-            </div>
-            <b class="text-destacado">{{ paso.titulo }}</b>
-            <p class="text-muted text-secundario leading-relaxed">{{ paso.texto }}</p>
-          </li>
-        }
-      </ol>
-      <div class="grid gap-4 md:grid-cols-3">
+              <div class="flex flex-col gap-1">
+                <h3 class="text-destacado font-bold">{{ paso.titulo }}</h3>
+                <p class="text-muted leading-relaxed">{{ paso.texto }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+        <figure class="flex flex-col gap-2">
+          <img
+            class="border-line h-auto w-full rounded-2xl border shadow-md"
+            src="/pantallas/sala-qr.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
+            [alt]="t.capturas.sala"
+          />
+          <figcaption class="text-muted text-secundario">{{ t.capturas.nota }}</figcaption>
+        </figure>
+      </div>
+      <div class="border-line grid gap-8 border-t pt-8 md:grid-cols-3">
         @for (rol of t.comoFunciona.roles; track rol.para) {
-          <article
-            class="border-line bg-surface2/70 flex flex-col items-start gap-2.5 rounded-2xl border p-5"
-          >
+          <article class="flex flex-col items-start gap-2.5">
             <px-chip variante="violeta">{{ rol.para }}</px-chip>
             <h3 class="text-seccion font-bold">{{ rol.titulo }}</h3>
-            <p class="text-muted text-secundario leading-relaxed">{{ rol.texto }}</p>
+            <p class="text-muted leading-relaxed">{{ rol.texto }}</p>
           </article>
         }
       </div>
     </section>
 
     <section
-      class="border-points bg-surface grid items-center gap-6 rounded-2xl border-2 p-6 sm:p-8 md:grid-cols-[1.15fr_1fr]"
+      class="border-points bg-surface grid grid-cols-1 items-center gap-6 rounded-2xl border-2 p-6 sm:p-8 md:grid-cols-[1.15fr_1fr]"
       aria-labelledby="verificable"
     >
       <div class="flex flex-col items-start gap-3">
@@ -173,35 +133,14 @@ const BENEFICIOS_PILOTO = [
         >
       </div>
 
-      <div
-        class="border-line bg-surface2 flex flex-col gap-3 rounded-xl border p-4"
-        aria-hidden="true"
-      >
-        <div class="flex items-center justify-between text-secundario">
-          <b>Vista previa del reporte</b>
-          <px-chip variante="ok">Sellado</px-chip>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          @for (k of kpisMock; track k.etiqueta) {
-            <div class="border-line bg-surface rounded-lg border p-2.5">
-              <p class="text-seccion font-extrabold tabular-nums">{{ k.valor }}</p>
-              <p class="text-muted text-etiqueta">{{ k.etiqueta }}</p>
-            </div>
-          }
-        </div>
-        <div class="flex flex-col gap-1 text-etiqueta">
-          <div class="flex justify-between font-semibold">
-            <span>Stand principal del sponsor</span>
-            <span class="tabular-nums">142 visitas</span>
-          </div>
-          <div class="bg-track h-2 overflow-hidden rounded-full">
-            <div class="bg-points-fill h-full w-4/5 rounded-full"></div>
-          </div>
-        </div>
-        <code class="px-codigo bg-code-bg text-muted block rounded-lg p-2 text-etiqueta break-all">
-          stellar.expert · huella 7f8c9a…4e2b1d · 6 lotes anclados
-        </code>
-      </div>
+      <img
+        class="border-line h-auto w-full rounded-xl border"
+        src="/pantallas/reporte.webp"
+        width="1140"
+        height="1265"
+        loading="lazy"
+        [alt]="t.capturas.reporte"
+      />
     </section>
 
     <section
@@ -236,7 +175,7 @@ const BENEFICIOS_PILOTO = [
 
     <section
       id="contacto"
-      class="border-line bg-surface2/70 grid scroll-mt-14 gap-8 rounded-2xl border p-6 sm:p-8 md:grid-cols-[1fr_1.25fr]"
+      class="border-line bg-surface2/70 grid scroll-mt-14 grid-cols-1 gap-8 rounded-2xl border p-6 sm:p-8 md:grid-cols-[1fr_1.25fr]"
       aria-labelledby="titulo-contacto"
     >
       <div class="flex flex-col items-start gap-4">
@@ -276,9 +215,6 @@ const BENEFICIOS_PILOTO = [
 export class InicioPage {
   protected readonly t = TEXTOS_LANDING;
   protected readonly iconosProblema = ICONOS_PROBLEMA;
-  protected readonly iconosPasos = ICONOS_PASOS;
-  protected readonly retosMock = RETOS_MOCK;
-  protected readonly kpisMock = KPIS_MOCK;
   protected readonly beneficios = BENEFICIOS_PILOTO;
   /** El correo de contacto, si ya se publicó (`CONFIG_LEGAL`), además del formulario. */
   protected readonly correo = CONFIG_LEGAL.correoContacto.trim();

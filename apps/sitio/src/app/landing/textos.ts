@@ -4,6 +4,14 @@
  * honesto, concreto; nada de "tokens" ni "wallet").
  */
 export const TEXTOS_LANDING = {
+  /** Las capturas del producto (HU-M310): se renuevan con `pnpm capturas:sitio`. */
+  capturas: {
+    nota: 'Pantallas reales de Pasitos con un evento de ejemplo.',
+    app: 'La app en el celular: 35 puntos, 2 de 7 retos cumplidos, el reto que conviene hacer ahora y la charla en curso.',
+    sala: 'La pantalla de una sala: el QR de la charla de apertura, que da 20 puntos, y cuántas personas ya lo escanearon.',
+    reporte:
+      'El reporte de un evento: 212 presentes, 631 participaciones, 134 premios entregados y las personas activas en cada hora.',
+  },
   portada: {
     slogan: 'Cada paso cuenta.',
     apoyo: 'Puntos por quedarse, reportes que se pueden comprobar.',
