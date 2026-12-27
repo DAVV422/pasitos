@@ -1,6 +1,6 @@
 # Design system
 
-> **Estado:** vigente · **Última revisión:** 2026-11-13
+> **Estado:** vigente · **Última revisión:** 2026-12-26
 > **Fuente de verdad:** [tokens/DESIGN-dark.md](tokens/DESIGN-dark.md) (tema oscuro) y [tokens/DESIGN-light.md](tokens/DESIGN-light.md) (tema claro). Este documento resume las reglas que aplican a los dos temas y cómo se resolvieron las diferencias entre ellos.
 
 ## 1. Cuándo se usa cada tema
@@ -28,7 +28,8 @@
 4. **Números tabulares** en saldos, contadores y métricas.
 5. **Zonas táctiles de al menos 48 × 48 px** en móvil y tablet (más reglas en la sección 3).
 6. **Los bordes no son el único indicador** de un campo o botón: también tienen fondo o texto distinguible.
-7. **Sin jerga cripto en la vista del asistente** (ver [UX y pantallas](03-ux-y-pantallas.md)): nada de "Soroban", "gas", "gasless", "token", hashes en la tarjeta de saldo ni llaves visibles. El chip de red dice **`TESTNET`**.
+7. **Los colores vivos dicen algo, no decoran.** El ámbar sigue siendo la base; verde, rosa, violeta y turquesa se usan solo con el significado de la sección 4.1. Nunca se agrega un azul: se confundiría con dólares.
+8. **Sin jerga cripto en la vista del asistente** (ver [UX y pantallas](03-ux-y-pantallas.md)): nada de "Soroban", "gas", "gasless", "token", hashes en la tarjeta de saldo ni llaves visibles. El chip de red dice **`TESTNET`**.
 
 ## 3. Reglas de UX y accesibilidad
 
@@ -55,7 +56,7 @@ A los eventos va gente de todas las edades. **Diseñamos pensando en una persona
 | **Mensajes** | La información importante (reto completado, errores) **no desaparece sola**: se queda hasta que la persona toca *"Entendido"* o *"Seguir"* |
 | **Errores** | Dicen qué pasó y qué hacer, con un botón para hacerlo. Sin códigos técnicos para el asistente (excepto en el modal de demo) |
 | **Acciones irreversibles** | Siempre piden confirmación, con el botón de peligro separado del resto |
-| **Animación** | Mínima: solo transiciones funcionales de 200 ms o menos (abrir una hoja, cambiar de pestaña). Sin confeti, rebotes, parallax ni números que vuelan. Respetar `prefers-reduced-motion` |
+| **Animación** | Mínima: solo transiciones funcionales de 200 ms o menos (abrir una hoja, cambiar de pestaña). Sin confeti, rebotes, parallax ni números que vuelan. **Las etiquetas no se animan:** el punto de *En curso* y *Ahora* es fijo. Se conservan dos avisos de cambio, de 300 y 500 ms: el contador de la sala y el saldo de *Inicio* se agrandan un momento cuando suben. Respetar `prefers-reduced-motion` |
 | **Tiempo** | El asistente nunca tiene que apurarse. El QR rota cada 30 s, pero se acepta el anterior durante unos segundos de gracia |
 | **Zoom** | La interfaz soporta zoom de texto al 200 % sin romperse. Nunca se desactiva el zoom del navegador |
 | **Densidad** | En móvil, como máximo unas 5 o 6 tarjetas visibles. Las listas largas se agrupan (Pendientes · Completados) |
@@ -87,22 +88,78 @@ A los eventos va gente de todas las edades. **Diseñamos pensando en una persona
 | `accent` | `#EA580C` | `#EA580C` | Progreso, extremo del degradado |
 | `brand-gradient` | `135deg, #F59E0B → #EA580C` | Igual | Botón principal, logros |
 | `usd` | `#2775CA` (fondos) / `#3B82F6` (textos) | `#2563EB` / `#1D4ED8` | **Solo** saldo en dólares (Feria) |
-| `success` | `#10B981` | `#047857` | Confirmaciones |
+| `success` | `#10B981` | `#047857` | Confirmaciones (texto e íconos) |
+| `ok-bg` / `ok-fg` | `rgba(16,185,129,0.16)` / `#34D399` | `#A7F3D0` / `#065F46` | Etiquetas y avisos de algo hecho |
 | `danger` | `#EF4444` | `#B91C1C` | Errores, rechazos |
-| `warning-bg` | `#3A2A0B` | `#FEF3C7` | Avisos suaves ("Disponible desde las 17:00") |
+| `warn-bg` / `warn-fg` | `#3A2A0B` / `#FCD34D` | `#FDE68A` / `#92400E` | Avisos suaves ("Disponible desde las 17:00") |
+| `puntos-vivo` | `#F59E0B` | `#F59E0B` | Fondo de la etiqueta de puntos, con texto `on-points` |
+| `track-on-points` | `rgba(11,15,25,0.22)` | Igual | Fondo de la barra de progreso sobre el degradado |
 | `qr-bg` / `qr-fg` | `#FFFFFF` / `#000000` | Igual | Cualquier QR |
+
+### 4.1 Acentos vivos
+
+Se suman al ámbar para que las etiquetas, los avisos y los íconos se distingan de un vistazo. Cada acento tiene un solo significado:
+
+| Acento | Qué dice | Ejemplos |
+|---|---|---|
+| **Verde vivo** (`vivo`) | Pasa ahora mismo. Lleva un punto fijo delante | *En curso*, *Ahora* |
+| **Rosa** (`rosa`) | Urge o pide atención, sin ser un error | *¡Quedan pocos!*, mensaje *Nuevo* en la consola |
+| **Violeta** (`violeta`) | Es especial o distinto de lo normal | *Demo*, *Prueba*, *Fijado*, *A continuación* |
+| **Turquesa** (`turquesa`) | Dato o registro, sin urgencia | *Publicado*, *En Stellar*, avisos informativos |
+
+Los que ya existían siguen igual: **ámbar** (`puntos`) para puntos y para el evento en pausa, **verde suave** (`ok`) para lo hecho, **rojo** (`peligro`) para problemas y **gris** (`atenuado`) para lo que no tiene novedad.
+
+Cada acento tiene dos parejas de tokens. La **llena** es para etiquetas y la **suave** para avisos y fondos de íconos. El verde vivo solo tiene la llena.
+
+| Token | Claro (fondo / texto) | Contraste | Oscuro (fondo / texto) | Contraste |
+|---|---|---|---|---|
+| `vivo-bg` / `vivo-fg` | `#047857` / `#FFFFFF` | 5,5 | `#10B981` / `#0B0F19` | 7,5 |
+| `violeta-bg` / `violeta-fg` | `#7C3AED` / `#FFFFFF` | 5,7 | `#A78BFA` / `#0B0F19` | 7,0 |
+| `violeta-suave` / `violeta-tinta` | `#EDE9FE` / `#5B21B6` | 7,6 | `#2A2150` / `#C4B5FD` | 7,9 |
+| `rosa-bg` / `rosa-fg` | `#BE185D` / `#FFFFFF` | 6,0 | `#F472B6` / `#0B0F19` | 7,2 |
+| `rosa-suave` / `rosa-tinta` | `#FCE7F3` / `#9D174D` | 6,7 | `#3D1A30` / `#F9A8D4` | 8,3 |
+| `turquesa-bg` / `turquesa-fg` | `#99F6E4` / `#115E59` | 6,0 | `#2DD4BF` / `#0B0F19` | 10,3 |
+| `turquesa-suave` / `turquesa-tinta` | `#CCFBF1` / `#115E59` | 6,7 | `#10363A` / `#5EEAD4` | 8,8 |
+
+**Cómo se usan en el código:**
+
+- **Etiquetas:** `<px-chip variante="vivo">`, con `vivo`, `rosa`, `violeta` o `turquesa`.
+- **Fondo de un ícono:** las clases `px-tono--ambar`, `--verde`, `--violeta`, `--rosa` y `--turquesa`.
+- **Tipo de reto** (`getTonoTipoReto`): foto en rosa, otorgado en violeta, verificación de carnet en turquesa y los demás en ámbar. Un reto completado pasa a verde.
+- **Premio sin foto** (`getTonoDeTexto`): el color sale del nombre, así un premio tiene siempre el mismo. Aquí el color es solo para distinguir y no significa nada.
+- **Estado del evento** (`getVarianteEstadoEvento`): *En curso* en verde vivo, *Pausado* en ámbar, *Publicado* en turquesa y los demás en gris.
+
+**Reglas:**
+
+- El texto siempre dice lo mismo que el color (sección 3.2).
+- Un acento no se usa en el botón principal: ese sigue siendo ámbar.
+- Un color nuevo entra primero en `libs/ui/src/estilos/tokens.css`, en los dos temas y con un contraste de al menos 4,5, y después en esta tabla.
+- Los **grupos** (por ejemplo, *VIP*) todavía usan solo `puntos`, `ok`, `peligro` y `atenuado`, porque la base no acepta otros valores.
 
 ## 5. Tipografía
 
-| Estilo | Fuente | Tamaño / peso | Uso |
+**Plus Jakarta Sans** para títulos y números; **Inter** para el resto. Las sirve la propia app desde `libs/ui/src/fuentes/`.
+
+| Nombre | Clase | Tamaño | Uso |
 |---|---|---|---|
-| Display | Plus Jakarta Sans | 48/800 (móvil 36) | Saldo de puntos, KPIs principales del reporte |
-| Headline L | Plus Jakarta Sans | 32/700 (móvil 26) | Títulos de pantalla |
-| Headline M | Plus Jakarta Sans | 22/600 | Títulos de tarjetas y secciones |
-| Body L | Inter | 16/400 | Texto general |
-| Body M | Inter | 14/400 | Secundario |
-| Label | Inter | 12–13/600, mayúsculas con +0.04em | Chips (`TESTNET`, `VENCE AL CIERRE`, `PLAN COMUNIDAD`) |
-| Contador QR | Plus Jakarta Sans | 56/700 | Contador de la pantalla QR |
+| Display | `text-display` | 48 px | Saldo de puntos y números principales |
+| Título | `text-titulo` | 32 px (móvil 26) | Título de pantalla |
+| Sección | `text-seccion` | 22 px | Título de sección o de tarjeta |
+| Destacado | `text-destacado` | 18 px | Información clave |
+| Lectura | `text-lectura` | 16 px | Texto general |
+| Secundario | `text-secundario` | 14 px | Detalles |
+| Etiqueta | `text-etiqueta` | 12 px | Etiquetas (`TESTNET`, `VENCE AL CIERRE`). Nada va por debajo |
+
+Para leer de lejos (la sala y el comprobante de canje):
+
+| Clase | Tamaño |
+|---|---|
+| `text-lejos-dato` | 72 px |
+| `text-lejos-titulo` | 48 px (pantalla chica 36) |
+| `text-lejos-subtitulo` | 36 px (pantalla chica 30) |
+| `text-lejos-texto` | 24 px |
+
+Los tamaños de Tailwind (`text-sm`, `text-xl`…) no se usan: ESLint los marca como error.
 
 ## 6. Forma y espaciado
 
@@ -133,8 +190,13 @@ Los detalles de cada componente están en los archivos de tokens. Los más impor
 | Componente | Especificación resumida |
 |---|---|
 | **Botón principal** | Degradado de marca o `#F59E0B`, texto `#0B0F19`, 56 px de alto en móvil (48 en desktop), ancho completo en móvil, radio de 12 |
-| **Barra inferior del asistente** | Botón principal fijo *"Escanear código QR"* de ancho completo + 3 pestañas con etiqueta (Retos · Canjear · Historial) |
-| **Tarjeta de reto** | Avatar del sponsor (círculo de 40 px con iniciales), título, quién lo propone, **cómo se verifica** (ícono + texto), chip `+20 PTS` y estado |
-| **Tarjeta de saldo** | Puntos en display tabular, chip *"Vence al cierre"* e insignia de las dos flechas |
+| **Botón grande** (`pxBoton` con `[grande]`) | Para tocar de pie: 112 px de alto, ícono arriba. *Puerta*, *Dar un reto* y *Verificar carnet* |
+| **Encabezado de página** (`px-encabezado-pagina`) | Volver, título (el `h1`), descripción y acciones. Siempre a la izquierda |
+| **Fila** (`pxFila`, dentro de `px-filas`) | Listas simples: ícono o imagen, título, detalle y un dato a la derecha. Una línea separa las filas |
+| **Destacado** (`px-destacado`) | Lo único que conviene hacer ahora: borde ámbar, ícono con tono y un botón. Uno por pantalla |
+| **Barra inferior del asistente** | 5 pestañas con etiqueta: Inicio · Retos · **Escanear** (al centro y más grande) · Canjear · Perfil |
+| **Tarjeta de reto** | Avatar del sponsor (círculo de 40 px con iniciales), título, ícono con el color de su tipo (sección 4.1), quién lo propone, **cómo se verifica** (ícono + texto), chip `+20 PTS` y estado |
+| **Tarjeta de saldo** | Degradado de marca con texto `on-points`, puntos en display tabular, chip *"Vence al cierre"* e insignia de las dos flechas. Con el evento cerrado pasa a `surface` |
+| **Etiqueta (chip)** | Píldora con texto e ícono opcional; el color sale de la sección 4.1 |
 | **Módulo de QR** | Tarjeta blanca con radio de 16, QR negro y anillo de cuenta regresiva de 30 s |
 | **Confirmación de éxito** | Bottom sheet con ícono `check-circle-2` grande en `success`, título, detalle y botón **Seguir**. No desaparece sola |
