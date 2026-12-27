@@ -80,3 +80,48 @@ jobs:
       - name: Logs de la base si falla
         if: failure()
         run: docker compose -f infra/compose.dev.yml --env-file .env logs --no-color > docker.log; tail -200 docker.log
+
+  visual:
+    # T-M308: por ahora avisa sin frenar el PR. Pasa a obligatoria tras dos semanas sin falsas
+    # alarmas: se quita `continue-on-error` y el paso *Aviso*.
+    name: Comparación de capturas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm exec nx run-many -t build -p app sala mesa admin
+
+      - name: Comparar con las referencias
+        # El navegador corre en el contenedor de Playwright, igual que en las computadoras del equipo.
+        id: comparar
+        continue-on-error: true
+        run: pnpm visual
+
+      - name: Aviso
+        if: steps.comparar.outcome == 'failure'
+        run: >-
+          echo "::warning title=Capturas distintas::Alguna pantalla cambió. Revisa el artefacto
+          visual-diferencias; si el cambio es a propósito, corre pnpm visual:actualizar."
+
+      - name: Diferencias
+        if: steps.comparar.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diferencias
+          path: |
+            test-results/visual/
+            playwright-report/visual/
+          retention-days: 14

@@ -1,0 +1,1356 @@
+{
+  "ahora": "2026-12-27T04:28:44.674Z",
+  "evento": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+  "app": {
+    "GET /api/v1/app/evento": {
+      "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+      "nombre": "Encuentro Tech Santa Cruz",
+      "logoUrl": null,
+      "info": {
+        "descripcion": "Un día de charlas, talleres y stands para la comunidad de tecnología. Cumple retos, junta puntos y canjéalos por premios.",
+        "contacto": "hola@example.com",
+        "wifi": "Red: Encuentro · Clave: ejemplo2026",
+        "inicioAt": "2026-12-27T00:21:53.990Z",
+        "finAt": "2026-12-27T09:21:53.990Z",
+        "lugarNombre": "Campo Ferial de Ejemplo",
+        "lugarDireccion": "Av. de Prueba 123, Santa Cruz de la Sierra",
+        "portadaUrl": null,
+        "planoUrl": null,
+        "nombrePuntos": "puntos"
+      },
+      "lugares": [
+        {
+          "id": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "nombre": "Auditorio principal",
+          "tipo": "sala",
+          "numeroMapa": 1,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0b-72d1-91e8-4eee2e734bc4",
+          "nombre": "Sala Taller A",
+          "tipo": "sala",
+          "numeroMapa": 2,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "nombre": "Stand Café Ejemplo",
+          "tipo": "stand",
+          "numeroMapa": 3,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "nombre": "Stand Nube Ficticia",
+          "tipo": "stand",
+          "numeroMapa": 4,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "nombre": "Stand Banco Muestra",
+          "tipo": "stand",
+          "numeroMapa": 5,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf12-75b5-a8de-ad859c3220ce",
+          "nombre": "Mesa de canje",
+          "tipo": "mesa",
+          "numeroMapa": 6,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf14-73f8-8b98-0fe5aba20dcc",
+          "nombre": "Baños",
+          "tipo": "servicio",
+          "numeroMapa": 7,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        }
+      ],
+      "sponsors": [
+        {
+          "id": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "nombre": "Café Ejemplo",
+          "descripcion": "Café de altura tostado en Bolivia.",
+          "enlace": "https://example.com",
+          "lugar": "Stand Café Ejemplo",
+          "lugarId": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "logoUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "nombre": "Nube Ficticia",
+          "descripcion": "Servidores y herramientas para equipos pequeños.",
+          "enlace": "https://example.com",
+          "lugar": "Stand Nube Ficticia",
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "logoUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf1d-7ab5-bb08-c919741e83aa",
+          "nombre": "Banco Muestra",
+          "descripcion": "Cuentas digitales para emprendedores.",
+          "enlace": "https://example.com",
+          "lugar": "Stand Banco Muestra",
+          "lugarId": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "logoUrl": null
+        }
+      ],
+      "preguntas": [],
+      "retos": [
+        {
+          "id": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+          "nombre": "Charla de apertura",
+          "descripcion": "Escucha la bienvenida y descubre cómo funciona el día.",
+          "enlaces": [],
+          "puntos": 20,
+          "tipo": "qr",
+          "lugar": "Auditorio principal",
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "sponsorId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf22-7c98-9504-689eb0e81829",
+          "nombre": "Visita Café Ejemplo",
+          "descripcion": "Prueba el café de la casa y pregunta por su origen.",
+          "enlaces": [],
+          "puntos": 15,
+          "tipo": "qr",
+          "lugar": "Stand Café Ejemplo",
+          "lugarId": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "sponsorId": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf25-7257-b2ef-003b230e02f2",
+          "nombre": "Foto con tu equipo",
+          "descripcion": "Reúne a tu equipo y muéstranos la mejor sonrisa.",
+          "enlaces": [],
+          "puntos": 30,
+          "tipo": "foto",
+          "lugar": "Stand Nube Ficticia",
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "sponsorId": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "instruccionFoto": "Una foto de tu equipo frente al stand.",
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf29-767d-9039-7b690003f35e",
+          "nombre": "Pregunta en el taller",
+          "descripcion": "Participa con una pregunta durante el taller de la tarde.",
+          "enlaces": [],
+          "puntos": 25,
+          "tipo": "otorgado",
+          "lugar": "Sala Taller A",
+          "lugarId": "01a2b5bb-cf0b-72d1-91e8-4eee2e734bc4",
+          "sponsorId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf2c-7b6a-8e24-2455d54b6666",
+          "nombre": "Demo de la nube",
+          "descripcion": "Mira la demostración de cinco minutos.",
+          "enlaces": [],
+          "puntos": 20,
+          "tipo": "qr",
+          "lugar": "Stand Nube Ficticia",
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "sponsorId": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf2e-7874-904e-0bbbab065de9",
+          "nombre": "Charla de cierre",
+          "descripcion": "Quédate hasta el final y celebra con la comunidad.",
+          "enlaces": [],
+          "puntos": 40,
+          "tipo": "qr",
+          "lugar": "Auditorio principal",
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "sponsorId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": "2026-12-27T07:21:53.990Z",
+          "disponibleHasta": null,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf30-7938-9ea1-6c25b336fca2",
+          "nombre": "Juego del ahorro",
+          "descripcion": "Responde tres preguntas rápidas sobre ahorro.",
+          "enlaces": [],
+          "puntos": 15,
+          "tipo": "qr",
+          "lugar": "Stand Banco Muestra",
+          "lugarId": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "sponsorId": "01a2b5bb-cf1d-7ab5-bb08-c919741e83aa",
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "grupo": null
+        }
+      ],
+      "premios": [
+        {
+          "id": "01a2b5bb-cf3f-7c24-8336-afef9053396c",
+          "nombre": "Sticker de la comunidad",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 10,
+          "maxPorPersona": null,
+          "requiereCi": false,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "requisito": {
+            "tipo": "ninguno"
+          },
+          "grupo": null,
+          "imagenUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf42-7ef9-b815-5fbaf4dfe539",
+          "nombre": "Café de cortesía",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 20,
+          "maxPorPersona": null,
+          "requiereCi": false,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "requisito": {
+            "tipo": "ninguno"
+          },
+          "grupo": null,
+          "imagenUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf44-76ad-9e7a-3d4d2ac71032",
+          "nombre": "Libreta del evento",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 45,
+          "maxPorPersona": null,
+          "requiereCi": false,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "requisito": {
+            "tipo": "ninguno"
+          },
+          "grupo": null,
+          "imagenUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf46-7f65-96c7-a5ca5c08bbe2",
+          "nombre": "Polera edición 2026",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 80,
+          "maxPorPersona": null,
+          "requiereCi": false,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "requisito": {
+            "tipo": "ninguno"
+          },
+          "grupo": null,
+          "imagenUrl": null
+        },
+        {
+          "id": "01a2b5bb-cf49-7d6e-8bc1-b7f9424e0894",
+          "nombre": "Entrada al próximo encuentro",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 150,
+          "maxPorPersona": null,
+          "requiereCi": false,
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "requisito": {
+            "tipo": "ninguno"
+          },
+          "grupo": null,
+          "imagenUrl": null
+        }
+      ],
+      "agenda": [
+        {
+          "id": "01a2b5bb-cf32-771e-9f99-1189df875a48",
+          "titulo": "Acreditación y café",
+          "inicioAt": "2026-12-27T00:21:53.990Z",
+          "finAt": "2026-12-27T01:01:53.990Z",
+          "lugar": "Stand Café Ejemplo",
+          "expositor": null,
+          "retoId": null,
+          "descripcion": "Lleva tu celular cargado y llega cinco minutos antes."
+        },
+        {
+          "id": "01a2b5bb-cf34-787a-88d2-fbe112eb7a77",
+          "titulo": "Charla de apertura",
+          "inicioAt": "2026-12-27T01:01:53.990Z",
+          "finAt": "2026-12-27T01:51:53.990Z",
+          "lugar": "Auditorio principal",
+          "expositor": "Lucía Inventada",
+          "retoId": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+          "descripcion": "Lleva tu celular cargado y llega cinco minutos antes."
+        },
+        {
+          "id": "01a2b5bb-cf38-7602-aca1-cad45c2ddecd",
+          "titulo": "Taller: tu primera API",
+          "inicioAt": "2026-12-27T03:21:53.990Z",
+          "finAt": "2026-12-27T05:06:53.990Z",
+          "lugar": "Sala Taller A",
+          "expositor": "Marco Ficticio",
+          "retoId": "01a2b5bb-cf29-767d-9039-7b690003f35e",
+          "descripcion": "Lleva tu celular cargado y llega cinco minutos antes."
+        },
+        {
+          "id": "01a2b5bb-cf3b-792c-8522-2d76d30861c0",
+          "titulo": "Panel: emprender desde Bolivia",
+          "inicioAt": "2026-12-27T05:21:53.990Z",
+          "finAt": "2026-12-27T06:21:53.990Z",
+          "lugar": "Auditorio principal",
+          "expositor": "Varias personas",
+          "retoId": null,
+          "descripcion": "Lleva tu celular cargado y llega cinco minutos antes."
+        },
+        {
+          "id": "01a2b5bb-cf3d-7732-964d-957df109d10a",
+          "titulo": "Charla de cierre y sorteo",
+          "inicioAt": "2026-12-27T07:21:53.990Z",
+          "finAt": "2026-12-27T08:21:53.990Z",
+          "lugar": "Auditorio principal",
+          "expositor": "Equipo organizador",
+          "retoId": "01a2b5bb-cf2e-7874-904e-0bbbab065de9",
+          "descripcion": "Lleva tu celular cargado y llega cinco minutos antes."
+        }
+      ]
+    },
+    "GET /api/v1/app/estado": {
+      "asistente": {
+        "codigo": "A-0001",
+        "nombre": "Valeria Quispe Mamani",
+        "estado": "presente",
+        "grupos": [],
+        "ci": {
+          "cargado": false,
+          "verificado": false
+        },
+        "celularCargado": false
+      },
+      "saldo": 35,
+      "sacado": false,
+      "vencidos": 0,
+      "evento": {
+        "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+        "nombre": "Encuentro Tech Santa Cruz",
+        "estado": "en_curso",
+        "inicioAt": "2026-12-27T00:21:53.990Z",
+        "finAt": "2026-12-27T09:21:53.990Z",
+        "nombrePuntos": "puntos",
+        "requiereCheckIn": false,
+        "pedirCelular": "opcional",
+        "zonaHoraria": "America/La_Paz",
+        "cierreProgramadoAt": null
+      },
+      "retos": [
+        {
+          "id": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+          "estado": "completado",
+          "completadas": 1,
+          "desde": null,
+          "completadoAt": "2026-12-27T04:21:54.155Z"
+        },
+        {
+          "id": "01a2b5bb-cf22-7c98-9504-689eb0e81829",
+          "estado": "completado",
+          "completadas": 1,
+          "desde": null,
+          "completadoAt": "2026-12-27T04:21:54.161Z"
+        },
+        {
+          "id": "01a2b5bb-cf25-7257-b2ef-003b230e02f2",
+          "estado": "disponible",
+          "completadas": 0,
+          "desde": null,
+          "completadoAt": null,
+          "foto": null
+        },
+        {
+          "id": "01a2b5bb-cf29-767d-9039-7b690003f35e",
+          "estado": "disponible",
+          "completadas": 0,
+          "desde": null,
+          "completadoAt": null
+        },
+        {
+          "id": "01a2b5bb-cf2c-7b6a-8e24-2455d54b6666",
+          "estado": "disponible",
+          "completadas": 0,
+          "desde": null,
+          "completadoAt": null
+        },
+        {
+          "id": "01a2b5bb-cf2e-7874-904e-0bbbab065de9",
+          "estado": "desde",
+          "completadas": 0,
+          "desde": "2026-12-27T07:21:53.990Z",
+          "completadoAt": null
+        },
+        {
+          "id": "01a2b5bb-cf30-7938-9ea1-6c25b336fca2",
+          "estado": "disponible",
+          "completadas": 0,
+          "desde": null,
+          "completadoAt": null
+        }
+      ],
+      "premios": [
+        {
+          "id": "01a2b5bb-cf3f-7c24-8336-afef9053396c",
+          "disponible": 89,
+          "pocos": false
+        },
+        {
+          "id": "01a2b5bb-cf42-7ef9-b815-5fbaf4dfe539",
+          "disponible": 48,
+          "pocos": false
+        },
+        {
+          "id": "01a2b5bb-cf44-76ad-9e7a-3d4d2ac71032",
+          "disponible": 0,
+          "pocos": false
+        },
+        {
+          "id": "01a2b5bb-cf46-7f65-96c7-a5ca5c08bbe2",
+          "disponible": 21,
+          "pocos": false
+        },
+        {
+          "id": "01a2b5bb-cf49-7d6e-8bc1-b7f9424e0894",
+          "disponible": 4,
+          "pocos": true
+        }
+      ],
+      "ultimosMovimientos": [
+        {
+          "id": "01a2b5bb-cf6f-7db0-ab24-bbe55e23297e",
+          "tipo": "reto",
+          "puntos": 15,
+          "detalle": "Visita Café Ejemplo",
+          "hora": "2026-12-27T03:01:53.990Z",
+          "enStellar": false
+        },
+        {
+          "id": "01a2b5bb-cf68-7f0e-8869-216040530479",
+          "tipo": "reto",
+          "puntos": 20,
+          "detalle": "Charla de apertura",
+          "hora": "2026-12-27T02:51:53.990Z",
+          "enStellar": false
+        },
+        {
+          "id": "01a2b5bb-cf62-7748-8cc3-3e3b1b8feec8",
+          "tipo": "checkin",
+          "puntos": 0,
+          "detalle": "Bienvenida",
+          "hora": "2026-12-27T00:26:53.990Z",
+          "enStellar": false
+        }
+      ]
+    },
+    "GET /api/v1/app/mi-entrada": {
+      "qr": "PXE1.dato-de-prueba",
+      "codigo": "A-0001",
+      "nombre": "Valeria Quispe Mamani",
+      "validoHasta": "2026-12-27T04:29:30.000Z",
+      "grupos": [],
+      "ci": {
+        "cargado": false,
+        "verificado": false
+      }
+    },
+    "GET /api/v1/app/movimientos": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf6f-7db0-ab24-bbe55e23297e",
+          "tipo": "reto",
+          "puntos": 15,
+          "detalle": "Visita Café Ejemplo",
+          "hora": "2026-12-27T03:01:53.990Z",
+          "estado": "confirmado",
+          "enlaceStellar": null,
+          "anulaMovimientoId": null
+        },
+        {
+          "id": "01a2b5bb-cf68-7f0e-8869-216040530479",
+          "tipo": "reto",
+          "puntos": 20,
+          "detalle": "Charla de apertura",
+          "hora": "2026-12-27T02:51:53.990Z",
+          "estado": "confirmado",
+          "enlaceStellar": null,
+          "anulaMovimientoId": null
+        },
+        {
+          "id": "01a2b5bb-cf62-7748-8cc3-3e3b1b8feec8",
+          "tipo": "checkin",
+          "puntos": 0,
+          "detalle": "Bienvenida",
+          "hora": "2026-12-27T00:26:53.990Z",
+          "estado": "confirmado",
+          "enlaceStellar": null,
+          "anulaMovimientoId": null
+        }
+      ],
+      "pagination": {
+        "limit": 50,
+        "nextCursor": null
+      }
+    }
+  },
+  "panel": {
+    "GET /api/v1/auth/yo": {
+      "usuario": {
+        "id": "01a2b5bb-cedf-7fff-a49f-ca2f3858bda5",
+        "email": "duena@example.com",
+        "nombre": "Daniela Prueba",
+        "rolPlataforma": null
+      },
+      "segundoFactor": {
+        "requerido": false,
+        "configurado": false,
+        "metodos": [],
+        "estado": "no_aplica",
+        "apagado": true,
+        "verificadoAt": null
+      }
+    },
+    "GET /api/v1/eventos": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf01-7e35-be10-758505d0f0ca",
+          "nombre": "Taller de datos abiertos",
+          "slug": "taller-datos",
+          "tipo": "real",
+          "estado": "borrador",
+          "inicioAt": "2027-01-23 23:01:53.99+00",
+          "finAt": "2027-01-24 05:41:53.99+00",
+          "zonaHoraria": "America/La_Paz",
+          "organizacion": {
+            "id": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+            "nombre": "Comunidad Tech Bolivia"
+          },
+          "miRol": "dueno",
+          "miSponsorAlcance": null
+        },
+        {
+          "id": "01a2b5bb-cefe-781f-ba02-e92f926c21d7",
+          "nombre": "Hackatón Oriente",
+          "slug": "hackaton-oriente",
+          "tipo": "real",
+          "estado": "publicado",
+          "inicioAt": "2027-01-10 01:41:53.99+00",
+          "finAt": "2027-01-11 11:01:53.99+00",
+          "zonaHoraria": "America/La_Paz",
+          "organizacion": {
+            "id": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+            "nombre": "Comunidad Tech Bolivia"
+          },
+          "miRol": "dueno",
+          "miSponsorAlcance": null
+        },
+        {
+          "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "nombre": "Encuentro Tech Santa Cruz",
+          "slug": "encuentro-tech",
+          "tipo": "real",
+          "estado": "en_curso",
+          "inicioAt": "2026-12-27 00:21:53.99+00",
+          "finAt": "2026-12-27 09:21:53.99+00",
+          "zonaHoraria": "America/La_Paz",
+          "organizacion": {
+            "id": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+            "nombre": "Comunidad Tech Bolivia"
+          },
+          "miRol": "dueno",
+          "miSponsorAlcance": null
+        },
+        {
+          "id": "01a2b5bb-cf04-7876-9358-b73d21d56d93",
+          "nombre": "Feria de Emprendedores",
+          "slug": "feria-emprendedores",
+          "tipo": "real",
+          "estado": "cerrado",
+          "inicioAt": "2026-12-20 22:21:53.99+00",
+          "finAt": "2026-12-21 08:21:53.99+00",
+          "zonaHoraria": "America/La_Paz",
+          "organizacion": {
+            "id": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+            "nombre": "Comunidad Tech Bolivia"
+          },
+          "miRol": "dueno",
+          "miSponsorAlcance": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/organizaciones": {
+      "items": [
+        {
+          "id": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "nombre": "Comunidad Tech Bolivia",
+          "estado": "activa"
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f": {
+      "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+      "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+      "slug": "encuentro-tech",
+      "nombre": "Encuentro Tech Santa Cruz",
+      "tipo": "real",
+      "estado": "en_curso",
+      "visibilidad": "publico",
+      "zonaHoraria": "America/La_Paz",
+      "inicioAt": "2026-12-27T00:21:53.990Z",
+      "finAt": "2026-12-27T09:21:53.990Z",
+      "publicadoAt": "2026-12-20T22:21:53.990Z",
+      "iniciadoAt": "2026-12-27T00:21:53.990Z",
+      "nombrePuntos": "puntos",
+      "reglas": {
+        "registroPuertaActivo": true,
+        "autoregistroActivo": true,
+        "pedirCi": "no",
+        "pedirCelular": "opcional",
+        "verificacionCiActiva": false,
+        "puntosVerificacionCi": 30,
+        "topeRegistrosPuerta": null,
+        "puntosCheckIn": 0,
+        "retosRequierenCheckIn": false,
+        "topePuntosPersona": null,
+        "topeAjuste": 100,
+        "pinCambioReto": false
+      },
+      "descripcion": "Un día de charlas, talleres y stands para la comunidad de tecnología. Cumple retos, junta puntos y canjéalos por premios.",
+      "contacto": "hola@example.com",
+      "wifi": "Red: Encuentro · Clave: ejemplo2026",
+      "seccionesPublicas": ["fecha", "lugar", "descripcion", "agenda", "sponsors", "retos"],
+      "imagenes": {
+        "logoArchivoId": null,
+        "portadaArchivoId": null,
+        "planoArchivoId": null
+      },
+      "ubicacion": {
+        "nombre": "Campo Ferial de Ejemplo",
+        "direccion": "Av. de Prueba 123, Santa Cruz de la Sierra",
+        "lat": -17.7833,
+        "lng": -63.1821,
+        "mapaEstaticoArchivoId": null
+      },
+      "miRol": "dueno",
+      "miSponsorAlcance": null,
+      "cierre": {
+        "cerradoAt": null,
+        "estado": null,
+        "programadoAt": null
+      },
+      "stellar": {
+        "contratoId": null,
+        "enlace": null
+      },
+      "contadores": {
+        "puntosVerificacionCi": 30,
+        "retos": 7,
+        "pantallas": 3,
+        "pantallasConectadas": 1,
+        "mesas": 1,
+        "invitados": 120,
+        "registrosPuerta": 0
+      },
+      "miDaRetos": true
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/alertas": {
+      "items": [
+        {
+          "id": "01a2b5bc-62f5-7982-9d3f-143014460920",
+          "tipo": "A8",
+          "estado": "abierta",
+          "prioridad": "normal",
+          "at": "2026-12-27T04:22:31.839Z",
+          "asistente": {
+            "id": "01a2b5bb-cf5d-71b6-ad03-4efb0d7a0f83",
+            "nombre": "Valeria Quispe Mamani",
+            "codigo": "A-0001"
+          },
+          "queNoReconoce": null,
+          "desde": null,
+          "atendidaPor": null,
+          "resolucion": null,
+          "frase": "El celular de Valeria Quispe Mamani (Chrome en Android) parece automatizado",
+          "modelo": "Chrome en Android"
+        },
+        {
+          "id": "01a2b5bf-d127-7c74-95c4-257e5867e942",
+          "tipo": "A8",
+          "estado": "abierta",
+          "prioridad": "normal",
+          "at": "2026-12-27T04:26:16.657Z",
+          "asistente": {
+            "id": "01a2b5bb-cf5d-71b6-ad03-4efb0d7a0f83",
+            "nombre": "Valeria Quispe Mamani",
+            "codigo": "A-0001"
+          },
+          "queNoReconoce": null,
+          "desde": null,
+          "atendidaPor": null,
+          "resolucion": null,
+          "frase": "El celular de Valeria Quispe Mamani (Chrome en Android) parece automatizado",
+          "modelo": "Chrome en Android"
+        },
+        {
+          "id": "01a2b5c1-d5d3-78a0-8b3c-992e6c4a1d15",
+          "tipo": "A8",
+          "estado": "abierta",
+          "prioridad": "normal",
+          "at": "2026-12-27T04:28:28.969Z",
+          "asistente": {
+            "id": "01a2b5bb-cf5d-71b6-ad03-4efb0d7a0f83",
+            "nombre": "Valeria Quispe Mamani",
+            "codigo": "A-0001"
+          },
+          "queNoReconoce": null,
+          "desde": null,
+          "atendidaPor": null,
+          "resolucion": null,
+          "frase": "El celular de Valeria Quispe Mamani (Chrome en Android) parece automatizado",
+          "modelo": "Chrome en Android"
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/fotos/pendientes": {
+      "puedeRevisar": true,
+      "total": 0,
+      "items": [
+        {
+          "retoId": "01a2b5bb-cf25-7257-b2ef-003b230e02f2",
+          "nombre": "Foto con tu equipo",
+          "pendientes": 0
+        }
+      ]
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/puerta": {
+      "presentes": 78,
+      "total": 120,
+      "registrosRestantes": null,
+      "avisosNoFuiYo": 0,
+      "registrosPorRegistrador": []
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/sponsors": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf1d-7ab5-bb08-c919741e83aa",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.077Z",
+          "updatedAt": "2026-12-27T04:21:54.077Z",
+          "nombre": "Banco Muestra",
+          "logoArchivoId": null,
+          "descripcion": "Cuentas digitales para emprendedores.",
+          "enlace": "https://example.com",
+          "lugarId": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "orden": 0
+        },
+        {
+          "id": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.072Z",
+          "updatedAt": "2026-12-27T04:21:54.072Z",
+          "nombre": "Café Ejemplo",
+          "logoArchivoId": null,
+          "descripcion": "Café de altura tostado en Bolivia.",
+          "enlace": "https://example.com",
+          "lugarId": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "orden": 0
+        },
+        {
+          "id": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.075Z",
+          "updatedAt": "2026-12-27T04:21:54.075Z",
+          "nombre": "Nube Ficticia",
+          "logoArchivoId": null,
+          "descripcion": "Servidores y herramientas para equipos pequeños.",
+          "enlace": "https://example.com",
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "orden": 0
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/lugares": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf12-75b5-a8de-ad859c3220ce",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.066Z",
+          "updatedAt": "2026-12-27T04:21:54.066Z",
+          "tipo": "mesa",
+          "nombre": "Mesa de canje",
+          "numeroMapa": 6,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.056Z",
+          "updatedAt": "2026-12-27T04:21:54.056Z",
+          "tipo": "sala",
+          "nombre": "Auditorio principal",
+          "numeroMapa": 1,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0b-72d1-91e8-4eee2e734bc4",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.059Z",
+          "updatedAt": "2026-12-27T04:21:54.059Z",
+          "tipo": "sala",
+          "nombre": "Sala Taller A",
+          "numeroMapa": 2,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf14-73f8-8b98-0fe5aba20dcc",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.068Z",
+          "updatedAt": "2026-12-27T04:21:54.068Z",
+          "tipo": "servicio",
+          "nombre": "Baños",
+          "numeroMapa": 7,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.061Z",
+          "updatedAt": "2026-12-27T04:21:54.061Z",
+          "tipo": "stand",
+          "nombre": "Stand Café Ejemplo",
+          "numeroMapa": 3,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.063Z",
+          "updatedAt": "2026-12-27T04:21:54.063Z",
+          "tipo": "stand",
+          "nombre": "Stand Nube Ficticia",
+          "numeroMapa": 4,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        },
+        {
+          "id": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "organizacionId": "01a2b5bb-ceeb-79f6-ba53-406e5d98da0f",
+          "eventoId": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+          "createdAt": "2026-12-27T04:21:54.064Z",
+          "updatedAt": "2026-12-27T04:21:54.064Z",
+          "tipo": "stand",
+          "nombre": "Stand Banco Muestra",
+          "numeroMapa": 5,
+          "descripcion": null,
+          "mapaX": null,
+          "mapaY": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/grupos": {
+      "items": []
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/retos": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+          "numero": 1,
+          "nombre": "Charla de apertura",
+          "descripcion": "Escucha la bienvenida y descubre cómo funciona el día.",
+          "enlaces": [],
+          "tipo": "qr",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 20,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 47,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+            "nombre": "Auditorio principal"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf22-7c98-9504-689eb0e81829",
+          "numero": 2,
+          "nombre": "Visita Café Ejemplo",
+          "descripcion": "Prueba el café de la casa y pregunta por su origen.",
+          "enlaces": [],
+          "tipo": "qr",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 15,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 47,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf0d-7cb2-b699-0f51211cb286",
+            "nombre": "Stand Café Ejemplo"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf25-7257-b2ef-003b230e02f2",
+          "numero": 3,
+          "nombre": "Foto con tu equipo",
+          "descripcion": "Reúne a tu equipo y muéstranos la mejor sonrisa.",
+          "enlaces": [],
+          "tipo": "foto",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 30,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "grupoId": null,
+          "instruccionFoto": "Una foto de tu equipo frente al stand.",
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 0,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+            "nombre": "Stand Nube Ficticia"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf29-767d-9039-7b690003f35e",
+          "numero": 4,
+          "nombre": "Pregunta en el taller",
+          "descripcion": "Participa con una pregunta durante el taller de la tarde.",
+          "enlaces": [],
+          "tipo": "otorgado",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 25,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf0b-72d1-91e8-4eee2e734bc4",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 46,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf0b-72d1-91e8-4eee2e734bc4",
+            "nombre": "Sala Taller A"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf2c-7b6a-8e24-2455d54b6666",
+          "numero": 5,
+          "nombre": "Demo de la nube",
+          "descripcion": "Mira la demostración de cinco minutos.",
+          "enlaces": [],
+          "tipo": "qr",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 20,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": "01a2b5bb-cf1b-7ed6-a9aa-61022982bf96",
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 46,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf0f-7148-8a0e-bb356e7ce70c",
+            "nombre": "Stand Nube Ficticia"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf2e-7874-904e-0bbbab065de9",
+          "numero": 6,
+          "nombre": "Charla de cierre",
+          "descripcion": "Quédate hasta el final y celebra con la comunidad.",
+          "enlaces": [],
+          "tipo": "qr",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 40,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "disponibleDesde": "2026-12-27T07:21:53.990Z",
+          "disponibleHasta": null,
+          "sponsorId": null,
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 0,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+            "nombre": "Auditorio principal"
+          },
+          "tienePantalla": true
+        },
+        {
+          "id": "01a2b5bb-cf30-7938-9ea1-6c25b336fca2",
+          "numero": 7,
+          "nombre": "Juego del ahorro",
+          "descripcion": "Responde tres preguntas rápidas sobre ahorro.",
+          "enlaces": [],
+          "tipo": "qr",
+          "modoQr": "por_tiempo",
+          "rotacionSegundos": 30,
+          "puntos": 15,
+          "topeTotal": 200,
+          "vecesPorPersona": 1,
+          "lugarId": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+          "disponibleDesde": null,
+          "disponibleHasta": null,
+          "sponsorId": "01a2b5bb-cf1d-7ab5-bb08-c919741e83aa",
+          "grupoId": null,
+          "instruccionFoto": null,
+          "permiteGaleria": true,
+          "autorizacionUso": "opcional",
+          "intentosMax": 3,
+          "responsables": [],
+          "estado": "activo",
+          "entregados": 46,
+          "registradoEnStellar": false,
+          "lugar": {
+            "id": "01a2b5bb-cf11-7a96-b136-b7e714ad832e",
+            "nombre": "Stand Banco Muestra"
+          },
+          "tienePantalla": false
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/miembros": {
+      "items": [],
+      "pagination": {
+        "nextCursor": null
+      }
+    }
+  },
+  "sala": {
+    "POST /api/v1/terminales/revisar": {
+      "tipo": "pantalla",
+      "id": "01a2b5bb-cf4c-75e9-8043-7559400b16b8",
+      "llavePublica": "ejemplo"
+    },
+    "POST /api/v1/terminales/conectar": {
+      "tipo": "pantalla",
+      "id": "01a2b5bb-cf4c-75e9-8043-7559400b16b8",
+      "nombre": "Tablet Auditorio",
+      "lugar": "Auditorio principal",
+      "evento": {
+        "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+        "nombre": "Encuentro Tech Santa Cruz"
+      }
+    },
+    "GET /api/v1/sala/estado": {
+      "pantalla": {
+        "id": "01a2b5bb-cf4c-75e9-8043-7559400b16b8",
+        "numero": 1,
+        "nombre": "Tablet Auditorio",
+        "lugar": "Auditorio principal"
+      },
+      "estado": "activa",
+      "reto": {
+        "id": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+        "numero": 1,
+        "nombre": "Charla de apertura",
+        "puntos": 20,
+        "modo": "por_tiempo",
+        "rotacionSegundos": 30,
+        "entregados": 47,
+        "tope": 200
+      },
+      "proximo": {
+        "nombre": "Charla de cierre",
+        "desde": "2026-12-27T07:21:53.990Z"
+      },
+      "epoca": 2,
+      "horaServidor": 1798345719360,
+      "evento": {
+        "estado": "en_curso",
+        "nombre": "Encuentro Tech Santa Cruz"
+      },
+      "modo": "reto",
+      "registro": null,
+      "opciones": [
+        {
+          "id": "01a2b5bb-cf1f-7db5-bf0d-9c4334f1e862",
+          "nombre": "Charla de apertura",
+          "enPantalla": {
+            "numero": 1,
+            "nombre": "Tablet Auditorio"
+          },
+          "agotado": false
+        }
+      ],
+      "fijado": false,
+      "pinCambioReto": false,
+      "pestana": false
+    },
+    "POST /api/v1/terminales/latido": {
+      "tipo": "pantalla",
+      "id": "01a2b5bb-cf4c-75e9-8043-7559400b16b8",
+      "nombre": "Tablet Auditorio",
+      "lugar": "Auditorio principal",
+      "evento": {
+        "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+        "nombre": "Encuentro Tech Santa Cruz"
+      }
+    }
+  },
+  "mesa": {
+    "POST /api/v1/terminales/conectar": {
+      "tipo": "mesa",
+      "id": "01a2b5bb-cf54-760a-b1d7-512bb92c8b56",
+      "nombre": "Mesa 1",
+      "lugar": "Mesa de canje",
+      "evento": {
+        "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+        "nombre": "Encuentro Tech Santa Cruz"
+      }
+    },
+    "GET /api/v1/mesa/catalogo": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf3f-7c24-8336-afef9053396c",
+          "nombre": "Sticker de la comunidad",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 10,
+          "maxPorPersona": null,
+          "sponsorId": null,
+          "pideReto": null,
+          "fueraDeHorario": null,
+          "imagenUrl": null,
+          "disponible": 89,
+          "pocos": false,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf42-7ef9-b815-5fbaf4dfe539",
+          "nombre": "Café de cortesía",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 20,
+          "maxPorPersona": null,
+          "sponsorId": "01a2b5bb-cf18-70e9-84a0-023750211440",
+          "pideReto": null,
+          "fueraDeHorario": null,
+          "imagenUrl": null,
+          "disponible": 48,
+          "pocos": false,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf44-76ad-9e7a-3d4d2ac71032",
+          "nombre": "Libreta del evento",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 45,
+          "maxPorPersona": null,
+          "sponsorId": null,
+          "pideReto": null,
+          "fueraDeHorario": null,
+          "imagenUrl": null,
+          "disponible": 0,
+          "pocos": false,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf46-7f65-96c7-a5ca5c08bbe2",
+          "nombre": "Polera edición 2026",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 80,
+          "maxPorPersona": null,
+          "sponsorId": null,
+          "pideReto": null,
+          "fueraDeHorario": null,
+          "imagenUrl": null,
+          "disponible": 21,
+          "pocos": false,
+          "grupo": null
+        },
+        {
+          "id": "01a2b5bb-cf49-7d6e-8bc1-b7f9424e0894",
+          "nombre": "Entrada al próximo encuentro",
+          "descripcion": "Retíralo en la mesa de canje mostrando tu celular.",
+          "puntos": 150,
+          "maxPorPersona": null,
+          "sponsorId": null,
+          "pideReto": null,
+          "fueraDeHorario": null,
+          "imagenUrl": null,
+          "disponible": 4,
+          "pocos": true,
+          "grupo": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null
+      }
+    },
+    "POST /api/v1/terminales/latido": {
+      "tipo": "mesa",
+      "id": "01a2b5bb-cf54-760a-b1d7-512bb92c8b56",
+      "nombre": "Mesa 1",
+      "lugar": "Mesa de canje",
+      "evento": {
+        "id": "01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f",
+        "nombre": "Encuentro Tech Santa Cruz"
+      }
+    }
+  }
+}

@@ -39,7 +39,9 @@
     "peso": "node tools/peso.mjs",
     "lint:css": "stylelint \"libs/**/*.css\" \"apps/**/*.css\"",
     "local": "node tools/servidor-local.mjs",
-    "e2e": "playwright test --config e2e/playwright.config.ts"
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "visual": "node tools/visual.mjs",
+    "visual:actualizar": "node tools/visual.mjs --update-snapshots"
   },
   "dependencies": {
     "@angular-devkit/build-angular": "~22.2.0",

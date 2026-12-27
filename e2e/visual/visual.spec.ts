@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+type Aplicacion = 'app' | 'panel' | 'sala' | 'mesa';
+
+/** Respuestas del API de un evento inventado. `METODO /ruta` → cuerpo. */
+const datos = JSON.parse(readFileSync(join(__dirname, 'datos.json'), 'utf8')) as {
+  ahora: string;
+  evento: string;
+} & Record<Aplicacion, Record<string, unknown>>;
+
+/** Pedidos al API que no están en `datos.json`: la pantalla cambió y hay que agregarlos. */
+let faltantes: string[] = [];
+
+async function prepare(page: Page, aplicacion: Aplicacion, tema: 'claro' | 'oscuro' = 'claro') {
+  faltantes = [];
+  // La app solo pide la sesión si el navegador ya se vinculó: lo dice esta cookie.
+  await page
+    .context()
+    .addCookies([
+      { name: 'px_device', value: 'celular-de-prueba', domain: 'localhost', path: '/' },
+    ]);
+  await page.clock.setFixedTime(new Date(datos.ahora));
+  await page.addInitScript((valor) => {
+    localStorage.setItem('px_preferencias', JSON.stringify({ tema: valor }));
+    // El canal en vivo: abierto y sin avisos, para que ninguna pantalla diga "sin conexión".
+    class FuenteQuieta extends EventTarget {
+      readyState = 1;
+      onopen: ((evento: Event) => void) | null = null;
+      onerror: ((evento: Event) => void) | null = null;
+      constructor() {
+        super();
+        setTimeout(() => this.onopen?.(new Event('open')));
+      }
+      close() {
+        this.readyState = 2;
+      }
+    }
+    Object.assign(window, { EventSource: FuenteQuieta });
+  }, tema);
+  await page.route('**/api/**', async (ruta) => {
+    const pedido = ruta.request();
+    const clave = `${pedido.method()} ${new URL(pedido.url()).pathname}`;
+    if (clave in datos[aplicacion]) {
+      await ruta.fulfill({ json: datos[aplicacion][clave] });
+      return;
+    }
+    faltantes.push(clave);
+    await ruta.fulfill({ status: 404, json: { code: 'NO_ENCONTRADO', status: 404 } });
+  });
+}
+
+/** Compara la página entera con su referencia. `tapar`: lo que cambia siempre (QR, código). */
+async function compare(page: Page, ruta: string, nombre: string, tapar: Locator[] = []) {
+  await page.waitForLoadState('networkidle');
+  // Si algo redirigió (sin sesión, sin permiso), la captura sería de otra pantalla.
+  expect(new URL(page.url()).pathname).toBe(ruta);
+  await page.evaluate(() => document.fonts.ready);
+  expect(faltantes, 'pedidos sin respuesta en datos.json').toEqual([]);
+  await expect(page).toHaveScreenshot(`${nombre}.png`, { fullPage: true, mask: tapar });
+}
+
+const PANTALLAS_APP = [
+  ['inicio', 'inicio', 'claro'],
+  ['inicio', 'inicio-oscuro', 'oscuro'],
+  ['retos', 'retos', 'claro'],
+  ['canjear', 'canjear', 'claro'],
+  ['cuenta', 'perfil', 'claro'],
+  ['cuenta', 'perfil-oscuro', 'oscuro'],
+] as const;
+
+for (const [ruta, nombre, tema] of PANTALLAS_APP) {
+  test(`app: ${nombre}`, async ({ page }) => {
+    await prepare(page, 'app', tema);
+    await page.goto(`/app/${ruta}`);
+    await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
+    await compare(page, `/app/${ruta}`, `app-${nombre}`, [page.locator('px-qr')]);
+  });
+}
+
+for (const [ruta, nombre] of [
+  ['', 'resumen'],
+  ['/puerta', 'puerta'],
+  ['/retos', 'retos'],
+] as const) {
+  test(`panel: ${nombre}`, async ({ page }) => {
+    await prepare(page, 'panel');
+    await page.goto(`/admin/eventos/${datos.evento}${ruta}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await compare(page, `/admin/eventos/${datos.evento}${ruta}`, `panel-${nombre}`);
+  });
+}
+
+test('sala: el QR del reto', async ({ page }) => {
+  await prepare(page, 'sala');
+  // Conectar crea la llave de la pantalla en el navegador; sin ella no hay QR.
+  await page.goto('/sala/conectar/enlace-de-prueba');
+  await expect(page.getByRole('button', { name: /Empezar/ })).toBeVisible();
+  await page.goto('/sala/pantalla');
+  await expect(page.locator('px-qr')).toBeVisible();
+  await compare(page, '/sala/pantalla', 'sala-qr', [page.locator('px-qr')]);
+});
+
+test('mesa: el catálogo', async ({ page }) => {
+  await prepare(page, 'mesa');
+  await page.goto('/mesa/conectar/enlace-de-prueba');
+  await page.waitForLoadState('networkidle');
+  await page.goto('/mesa/canje');
+  await expect(page.getByText('Café de cortesía')).toBeVisible();
+  await compare(page, '/mesa/canje', 'mesa-catalogo');
+});

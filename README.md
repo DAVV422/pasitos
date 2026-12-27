@@ -253,6 +253,8 @@ pnpm semilla produccion-demo          # organización demo con sus dos eventos
 | `pnpm build` y luego `pnpm local` | Todo con las rutas de producción en http://localhost:8080 (`/`, `/app/`, `/admin/`, `/api/v1/…`) |
 | `pnpm test` | Tests unitarios y de integración (los de la base levantan PostgreSQL con Docker) |
 | `pnpm e2e` | Pruebas de punta a punta con Playwright (Android, iPhone y escritorio) |
+| `pnpm visual` | Compara las pantallas principales con sus capturas de referencia. Necesita Docker y el build de app, sala, mesa y admin |
+| `pnpm visual:actualizar` | Cambia las capturas de referencia (`e2e/visual/referencias`) cuando el cambio es a propósito: revísalas antes de subirlas |
 | `pnpm peso` | Peso comprimido de la carga inicial de cada app |
 | `pnpm verificar` | Todo lo que revisa el CI, antes de abrir un PR |
 
