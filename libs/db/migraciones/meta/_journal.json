@@ -421,6 +421,13 @@
       "when": 1796900000000,
       "tag": "0059_pedir_correo",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0060_lotes_version_contenido",
+      "breakpoints": true
     }
   ]
 }

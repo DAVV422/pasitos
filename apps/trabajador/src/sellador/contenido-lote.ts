@@ -10,12 +10,12 @@ export interface ContenidoLote {
   readonly huella: Uint8Array;
 }
 
-interface QrGuardado {
-  readonly epoca?: number;
-  readonly franja?: number;
-  readonly nonce?: string;
-  readonly firma?: string;
-}
+/**
+ * Con qué formato se arma el contenido (T-M401). La 1 omitía el QR firmado, porque buscaba otros
+ * nombres; ya está en Stellar, así que esos lotes se rearman igual para verificarlos. **Cambiar lo que
+ * se publica pide una versión nueva**, nunca tocar una vieja.
+ */
+export const VERSION_CONTENIDO_LOTE = 2;
 
 /**
  * Lo que se publica de un movimiento (Contrato §4.1, HU-102 §2). Sin datos personales:
@@ -26,6 +26,7 @@ export function toMovimientoPublico(
   n: number,
   autores: ReadonlyMap<string, number>,
   nPorMovimiento: ReadonlyMap<string, number>,
+  version: number,
 ): MovimientoPublico {
   const tipo = movimiento.tipo as TipoMovimiento;
   const publico: Record<string, unknown> = {
@@ -37,13 +38,8 @@ export function toMovimientoPublico(
   };
   if (movimiento.retoNumero !== null) publico['reto'] = movimiento.retoNumero;
   if (movimiento.pantallaNumero !== null) publico['pantalla'] = movimiento.pantallaNumero;
-  const qr = movimiento.qr as QrGuardado | null;
-  if (qr?.firma !== undefined && qr.epoca !== undefined) {
-    publico['qr'] =
-      qr.nonce !== undefined
-        ? { e: qr.epoca, u: qr.nonce, firma: qr.firma }
-        : { e: qr.epoca, f: qr.franja ?? 0, firma: qr.firma };
-  }
+  // Si `movimientos.qr` no tiene la forma de `QrGuardado`, el esquema de abajo falla: nunca se omite.
+  if (version >= 2 && movimiento.qr) publico['qr'] = movimiento.qr;
   if (tipo === 'anulacion' && movimiento.anulaMovimientoId) {
     const anula = movimiento.anulaN ?? nPorMovimiento.get(movimiento.anulaMovimientoId);
     if (anula !== undefined) publico['anula'] = anula;
@@ -67,10 +63,12 @@ export async function buildContenidoLote(entrada: {
   readonly huellaAnterior: Uint8Array;
   readonly movimientos: readonly (MovimientoParaLote & { readonly n: number })[];
   readonly autores: ReadonlyMap<string, number>;
+  /** La del lote (`lotes.version_contenido`), también al rearmar y al verificar. */
+  readonly version: number;
 }): Promise<ContenidoLote> {
   const nPorMovimiento = new Map(entrada.movimientos.map((m) => [m.id, m.n]));
   const publicos = entrada.movimientos.map((m) =>
-    toMovimientoPublico(m, m.n, entrada.autores, nPorMovimiento),
+    toMovimientoPublico(m, m.n, entrada.autores, nPorMovimiento, entrada.version),
   );
   const hojas = await Promise.all(publicos.map((m) => buildHoja(m)));
   const raiz = await buildRaiz(hojas);

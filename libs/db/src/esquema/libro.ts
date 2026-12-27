@@ -358,6 +358,8 @@ export const lotes = pgTable(
     huella: bytea('huella').notNull(),
     cantidadMovimientos: integer('cantidad_movimientos').notNull(),
     conteosPorReto: jsonb('conteos_por_reto').notNull(),
+    // T-M401: 1 = sin el QR firmado (los lotes de antes); 2 = con el QR. La verificación rearma con esta.
+    versionContenido: integer('version_contenido').notNull().default(1),
     esCierre: boolean('es_cierre').notNull().default(false),
     estado: text('estado').notNull().default('armado'),
     txHash: text('tx_hash'),
@@ -375,6 +377,7 @@ export const lotes = pgTable(
     unique('lotes_numero').on(t.eventoId, t.numero),
     check('lotes_estado', sql`${t.estado} in ('armado', 'enviado', 'confirmado', 'rechazado')`),
     check('lotes_numero_positivo', sql`${t.numero} >= 1`),
+    check('lotes_version_contenido', sql`${t.versionContenido} in (1, 2)`),
     check(
       'lotes_hashes',
       sql`octet_length(${t.huellaAnterior}) = 32 and octet_length(${t.raiz}) = 32 and octet_length(${t.huella}) = 32`,

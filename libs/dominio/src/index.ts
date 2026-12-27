@@ -6,7 +6,7 @@ export * from './eventos/resumen-en-vivo';
 export * from './movimientos/tipos';
 export * from './movimientos/reglas';
 export * from './movimientos/hora';
-export type { MovimientoPublico } from './movimientos/publico';
+export type { MovimientoPublico, QrGuardado } from './movimientos/publico';
 export * from './permisos/matriz';
 export * from './bitacora/acciones';
 export * from './plataforma/terminos';
