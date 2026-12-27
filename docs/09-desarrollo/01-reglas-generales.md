@@ -12,7 +12,7 @@
 4. **Una sola fuente de verdad.** Los tipos y las validaciones viven en `libs/dominio` y se comparten entre el API y las apps. No se copian.
 5. **Fallar fuerte y temprano.** Una entrada inválida se rechaza en el borde (controlador o formulario), no a mitad de un proceso.
 6. **Nada sin medir en `/app`.** Toda dependencia nueva en la app del asistente se justifica con su peso ([Rendimiento](../04-tecnico/08-rendimiento.md)).
-7. **Seguro por defecto.** Ningún dato personal en logs, en Stellar ni en mensajes de error ([Amenazas y pruebas](../05-seguridad-legal/01-amenazas-y-pruebas.md)).
+7. **Seguro por defecto.** Ningún dato personal en logs, en Stellar ni en mensajes de error (Amenazas y pruebas, *interno*).
 
 ## 2. Nomenclatura (D39)
 

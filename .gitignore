@@ -11,6 +11,12 @@ docs/02-negocio/
 docs/03-validacion/
 docs/version-piloto/
 docs/08-financiamiento/
+docs/07-hackathon/
+docs/10-retos/
+# De la carpeta legal solo se publican los dos textos que usa tools/legal.mjs.
+docs/05-seguridad-legal/*
+!docs/05-seguridad-legal/03-terminos-y-condiciones.md
+!docs/05-seguridad-legal/04-politica-de-privacidad.md
 
 # Secretos y configuración local
 .env
@@ -47,3 +53,14 @@ test-results/
 __screenshots__/
 vitest.config.*.timestamp*
 .vitest
+
+# Volumen de archivos en desarrollo (ARCHIVOS_DIR): lotes públicos y evidencia de Stellar.
+.archivos/
+
+# Correos guardados por el adaptador a archivo (T-007a)
+.correos/
+
+# Datos de acceso a servidores (IP, usuario, contraseña): nunca al repositorio.
+server/
+
+capturas/

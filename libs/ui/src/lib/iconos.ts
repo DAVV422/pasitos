@@ -67,6 +67,28 @@ export const ICONOS = {
     { t: 'path', d: 'm6 6 12 12' },
   ],
   back: [{ t: 'path', d: 'm15 18-6-6 6-6' }],
+  menu: [
+    { t: 'path', d: 'M4 6h16' },
+    { t: 'path', d: 'M4 12h16' },
+    { t: 'path', d: 'M4 18h16' },
+  ],
+  abajo: [{ t: 'path', d: 'm6 9 6 6 6-6' }],
+  home: [
+    { t: 'path', d: 'm3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+    { t: 'path', d: 'M9 22v-9h6v9' },
+  ],
+  coins: [
+    { t: 'circle', cx: '8', cy: '8', r: '6' },
+    { t: 'path', d: 'M18.09 10.37A6 6 0 1 1 10.34 18' },
+    { t: 'path', d: 'M7 6h1v4' },
+    { t: 'path', d: 'm16.71 13.88.7.71-2.82 2.82' },
+  ],
+  puntos: [
+    { t: 'circle', cx: '5', cy: '12', r: '1' },
+    { t: 'circle', cx: '12', cy: '12', r: '1' },
+    { t: 'circle', cx: '19', cy: '12', r: '1' },
+  ],
+  filtro: [{ t: 'path', d: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z' }],
   users: [
     { t: 'path', d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' },
     { t: 'circle', cx: '9', cy: '7', r: '4' },
@@ -160,6 +182,11 @@ export const ICONOS = {
     { t: 'circle', cx: '9', cy: '9', r: '2' },
     { t: 'path', d: 'm21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21' },
   ],
+  download: [
+    { t: 'path', d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' },
+    { t: 'path', d: 'm7 10 5 5 5-5' },
+    { t: 'path', d: 'M12 15V3' },
+  ],
   camoff: [
     { t: 'path', d: 'm2 2 20 20' },
     { t: 'path', d: 'M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16' },
@@ -192,6 +219,21 @@ export const ICONOS = {
       d: 'M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z',
     },
     { t: 'path', d: 'm9 12 2 2 4-4' },
+  ],
+  facebook: [
+    {
+      t: 'path',
+      d: 'M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z',
+    },
+  ],
+  instagram: [
+    { t: 'rect', width: '20', height: '20', x: '2', y: '2', rx: '5' },
+    { t: 'path', d: 'M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z' },
+    { t: 'path', d: 'M17.5 6.5h.01' },
+  ],
+  tiktok: [{ t: 'path', d: 'M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5' }],
+  x_social: [
+    { t: 'path', d: 'M4 4l6.5 8L4 20h2l5.5-6.8L16 20h4l-6.8-8.5L19.5 4h-2l-5 6.2L8 4H4z' },
   ],
 } as const satisfies Record<string, readonly ElementoSvg[]>;
 

@@ -7,18 +7,27 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const APPS = [
   { ruta: '/', titulo: 'Cada paso cuenta.' },
+  // HU-407: los textos aprobados, con su versión.
+  { ruta: '/terminos', titulo: 'Términos y condiciones de Pasitos' },
+  { ruta: '/privacidad', titulo: 'Política de privacidad de Pasitos' },
   { ruta: '/app/', titulo: 'Tu entrada a Pasitos' },
   { ruta: '/sala/', titulo: 'Pantalla de sala' },
   { ruta: '/mesa/', titulo: 'Mesa de canje' },
-  { ruta: '/admin/', titulo: 'Panel del organizador' },
-  { ruta: '/plataforma/', titulo: 'Consola de plataforma' },
+  // Sin sesión, el panel y la consola llevan a entrar (HU-201).
+  { ruta: '/admin/', titulo: 'Entrar' },
+  { ruta: '/plataforma/', titulo: 'Entrar' },
 ];
 
 function capturarErrores(pagina: Page): string[] {
   const errores: string[] = [];
   pagina.on('pageerror', (error) => errores.push(error.message));
   pagina.on('console', (mensaje) => {
-    if (mensaje.type() === 'error') errores.push(mensaje.text());
+    // Sin sesión, /auth/yo (HU-201) y el latido de una terminal sin conectar (HU-209) responden
+    // 401 a propósito y el navegador lo anota.
+    const sesionEsperada =
+      mensaje.text().includes('status of 401') &&
+      ['/auth/yo', '/terminales/latido'].some((ruta) => mensaje.location().url.endsWith(ruta));
+    if (mensaje.type() === 'error' && !sesionEsperada) errores.push(mensaje.text());
   });
   return errores;
 }
@@ -31,7 +40,7 @@ for (const { ruta, titulo } of APPS) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.getByText('Testnet')).toBeVisible();
+    await expect(page.getByText('Testnet', { exact: true })).toBeVisible();
 
     const accesibilidad = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const graves = accesibilidad.violations.filter((v) =>

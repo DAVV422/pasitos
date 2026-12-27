@@ -1,10 +1,11 @@
 import nx from '@nx/eslint-plugin';
-import baseConfig from '../../eslint.config.mjs';
+import baseConfig, { sinZodEnElEvento } from '../../eslint.config.mjs';
 
 export default [
   ...nx.configs['flat/angular'],
   ...nx.configs['flat/angular-template'],
   ...baseConfig,
+  sinZodEnElEvento,
   {
     files: ['**/*.ts'],
     rules: {
@@ -28,7 +29,12 @@ export default [
   },
   {
     files: ['**/*.html'],
-    // Override or add rules here
-    rules: {},
+    rules: {
+      // `titulo` es el texto de `pxFila` y de otros componentes de @pasitos/ui: sí tiene contenido.
+      '@angular-eslint/template/elements-content': [
+        'error',
+        { allowList: ['aria-label', 'innerHTML', 'title', 'titulo'] },
+      ],
+    },
   },
 ];

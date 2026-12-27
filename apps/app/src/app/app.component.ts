@@ -1,25 +1,129 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AvisoComponent, EncabezadoComponent } from '@pasitos/ui';
+import { filter, map } from 'rxjs';
+import { formatHace, formatHora } from './formato';
+import { NavegacionComponent } from './navegacion.component';
+import { PreferenciasService } from './preferencias';
+import { getMotivoSinAccion } from './retos-vista';
+import { SesionAsistente } from './sesion-asistente';
+
+/** Las pantallas sin barra: antes de tener la entrada o al perderla. */
+const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
+
+/** Las que se ordenan en columnas desde 768 px (HU-M304). */
+const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
 
 /**
- * Raíz de la app. En la fase 0 muestra solo su nombre; las pantallas llegan con sus HU
- * (Aplicaciones web).
+ * Raíz de la app del asistente (Aplicaciones web §2, HU-308 §3 y §4): el encabezado, las franjas
+ * de *pausado* y *sin conexión*, la pantalla de la ruta y la barra inferior.
  */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, EncabezadoComponent, AvisoComponent],
+  imports: [AvisoComponent, EncabezadoComponent, NavegacionComponent, RouterOutlet],
   template: `
-    <px-encabezado />
-    <main class="mx-auto flex max-w-xl flex-col gap-4 px-5 pt-6">
-      <h1 class="text-3xl font-extrabold">Tu entrada a Pasitos</h1>
-      <p class="text-muted">
-        Aquí vas a ganar puntos por participar en el evento y canjearlos por premios.
-      </p>
-      <px-aviso variante="info">Versión en construcción · fase 0.</px-aviso>
+    <px-encabezado class="max-w-4xl" />
+    @if (conBarra()) {
+      @if (
+        sacado() ||
+        sesion.estado()?.evento?.estado === 'pausado' ||
+        cierreProximo() ||
+        sesion.sinConexion()
+      ) {
+        <div
+          class="bg-bg/95 sticky top-0 z-10 mx-auto flex flex-col gap-2 px-5 pt-2"
+          [class]="ancho()"
+        >
+          @if (sacado()) {
+            <!-- HU-M204 §3: la sesión sigue; solo ve su historial y su saldo. -->
+            <px-aviso variante="peligro" data-testid="franja-sacado"
+              >Ya no participas en este evento.</px-aviso
+            >
+          }
+          @if (sesion.estado()?.evento?.estado === 'pausado') {
+            <px-aviso variante="advertencia"
+              >Pausamos un momento. Tus puntos están seguros.</px-aviso
+            >
+          }
+          @if (cierreProximo(); as hora) {
+            <px-aviso variante="advertencia" data-testid="cierre-proximo"
+              >Los {{ sesion.estado()?.evento?.nombrePuntos }} vencen a las {{ hora }}.
+              ¡Canjéalos!</px-aviso
+            >
+          }
+          @if (sesion.sinConexion()) {
+            <px-aviso variante="advertencia"
+              >Sin conexión · actualizado {{ hace() }}. Tus puntos están a salvo.</px-aviso
+            >
+          }
+        </div>
+      }
+    }
+    <main
+      class="mx-auto flex flex-col gap-4 px-5 pt-3 [&>router-outlet]:hidden"
+      [class]="ancho()"
+      [class.pb-28]="conBarra()"
+      [class.pb-10]="!conBarra()"
+    >
       <router-outlet />
     </main>
+    @if (conBarra()) {
+      <app-navegacion [activas]="!motivo()" [motivo]="motivo() ?? ''" />
+    }
   `,
 })
-export class AppComponent {}
+export class AppComponent {
+  protected readonly sesion = inject(SesionAsistente);
+  private readonly router = inject(Router);
+  /** Aplica el tema y el tamaño de texto guardados al abrir. */
+  private readonly preferencias = inject(PreferenciasService);
+  private readonly ruta = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  private readonly ahora = signal(Date.now());
+
+  protected readonly conBarra = computed(
+    () => this.sesion.estado() !== null && !SIN_BARRA.test(this.ruta()),
+  );
+
+  /** HU-M204: la sacaron del evento. */
+  protected readonly sacado = computed(() => this.sesion.estado()?.sacado === true);
+
+  /** Por qué no se puede escanear ni canjear ahora; `null` si se puede. */
+  protected readonly motivo = computed(() =>
+    getMotivoSinAccion(this.sesion.estado(), this.sesion.sinConexion()),
+  );
+
+  /** HU-M304: en tablet, las pantallas con tarjetas usan todo el ancho; las de leer, menos. */
+  protected readonly ancho = computed(() => {
+    if (!this.conBarra()) return 'max-w-xl';
+    return CON_COLUMNAS.test(this.ruta()) ? 'max-w-xl md:max-w-4xl' : 'max-w-xl md:max-w-2xl';
+  });
+
+  /**
+   * HU-401: *"Los pasos vencen a las 19:00. ¡Canjéalos!"*, desde 30 minutos antes del cierre
+   * programado y mientras el evento siga abierto.
+   */
+  protected readonly cierreProximo = computed(() => {
+    const evento = this.sesion.estado()?.evento;
+    const at = evento?.cierreProgramadoAt;
+    if (!evento || !at || !['en_curso', 'pausado'].includes(evento.estado)) return null;
+    const falta = Date.parse(at) - this.ahora();
+    return falta <= 30 * 60_000 && falta > -60_000 ? formatHora(at, evento.zonaHoraria) : null;
+  });
+
+  protected readonly hace = computed(() => {
+    const desde = this.sesion.actualizadoAt();
+    return desde ? formatHace(desde, this.ahora()) : '';
+  });
+
+  constructor() {
+    setInterval(() => this.ahora.set(Date.now()), 30_000);
+  }
+}

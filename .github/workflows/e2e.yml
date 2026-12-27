@@ -43,7 +43,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Variables de entorno del entorno temporal
-        run: env | grep -E '^(POSTGRES|PASITOS|DATABASE|SENTRY)_' > .env && echo "NODE_ENV=test" >> .env
+        # La llave de cifrado se genera en cada corrida: el entorno temporal no guarda nada.
+        run: |
+          env | grep -E '^(POSTGRES|PASITOS|DATABASE|SENTRY)_' > .env
+          echo "NODE_ENV=test" >> .env
+          echo "LLAVE_CIFRADO_DATOS=$(openssl rand -base64 32)" >> .env
+          echo "HIBP_ACTIVO=false" >> .env
+          echo "CORREO_ADAPTADOR=archivo" >> .env
+          # Procesar las fotos valida la configuración del trabajador, pero no usa Stellar: valores de relleno.
+          echo "STELLAR_RED=local" >> .env
+          echo "STELLAR_RPC_URL=http://127.0.0.1:8000/rpc" >> .env
+          echo "STELLAR_OPERADOR_LLAVE_ARCHIVO=no-se-usa" >> .env
+          echo "STELLAR_ADMIN_DIRECCION=GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF" >> .env
 
       - name: Base de datos
         run: docker compose -f infra/compose.dev.yml --env-file .env up -d --wait
@@ -74,3 +85,48 @@ jobs:
       - name: Logs de la base si falla
         if: failure()
         run: docker compose -f infra/compose.dev.yml --env-file .env logs --no-color > docker.log; tail -200 docker.log
+
+  visual:
+    # T-M308: por ahora avisa sin frenar el PR. Pasa a obligatoria tras dos semanas sin falsas
+    # alarmas: se quita `continue-on-error` y el paso *Aviso*.
+    name: Comparación de capturas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm exec nx run-many -t build -p app sala mesa admin
+
+      - name: Comparar con las referencias
+        # El navegador corre en el contenedor de Playwright, igual que en las computadoras del equipo.
+        id: comparar
+        continue-on-error: true
+        run: pnpm visual
+
+      - name: Aviso
+        if: steps.comparar.outcome == 'failure'
+        run: >-
+          echo "::warning title=Capturas distintas::Alguna pantalla cambió. Revisa el artefacto
+          visual-diferencias; si el cambio es a propósito, corre pnpm visual:actualizar."
+
+      - name: Diferencias
+        if: steps.comparar.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diferencias
+          path: |
+            test-results/visual/
+            playwright-report/visual/
+          retention-days: 14

@@ -26,10 +26,10 @@
   --net-fg: #065f46;
   --pts-bg: #fef3c7;
   --pts-fg: #92400e;
-  --ok-bg: #d1fae5;
-  --ok-fg: #047857;
+  --ok-bg: #a7f3d0;
+  --ok-fg: #065f46;
   --ok-border: #34d399;
-  --warn-bg: #fef3c7;
+  --warn-bg: #fde68a;
   --warn-fg: #92400e;
   --nav-on: #fef3c7;
   --dim: rgb(15 23 42 / 45%);
@@ -37,6 +37,23 @@
   --code-bg: #f1f5f9;
   --dock: #fff;
   --focus: #1d4ed8;
+
+  /* Acentos vivos: etiquetas, avisos e íconos. El azul no está: es solo para dólares.
+     `-bg`/`-fg` es la etiqueta llena; `-suave`/`-tinta`, el fondo claro con su texto. */
+  --vivo-bg: #047857;
+  --vivo-fg: #fff;
+  --violeta-bg: #7c3aed;
+  --violeta-fg: #fff;
+  --violeta-suave: #ede9fe;
+  --violeta-tinta: #5b21b6;
+  --rosa-bg: #be185d;
+  --rosa-fg: #fff;
+  --rosa-suave: #fce7f3;
+  --rosa-tinta: #9d174d;
+  --turquesa-bg: #99f6e4;
+  --turquesa-fg: #115e59;
+  --turquesa-suave: #ccfbf1;
+  --turquesa-tinta: #115e59;
 
   color-scheme: light;
 }
@@ -73,6 +90,20 @@
   --code-bg: #0b0f19;
   --dock: #0b0f19;
   --focus: #fde68a;
+  --vivo-bg: #10b981;
+  --vivo-fg: #0b0f19;
+  --violeta-bg: #a78bfa;
+  --violeta-fg: #0b0f19;
+  --violeta-suave: #2a2150;
+  --violeta-tinta: #c4b5fd;
+  --rosa-bg: #f472b6;
+  --rosa-fg: #0b0f19;
+  --rosa-suave: #3d1a30;
+  --rosa-tinta: #f9a8d4;
+  --turquesa-bg: #2dd4bf;
+  --turquesa-fg: #0b0f19;
+  --turquesa-suave: #10363a;
+  --turquesa-tinta: #5eead4;
 
   color-scheme: dark;
 }
@@ -83,13 +114,30 @@
   --logo-amarillo: #ecc223;
   --logo-naranja: #e3832b;
   --on-points: #0b0f19;
+  --puntos-vivo: #f59e0b;
+  --track-on-points: rgb(11 15 25 / 22%);
   --qr-fondo: #fff;
   --qr-tinta: #000;
 
-  /* Tipografía. El peso de las fuentes se fija en T-008; mientras tanto, la del sistema. */
-  --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Tipografía: los archivos se declaran en tipografias.css (T-M305). */
+  --font-display: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', system-ui, sans-serif;
+  --font-body: 'Inter', 'Inter respaldo', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', consolas, monospace;
+
+  /* Escala de texto (T-M306): siete tamaños. En rem, para que crezca con *Texto más grande*. */
+  --texto-display: 3rem;
+  --texto-titulo: 1.625rem;
+  --texto-seccion: 1.375rem;
+  --texto-destacado: 1.125rem;
+  --texto-lectura: 1rem;
+  --texto-secundario: 0.875rem;
+  --texto-etiqueta: 0.75rem;
+
+  /* Lo que se lee a distancia: la pantalla de sala y el comprobante de la mesa. */
+  --lejos-dato: 4.5rem;
+  --lejos-titulo: 2.25rem;
+  --lejos-subtitulo: 1.875rem;
+  --lejos-texto: 1.5rem;
 
   /* Forma */
   --radio-chico: 12px;
@@ -98,4 +146,74 @@
   --radio-hoja: 24px;
   --area-tactil: 48px;
   --alto-boton: 56px;
+
+  /* Controles y superficies: lo que cambia con la densidad. Estos valores son los de las apps
+     del celular (/app, /sala, /mesa); el panel los redefine abajo. */
+  --radio-control: var(--radio-chico);
+  --radio-opcion: var(--radio-medio);
+  --radio-tarjeta: var(--radio-grande);
+  --alto-control: var(--area-tactil);
+  --alto-boton-chico: 44px;
+  --borde-control: 1.5px;
+  --boton-ancho: 100%;
+  --boton-alinear: auto;
+  --boton-texto: var(--texto-lectura);
+  --boton-chico-texto: var(--texto-secundario);
+  --control-texto: var(--texto-lectura);
+  --tarjeta-espacio: 14px;
+}
+
+/*
+ * Densidad del panel (/admin y /plataforma): escritorio primero, más compacto y sobrio.
+ * Radio de 8 px en campos y botones, 12 px en tarjetas; controles de 40 px (44 px en pantallas
+ * angostas y 48 px en las táctiles). Se activa con <html data-densidad="panel">.
+ */
+[data-densidad='panel'] {
+  --radio-control: 8px;
+  --radio-opcion: 10px;
+  --radio-tarjeta: 12px;
+  --alto-control: 40px;
+  --alto-boton: 40px;
+  --alto-boton-chico: 32px;
+  --borde-control: 1px;
+  --boton-ancho: auto;
+
+  /* En una columna (los formularios), el botón no se estira: queda de su tamaño. */
+  --boton-alinear: flex-start;
+  --boton-texto: var(--texto-secundario);
+  --boton-chico-texto: var(--texto-secundario);
+  --control-texto: var(--texto-secundario);
+  --tarjeta-espacio: 20px;
+}
+
+@media (width < 768px) {
+  [data-densidad='panel'] {
+    --alto-control: 44px;
+    --alto-boton: 44px;
+    --alto-boton-chico: 36px;
+    --control-texto: var(--texto-lectura);
+    --tarjeta-espacio: 16px;
+  }
+}
+
+/* HU-M308: con el dedo, todo lo que se toca mide 48 px. Con mouse, la densidad no cambia. */
+@media (pointer: coarse) {
+  [data-densidad='panel'] {
+    --alto-control: var(--area-tactil);
+    --alto-boton: var(--area-tactil);
+    --alto-boton-chico: var(--area-tactil);
+  }
+}
+
+@media (width >= 768px) {
+  :root {
+    --texto-titulo: 2rem;
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    --lejos-titulo: 3rem;
+    --lejos-subtitulo: 2.25rem;
+  }
 }

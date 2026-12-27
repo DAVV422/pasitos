@@ -1,0 +1,252 @@
+import { findSponsorEnNombre, type RolEvento } from '@pasitos/dominio';
+import { hasResponsables } from '@pasitos/dominio/esquemas';
+import { getUrlArchivo } from '@pasitos/panel';
+import type { FilaContenido, RetoPanel } from './eventos-api.service';
+import type { GrupoPanel } from './grupos-api.service';
+import type { RetoVistaPrevia } from './reto-vista-previa.component';
+
+/** Las reglas de vista de los retos en el panel (T-M309): funciones puras, sin Angular ni API. */
+
+/** HU-M116: un reto que nombra a un sponsor sin tenerlo asignado. */
+export interface RetoSinAsignar {
+  readonly reto: RetoPanel;
+  readonly sponsor: { readonly id: string; readonly nombre: string };
+}
+
+/** Quien puede revisar las fotos de un reto o darlo. */
+export interface ResponsablePosible {
+  readonly id: string;
+  readonly nombre: string;
+  readonly rol: RolEvento;
+}
+
+export interface ContextoRetos {
+  readonly lugares: readonly FilaContenido[];
+  readonly sponsors: readonly FilaContenido[];
+  readonly grupos: readonly GrupoPanel[];
+  /** HU-322: el equipo que puede revisar fotos (los miembros que aceptaron). */
+  readonly revisores: readonly ResponsablePosible[];
+}
+
+export interface EnlaceForm {
+  url: string;
+  etiqueta: string;
+}
+
+export interface FormularioReto {
+  nombre: string;
+  descripcion: string;
+  enlaces: readonly EnlaceForm[];
+  tipo: 'qr' | 'otorgado' | 'foto';
+  modoQr: 'por_tiempo' | 'un_uso';
+  rotacionSegundos: string;
+  puntos: string;
+  topeTotal: string;
+  vecesPorPersona: string;
+  lugarId: string;
+  desde: string;
+  hasta: string;
+  sponsorId: string;
+  grupoId: string;
+  // HU-322: la foto.
+  instruccionFoto: string;
+  permiteGaleria: boolean;
+  autorizacionUso: 'opcional' | 'requerida';
+  intentosMax: string;
+  responsables: readonly string[];
+}
+
+export const VACIO: FormularioReto = {
+  nombre: '',
+  descripcion: '',
+  enlaces: [],
+  tipo: 'qr',
+  modoQr: 'por_tiempo',
+  rotacionSegundos: '30',
+  puntos: '10',
+  topeTotal: '100',
+  vecesPorPersona: '1',
+  lugarId: '',
+  desde: '',
+  hasta: '',
+  sponsorId: '',
+  grupoId: '',
+  instruccionFoto: '',
+  permiteGaleria: true,
+  autorizacionUso: 'opcional',
+  intentosMax: '3',
+  responsables: [],
+};
+
+export function toLocal(iso: string | null): string {
+  return iso ? new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 16) : '';
+}
+export function toIso(local: string): string | null {
+  return local ? new Date(`${local}:00-04:00`).toISOString() : null;
+}
+
+export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
+  return reto
+    ? {
+        nombre: reto.nombre,
+        descripcion: reto.descripcion ?? '',
+        enlaces: (reto.enlaces ?? []).map((e) => ({
+          url: e.url,
+          etiqueta: e.etiqueta ?? '',
+        })),
+        tipo: reto.tipo === 'verificacion_ci' ? 'otorgado' : reto.tipo,
+        modoQr: reto.modoQr,
+        rotacionSegundos: String(reto.rotacionSegundos),
+        puntos: String(reto.puntos),
+        topeTotal: String(reto.topeTotal),
+        vecesPorPersona: String(reto.vecesPorPersona),
+        lugarId: reto.lugarId ?? '',
+        desde: toLocal(reto.disponibleDesde),
+        hasta: toLocal(reto.disponibleHasta),
+        sponsorId: reto.sponsorId ?? '',
+        grupoId: reto.grupoId ?? '',
+        instruccionFoto: reto.instruccionFoto ?? '',
+        permiteGaleria: reto.permiteGaleria ?? true,
+        autorizacionUso: reto.autorizacionUso ?? 'opcional',
+        intentosMax: String(reto.intentosMax ?? 3),
+        responsables: reto.responsables ?? [],
+      }
+    : VACIO;
+}
+
+export function toDatosReto(f: FormularioReto) {
+  return {
+    nombre: f.nombre.trim(),
+    descripcion: f.descripcion,
+    enlaces: f.enlaces
+      .filter((e) => e.url.trim().length > 0 || e.etiqueta.trim().length > 0)
+      .map((e) => ({
+        url: e.url.trim(),
+        etiqueta: e.etiqueta.trim() || null,
+      })),
+    tipo: f.tipo,
+    modoQr: f.modoQr,
+    rotacionSegundos: Number(f.rotacionSegundos),
+    puntos: Number(f.puntos),
+    topeTotal: Number(f.topeTotal),
+    vecesPorPersona: Number(f.vecesPorPersona),
+    lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+    disponibleDesde: toIso(f.desde),
+    disponibleHasta: toIso(f.hasta),
+    sponsorId: f.sponsorId || null,
+    grupoId: f.grupoId || null,
+    ...(f.tipo === 'foto'
+      ? {
+          instruccionFoto: f.instruccionFoto.trim() || null,
+          permiteGaleria: f.permiteGaleria,
+          autorizacionUso: f.autorizacionUso,
+          intentosMax: Number(f.intentosMax),
+        }
+      : {}),
+    ...(hasResponsables(f.tipo) ? { responsables: f.responsables } : {}),
+  };
+}
+export type DatosRetoPanel = ReturnType<typeof toDatosReto>;
+
+/** HU-M116: `{ id, nombre }` de cada sponsor, para buscarlo en los nombres. */
+export function toSponsorsPorNombre(sponsors: readonly FilaContenido[]) {
+  return sponsors.map((s) => ({ id: s.id, nombre: String(s['nombre']) }));
+}
+
+/** Los retos sin sponsor cuyo nombre nombra a uno (el del carnet se configura en otra parte). */
+export function findSinAsignar(
+  retos: readonly RetoPanel[],
+  sponsors: readonly FilaContenido[],
+): readonly RetoSinAsignar[] {
+  const porNombre = toSponsorsPorNombre(sponsors);
+  return retos.flatMap((reto) => {
+    if (reto.sponsorId || reto.tipo === 'verificacion_ci') return [];
+    const sponsor = findSponsorEnNombre(reto.nombre, porNombre);
+    return sponsor ? [{ reto, sponsor }] : [];
+  });
+}
+
+function toVistaPrevia(
+  datos: {
+    nombre: string;
+    descripcion: string | null;
+    enlaces: RetoVistaPrevia['enlaces'];
+    tipo: string;
+    puntos: number;
+    lugarId: string | null;
+    instruccionFoto: string | null;
+    desde: string | null;
+    hasta: string | null;
+    sponsorId: string | null;
+    grupoId: string | null;
+  },
+  { lugares, sponsors, grupos }: ContextoRetos,
+): RetoVistaPrevia {
+  const lugar = lugares.find((l) => l.id === datos.lugarId);
+  const sponsor = sponsors.find((s) => s.id === datos.sponsorId);
+  const logo = sponsor?.['logoArchivoId'];
+  const grupo = grupos.find((g) => g.id === datos.grupoId);
+  return {
+    nombre: datos.nombre,
+    descripcion: datos.descripcion,
+    enlaces: datos.enlaces,
+    tipo: datos.tipo,
+    puntos: datos.puntos,
+    lugar: lugar ? String(lugar['nombre'] ?? '') : null,
+    instruccionFoto: datos.instruccionFoto,
+    desde: datos.desde,
+    hasta: datos.hasta,
+    sponsor: sponsor
+      ? {
+          nombre: String(sponsor['nombre'] ?? ''),
+          logoUrl: typeof logo === 'string' ? getUrlArchivo(logo, '400') : null,
+        }
+      : null,
+    grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,
+  };
+}
+
+/**
+ * El formulario tal como lo vería un asistente: con lo escrito, sin guardar (los enlaces sin URL no
+ * salen).
+ */
+export function toVistaFormulario(f: FormularioReto, contexto: ContextoRetos): RetoVistaPrevia {
+  return toVistaPrevia(
+    {
+      nombre: f.nombre,
+      descripcion: f.descripcion.trim() || null,
+      enlaces: f.enlaces
+        .filter((e) => e.url.trim().startsWith('https://'))
+        .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
+      tipo: f.tipo,
+      puntos: Number(f.puntos) || 0,
+      lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+      instruccionFoto: f.instruccionFoto.trim() || null,
+      desde: toIso(f.desde),
+      hasta: toIso(f.hasta),
+      sponsorId: f.sponsorId || null,
+      grupoId: f.grupoId || null,
+    },
+    contexto,
+  );
+}
+
+/** El reto guardado, como sale en la app. */
+export function toVistaReto(reto: RetoPanel, contexto: ContextoRetos): RetoVistaPrevia {
+  return toVistaPrevia(
+    {
+      nombre: reto.nombre,
+      descripcion: reto.descripcion,
+      enlaces: reto.enlaces ?? [],
+      tipo: reto.tipo,
+      puntos: reto.puntos,
+      lugarId: reto.lugarId,
+      instruccionFoto: reto.instruccionFoto ?? null,
+      desde: reto.disponibleDesde,
+      hasta: reto.disponibleHasta,
+      sponsorId: reto.sponsorId,
+      grupoId: reto.grupoId,
+    },
+    contexto,
+  );
+}

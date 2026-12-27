@@ -1,0 +1,50 @@
+/*
+ * Tipografías de la marca (T-M305). Los archivos están en libs/ui/src/fuentes y cada app los copia
+ * a fuentes/ (project.json): la ruta es relativa al CSS ya compilado, no a este archivo.
+ */
+@font-face {
+  font-family: Inter;
+  src: url('./fuentes/inter-v1.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('./fuentes/plus-jakarta-sans-v1.woff2') format('woff2');
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Mientras cargan: la letra del dispositivo con las medidas de la nuestra, para que no salte. */
+@font-face {
+  font-family: 'Inter respaldo';
+  src: local('Roboto'), local('Arial');
+  font-weight: 400 500;
+  size-adjust: 107.2%;
+  ascent-override: 90.4%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter respaldo';
+  src: local('Roboto Bold'), local('Arial Bold');
+  font-weight: 600 800;
+  size-adjust: 107.2%;
+  ascent-override: 90.4%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans respaldo';
+  src: local('Roboto Bold'), local('Arial Bold');
+  font-weight: 600 800;
+  size-adjust: 105.1%;
+  ascent-override: 98.8%;
+  descent-override: 21.1%;
+  line-gap-override: 0%;
+}

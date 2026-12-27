@@ -11,6 +11,7 @@
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
+        "allowedCommonJsDependencies": ["jsqr"],
         "outputPath": "dist/apps/sala",
         "browser": "apps/sala/src/main.ts",
         "tsConfig": "apps/sala/tsconfig.app.json",
@@ -18,9 +19,15 @@
           {
             "glob": "**/*",
             "input": "apps/sala/public"
+          },
+          {
+            "glob": "*.woff2",
+            "input": "libs/ui/src/fuentes",
+            "output": "fuentes"
           }
         ],
-        "styles": ["apps/sala/src/styles.css"],
+        "styles": ["libs/ui/src/estilos/tipografias.css", "apps/sala/src/styles.css"],
+        "externalDependencies": ["./fuentes/*"],
         "baseHref": "/sala/"
       },
       "configurations": {
@@ -37,7 +44,8 @@
               "maximumError": "6kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "serviceWorker": "apps/sala/ngsw-config.json"
         },
         "development": {
           "optimization": false,

@@ -161,6 +161,12 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `CREDENCIALES_INVALIDAS` | 401 | El correo o la contraseña no son correctos. |
 | `SIN_PERMISO` | 403 | No tienes permiso para esto. |
 | `SEGUNDO_FACTOR_REQUERIDO` | 401 | Confirma tu identidad con tu segundo factor. |
+| `CODIGO_INVALIDO` | 401 | El código no es correcto o ya venció. Prueba con el que muestra tu app ahora. |
+| `PASSWORD_INSEGURA` | 422 | Elige otra contraseña: esta es muy corta o muy conocida. |
+| `ENLACE_VENCIDO` | 422 | Este enlace ya no sirve. Pide uno nuevo. |
+| `ENLACE_YA_USADO` | 409 | Este enlace ya se usó. Si eras tú, entra con tu cuenta. |
+| `INVITACION_EQUIPO_OTRO_CORREO` | 403 | Esta invitación es para otro correo. Entra con esa cuenta. |
+| `ROL_NO_PERMITIDO` | 403 | No puedes invitar, cambiar ni quitar a alguien con ese rol. |
 | `AJUSTE_PROPIO` | 403 | No puedes ajustar tus propios puntos. |
 | `PIN_INVALIDO` | 403 | El PIN no es correcto. |
 | **Acceso del asistente** | | |
@@ -174,9 +180,12 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `DISPOSITIVO_YA_VINCULADO` | 409 | Este navegador ya tiene otra entrada en este evento. |
 | **Puerta** | | |
 | `LIMITE_REGISTRO_ALCANZADO` | 422 | Se alcanzó el límite de registros en puerta. |
+| `REGISTRO_PUERTA_CERRADO` | 422 | El registro en la puerta está cerrado para este evento. |
 | `ASISTENTE_YA_REGISTRADO` | 409 | Esta persona ya está registrada en el evento. |
 | `ASISTENTE_POSIBLE_DUPLICADO` | 409 | Ya hay alguien con un nombre o correo parecido. Revisa antes de continuar. |
 | `CHECK_IN_YA_HECHO` | 409 | Esta persona ya está presente. |
+| `ASISTENTE_CANCELADO` | 422 | Esta persona ya no está en la lista del evento. |
+| `MOTIVO_REQUERIDO` | 422 | Esta persona ya tiene un celular vinculado. Indica el motivo para cambiarlo. |
 | `ALERTA_YA_ATENDIDA` | 409 | Otra persona ya está atendiendo este aviso. |
 | **Archivos** ([Subida de archivos §6](../04-tecnico/10-subida-de-archivos.md#6-errores)) | | |
 | `ARCHIVO_MUY_GRANDE` | 413 | El archivo supera el tamaño máximo. |
@@ -187,17 +196,34 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `QR_VENCIDO` | 422 | Este QR ya venció. Escanea el que se ve ahora en la pantalla. |
 | `QR_INVALIDO` | 422 | Este QR no es de Pasitos o no es de este evento. |
 | `RETO_YA_COMPLETADO` | 409 | Ya completaste este reto. |
+| `QR_YA_USADO` | 409 | Este código ya fue usado. |
 | `RETO_NO_DISPONIBLE` | 422 | Este reto no está activo ahora. |
 | `TOPE_ALCANZADO` | 422 | Este reto ya entregó todos sus premios. |
 | `RETO_CON_PARTICIPACIONES` | 409 | Este reto ya tiene participaciones. Puedes desactivarlo. |
-| `TOPE_MENOR_A_ENTREGADOS` | 422 | El tope no puede ser menor que lo ya entregado. |
+| `TOPE_NO_BAJA` | 422 | Una vez publicado, el tope de un reto solo puede subir. |
+| `TOPE_PUNTOS_PERSONA` | 422 | Llegaste al máximo de puntos de este evento. |
 | **Canjes** | | |
 | `SALDO_INSUFICIENTE` | 409 | Te faltan puntos para este canje. |
 | `PREMIO_AGOTADO` | 409 | Este premio se agotó. |
 | `CANJE_VENCIDO` | 422 | El cobro venció. Pide que generen uno nuevo. |
 | `CANJE_YA_CONFIRMADO` | 409 | Este canje ya se confirmó. |
+| `YA_ANULADO` | 409 | Esto ya se anuló. |
+| `MAXIMO_POR_PERSONA` | 422 | Ya canjeaste el máximo de este premio. |
 | **Evento** | | |
 | `EVENTO_CERRADO` | 422 | El evento ya cerró. Los puntos vencieron. |
+| `TERMINAL_DESCONECTADA` | 401 | Esta pantalla se desconectó. Pide que la conecten de nuevo. |
+| `ASISTENTE_YA_REGISTRADO` | 409 | Esa persona ya está en la lista. |
+| `ASISTENTE_POSIBLE_DUPLICADO` | 409 | Hay alguien con un nombre muy parecido en la lista. |
+| `INVITACION_YA_USADA` | 409 | Esta persona ya abrió su invitación. Si cambió de celular, se hace en la puerta. |
+| `IMPORTACION_INVALIDA` | 422 | No encontramos la columna del nombre. |
+| `OPERACION_NO_LISTA` | 409 | La operación todavía no terminó o ya venció. |
+| `STOCK_MENOR_A_COMPROMETIDO` | 422 | El stock no puede ser menor que lo reservado y lo ya entregado. |
+| `PREMIO_CON_CANJES` | 409 | Este premio ya tuvo canjes. Puedes ocultarlo. |
+| `LUGAR_EN_USO` | 409 | Este lugar se usa en otra parte. Quita esa referencia primero. |
+| `RECURSO_EN_USO` | 409 | Se usa en otra parte. Quita esa referencia primero. |
+| `EVENTO_NO_PUBLICABLE` | 422 | Todavía falta completar algo para publicar el evento. |
+| `EVENTO_SIN_CONTRATO` | 409 | Todavía estamos registrando el evento en Stellar. Prueba en un minuto. |
+| `TRANSICION_NO_PERMITIDA` | 409 | El evento no está en un estado que permita este cambio. Recarga la página. |
 | `EVENTO_NO_INICIADO` | 422 | El evento todavía no empezó. |
 | `EVENTO_NO_ACTIVO` | 422 | El evento no está en curso. |
 | `EVENTO_SIN_PAGINA_PUBLICA` | 404 | Este evento no tiene página pública. |

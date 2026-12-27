@@ -17,7 +17,44 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-on-points: var(--on-points);
+
+  /* Fondos suaves de los estados (también los usan las barras y los avisos hechos a mano). */
+  --color-track: var(--track);
+  --color-pts-bg: var(--pts-bg);
+  --color-pts-fg: var(--pts-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-fg: var(--ok-fg);
+  --color-ok-border: var(--ok-border);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-track-on-points: var(--track-on-points);
+  --color-code-bg: var(--code-bg);
   --color-transparent: transparent;
+
+  /* Solo los tamaños de la escala (T-M306): text-xl y los demás de Tailwind no existen. */
+  --text-*: initial;
+  --text-display: var(--texto-display);
+  --text-display--line-height: 1.1;
+  --text-titulo: var(--texto-titulo);
+  --text-titulo--line-height: 1.2;
+  --text-seccion: var(--texto-seccion);
+  --text-seccion--line-height: 1.3;
+  --text-destacado: var(--texto-destacado);
+  --text-destacado--line-height: 1.5;
+  --text-lectura: var(--texto-lectura);
+  --text-lectura--line-height: 1.5;
+  --text-secundario: var(--texto-secundario);
+  --text-secundario--line-height: 1.45;
+  --text-etiqueta: var(--texto-etiqueta);
+  --text-etiqueta--line-height: 1.35;
+  --text-lejos-dato: var(--lejos-dato);
+  --text-lejos-dato--line-height: 1;
+  --text-lejos-titulo: var(--lejos-titulo);
+  --text-lejos-titulo--line-height: 1.1;
+  --text-lejos-subtitulo: var(--lejos-subtitulo);
+  --text-lejos-subtitulo--line-height: 1.2;
+  --text-lejos-texto: var(--lejos-texto);
+  --text-lejos-texto--line-height: 1.35;
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-mono);

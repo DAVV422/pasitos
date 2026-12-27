@@ -15,6 +15,412 @@
       "when": 1794620704244,
       "tag": "0001_aislamiento",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794631819242,
+      "tag": "0002_libro",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794662202834,
+      "tag": "0003_colas",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794670477773,
+      "tag": "0004_costo_red",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794671693940,
+      "tag": "0005_evidencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794673312168,
+      "tag": "0006_intervalo_minimo",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794674459404,
+      "tag": "0007_en_red_hasta",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794726029581,
+      "tag": "0008_superadmin",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794727867837,
+      "tag": "0009_envios_correo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794728547345,
+      "tag": "0010_equipo",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794730619954,
+      "tag": "0011_equipo_evento",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794731780060,
+      "tag": "0012_organizacion_dueno",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794732380267,
+      "tag": "0013_aceptaciones_terminos",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794733306424,
+      "tag": "0014_ciclo_evento",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1794753105345,
+      "tag": "0015_archivos",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794755165117,
+      "tag": "0016_contenido",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794756264773,
+      "tag": "0017_retos",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794757217336,
+      "tag": "0018_premios",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794758453478,
+      "tag": "0019_terminales",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794760757863,
+      "tag": "0020_puerta",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794761821709,
+      "tag": "0021_invitados",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794764177850,
+      "tag": "0022_invitaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794974216094,
+      "tag": "0023_en_vivo",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794974939582,
+      "tag": "0024_acceso_asistente",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794994346790,
+      "tag": "0025_registro_tecnico",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794995537551,
+      "tag": "0026_llave_entradas",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794998745852,
+      "tag": "0027_check_ins",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795000323695,
+      "tag": "0028_acceso_puerta",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795013368228,
+      "tag": "0029_alertas_derivadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795018362831,
+      "tag": "0030_escaneos",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795021238230,
+      "tag": "0031_canjes",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795022832008,
+      "tag": "0032_controles_pantalla",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795024243079,
+      "tag": "0033_ajustes",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795035304898,
+      "tag": "0034_qr_registro",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795037639265,
+      "tag": "0035_autoregistro",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795039433389,
+      "tag": "0036_grupos",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795050783535,
+      "tag": "0037_carnet",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795057852201,
+      "tag": "0038_anulacion_de_cero",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795060134305,
+      "tag": "0039_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795061533271,
+      "tag": "0040_revision_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795062739746,
+      "tag": "0041_export_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795183096291,
+      "tag": "0042_cierre",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795185608872,
+      "tag": "0043_contactos",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795200777452,
+      "tag": "0044_reportes",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795257338145,
+      "tag": "0045_celular",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795314210054,
+      "tag": "0046_canje_manual",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795317963338,
+      "tag": "0047_horario_premios",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795320487015,
+      "tag": "0048_mapa_lugares",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795808293353,
+      "tag": "0049_enlaces_retos",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796219031707,
+      "tag": "0050_premios_sponsor",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796219623132,
+      "tag": "0051_requisito_premios",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796295000000,
+      "tag": "0052_reportes_sponsor",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796310000000,
+      "tag": "0053_financiador_sponsor",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0054_alertas_huella_iphone",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0055_indice_escaneos_asistente",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0056_pantallas_rapidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0057_sacar_del_evento",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0058_actividad_sin_fin",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0059_pedir_correo",
+      "breakpoints": true
     }
   ]
 }

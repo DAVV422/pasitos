@@ -1,12 +1,14 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { AppError } from '../../common/errors/app-error';
+import { Publica } from '../../common/sesion/sesion';
 import { SaludService } from './salud.service';
 
 export interface EstadoSalud {
   readonly estado: 'ok';
   readonly version: string;
   readonly base: 'ok';
+  /** Segundos desde el último lote anclado; null si todavía no hay. Sin ids ni datos del evento. */
   readonly ultimoLoteConfirmadoHace: number | null;
 }
 
@@ -15,6 +17,7 @@ export interface EstadoSalud {
  * Responde 503 si la base no responde.
  */
 @Controller('salud')
+@Publica()
 export class SaludController {
   constructor(
     private readonly saludService: SaludService,
@@ -31,8 +34,7 @@ export class SaludController {
       estado: 'ok',
       version: this.config.VERSION,
       base: 'ok',
-      // Lo completa HU-103 (sellador).
-      ultimoLoteConfirmadoHace: null,
+      ultimoLoteConfirmadoHace: await this.saludService.getUltimoAnclajeSegundos(),
     };
   }
 }

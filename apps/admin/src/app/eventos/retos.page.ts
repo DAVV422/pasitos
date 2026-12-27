@@ -1,0 +1,355 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  type OnInit,
+  signal,
+} from '@angular/core';
+import { canDo, NOMBRES_ROL } from '@pasitos/dominio';
+import {
+  AvisosService,
+  ConfirmacionService,
+  DialogoComponent,
+  getErrorCampo,
+  getMensajeError,
+} from '@pasitos/panel';
+import {
+  AvisoComponent,
+  BotonDirective,
+  EncabezadoPaginaComponent,
+  EstadoComponent,
+} from '@pasitos/ui';
+import { ErrorApi } from '@pasitos/web-core';
+import { EventoActualService } from './evento.layout';
+import { EventosApi, type RetoPanel } from './eventos-api.service';
+import { GruposApi } from './grupos-api.service';
+import { ListaSorteoComponent, type ObjetoListaSorteo } from './lista-sorteo.component';
+import { RetoFormularioComponent } from './reto-formulario.component';
+import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
+import { RetosListaComponent } from './retos-lista.component';
+import { RetosSponsorsComponent } from './retos-sponsors.component';
+import {
+  findSinAsignar,
+  toVistaReto,
+  type ContextoRetos,
+  type DatosRetoPanel,
+  type RetoSinAsignar,
+} from './retos-vista';
+
+const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
+
+/** Retos (O2, HU-207 §4): carga, guarda y borra; la lista y el formulario van aparte. */
+@Component({
+  selector: 'adm-retos-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AvisoComponent,
+    BotonDirective,
+    DialogoComponent,
+    EncabezadoPaginaComponent,
+    EstadoComponent,
+    ListaSorteoComponent,
+    RetoFormularioComponent,
+    RetoVistaPreviaComponent,
+    RetosListaComponent,
+    RetosSponsorsComponent,
+  ],
+  template: `
+    <px-encabezado-pagina
+      titulo="Retos"
+      descripcion="Lo que la gente hace para ganar puntos: escanear un QR o recibirlos del equipo."
+    >
+      @if (puedeEditar()) {
+        <button type="button" pxBoton (click)="start(null)">Nuevo reto</button>
+      }
+    </px-encabezado-pagina>
+    @if (mensaje(); as aviso) {
+      <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
+    }
+
+    <adm-reto-formulario
+      [editando]="editando()"
+      [contexto]="contexto()"
+      [zona]="zona()"
+      [publicado]="publicado()"
+      [guardando]="guardando()"
+      [errores]="errores()"
+      (guardar)="save($event)"
+      (cerrado)="editando.set(null)"
+      (verComoAsistente)="vistaPrevia.set($event)"
+    />
+
+    @switch (estado()) {
+      @case ('cargando') {
+        <px-estado tipo="cargando" />
+      }
+      @case ('error') {
+        <px-estado tipo="error" titulo="No pudimos cargar los retos" [traceId]="traceId()" />
+      }
+      @default {
+        <adm-retos-lista
+          [retos]="retos()"
+          [contexto]="contexto()"
+          [nombrePuntos]="nombrePuntos()"
+          [sinAsignar]="sinAsignar()"
+          [publicado]="publicado()"
+          [puedeEditar]="puedeEditar()"
+          [puedeExportar]="puedeExportar()"
+          (editar)="start($event)"
+          (verComoAsistente)="previewReto($event)"
+          (cambiarActivo)="toggleActivo($event)"
+          (listaSorteo)="openListaSorteo($event)"
+          (borrar)="remove($event)"
+          (revisarSponsors)="openRevision()"
+        />
+      }
+    }
+
+    <!-- Ver como asistente: el reto en un celular, tal como sale en la app. -->
+    <pnl-dialogo
+      titulo="Así lo ve un asistente"
+      [abierto]="vistaPrevia() !== null"
+      (cerrado)="vistaPrevia.set(null)"
+    >
+      @if (vistaPrevia(); as previa) {
+        <p class="text-muted mb-3 text-secundario">
+          Como sale en la app cuando el reto está disponible.
+          @if (editando() !== null) {
+            Con lo que escribiste, aunque todavía no lo guardes.
+          }
+        </p>
+        <adm-reto-vista-previa [reto]="previa" [zona]="zona()" />
+      }
+    </pnl-dialogo>
+
+    <!-- HU-M210: la lista para sorteo de un reto. -->
+    <adm-lista-sorteo
+      [objeto]="listaSorteo()"
+      [eventoSlug]="eventoSlug()"
+      (cerrado)="listaSorteo.set(null)"
+    />
+
+    <adm-retos-sponsors
+      [abierto]="revisando()"
+      [retos]="revision()"
+      [asignando]="asignando()"
+      [noGuardados]="noGuardados()"
+      (asignar)="assignSponsors($event)"
+      (cerrado)="revisando.set(false)"
+    />
+  `,
+})
+export class RetosPage implements OnInit {
+  /** HU-M108: `?revisar=sponsors` (desde el cierre) abre el diálogo de asignar sponsors. */
+  readonly revisar = input<string | undefined>();
+  private readonly api = inject(EventosApi);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly avisos = inject(AvisosService);
+  private readonly actual = inject(EventoActualService);
+
+  private readonly gruposApi = inject(GruposApi);
+
+  protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
+  protected readonly nombrePuntos = computed(() => this.actual.evento()?.nombrePuntos ?? 'puntos');
+  protected readonly publicado = computed(() => PUBLICADOS.has(this.actual.evento()?.estado ?? ''));
+  protected readonly puedeEditar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'contenido.update') && e.estado !== 'cerrado';
+  });
+  /** HU-M210: D y C descargan la lista para sorteo, también con el evento cerrado. */
+  protected readonly puedeExportar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'invitados.export');
+  });
+  protected readonly eventoSlug = computed(() => this.actual.evento()?.slug ?? 'evento');
+  protected readonly listaSorteo = signal<ObjetoListaSorteo | null>(null);
+  protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
+  protected readonly traceId = signal<string | null>(null);
+  protected readonly retos = signal<readonly RetoPanel[]>([]);
+  /** Lo que usan la lista y el formulario para nombrar y elegir. */
+  protected readonly contexto = signal<ContextoRetos>({
+    lugares: [],
+    sponsors: [],
+    grupos: [],
+    revisores: [],
+  });
+  protected readonly sinAsignar = computed(() =>
+    findSinAsignar(this.retos(), this.contexto().sponsors),
+  );
+  protected readonly revisando = signal(false);
+  /** Lo que muestra el diálogo: fijo mientras está abierto, aunque la lista se recargue. */
+  protected readonly revision = signal<readonly RetoSinAsignar[]>([]);
+  protected readonly asignando = signal(false);
+  protected readonly noGuardados = signal<readonly string[]>([]);
+  protected readonly editando = signal<'nuevo' | RetoPanel | null>(null);
+  protected readonly guardando = signal(false);
+  protected readonly errores = signal<Record<string, string | null>>({});
+  protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
+  protected readonly vistaPrevia = signal<RetoVistaPrevia | null>(null);
+  protected readonly zona = computed(() => this.actual.evento()?.zonaHoraria ?? 'America/La_Paz');
+
+  ngOnInit(): void {
+    void this.load().then(() => {
+      if (this.revisar() === 'sponsors' && this.puedeEditar() && this.sinAsignar().length > 0) {
+        this.openRevision();
+      }
+    });
+  }
+
+  protected start(reto: RetoPanel | null): void {
+    this.errores.set({});
+    this.editando.set(reto ?? 'nuevo');
+  }
+
+  protected async save(datos: DatosRetoPanel): Promise<void> {
+    const editando = this.editando();
+    if (editando === null) return;
+    this.guardando.set(true);
+    this.errores.set({});
+    try {
+      if (editando === 'nuevo') {
+        await this.api.createReto(this.eventoId(), datos);
+      } else {
+        await this.api.updateReto(editando.id, datos);
+      }
+      this.editando.set(null);
+      this.avisos.ok('Guardado.');
+      await this.load();
+    } catch (error) {
+      const campos = [
+        'nombre',
+        'sponsorId',
+        'puntos',
+        'topeTotal',
+        'lugarId',
+        'disponibleDesde',
+        'disponibleHasta',
+        'enlaces',
+        ...datos.enlaces.flatMap((_, i) => [`enlaces.${i}.url`, `enlaces.${i}.etiqueta`]),
+      ];
+      this.errores.set(Object.fromEntries(campos.map((c) => [c, getErrorCampo(error, c)])));
+      if (error instanceof ErrorApi && error.code === 'TOPE_NO_BAJA') {
+        this.errores.set({ topeTotal: error.detail });
+      } else if (campos.every((c) => !getErrorCampo(error, c))) {
+        this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
+      }
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  protected async toggleActivo(reto: RetoPanel): Promise<void> {
+    await this.run(
+      () => this.api.setRetoActivo(reto.id, reto.estado !== 'activo').then(() => undefined),
+      null,
+    );
+  }
+
+  protected async remove(reto: RetoPanel): Promise<void> {
+    if (
+      !(await this.confirmacion.confirm({
+        titulo: `¿Borrar el reto «${reto.nombre}»?`,
+        texto: this.publicado()
+          ? 'El evento ya está publicado: el reto no se borra, queda desactivado.'
+          : undefined,
+        aceptar: 'Borrar',
+        peligro: true,
+      }))
+    )
+      return;
+    await this.run(async () => {
+      const { desactivado } = await this.api.deleteReto(reto.id);
+      if (desactivado) {
+        this.mensaje.set({
+          variante: 'ok',
+          texto:
+            'El evento ya está publicado: el reto quedó desactivado (su número ya está en Stellar).',
+        });
+      }
+    }, null);
+  }
+
+  private async run(paso: () => Promise<void>, exito: string | null): Promise<void> {
+    this.mensaje.set(null);
+    try {
+      await paso();
+      if (exito) this.avisos.ok(exito);
+    } catch (error) {
+      this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
+    }
+    await this.load();
+  }
+
+  /** HU-M210: abre el diálogo de la lista para sorteo. */
+  protected openListaSorteo(reto: RetoPanel): void {
+    this.listaSorteo.set({ tipo: 'reto', id: reto.id, numero: reto.numero, nombre: reto.nombre });
+  }
+
+  /** Desde la lista: el reto guardado. */
+  protected previewReto(reto: RetoPanel): void {
+    this.vistaPrevia.set(toVistaReto(reto, this.contexto()));
+  }
+
+  protected openRevision(): void {
+    this.revision.set(this.sinAsignar());
+    this.noGuardados.set([]);
+    this.revisando.set(true);
+  }
+
+  /**
+   * Un `PATCH` por reto, en serie (cada uno deja su `reto.update` en la bitácora). Si uno falla, se
+   * sigue con los demás y al final se dice cuáles no se guardaron.
+   */
+  protected async assignSponsors(elegidos: readonly RetoSinAsignar[]): Promise<void> {
+    this.asignando.set(true);
+    const fallidos: RetoSinAsignar[] = [];
+    for (const item of elegidos) {
+      try {
+        await this.api.updateReto(item.reto.id, { sponsorId: item.sponsor.id });
+      } catch {
+        fallidos.push(item);
+      }
+    }
+    this.asignando.set(false);
+    this.noGuardados.set(fallidos.map((i) => i.reto.nombre));
+    await this.load();
+    if (fallidos.length === 0) {
+      this.revisando.set(false);
+      this.avisos.ok(elegidos.length === 1 ? 'Sponsor asignado.' : 'Sponsors asignados.');
+    } else {
+      this.revision.set(fallidos);
+    }
+  }
+
+  private async load(): Promise<void> {
+    if (!this.eventoId()) return;
+    try {
+      const [retos, lugares, sponsors, grupos, miembros] = await Promise.all([
+        this.api.listRetos(this.eventoId()),
+        this.api.listContenido(this.eventoId(), 'lugares'),
+        this.api.listContenido(this.eventoId(), 'sponsors'),
+        this.gruposApi.list(this.eventoId()),
+        this.api.listMiembros(this.eventoId()).catch(() => []),
+      ]);
+      this.contexto.set({
+        lugares,
+        sponsors,
+        grupos,
+        revisores: miembros
+          .filter((m) => m.estado === 'activo' && m.rol !== 'coorganizador')
+          .map((m) => ({
+            id: m.id,
+            nombre: `${m.nombre ?? m.email} · ${NOMBRES_ROL[m.rol]}`,
+            rol: m.rol,
+          })),
+      });
+      this.retos.set(retos);
+      this.estado.set('listo');
+    } catch (error) {
+      this.traceId.set(error instanceof ErrorApi ? error.traceId : null);
+      this.estado.set('error');
+    }
+  }
+}

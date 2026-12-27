@@ -211,9 +211,8 @@ assets/brand/            Logo y recursos de marca
 docs/
 ├── 01-producto/         Visión, cómo funciona, casos de uso, roadmap
 ├── 04-tecnico/          Arquitectura, libro y anclaje, rendimiento, stack, costos
-├── 05-seguridad-legal/  Amenazas, pruebas, cumplimiento, términos y privacidad
+├── 05-seguridad-legal/  Términos y privacidad
 ├── 06-diseno/           Marca, design system, pantallas y mockups
-├── 07-hackathon/        Material del hackathon (histórico)
 ├── 09-desarrollo/       Reglas de desarrollo: nomenclatura, backend, frontend, errores del API
 ├── decisiones.md        Registro de decisiones
 └── glosario.md          Términos explicados
@@ -253,6 +252,8 @@ pnpm semilla produccion-demo          # organización demo con sus dos eventos
 | `pnpm build` y luego `pnpm local` | Todo con las rutas de producción en http://localhost:8080 (`/`, `/app/`, `/admin/`, `/api/v1/…`) |
 | `pnpm test` | Tests unitarios y de integración (los de la base levantan PostgreSQL con Docker) |
 | `pnpm e2e` | Pruebas de punta a punta con Playwright (Android, iPhone y escritorio) |
+| `pnpm visual` | Compara las pantallas principales con sus capturas de referencia. Necesita Docker y el build de app, sala, mesa y admin |
+| `pnpm visual:actualizar` | Cambia las capturas de referencia (`e2e/visual/referencias`) cuando el cambio es a propósito: revísalas antes de subirlas |
 | `pnpm peso` | Peso comprimido de la carga inicial de cada app |
 | `pnpm verificar` | Todo lo que revisa el CI, antes de abrir un PR |
 

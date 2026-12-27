@@ -106,16 +106,26 @@ Las decisiones de este documento están resumidas en la [sección 12](#12-decisi
 | Buscar invitados y hacer check-in | ✅ | ✅ | ✅ | — | — | — |
 | Registrar en la puerta a quien no estaba inscrito (si está activado) | ✅ | ✅ | ✅ | — | — | — |
 | Vincular o revincular el celular de un asistente | ✅ | ✅ | ✅ | — | — | — |
-| Ajustes manuales de puntos y anular canjes | ✅ | ✅ | — | — | — | — |
+| Ajustes manuales de puntos, dar por cumplido un reto, canjear un premio a mano y anular canjes | ✅ | ✅ | — | — | — | — |
+| Crear y administrar los QR de registro | ✅ | ✅ | — | — | — | — |
+| Crear grupos y agregar personas a un grupo | ✅ | ✅ | — | — | — | — |
+| Verificar el carnet de un asistente ³ | ✅ | ✅ | ✅ | — | — | — |
+| Revisar las fotos de los retos ⁴ | ✅ | ✅ | — | — | — | — |
+| Descargar las fotos autorizadas para redes | ✅ | ✅ | — | — | — | — |
+| Mostrar el QR de registro asignado (*Activar cuentas*) | ✅ | ✅ | ✅ | — | — | — |
 | Cobrar canjes | ✅ | ✅ | — | ✅ ² | — | — |
 | Controlar pantallas (pausar, generar otro QR, mostrar QR) | ✅ | ✅ | — | — | ✅ ² | — |
 | Panel en vivo | ✅ | ✅ | Solo asistencia | — | Sus pantallas | ✅ lectura |
 | Bitácora | ✅ | ✅ | — | — | — | — |
 | Reporte y estadísticas | ✅ | ✅ | — | — | — | ✅ lectura |
+| Regenerar el reporte | ✅ | ✅ | — | — | — | — |
+| Compartir el reporte con un enlace público | ✅ | — | — | — | — | — |
 | Descargar datos personales (lista de invitados) | ✅ | ✅ | — | — | — | — |
 
 ¹ Un coorganizador no puede nombrar ni quitar a otro coorganizador ni al dueño.
 ² Solo en las mesas o pantallas que tiene asignadas.
+³ Y cualquier persona del equipo marcada con *Verifica carnets* (por ejemplo, el stand de Pasitos).
+⁴ Y las personas asignadas a cada reto con foto, solo las de sus retos.
 
 **Reglas:**
 - **Nadie puede darse puntos a sí mismo.** Los ajustes manuales a la propia cuenta están bloqueados, aunque la persona también sea asistente.
@@ -199,7 +209,7 @@ Borrador ──Publicar──▶ Publicado ──llega la hora / Abrir──▶ 
 
 **Reglas con el evento en curso:**
 - Un reto con participaciones **no se borra; se desactiva**.
-- El tope de un reto se puede subir, pero **no bajar por debajo de lo ya entregado**.
+- El tope de un reto **solo puede subir** una vez publicado el evento: queda registrado en el contrato del evento en Stellar, que no deja bajarlo. Antes de publicar se cambia libremente; si se puso de más, el reto se puede desactivar.
 - Si cambia la recompensa de un reto o el precio de un producto, el cambio vale solo para lo que venga después.
 - Todo cambio queda en la bitácora.
 

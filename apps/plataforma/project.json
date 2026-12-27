@@ -11,6 +11,7 @@
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
+        "allowedCommonJsDependencies": ["jsqr"],
         "outputPath": "dist/apps/plataforma",
         "browser": "apps/plataforma/src/main.ts",
         "tsConfig": "apps/plataforma/tsconfig.app.json",
@@ -18,9 +19,15 @@
           {
             "glob": "**/*",
             "input": "apps/plataforma/public"
+          },
+          {
+            "glob": "*.woff2",
+            "input": "libs/ui/src/fuentes",
+            "output": "fuentes"
           }
         ],
-        "styles": ["apps/plataforma/src/styles.css"],
+        "styles": ["libs/ui/src/estilos/tipografias.css", "apps/plataforma/src/styles.css"],
+        "externalDependencies": ["./fuentes/*"],
         "baseHref": "/plataforma/"
       },
       "configurations": {

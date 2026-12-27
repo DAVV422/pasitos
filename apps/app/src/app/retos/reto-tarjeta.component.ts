@@ -1,0 +1,85 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  IconoComponent,
+  RetoTarjetaComponent as PxRetoTarjetaComponent,
+  type RetoTarjeta,
+} from '@pasitos/ui';
+import { formatHora } from '../formato';
+import { getComoSeCompleta, type RetoVista } from '../retos-vista';
+
+/**
+ * Un reto con su estado para la persona (mockup A2). La tarjeta es `px-reto-tarjeta`, la misma de
+ * *Ver como asistente* en el panel; aquí van las horas en la zona del evento y lo que navega.
+ */
+@Component({
+  selector: 'app-reto-tarjeta',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IconoComponent, PxRetoTarjetaComponent, RouterLink],
+  template: `
+    @let r = reto();
+    <px-reto-tarjeta [reto]="tarjeta()" [enlace]="enlace()">
+      <!-- Enlace estirado: toda la tarjeta lleva al detalle (más fácil de tocar de pie). -->
+      <a
+        pxRetoEnlace
+        [routerLink]="['/retos', r.id]"
+        class="after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline"
+        >{{ r.nombre }}</a
+      >
+      @if (accion()) {
+        @if (r.tipo === 'foto') {
+          <a
+            pxRetoAccion
+            [routerLink]="['/retos', r.id]"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+          >
+            <px-icono nombre="image" [tamano]="18" />{{ textoFoto() }}
+          </a>
+        } @else if (r.tipo === 'qr') {
+          <a
+            pxRetoAccion
+            routerLink="/escanear"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+          >
+            <px-icono nombre="scan" [tamano]="18" />Escanear
+          </a>
+        }
+      }
+    </px-reto-tarjeta>
+  `,
+})
+export class RetoTarjetaComponent {
+  readonly reto = input.required<RetoVista>();
+  readonly zona = input.required<string>();
+  /** Si se puede actuar ahora (el evento en curso y con red). */
+  readonly accion = input(true);
+  /** La tarjeta lleva al detalle (`/retos/:id`, HU-309) y muestra el comienzo de la descripción; en el detalle, no. */
+  readonly enlace = input(true);
+
+  protected readonly tarjeta = computed((): RetoTarjeta => {
+    const r = this.reto();
+    const { estado, desde, completadoAt } = r.estadoPersona;
+    return {
+      nombre: r.nombre,
+      tipo: r.tipo,
+      puntos: r.puntos,
+      descripcion: r.descripcion,
+      sponsor: r.sponsor ?? null,
+      grupo: r.grupo,
+      estado,
+      como: getComoSeCompleta(r),
+      desde: desde ? formatHora(desde, this.zona()) : null,
+      completadoA: completadoAt ? formatHora(completadoAt, this.zona()) : null,
+    };
+  });
+
+  /** HU-322: *Sacar foto*, o en qué va la que mandó. */
+  protected readonly textoFoto = computed(() => {
+    const foto = this.reto().estadoPersona.foto;
+    if (foto?.estado === 'recibida' || foto?.estado === 'en_revision') return 'Foto en revisión';
+    if (foto?.estado === 'rechazada' || foto?.estado === 'rechazada_sistema') {
+      return 'Rechazada: volver a intentar';
+    }
+    return 'Sacar foto';
+  });
+}
