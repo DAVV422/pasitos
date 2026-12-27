@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { canDo, NOMBRES_ROL } from '@pasitos/dominio';
+import { canDo, isEnMarcha, NOMBRES_ROL, sortMisEventos } from '@pasitos/dominio';
 import { esquemaCrearEvento, NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getErrorCampo, getMensajeError, LayoutComponent, valorDe } from '@pasitos/panel';
 import {
@@ -32,6 +32,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
   imports: [
     EncabezadoPaginaComponent,
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     LayoutComponent,
     AvisoComponent,
@@ -161,67 +162,20 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
           </px-estado>
         }
         @default {
-          @for (evento of eventos(); track evento.id) {
-            @if (comparando()) {
-              <label
-                class="block"
-                [class.cursor-pointer]="isComparable(evento) && !isBloqueadoComparar(evento)"
-                [class.opacity-50]="!isComparable(evento) || isBloqueadoComparar(evento)"
-              >
-                <px-tarjeta>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        [checked]="seleccionados().includes(evento.id)"
-                        [disabled]="!isComparable(evento) || isBloqueadoComparar(evento)"
-                        (change)="toggleSeleccionado(evento.id)"
-                      />
-                      <b>{{ evento.nombre }}</b>
-                    </span>
-                    <span class="flex gap-2">
-                      @if (evento.tipo !== 'real') {
-                        <px-chip variante="violeta">{{
-                          evento.tipo === 'demo' ? 'Demo' : 'Prueba'
-                        }}</px-chip>
-                      }
-                      <px-chip [variante]="varianteEstado(evento.estado)">{{
-                        nombreEstado(evento.estado)
-                      }}</px-chip>
-                    </span>
-                  </div>
-                  <p class="text-muted text-secundario">
-                    {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
-                    {{ evento.organizacion.nombre }} ·
-                    {{ nombreRol(evento.miRol) }}
-                  </p>
-                </px-tarjeta>
-              </label>
-            } @else {
-              <a [routerLink]="['/eventos', evento.id]" class="group block">
-                <px-tarjeta class="group-hover:border-line-strong transition-colors">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <b>{{ evento.nombre }}</b>
-                    <span class="flex gap-2">
-                      @if (evento.tipo !== 'real') {
-                        <px-chip variante="violeta">{{
-                          evento.tipo === 'demo' ? 'Demo' : 'Prueba'
-                        }}</px-chip>
-                      }
-                      <px-chip [variante]="varianteEstado(evento.estado)">{{
-                        nombreEstado(evento.estado)
-                      }}</px-chip>
-                    </span>
-                  </div>
-                  <p class="text-muted text-secundario">
-                    {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
-                    {{ evento.organizacion.nombre }} ·
-                    {{ nombreRol(evento.miRol) }}
-                  </p>
-                </px-tarjeta>
-              </a>
-            }
-          } @empty {
+          @for (evento of eventos().actuales; track evento.id) {
+            <ng-container [ngTemplateOutlet]="tarjeta" [ngTemplateOutletContext]="{ evento }" />
+          }
+          @if (eventos().anteriores.length > 0) {
+            <section class="flex flex-col gap-4" aria-labelledby="eventos-anteriores">
+              <h2 id="eventos-anteriores" class="text-seccion mt-2 font-bold">
+                Eventos anteriores
+              </h2>
+              @for (evento of eventos().anteriores; track evento.id) {
+                <ng-container [ngTemplateOutlet]="tarjeta" [ngTemplateOutletContext]="{ evento }" />
+              }
+            </section>
+          }
+          @if (eventos().actuales.length + eventos().anteriores.length === 0) {
             <px-estado tipo="vacio" titulo="Todavía no tienes eventos">
               @if (organizaciones().length > 0) {
                 Crea el primero con «Crear evento».
@@ -232,6 +186,70 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
           }
         }
       }
+      <ng-template #tarjeta let-evento="evento">
+        @if (comparando()) {
+          <label
+            class="block"
+            [class.cursor-pointer]="isComparable(evento) && !isBloqueadoComparar(evento)"
+            [class.opacity-50]="!isComparable(evento) || isBloqueadoComparar(evento)"
+          >
+            <px-tarjeta>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    [checked]="seleccionados().includes(evento.id)"
+                    [disabled]="!isComparable(evento) || isBloqueadoComparar(evento)"
+                    (change)="toggleSeleccionado(evento.id)"
+                  />
+                  <b>{{ evento.nombre }}</b>
+                </span>
+                <span class="flex gap-2">
+                  @if (evento.tipo !== 'real') {
+                    <px-chip variante="violeta">{{
+                      evento.tipo === 'demo' ? 'Demo' : 'Prueba'
+                    }}</px-chip>
+                  }
+                  <px-chip [variante]="varianteEstado(evento.estado)">{{
+                    nombreEstado(evento.estado)
+                  }}</px-chip>
+                </span>
+              </div>
+              <p class="text-muted text-secundario">
+                {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                {{ evento.organizacion.nombre }} ·
+                {{ nombreRol(evento.miRol) }}
+              </p>
+            </px-tarjeta>
+          </label>
+        } @else {
+          <a [routerLink]="['/eventos', evento.id]" class="group block">
+            <px-tarjeta
+              class="group-hover:border-line-strong transition-colors"
+              [destacada]="isEnMarcha(evento.estado)"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <b>{{ evento.nombre }}</b>
+                <span class="flex gap-2">
+                  @if (evento.tipo !== 'real') {
+                    <px-chip variante="violeta">{{
+                      evento.tipo === 'demo' ? 'Demo' : 'Prueba'
+                    }}</px-chip>
+                  }
+                  <px-chip [variante]="varianteEstado(evento.estado)">{{
+                    nombreEstado(evento.estado)
+                  }}</px-chip>
+                </span>
+              </div>
+              <p class="text-muted text-secundario">
+                {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                {{ evento.organizacion.nombre }} ·
+                {{ nombreRol(evento.miRol) }}
+              </p>
+            </px-tarjeta>
+          </a>
+        }
+      </ng-template>
     </pnl-layout>
   `,
 })
@@ -241,7 +259,9 @@ export class MisEventosPage implements OnInit {
 
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
-  protected readonly eventos = signal<readonly EventoResumen[]>([]);
+  private readonly todos = signal<readonly EventoResumen[]>([]);
+  /** HU-M307: el que está en marcha, primero; los cerrados, aparte. */
+  protected readonly eventos = computed(() => sortMisEventos(this.todos()));
   protected readonly organizaciones = signal<readonly { id: string; nombre: string }[]>([]);
 
   protected readonly creando = signal(false);
@@ -260,7 +280,7 @@ export class MisEventosPage implements OnInit {
   /** HU-M111: hay al menos dos eventos cerrados comparables en la misma organización. */
   protected readonly puedeComparar = computed(() => {
     const porOrg = new Map<string, number>();
-    for (const e of this.eventos()) {
+    for (const e of this.todos()) {
       if (!this.isComparable(e)) continue;
       const total = (porOrg.get(e.organizacion.id) ?? 0) + 1;
       if (total >= 2) return true;
@@ -286,7 +306,7 @@ export class MisEventosPage implements OnInit {
     if (sel.length >= 4) return true;
     const primero = sel[0];
     if (!primero) return false;
-    const org = this.eventos().find((e) => e.id === primero)?.organizacion.id;
+    const org = this.todos().find((e) => e.id === primero)?.organizacion.id;
     return org !== undefined && evento.organizacion.id !== org;
   }
 
@@ -316,6 +336,7 @@ export class MisEventosPage implements OnInit {
     return NOMBRES_ROL[rol];
   }
 
+  protected readonly isEnMarcha = isEnMarcha;
   protected readonly varianteEstado = getVarianteEstadoEvento;
 
   protected nombreEstado(estado: string): string {
@@ -329,7 +350,7 @@ export class MisEventosPage implements OnInit {
         this.api.listEventos(),
         this.api.listOrganizaciones(),
       ]);
-      this.eventos.set(eventos);
+      this.todos.set(eventos);
       const activas = organizaciones.filter((o) => o.estado === 'activa');
       this.organizaciones.set(activas);
       this.organizacionId.set(activas[0]?.id ?? '');
