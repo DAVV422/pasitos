@@ -662,6 +662,22 @@ input[type='checkbox'][role='switch']:disabled {
   font-size: var(--texto-secundario);
 }
 
+/* Lo que necesita atención (HU-M306): filas bajas, para que los presentes se vean sin bajar. */
+.pnl-atencion.px-fila {
+  min-height: 48px;
+  padding-block: 6px;
+}
+
+.pnl-atencion .px-fila__icono {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.pnl-atencion .px-fila__titulo {
+  font-size: var(--texto-secundario);
+}
+
 /* Lista de chequeo con progreso (Resumen). */
 .pnl-progreso {
   height: 8px;

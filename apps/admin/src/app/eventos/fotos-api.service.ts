@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { EnVivoService, type ConexionEnVivo } from '@pasitos/web-core';
 import { firstValueFrom } from 'rxjs';
+import { CanalEventoService } from './canal-evento.service';
 
 const BASE = '/api/v1';
 
@@ -161,25 +161,16 @@ export class FotosApi {
 @Injectable({ providedIn: 'root' })
 export class FotosPendientesService {
   private readonly api = inject(FotosApi);
-  private readonly enVivo = inject(EnVivoService);
+  private readonly canal = inject(CanalEventoService);
   readonly pendientes = signal<PendientesFotos | null>(null);
-  private conexion: ConexionEnVivo | null = null;
   private eventoId: string | null = null;
 
   watch(eventoId: string, destroy: DestroyRef): void {
     if (this.eventoId === eventoId) return;
-    this.conexion?.close();
     this.eventoId = eventoId;
     void this.refresh();
-    this.conexion = this.enVivo.connect(
-      `/api/v1/eventos/${eventoId}/en-vivo`,
-      ['foto.recibida'],
-      destroy,
-    );
-    this.conexion.on('foto.recibida', () => void this.refresh());
+    this.canal.watch(eventoId, destroy).on('foto.recibida', () => void this.refresh());
     destroy.onDestroy(() => {
-      this.conexion?.close();
-      this.conexion = null;
       this.eventoId = null;
     });
   }

@@ -9,6 +9,7 @@ import { DbService } from '../../infra/db/db.module';
 import { TerminalesModule } from '../terminales/terminales.module';
 import { EnVivoController, EnVivoTerminalController } from './en-vivo.controller';
 import { EnVivoService } from './en-vivo.service';
+import { ResumenEnVivoService } from './resumen-en-vivo.service';
 
 /** Avisos en vivo por SSE (T-301). */
 @Module({
@@ -21,6 +22,11 @@ import { EnVivoService } from './en-vivo.service';
       // La escucha usa el mismo rol que el API: outbox no tiene RLS.
       useFactory: (db: DbService, config: AppConfig) =>
         new EnVivoService(db.db, config.DATABASE_URL_APP),
+    },
+    {
+      provide: ResumenEnVivoService,
+      inject: [DbService],
+      useFactory: (db: DbService) => new ResumenEnVivoService(db.db),
     },
   ],
   exports: [EnVivoService],

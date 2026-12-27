@@ -2,8 +2,8 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { AvisosService } from '@pasitos/panel';
 import { getTextoAvisoAgotado } from '@pasitos/dominio';
-import { EnVivoService, type ConexionEnVivo } from '@pasitos/web-core';
 import { firstValueFrom } from 'rxjs';
+import { CanalEventoService } from './canal-evento.service';
 
 export interface AlertaPanel {
   readonly id: string;
@@ -142,10 +142,9 @@ export class AlertasApi {
 @Injectable({ providedIn: 'root' })
 export class AlertasAbiertasService {
   private readonly api = inject(AlertasApi);
-  private readonly enVivo = inject(EnVivoService);
+  private readonly canal = inject(CanalEventoService);
   private readonly avisos = inject(AvisosService);
   readonly abiertas = signal(0);
-  private conexion: ConexionEnVivo | null = null;
   private eventoId: string | null = null;
 
   /**
@@ -154,30 +153,23 @@ export class AlertasAbiertasService {
    */
   watch(eventoId: string, destroy: DestroyRef, conAlertas = true): void {
     if (this.eventoId === eventoId) return;
-    this.conexion?.close();
     this.eventoId = conAlertas ? eventoId : null;
     void this.refresh();
-    this.conexion = this.enVivo.connect(
-      `/api/v1/eventos/${eventoId}/en-vivo`,
-      ['alerta.creada', 'alerta.actualizada', 'reto.agotado'],
-      destroy,
-    );
+    const conexion = this.canal.watch(eventoId, destroy);
     // HU-M209: un aviso, no una alerta (no entra en la lista de *Alertas*).
-    this.conexion.on('reto.agotado', (aviso) => {
+    conexion.on('reto.agotado', (aviso) => {
       const datos = aviso.datos as { nombre?: string; lugar?: string | null } | null;
       if (datos?.nombre) this.avisos.info(getTextoAvisoAgotado(datos.nombre, datos.lugar ?? null));
     });
-    this.conexion.on('alerta.creada', (aviso) => {
+    conexion.on('alerta.creada', (aviso) => {
       const tipo = (aviso.datos as { tipo?: string } | null)?.tipo;
       this.avisos.info(
         tipo === 'no_fui_yo' ? 'Nuevo aviso «No fui yo».' : `Nueva alerta ${tipo ?? ''}.`,
       );
       void this.refresh();
     });
-    this.conexion.on('alerta.actualizada', () => void this.refresh());
+    conexion.on('alerta.actualizada', () => void this.refresh());
     destroy.onDestroy(() => {
-      this.conexion?.close();
-      this.conexion = null;
       this.eventoId = null;
     });
   }

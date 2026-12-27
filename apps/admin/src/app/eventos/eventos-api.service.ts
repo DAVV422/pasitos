@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EnlaceReto, RevisionNombres, RolEvento } from '@pasitos/dominio';
+import type { EnlaceReto, ResumenEnVivo, RevisionNombres, RolEvento } from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
 
@@ -639,6 +639,11 @@ export class EventosApi {
 
   getListaChequeo(id: string): Promise<ListaChequeo> {
     return firstValueFrom(this.http.get<ListaChequeo>(`${BASE}/eventos/${id}/lista-de-chequeo`));
+  }
+
+  /** HU-M306: qué atender y cómo va, con el evento en marcha. */
+  getResumenEnVivo(id: string): Promise<ResumenEnVivo> {
+    return firstValueFrom(this.http.get<ResumenEnVivo>(`${BASE}/eventos/${id}/en-vivo/resumen`));
   }
 
   getCierre(id: string): Promise<EstadoCierre> {

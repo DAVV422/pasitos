@@ -7,11 +7,22 @@ import { hashToken } from '../auth/auth.repository';
 import { ConexionService } from '../terminales/conexion.service';
 import { getSesionTerminal } from '../terminales/sesion-terminal';
 import { EnVivoService } from './en-vivo.service';
+import { ResumenEnVivoService } from './resumen-en-vivo.service';
 
 /** El canal del panel (API §8): cada rol recibe lo que puede ver. */
 @Controller()
 export class EnVivoController {
-  constructor(private readonly enVivo: EnVivoService) {}
+  constructor(
+    private readonly enVivo: EnVivoService,
+    private readonly resumen: ResumenEnVivoService,
+  ) {}
+
+  /** HU-M306: qué atender y cómo va, solo con los totales que el rol puede ver. */
+  @Get('eventos/:eventoId/en-vivo/resumen')
+  @Permiso('evento.read')
+  getResumen(@Contexto() contexto: ContextoEvento) {
+    return this.resumen.get(contexto);
+  }
 
   @Get('eventos/:eventoId/en-vivo')
   @Permiso('panel.read')

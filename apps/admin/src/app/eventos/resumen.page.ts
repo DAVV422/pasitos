@@ -9,7 +9,7 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { canDo } from '@pasitos/dominio';
+import { canDo, isEnMarcha } from '@pasitos/dominio';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getMensajeError, ConfirmacionService, type PedidoConfirmacion } from '@pasitos/panel';
 import {
@@ -24,6 +24,7 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
+import { ResumenEnVivoComponent } from './resumen-en-vivo.component';
 import {
   EventosApi,
   type EstadoCierre,
@@ -72,6 +73,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
     IconoComponent,
     TarjetaComponent,
     EncabezadoPaginaComponent,
+    ResumenEnVivoComponent,
     RouterLink,
   ],
   template: `
@@ -168,8 +170,14 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
         </px-tarjeta>
       }
 
+      @if (enMarcha()) {
+        <adm-resumen-en-vivo [eventoId]="evento.id" />
+      }
+
       <section class="flex flex-col gap-3" aria-labelledby="resumen-numeros">
-        <h2 id="resumen-numeros" class="text-seccion font-bold">En números</h2>
+        <h2 id="resumen-numeros" class="text-seccion font-bold">
+          {{ enMarcha() ? 'Lo configurado' : 'En números' }}
+        </h2>
         <div class="pnl-numeros">
           <div class="pnl-numero">
             <span class="pnl-numero__valor">{{ evento.contadores.retos }}</span>
@@ -190,7 +198,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
             <span class="pnl-numero__texto">Invitados</span>
           </div>
         </div>
-        @if (evento.contadores.pantallas > evento.contadores.pantallasConectadas) {
+        @if (!enMarcha() && evento.contadores.pantallas > evento.contadores.pantallasConectadas) {
           <px-aviso variante="advertencia">
             Hay pantallas sin conectar: conéctalas antes del evento para que sus retos funcionen.
             <a class="underline" [routerLink]="['/eventos', evento.id, 'pantallas']">
@@ -283,6 +291,7 @@ export class ResumenPage implements OnInit, OnDestroy {
     const evento = this.actual.evento();
     return !!evento && canDo(evento.miRol, 'reporte.read');
   });
+  protected readonly enMarcha = computed(() => isEnMarcha(this.actual.evento()?.estado ?? ''));
   protected readonly boton = computed(() => {
     const evento = this.actual.evento();
     if (!evento) return null;
