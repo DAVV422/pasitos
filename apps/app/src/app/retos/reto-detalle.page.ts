@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { hasQr } from '@pasitos/dominio';
 import {
   BotonDirective,
   EstadoComponent,
@@ -43,7 +44,7 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
       <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces ?? []" />
       <!-- HU-M303: una sola acción, y solo si todavía se puede hacer. -->
       @if (r.estadoPersona.estado === 'disponible') {
-        @if (r.tipo === 'qr') {
+        @if (hasQr(r)) {
           @if (motivo(); as texto) {
             <div class="flex flex-col gap-1.5">
               <!-- Igual lleva a Escanear, como la barra: allí se explica. -->
@@ -126,6 +127,7 @@ export class RetoDetallePage {
   /** De la ruta (`withComponentInputBinding`). */
   readonly id = input.required<string>();
 
+  protected readonly hasQr = hasQr;
   protected readonly reto = computed(
     () =>
       getRetosVista(this.sesion.estado(), this.sesion.evento()).find((r) => r.id === this.id()) ??

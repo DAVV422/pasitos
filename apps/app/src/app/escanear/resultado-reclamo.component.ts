@@ -42,7 +42,7 @@ import { ReclamoService } from './reclamo.service';
           <section class="flex flex-col gap-4 pt-6" data-testid="error-reclamo">
             <px-aviso variante="advertencia">{{ e.mensaje }}</px-aviso>
             @if (e.accion === 'escanear') {
-              <button pxBoton type="button" (click)="otro.emit()">Escanear de nuevo</button>
+              <button pxBoton type="button" (click)="otro.emit()">Intentar de nuevo</button>
             } @else if (e.accion === 'mi_entrada') {
               <a pxBoton routerLink="/cuenta">Mi entrada</a>
             }

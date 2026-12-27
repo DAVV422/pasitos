@@ -17,8 +17,8 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError } from '@pasitos/dominio';
-import { hasResponsables, type DatosReto } from '@pasitos/dominio/esquemas';
+import { AppError, hasQr, hasResponsables } from '@pasitos/dominio';
+import type { DatosReto } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -41,6 +41,8 @@ const CAMPOS_PUBLICOS = [
   'tipo',
   'modoQr',
   'rotacionSegundos',
+  'usosLimite',
+  'codigoCorto',
   'puntos',
   'topeTotal',
   'vecesPorPersona',
@@ -86,7 +88,7 @@ export class RetosService {
       return filas.map(({ reto, lugar }) => ({
         ...this.toReto(reto, responsables.get(reto.id)),
         lugar: lugar ? { id: reto.lugarId, nombre: lugar } : null,
-        tienePantalla: reto.tipo !== 'qr' || conPantalla(reto.lugarId),
+        tienePantalla: !hasQr(reto) || conPantalla(reto.lugarId),
       }));
     });
   }
@@ -291,11 +293,15 @@ export class RetosService {
         }
       }
     }
-    if (datos.tipo === 'qr' && !datos.lugarId) {
+    if (hasQr(datos) && !datos.lugarId) {
       throw errorCampo(
         'lugarId',
         'Un reto de QR necesita su lugar: las pantallas de ese lugar lo muestran.',
       );
+    }
+    // HU-M402: cuántos entran en cada tanda.
+    if (datos.modoQr === 'usos_limitados' && datos.usosLimite === null) {
+      throw errorCampo('usosLimite', 'Di cuántas personas entran por tanda (de 1 a 1000).');
     }
     const desde = datos.disponibleDesde ? new Date(datos.disponibleDesde) : null;
     const hasta = datos.disponibleHasta ? new Date(datos.disponibleHasta) : null;
@@ -420,6 +426,8 @@ export class RetosService {
       tipo: datos.tipo,
       modoQr: datos.modoQr,
       rotacionSegundos: datos.rotacionSegundos,
+      usosLimite: datos.modoQr === 'usos_limitados' ? datos.usosLimite : null,
+      codigoCorto: hasQr(datos) && datos.modoQr === 'por_tiempo' && datos.codigoCorto,
       puntos: datos.puntos,
       topeTotal: datos.topeTotal,
       vecesPorPersona: datos.vecesPorPersona,
@@ -443,6 +451,8 @@ export class RetosService {
       tipo: reto.tipo as DatosReto['tipo'],
       modoQr: reto.modoQr as DatosReto['modoQr'],
       rotacionSegundos: reto.rotacionSegundos as DatosReto['rotacionSegundos'],
+      usosLimite: reto.usosLimite,
+      codigoCorto: reto.codigoCorto,
       puntos: reto.puntos,
       topeTotal: reto.topeTotal,
       vecesPorPersona: reto.vecesPorPersona,

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import {
   bitacora,
   eventos,
@@ -389,12 +389,40 @@ export class SelladorRepository {
       .orderBy(asc(retos.numero));
   }
 
-  async markRetosRegistrados(eventoId: string, numeros: readonly number[]): Promise<void> {
-    if (numeros.length === 0) return;
-    await this.db
-      .update(retos)
-      .set({ registradoEnStellarAt: sql`now()` })
-      .where(and(eq(retos.eventoId, eventoId), inArray(retos.numero, [...numeros])));
+  /**
+   * Deja anotado el tope con el que está cada reto en la red (`[número, tope]`). Los que ya estaban
+   * anotados así no se tocan. Si el tope volvió a subir mientras tanto, sigue esperando (T-M402).
+   */
+  async markRetosRegistrados(
+    eventoId: string,
+    enRed: readonly (readonly [numero: number, tope: number])[],
+  ): Promise<void> {
+    if (enRed.length === 0) return;
+    await this.db.transaction(async (tx) => {
+      for (const [numero, tope] of enRed) {
+        const [cambiado] = await tx
+          .update(retos)
+          .set({
+            topeEnStellar: tope,
+            registradoEnStellarAt: sql`case when ${retos.topeTotal} <= ${tope} then now() end`,
+          })
+          .where(
+            and(
+              eq(retos.eventoId, eventoId),
+              eq(retos.numero, numero),
+              sql`(${retos.registradoEnStellarAt} is null or ${retos.topeEnStellar} is distinct from ${tope})`,
+            ),
+          )
+          .returning({ id: retos.id });
+        if (!cambiado) continue;
+        await tx.insert(outbox).values({
+          id: uuidv7(),
+          tipo: 'reto.registrado',
+          eventoId,
+          payload: { eventoId, retoId: cambiado.id },
+        });
+      }
+    });
   }
 
   listPantallasSinRegistrar(eventoId: string) {

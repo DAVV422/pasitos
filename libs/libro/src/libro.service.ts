@@ -2,11 +2,13 @@ import { uuidv7 } from 'uuidv7';
 import type { Tx } from '@pasitos/db';
 import {
   AppError,
+  isEnPreparacion,
   isSignoValido,
   isTipoGanancia,
   validateMovimiento,
   type CodigoError,
   type OrigenMovimiento,
+  type QrGuardado,
   type TipoMovimiento,
 } from '@pasitos/dominio';
 import { LibroRepository, type FilaMovimiento } from './libro.repository';
@@ -23,7 +25,7 @@ export interface NuevoMovimiento {
   readonly canjeId?: string;
   readonly pantallaId?: string;
   readonly anulaMovimientoId?: string;
-  readonly qr?: Readonly<Record<string, unknown>>;
+  readonly qr?: QrGuardado;
   readonly firmaDispositivo?: Uint8Array;
   readonly autorId?: string;
   readonly motivo?: string;
@@ -115,6 +117,7 @@ export class LibroService {
         topeTotal: reto.topeTotal,
         entregados: reto.entregados,
         vecesPorPersona: reto.vecesPorPersona,
+        enPreparacion: isEnPreparacion(reto, reto.contratoId !== null),
         completadas: await this.repositorio.countParticipaciones(
           tx,
           nuevo.retoId,

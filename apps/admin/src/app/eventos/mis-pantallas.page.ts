@@ -30,6 +30,7 @@ const ESTADOS: Readonly<Record<PantallaEnVivo['estado'], string>> = {
   activa: 'Mostrando QR',
   pausada: 'En pausa',
   agotado: 'Agotado',
+  preparando: 'Preparando el reto',
   espera: 'En espera',
   evento_no_activo: 'Evento no activo',
 };
@@ -42,6 +43,8 @@ const RESULTADOS: Readonly<Record<string, string>> = {
   fuera_de_horario: 'fuera de horario',
   sin_check_in: 'sin check-in',
   agotado: 'agotado',
+  solo_para_grupo: 'de otro grupo',
+  tanda_llena: 'tanda completa',
   evento_no_activo: 'evento no activo',
 };
 
@@ -194,6 +197,36 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                 @if (p.conectada) {
                   <!-- Celular: las dos acciones en grilla y el reto debajo, a todo el ancho (UI/UX §6.2 D). -->
                   <div class="flex flex-col gap-3">
+                    @if (p.reto?.modo === 'bajo_demanda') {
+                      <!-- HU-M401: el QR para quien se lo ganó. -->
+                      <div class="flex flex-col gap-1">
+                        <button
+                          pxBoton
+                          type="button"
+                          class="w-full sm:w-auto sm:self-start"
+                          data-testid="mostrar-qr"
+                          [cargando]="enviando() === p.id"
+                          [disabled]="motivoSinQr(p) !== null"
+                          [attr.aria-describedby]="'mostrar-qr-' + p.id"
+                          (click)="run(p, 'mostrar_qr')"
+                        >
+                          Mostrar QR
+                        </button>
+                        <p
+                          class="text-muted text-secundario"
+                          [id]="'mostrar-qr-' + p.id"
+                          role="status"
+                        >
+                          @if (motivoSinQr(p); as motivo) {
+                            {{ motivo }}
+                          } @else if (p.demandaVenceAt; as vence) {
+                            El QR está en la pantalla hasta las {{ hora(vence, true) }}.
+                          } @else {
+                            Vale para una persona y dura 60 segundos.
+                          }
+                        </p>
+                      </div>
+                    }
                     <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       <button
                         pxBoton
@@ -275,6 +308,9 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                     <section class="flex flex-col gap-2 text-secundario">
                       <p>
                         <b>{{ h.aceptados }}</b> aceptados
+                        @if (h.conCodigo > 0) {
+                          ({{ h.conCodigo }} con código)
+                        }
                         @for (r of h.rechazos; track r.resultado) {
                           · {{ resultado(r.resultado) }} · {{ r.total }}
                         }
@@ -284,7 +320,7 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                           <li>
                             {{ hora(q.inicioAt) }}{{ q.finAt ? '–' + hora(q.finAt) : '' }} ·
                             {{ q.reto }} ·
-                            {{ q.franja !== null ? 'franja ' + q.franja : 'un solo uso' }}
+                            {{ textoQr(q) }}
                             @if (q.finMotivo) {
                               ·
                               {{
@@ -347,6 +383,7 @@ export class MisPantallasPage {
         'pantalla.pausada',
         'pantalla.reanudada',
         'pantalla.reto',
+        'pantalla.demanda',
         'terminal.desconectada',
       ],
       inject(DestroyRef),
@@ -356,6 +393,7 @@ export class MisPantallasPage {
       'pantalla.pausada',
       'pantalla.reanudada',
       'pantalla.reto',
+      'pantalla.demanda',
       'terminal.desconectada',
       'reiniciar',
     ]) {
@@ -372,10 +410,24 @@ export class MisPantallasPage {
     return RESULTADOS[clave] ?? clave;
   }
 
-  protected hora(iso: string): string {
+  /** HU-M401: por qué no se puede mostrar el QR ahora; `null` si se puede. */
+  protected motivoSinQr(p: PantallaEnVivo): string | null {
+    if (p.estado === 'agotado') return 'Este reto ya llegó a su límite de participación.';
+    if (p.estado === 'pausada') return 'Reanuda la pantalla para mostrar el QR.';
+    if (p.estado === 'preparando') return 'El reto se está preparando. Espera un momento.';
+    return p.estado === 'activa' ? null : 'El evento no está en curso.';
+  }
+
+  protected textoQr(q: HistorialPantalla['qr'][number]): string {
+    if (q.franja !== null) return `franja ${String(q.franja)}`;
+    return q.modo === 'bajo_demanda' ? 'bajo demanda' : 'un solo uso';
+  }
+
+  protected hora(iso: string, conSegundos = false): string {
     return new Intl.DateTimeFormat('es-BO', {
       hour: '2-digit',
       minute: '2-digit',
+      ...(conSegundos ? { second: '2-digit' as const } : {}),
       hour12: false,
       timeZone: this.actual.evento()?.zonaHoraria ?? 'America/La_Paz',
     }).format(new Date(iso));

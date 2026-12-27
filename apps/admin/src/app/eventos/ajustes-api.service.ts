@@ -43,6 +43,7 @@ export interface ResultadoOtorgamiento {
     | 'sin_check_in'
     | 'cancelado'
     | 'no_encontrado'
+    | 'en_preparacion'
     | 'no_se_pudo';
 }
 

@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { getTextoTopeAlcanzado, TEXTOS_LISTA_SORTEO } from '@pasitos/dominio';
+import { getFichaReto, getTextoTopeAlcanzado, hasQr, TEXTOS_LISTA_SORTEO } from '@pasitos/dominio';
 import { MenuAccionesComponent, valorDe } from '@pasitos/panel';
 import { AvisoComponent, ChipComponent, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
@@ -68,15 +68,7 @@ const SIN_SPONSOR = 'sin';
                 }}</span>
               }
               <span class="text-muted block text-secundario">
-                {{
-                  reto.tipo === 'qr'
-                    ? (reto.lugar?.nombre ?? 'Sin lugar')
-                    : reto.tipo === 'foto'
-                      ? 'Con foto'
-                      : reto.tipo === 'verificacion_ci'
-                        ? 'Verificación de carnet'
-                        : 'Otorgado · sin QR, lo da el equipo'
-                }}
+                {{ textoTipo(reto) }}
                 @if (reto.disponibleDesde) {
                   · {{ reto.disponibleDesde | date: 'dd/MM HH:mm' }}–{{
                     reto.disponibleHasta | date: 'HH:mm'
@@ -158,7 +150,7 @@ const SIN_SPONSOR = 'sin';
             </p>
           }
         </div>
-        @if (reto.tipo === 'qr' && !reto.tienePantalla) {
+        @if (hasQr(reto) && !reto.tienePantalla) {
           <px-aviso class="mt-2" variante="advertencia"
             >Su lugar no tiene pantalla todavía.</px-aviso
           >
@@ -193,6 +185,7 @@ export class RetosListaComponent {
   readonly borrar = output<RetoPanel>();
   readonly revisarSponsors = output();
 
+  protected readonly hasQr = hasQr;
   protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;
   protected readonly valorDe = valorDe;
   protected readonly sponsors = computed(() => this.contexto().sponsors);
@@ -206,6 +199,13 @@ export class RetosListaComponent {
     const sponsorId = filtro === SIN_SPONSOR ? null : filtro;
     return this.retos().filter((r) => r.sponsorId === sponsorId);
   });
+
+  /** El lugar de un reto con QR; en los demás, su tipo. */
+  protected textoTipo(reto: RetoPanel): string {
+    if (hasQr(reto)) return reto.lugar?.nombre ?? 'Sin lugar';
+    if (reto.tipo === 'otorgado') return 'Otorgado · sin QR, lo da el equipo';
+    return getFichaReto(reto.tipo)?.nombre ?? reto.tipo;
+  }
 
   /** HU-M209: *"Llegó a su tope: 100 de 100."*. */
   protected textoTope(reto: RetoPanel): string {

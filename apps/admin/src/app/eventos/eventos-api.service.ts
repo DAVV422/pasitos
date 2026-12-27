@@ -1,6 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EnlaceReto, ResumenEnVivo, RevisionNombres, RolEvento } from '@pasitos/dominio';
+import type {
+  EnlaceReto,
+  ModoQr,
+  ResumenEnVivo,
+  RevisionNombres,
+  RolEvento,
+  TipoReto,
+} from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
 
@@ -301,8 +308,12 @@ export interface RetoPanel {
   readonly nombre: string;
   readonly descripcion: string | null;
   readonly enlaces?: readonly EnlaceReto[];
-  readonly tipo: 'qr' | 'otorgado' | 'foto' | 'verificacion_ci';
-  readonly modoQr: 'por_tiempo' | 'un_uso';
+  readonly tipo: TipoReto;
+  readonly modoQr: ModoQr;
+  /** HU-M402: cuántos entran por tanda, en `usos_limitados`. */
+  readonly usosLimite?: number | null;
+  /** HU-M403: si la pantalla muestra un código para escribir. */
+  readonly codigoCorto?: boolean;
   readonly rotacionSegundos: 15 | 30 | 60;
   readonly puntos: number;
   readonly topeTotal: number;

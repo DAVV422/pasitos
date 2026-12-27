@@ -1,4 +1,6 @@
 import * as z from 'zod';
+import { MODOS_QR } from '../retos/tipos';
+import { ACCIONES_PANTALLA } from './acciones';
 
 /** Pantallas y mesas (HU-209). Lo usan el API, el panel y las terminales. */
 export const esquemaPin = z.string().regex(/^\d{4}$/, { error: 'El PIN son 4 números.' });
@@ -64,7 +66,7 @@ export const esquemaQrEmitidos = z.object({
     .array(
       z.object({
         reto: z.uuid(),
-        modo: z.enum(['por_tiempo', 'un_uso']),
+        modo: z.enum(MODOS_QR),
         epoca: z.number().int().min(0),
         franja: z.number().int().min(0).optional(),
         nonce: z
@@ -80,9 +82,6 @@ export const esquemaQrEmitidos = z.object({
 });
 
 /** HU-315: los controles de la pantalla. */
-export const ACCIONES_PANTALLA = ['generar_otro', 'pausar', 'reanudar', 'cambiar_reto'] as const;
-export type AccionPantalla = (typeof ACCIONES_PANTALLA)[number];
-
 export const esquemaControlPanel = z.object({
   accion: z.enum(ACCIONES_PANTALLA),
   /** En *cambiar_reto*: el reto elegido, o `null` para volver a la agenda. */

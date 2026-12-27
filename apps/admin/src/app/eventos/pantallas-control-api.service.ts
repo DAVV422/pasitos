@@ -1,21 +1,25 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import type { AccionPantalla } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
-export type AccionPantalla = 'generar_otro' | 'pausar' | 'reanudar' | 'cambiar_reto';
+export type { AccionPantalla };
 
 export interface PantallaEnVivo {
   readonly id: string;
   readonly numero: number;
   readonly nombre: string;
-  readonly estado: 'activa' | 'pausada' | 'agotado' | 'espera' | 'evento_no_activo';
+  readonly estado: 'activa' | 'pausada' | 'agotado' | 'preparando' | 'espera' | 'evento_no_activo';
   readonly conectada: boolean;
   readonly reto: {
     readonly id: string;
     readonly nombre: string;
     readonly entregados: number;
     readonly tope: number;
+    readonly modo: string;
   } | null;
+  /** HU-M401: hasta cuándo vale el QR que mostró el operador. */
+  readonly demandaVenceAt: string | null;
   readonly fijado: boolean;
   readonly opciones: readonly RetoDeLugar[];
   /** HU-M208: para agrupar por lugar (en el orden del mapa). */
@@ -52,6 +56,8 @@ export interface HistorialPantalla {
     readonly invalidadoPor: string | null;
   }[];
   readonly aceptados: number;
+  /** HU-M403: de los aceptados, cuántos escribieron el código. */
+  readonly conCodigo: number;
   readonly rechazos: readonly { readonly resultado: string; readonly total: number }[];
 }
 

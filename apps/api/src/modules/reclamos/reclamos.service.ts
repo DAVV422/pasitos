@@ -1,6 +1,5 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, ne, type SQL } from 'drizzle-orm';
 import {
-  asistentes,
   escaneos,
   eventos,
   outbox,
@@ -8,10 +7,18 @@ import {
   participaciones,
   retos,
   withOrganizacion,
+  type Cifrador,
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError, type CodigoError } from '@pasitos/dominio';
+import {
+  AppError,
+  hasQr,
+  isModoPorFranja,
+  normalizeCodigoCorto,
+  type CodigoError,
+  type QrGuardado,
+} from '@pasitos/dominio';
 import type { LibroService } from '@pasitos/libro';
 import {
   getFranjaQr,
@@ -26,7 +33,9 @@ import { runIdempotente } from '../acceso/idempotencia';
 import { checkA5 } from '../acceso/reglas-alertas';
 import { Limitador } from '../auth/limitador';
 import type { Reloj } from '../auth/sesiones.service';
-import { isEnGrupo } from '../grupos/grupos-de';
+import { checkEventoEnCurso, checkRetoParaAsistente } from '../retos/comprobaciones';
+import { buildCodigoCorto } from '../sala/codigos';
+import { countTanda } from '../sala/tanda';
 
 /** La franja anterior todavía vale 5 s (HU-310 §1, fila 5): el QR justo cambió al escanearlo. */
 export const GRACIA_FRANJA_MS = 5_000;
@@ -38,24 +47,53 @@ export interface ReclamoAceptado {
   readonly saldo: number;
 }
 
-/** Cómo queda cada rechazo en `escaneos`. */
+/**
+ * Cómo queda cada rechazo en `escaneos`. `RETO_EN_PREPARACION` no está: no es un intento fallido de
+ * la persona (T-M402).
+ */
 const RESULTADO_POR_CODIGO: Partial<Record<CodigoError, string>> = {
   QR_INVALIDO: 'firma_invalida',
   EVENTO_NO_ACTIVO: 'evento_no_activo',
   QR_VENCIDO: 'vencido',
+  QR_ANULADO: 'vencido',
   QR_YA_USADO: 'ya_usado',
   RETO_NO_DISPONIBLE: 'fuera_de_horario',
   SIN_CHECK_IN: 'sin_check_in',
   RETO_YA_COMPLETADO: 'ya_completado',
   TOPE_ALCANZADO: 'agotado',
   SOLO_PARA_GRUPO: 'solo_para_grupo',
+  CUPO_DE_TANDA_LLENO: 'tanda_llena',
+  CODIGO_CORTO_INVALIDO: 'firma_invalida',
 };
 
+/** Lo que se sabe del intento hasta donde llegó: queda en `escaneos` aunque se rechace. */
 interface Contexto {
+  readonly metodo: 'qr' | 'codigo_corto';
   pantallaId?: string;
   retoId?: string;
-  leido?: QrRetoLeido;
+  epoca?: number;
+  franja?: number;
+  nonce?: string;
 }
+
+type Pantalla = Awaited<ReturnType<ReclamosService['listPantallas']>>[number];
+type Reto = Awaited<ReturnType<ReclamosService['listRetos']>>[number];
+
+/** Lo que probó la persona: qué QR (o código) de qué pantalla y reto. */
+interface Prueba {
+  readonly pantalla: Pantalla;
+  readonly reto: Reto;
+  readonly epoca: number;
+  /** En los que cambian cada tantos segundos. */
+  readonly franja?: number;
+  /** En los de una sola persona. */
+  readonly nonce?: string;
+  /** Lo que se publica en el lote; un código para escribir no tiene firma. */
+  readonly qr?: QrGuardado;
+}
+
+/** Hasta cuántas franjas atrás se reconoce un código viejo, para decir *venció* y no *incorrecto*. */
+const FRANJAS_ATRAS = 20;
 
 /**
  * Ganar puntos con un QR (HU-310 §1): una transacción corta con las comprobaciones en orden.
@@ -66,30 +104,73 @@ export class ReclamosService {
   private readonly llaves = new Map<string, { cruda: string; llave: CryptoKey }>();
   /** 30 por minuto por dispositivo. */
   private readonly limite: Limitador;
+  /** HU-M403: códigos incorrectos, 5 por minuto y 20 por hora por dispositivo. */
+  private readonly incorrectos: Limitador;
 
   constructor(
     private readonly db: Db,
     private readonly libro: LibroService,
     private readonly reloj: Reloj,
+    private readonly cifrador: Cifrador,
   ) {
-    this.limite = new Limitador([{ maximo: 30, ms: 60_000 }], () => this.reloj.now().getTime());
+    const ahora = () => this.reloj.now().getTime();
+    this.limite = new Limitador([{ maximo: 30, ms: 60_000 }], ahora);
+    this.incorrectos = new Limitador(
+      [
+        { maximo: 5, ms: 60_000 },
+        { maximo: 20, ms: 3_600_000 },
+      ],
+      ahora,
+    );
   }
 
-  async claim(
+  claim(
     asistente: ContextoAsistente,
     qr: string,
     firma: FirmaVerificada,
+  ): Promise<ReclamoAceptado> {
+    return this.attempt(asistente, firma, { metodo: 'qr' }, (tx, visto) =>
+      this.readQr(tx, asistente, qr, visto),
+    );
+  }
+
+  /** HU-M403: con el código que muestra la pantalla. Las mismas reglas que el QR. */
+  async claimConCodigo(
+    asistente: ContextoAsistente,
+    codigo: string,
+    firma: FirmaVerificada,
+  ): Promise<ReclamoAceptado> {
+    const espera = this.incorrectos.check(asistente.dispositivoId);
+    if (espera > 0) {
+      throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
+    }
+    try {
+      return await this.attempt(asistente, firma, { metodo: 'codigo_corto' }, (tx, visto) =>
+        this.readCodigo(tx, asistente, codigo, visto),
+      );
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'CODIGO_CORTO_INVALIDO') {
+        this.incorrectos.hit(asistente.dispositivoId);
+      }
+      throw error;
+    }
+  }
+
+  private async attempt(
+    asistente: ContextoAsistente,
+    firma: FirmaVerificada,
+    visto: Contexto,
+    read: (tx: Tx, visto: Contexto) => Promise<Prueba>,
   ): Promise<ReclamoAceptado> {
     const inicio = Date.now();
     const espera = this.limite.hit(asistente.dispositivoId);
     if (espera > 0) {
       throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
     }
-    const visto: Contexto = {};
     try {
       return await withOrganizacion(this.db, asistente.organizacionId, (tx) =>
-        runIdempotente(tx, `asistente:${asistente.asistenteId}`, firma, () =>
-          this.run(tx, asistente, qr, firma, visto, inicio),
+        runIdempotente(tx, `asistente:${asistente.asistenteId}`, firma, async () =>
+          this.run(tx, asistente, await read(tx, visto), firma, visto.metodo, inicio),
         ),
       );
     } catch (error) {
@@ -101,115 +182,221 @@ export class ReclamosService {
     }
   }
 
-  private async run(
+  /** El QR: su formato, la pantalla del evento y su firma. */
+  private async readQr(
     tx: Tx,
     asistente: ContextoAsistente,
     texto: string,
-    firma: FirmaVerificada,
     visto: Contexto,
-    inicio: number,
-  ): Promise<ReclamoAceptado> {
-    // 2. El formato, la pantalla del evento y su firma.
+  ): Promise<Prueba> {
     const leido = parseQrReto(texto);
     if (!leido) throw new AppError('QR_INVALIDO');
-    visto.leido = leido;
-    const [pantalla] = await tx
-      .select({
-        id: pantallas.id,
-        epoca: pantallas.epoca,
-        llave: pantallas.llavePublica,
-      })
-      .from(pantallas)
-      .where(and(eq(pantallas.eventoId, asistente.eventoId), eq(pantallas.numero, leido.datos.p)));
+    const { p, r, e, f, u } = leido.datos;
+    Object.assign(visto, { epoca: e, franja: f, nonce: u });
+    const [pantalla] = await this.listPantallas(tx, asistente.eventoId, eq(pantallas.numero, p));
     if (!pantalla?.llave) throw new AppError('QR_INVALIDO');
     visto.pantallaId = pantalla.id;
     if (!(await verifyQrReto(await this.getLlave(pantalla.id, pantalla.llave), leido))) {
       throw new AppError('QR_INVALIDO');
     }
-    const [reto] = await tx
+    const [reto] = await this.listRetos(tx, asistente.eventoId, eq(retos.numero, r));
+    if (!reto) throw new AppError('QR_INVALIDO');
+    visto.retoId = reto.id;
+    return {
+      pantalla,
+      reto,
+      epoca: e,
+      ...(f === undefined ? {} : { franja: f }),
+      ...(u === undefined ? {} : { nonce: u }),
+      qr: toQrGuardado(leido),
+    };
+  }
+
+  /**
+   * HU-M403: a qué pantalla conectada y reto corresponde el código. Se comparan los que se pueden
+   * ver ahora; después, los de hace un rato, solo para decir que venció. Un código que dan dos
+   * pantallas a la vez no se adivina.
+   */
+  private async readCodigo(
+    tx: Tx,
+    asistente: ContextoAsistente,
+    texto: string,
+    visto: Contexto,
+  ): Promise<Prueba> {
+    const codigo = normalizeCodigoCorto(texto);
+    if (!codigo) throw new AppError('CODIGO_CORTO_INVALIDO');
+    const conectadas = await this.listPantallas(
+      tx,
+      asistente.eventoId,
+      ne(pantallas.estado, 'desconectada'),
+      isNotNull(pantallas.codigoSecretoCifrado),
+    );
+    const conCodigo = (
+      await this.listRetos(
+        tx,
+        asistente.eventoId,
+        eq(retos.codigoCorto, true),
+        eq(retos.modoQr, 'por_tiempo'),
+      )
+    ).filter(hasQr);
+    const ahora = this.reloj.now().getTime();
+    const candidatos = conectadas.flatMap((pantalla) => {
+      if (!pantalla.codigoSecretoCifrado) return [];
+      const secreto = this.cifrador.decrypt(pantalla.codigoSecretoCifrado);
+      return conCodigo
+        .filter((r) => r.id === pantalla.retoFijadoId || r.lugarId === pantalla.lugarId)
+        .map((reto) => ({
+          pantalla,
+          reto,
+          actual: getFranjaQr(ahora, reto.rotacionSegundos),
+          is: (epoca: number, franja: number) =>
+            buildCodigoCorto(secreto, { reto: reto.numero, epoca, franja }) === codigo,
+        }));
+    });
+    const vigentes = candidatos.flatMap(({ pantalla, reto, actual, is }) =>
+      [actual, actual - 1]
+        .filter(
+          (franja) =>
+            isFranjaVigente(franja, reto.rotacionSegundos, ahora) && is(pantalla.epoca, franja),
+        )
+        .map((franja): Prueba => ({ pantalla, reto, epoca: pantalla.epoca, franja })),
+    );
+    if (vigentes.length > 1) throw new AppError('CODIGO_CORTO_REPETIDO');
+    const [prueba] = vigentes;
+    if (prueba) {
+      visto.pantallaId = prueba.pantalla.id;
+      visto.retoId = prueba.reto.id;
+      visto.epoca = prueba.epoca;
+      if (prueba.franja !== undefined) visto.franja = prueba.franja;
+      return prueba;
+    }
+    for (const { pantalla, reto, actual, is } of candidatos) {
+      for (let franja = actual; franja > actual - FRANJAS_ATRAS; franja--) {
+        for (const epoca of [pantalla.epoca, pantalla.epoca - 1]) {
+          if (!is(epoca, franja)) continue;
+          Object.assign(visto, { pantallaId: pantalla.id, retoId: reto.id, epoca, franja });
+          throw new AppError('QR_VENCIDO', {
+            detail: 'Ese código ya cambió. Escribe el que se ve ahora en la pantalla.',
+          });
+        }
+      }
+    }
+    throw new AppError('CODIGO_CORTO_INVALIDO');
+  }
+
+  private listPantallas(tx: Tx, eventoId: string, ...filtros: SQL[]) {
+    return tx
+      .select({
+        id: pantallas.id,
+        epoca: pantallas.epoca,
+        llave: pantallas.llavePublica,
+        lugarId: pantallas.lugarId,
+        retoFijadoId: pantallas.retoActualId,
+        demandaNonce: pantallas.demandaNonce,
+        demandaRetoId: pantallas.demandaRetoId,
+        demandaVenceAt: pantallas.demandaVenceAt,
+        codigoSecretoCifrado: pantallas.codigoSecretoCifrado,
+      })
+      .from(pantallas)
+      .where(and(eq(pantallas.eventoId, eventoId), ...filtros));
+  }
+
+  private listRetos(tx: Tx, eventoId: string, ...filtros: SQL[]) {
+    return tx
       .select({
         id: retos.id,
+        numero: retos.numero,
         nombre: retos.nombre,
         tipo: retos.tipo,
         estado: retos.estado,
+        lugarId: retos.lugarId,
         modoQr: retos.modoQr,
         rotacionSegundos: retos.rotacionSegundos,
+        usosLimite: retos.usosLimite,
         disponibleDesde: retos.disponibleDesde,
         disponibleHasta: retos.disponibleHasta,
         grupoId: retos.grupoId,
       })
       .from(retos)
-      .where(and(eq(retos.eventoId, asistente.eventoId), eq(retos.numero, leido.datos.r)));
-    if (!reto) throw new AppError('QR_INVALIDO');
-    visto.retoId = reto.id;
+      .where(and(eq(retos.eventoId, eventoId), ...filtros));
+  }
 
+  private async run(
+    tx: Tx,
+    asistente: ContextoAsistente,
+    prueba: Prueba,
+    firma: FirmaVerificada,
+    metodo: Contexto['metodo'],
+    inicio: number,
+  ): Promise<ReclamoAceptado> {
+    const { pantalla, reto, nonce } = prueba;
     // 3. El evento en curso.
     const [evento] = await tx
       .select({ estado: eventos.estado, requiereCheckIn: eventos.retosRequierenCheckIn })
       .from(eventos)
       .where(eq(eventos.id, asistente.eventoId));
-    if (evento?.estado !== 'en_curso') {
-      throw new AppError('EVENTO_NO_ACTIVO', {
-        detail:
-          evento?.estado === 'pausado'
-            ? 'Pausamos un momento. Tus puntos están seguros.'
-            : evento?.estado === 'cerrado'
-              ? 'El evento ya cerró.'
-              : 'El evento todavía no empezó.',
-      });
-    }
+    checkEventoEnCurso(evento?.estado, {
+      pausado: 'Pausamos un momento. Tus puntos están seguros.',
+      cerrado: 'El evento ya cerró.',
+      otro: 'El evento todavía no empezó.',
+    });
 
     // 4. La época actual de la pantalla.
     const ahora = this.reloj.now().getTime();
-    if (leido.datos.e !== pantalla.epoca) throw new AppError('QR_VENCIDO');
+    if (prueba.epoca !== pantalla.epoca) {
+      throw new AppError(reto.modoQr === 'bajo_demanda' ? 'QR_ANULADO' : 'QR_VENCIDO');
+    }
     // El modo del QR tiene que ser el del reto.
-    const porTiempo = leido.datos.f !== undefined;
-    if (porTiempo !== (reto.modoQr === 'por_tiempo')) throw new AppError('QR_INVALIDO');
-    // 5. Por tiempo: la franja actual, o la anterior dentro de la gracia.
-    if (porTiempo) {
-      const actual = getFranjaQr(ahora, reto.rotacionSegundos);
-      const inicioActual = actual * reto.rotacionSegundos * 1000;
-      const enGracia = leido.datos.f === actual - 1 && ahora - inicioActual <= GRACIA_FRANJA_MS;
-      if (leido.datos.f !== actual && !enGracia) throw new AppError('QR_VENCIDO');
+    if ((prueba.franja !== undefined) !== isModoPorFranja(reto.modoQr)) {
+      throw new AppError('QR_INVALIDO');
+    }
+    // 5. Por franja: la actual, o la anterior dentro de la gracia.
+    if (
+      prueba.franja !== undefined &&
+      !isFranjaVigente(prueba.franja, reto.rotacionSegundos, ahora)
+    ) {
+      throw new AppError('QR_VENCIDO');
     }
     // 6. Un solo uso: el nonce no fue aceptado antes (también lo cuida el índice único).
-    if (leido.datos.u !== undefined) {
+    if (nonce !== undefined) {
       const [usado] = await tx
         .select({ id: escaneos.id })
         .from(escaneos)
         .where(
           and(
             eq(escaneos.pantallaId, pantalla.id),
-            eq(escaneos.qrNonce, leido.datos.u),
+            eq(escaneos.qrNonce, nonce),
             eq(escaneos.resultado, 'aceptado'),
           ),
         );
       if (usado) throw new AppError('QR_YA_USADO');
     }
-
-    // 7. El reto activo, de QR y en horario.
-    const fecha = new Date(ahora);
-    if (reto.estado !== 'activo' || reto.tipo !== 'qr') throw new AppError('RETO_NO_DISPONIBLE');
-    if (
-      (reto.disponibleDesde && reto.disponibleDesde > fecha) ||
-      (reto.disponibleHasta && reto.disponibleHasta <= fecha)
-    ) {
-      throw new AppError('RETO_NO_DISPONIBLE');
+    // 6b. HU-M401: bajo demanda vale solo el que mostró el operador, para ese reto y por 60 s. La
+    // hora es la del servidor: no importa la de la tablet. La firma ya se comprobó: si no es el
+    // vigente, es de Pasitos pero el operador lo reemplazó.
+    if (reto.modoQr === 'bajo_demanda') {
+      if (nonce !== pantalla.demandaNonce || reto.id !== pantalla.demandaRetoId) {
+        throw new AppError('QR_ANULADO');
+      }
+      const vence = pantalla.demandaVenceAt?.getTime() ?? 0;
+      if (ahora > vence + GRACIA_FRANJA_MS) {
+        // La pantalla ya no muestra ninguno: no sirve decir que escanee el que se ve ahora.
+        throw new AppError('QR_VENCIDO', {
+          detail: 'Se acabó el tiempo de este código. Pide que te muestren uno nuevo.',
+          meta: { bajoDemanda: true },
+        });
+      }
     }
 
-    // 7b. HU-325: un reto de un grupo, solo para las personas del grupo.
-    if (reto.grupoId && !(await isEnGrupo(tx, asistente.asistenteId, reto.grupoId))) {
-      throw new AppError('SOLO_PARA_GRUPO', { detail: 'Este reto es solo para un grupo.' });
-    }
-
-    // 8. El check-in, si el evento lo pide (D30).
-    if (evento.requiereCheckIn) {
-      const [persona] = await tx
-        .select({ estado: asistentes.estado })
-        .from(asistentes)
-        .where(eq(asistentes.id, asistente.asistenteId));
-      if (persona?.estado !== 'presente') throw new AppError('SIN_CHECK_IN');
-    }
+    // 7 y 8. El reto con QR, y lo común a todos: activo, en horario, de su grupo y con check-in.
+    if (!hasQr(reto)) throw new AppError('RETO_NO_DISPONIBLE');
+    await checkRetoParaAsistente(
+      tx,
+      asistente.asistenteId,
+      reto,
+      { requiereCheckIn: evento?.requiereCheckIn ?? true },
+      new Date(ahora),
+    );
 
     // 9. El libro: saldo y reto bloqueados, tope, veces por persona y tope por persona.
     const { movimiento, saldo } = await this.libro.addMovimiento(tx, {
@@ -219,13 +406,22 @@ export class ReclamosService {
       origen: 'asistente',
       retoId: reto.id,
       pantallaId: pantalla.id,
-      qr: {
-        e: leido.datos.e,
-        ...(porTiempo ? { f: leido.datos.f } : { u: leido.datos.u }),
-        firma: leido.firma,
-      },
+      ...(prueba.qr ? { qr: prueba.qr } : {}),
       firmaDispositivo: firma.firma,
     });
+
+    // 9b. HU-M402: los primeros de la tanda. El libro ya bloqueó el reto: los reclamos pasan de a
+    // uno y ninguno cuenta de menos. Si está llena, se deshace todo, también el tope.
+    let tanda: { limite: number; usados: number } | null = null;
+    if (reto.modoQr === 'usos_limitados' && reto.usosLimite !== null) {
+      const usados = await countTanda(tx, {
+        pantallaId: pantalla.id,
+        retoId: reto.id,
+        epoca: prueba.epoca,
+      });
+      if (usados >= reto.usosLimite) throw errorTandaLlena(reto.usosLimite);
+      tanda = { limite: reto.usosLimite, usados: usados + 1 };
+    }
 
     // 10. El escaneo aceptado y el contador de la pantalla (en un solo uso, con el nonce usado).
     const escaneoId = uuidv7();
@@ -238,9 +434,10 @@ export class ReclamosService {
         retoId: reto.id,
         asistenteId: asistente.asistenteId,
         dispositivoId: asistente.dispositivoId,
-        qrEpoca: leido.datos.e,
-        qrFranja: leido.datos.f ?? null,
-        qrNonce: leido.datos.u ?? null,
+        qrEpoca: prueba.epoca,
+        qrFranja: prueba.franja ?? null,
+        qrNonce: nonce ?? null,
+        metodo,
         resultado: 'aceptado',
         movimientoId: movimiento.id,
         latenciaMs: Date.now() - inicio,
@@ -248,6 +445,13 @@ export class ReclamosService {
     } catch (error) {
       if (isNonceRepetido(error)) throw new AppError('QR_YA_USADO');
       throw error;
+    }
+    // HU-M401: usado; la pantalla vuelve a la espera. Si el operador ya mostró otro, ese queda.
+    if (reto.modoQr === 'bajo_demanda' && nonce !== undefined) {
+      await tx
+        .update(pantallas)
+        .set({ demandaNonce: null, demandaRetoId: null, demandaVenceAt: null })
+        .where(and(eq(pantallas.id, pantalla.id), eq(pantallas.demandaNonce, nonce)));
     }
     // HU-M201: A5 si escaneó 3 veces en 10 s en al menos 2 lugares.
     await checkA5(tx, {
@@ -269,7 +473,8 @@ export class ReclamosService {
         pantallaId: pantalla.id,
         retoId: reto.id,
         entregados: contador?.entregados ?? 0,
-        ...(leido.datos.u ? { nonceUsado: leido.datos.u } : {}),
+        ...(nonce ? { nonceUsado: nonce } : {}),
+        ...(tanda ? { tanda } : {}),
       },
     });
     return {
@@ -308,9 +513,10 @@ export class ReclamosService {
         retoId: visto.retoId ?? null,
         asistenteId: asistente.asistenteId,
         dispositivoId: asistente.dispositivoId,
-        qrEpoca: visto.leido?.datos.e ?? null,
-        qrFranja: visto.leido?.datos.f ?? null,
-        qrNonce: visto.leido?.datos.u ?? null,
+        qrEpoca: visto.epoca ?? null,
+        qrFranja: visto.franja ?? null,
+        qrNonce: visto.nonce ?? null,
+        metodo: visto.metodo,
         resultado,
         latenciaMs,
       }),
@@ -355,6 +561,31 @@ export class ReclamosService {
     }
     return error;
   }
+}
+
+/** La franja actual, o la anterior dentro de la gracia. */
+function isFranjaVigente(franja: number, rotacionSegundos: number, ahora: number): boolean {
+  const actual = getFranjaQr(ahora, rotacionSegundos);
+  const inicioActual = actual * rotacionSegundos * 1000;
+  return franja === actual || (franja === actual - 1 && ahora - inicioActual <= GRACIA_FRANJA_MS);
+}
+
+/** HU-M402: *"Ya entraron los primeros 10…"*. */
+function errorTandaLlena(limite: number): AppError {
+  return new AppError('CUPO_DE_TANDA_LLENO', {
+    detail:
+      limite === 1
+        ? 'Ya entró el primero. ¡Más suerte en la próxima!'
+        : `Ya entraron los primeros ${limite}. ¡Más suerte en la próxima!`,
+    meta: { limite },
+  });
+}
+
+/** El QR como lo publica el lote (T-M401): la época, la franja o el nonce, y la firma. */
+function toQrGuardado({ datos, firma }: QrRetoLeido): QrGuardado {
+  return datos.u === undefined
+    ? { e: datos.e, f: datos.f ?? 0, firma }
+    : { e: datos.e, u: datos.u, firma };
 }
 
 function isNonceRepetido(error: unknown): boolean {

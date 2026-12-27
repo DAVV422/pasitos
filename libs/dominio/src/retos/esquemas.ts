@@ -1,20 +1,8 @@
 import * as z from 'zod';
 import { AUTORIZACIONES_USO } from './fotos';
+import { MODOS_QR, TIPOS_RETO_CREABLES } from './tipos';
 
 /** Retos (HU-207 §2). Los usan el API y el panel. */
-/** HU-322: `foto`, con su instrucción y sus responsables. */
-export const TIPOS_RETO = ['qr', 'otorgado', 'foto'] as const;
-/**
- * Los tipos con responsables: en `foto` revisan las fotos (HU-323); en `otorgado` dan el reto desde
- * su celular, por ejemplo en el stand (HU-415).
- */
-export const TIPOS_RETO_CON_RESPONSABLES = ['foto', 'otorgado'] as const;
-
-export function hasResponsables(tipo: string): boolean {
-  return (TIPOS_RETO_CON_RESPONSABLES as readonly string[]).includes(tipo);
-}
-/** En el piloto: por tiempo y de un solo uso (los otros dos, P2). */
-export const MODOS_QR = ['por_tiempo', 'un_uso'] as const;
 export const ROTACIONES_QR = [15, 30, 60] as const;
 
 export const NOMBRES_MODO_QR: Readonly<
@@ -27,6 +15,14 @@ export const NOMBRES_MODO_QR: Readonly<
   un_uso: {
     titulo: 'QR de un solo uso',
     cuando: 'Para algo uno a uno: cada escaneo genera un QR nuevo en la pantalla.',
+  },
+  bajo_demanda: {
+    titulo: 'QR bajo demanda',
+    cuando: 'Para una sola persona: el operador lo muestra cuando alguien se lo gana.',
+  },
+  usos_limitados: {
+    titulo: 'QR para los primeros en llegar',
+    cuando: 'Cambia cada pocos segundos y deja de valer cuando entran los primeros de la tanda.',
   },
 };
 
@@ -59,9 +55,13 @@ export const esquemaReto = z.object({
     .nullable()
     .default(null),
   enlaces: z.array(esquemaEnlaceReto).max(6).default([]),
-  tipo: z.enum(TIPOS_RETO),
+  tipo: z.enum(TIPOS_RETO_CREABLES),
   modoQr: z.enum(MODOS_QR).default('por_tiempo'),
   rotacionSegundos: z.union([z.literal(15), z.literal(30), z.literal(60)]).default(30),
+  // HU-M402: cuántos entran por tanda. Lo exige el servicio en `usos_limitados`.
+  usosLimite: z.number().int().min(1).max(1_000).nullable().default(null),
+  // HU-M403: un código para escribir debajo del QR. Solo en `por_tiempo`.
+  codigoCorto: z.boolean().default(false),
   puntos: z.number().int().min(1).max(1_000),
   topeTotal: z.number().int().min(1).max(100_000),
   vecesPorPersona: z.number().int().min(1).max(10).default(1),

@@ -6,7 +6,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { findSponsorEnNombre } from '@pasitos/dominio';
+import { FICHAS_RETO, findSponsorEnNombre, TIPOS_RETO_CREABLES } from '@pasitos/dominio';
 import { PanelLateralComponent, SeccionComponent, valorDe } from '@pasitos/panel';
 import { BotonDirective, CampoComponent, FechaHoraDirective } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
@@ -14,6 +14,7 @@ import { RetoComoSeCompletaComponent } from './reto-como-se-completa.component';
 import { RetoEnlacesComponent } from './reto-enlaces.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import {
+  hasCodigoCorto,
   toDatosReto,
   toFormularioReto,
   toSponsorsPorNombre,
@@ -135,43 +136,18 @@ import {
           <fieldset class="flex flex-col gap-2">
             <legend class="mb-1 font-semibold">Tipo</legend>
             <div class="pnl-opciones">
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'qr'"
-                  (change)="set('tipo', 'qr')"
-                />
-                <span class="pnl-opcion__titulo">Con QR</span>
-                <span class="pnl-opcion__detalle"
-                  >La persona escanea el QR que muestran las pantallas del lugar del reto.</span
-                >
-              </label>
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'otorgado'"
-                  (change)="set('tipo', 'otorgado')"
-                />
-                <span class="pnl-opcion__titulo">Otorgado</span>
-                <span class="pnl-opcion__detalle"
-                  >Sin QR: no aparece en las pantallas. Lo dan sus responsables desde el celular
-                  (Dar un reto), o el organizador en Ajustes.</span
-                >
-              </label>
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'foto'"
-                  (change)="set('tipo', 'foto')"
-                />
-                <span class="pnl-opcion__titulo">Con foto</span>
-                <span class="pnl-opcion__detalle">
-                  La persona manda una foto y el equipo la revisa.
-                </span>
-              </label>
+              @for (tipo of tipos; track tipo) {
+                <label class="pnl-opcion">
+                  <input
+                    type="radio"
+                    name="tipo"
+                    [checked]="form().tipo === tipo"
+                    (change)="set('tipo', tipo)"
+                  />
+                  <span class="pnl-opcion__titulo">{{ fichas[tipo].nombre }}</span>
+                  <span class="pnl-opcion__detalle">{{ fichas[tipo].detalle }}</span>
+                </label>
+              }
             </div>
           </fieldset>
         </pnl-seccion>
@@ -252,7 +228,11 @@ import {
             </px-campo>
           </div>
         </pnl-seccion>
-        <pnl-seccion titulo="Avanzado" [plegable]="true" [abierta]="!!form().grupoId">
+        <pnl-seccion
+          titulo="Avanzado"
+          [plegable]="true"
+          [abierta]="!!form().grupoId || form().codigoCorto"
+        >
           <px-campo
             etiqueta="Solo para el grupo"
             [opcional]="true"
@@ -271,6 +251,26 @@ import {
               }
             </select>
           </px-campo>
+          @if (hasCodigoCorto(form())) {
+            <!-- HU-M403 -->
+            <label class="flex items-start gap-2">
+              <input
+                type="checkbox"
+                class="mt-1"
+                data-testid="codigo-corto"
+                aria-describedby="ayuda-codigo-corto"
+                [checked]="form().codigoCorto"
+                (change)="toggleCodigoCorto()"
+              />
+              <span>
+                <span class="font-semibold">Mostrar un código para escribir</span>
+                <span id="ayuda-codigo-corto" class="text-muted block text-secundario">
+                  Un código se comparte por mensaje más fácil que una foto. Úsalo solo si hace
+                  falta.
+                </span>
+              </span>
+            </label>
+          }
         </pnl-seccion>
       }
     </pnl-panel-lateral>
@@ -306,6 +306,9 @@ export class RetoFormularioComponent {
       : 'Cuántas veces se puede completar en total. Va al contrato en Stellar.';
   });
   protected readonly valorDe = valorDe;
+  protected readonly hasCodigoCorto = hasCodigoCorto;
+  protected readonly tipos = TIPOS_RETO_CREABLES;
+  protected readonly fichas = FICHAS_RETO;
 
   protected readonly vistaFormulario = computed(() =>
     toVistaFormulario(this.form(), this.contexto()),
@@ -313,6 +316,10 @@ export class RetoFormularioComponent {
 
   protected set(campo: keyof FormularioReto, valor: string): void {
     this.form.set({ ...this.form(), [campo]: valor } as FormularioReto);
+  }
+
+  protected toggleCodigoCorto(): void {
+    this.form.set({ ...this.form(), codigoCorto: !this.form().codigoCorto });
   }
 
   protected save(evento: Event): void {

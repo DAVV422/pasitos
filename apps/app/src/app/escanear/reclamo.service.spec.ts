@@ -6,7 +6,7 @@ import { SesionAsistente } from '../sesion-asistente';
 import { isQrReto, ReclamoService } from './reclamo.service';
 
 describe('reclamar un QR (HU-310)', () => {
-  const api = { claim: vi.fn() };
+  const api = { claim: vi.fn(), claimConCodigo: vi.fn() };
   const sesion = {
     estado: signal({ saldo: 0, evento: { zonaHoraria: 'America/La_Paz' } } as unknown as EstadoApp),
     set: vi.fn(),
@@ -40,6 +40,36 @@ describe('reclamar un QR (HU-310)', () => {
     await servicio.claim('PX1.a.b');
     expect(servicio.resultado()).toMatchObject({ tipo: 'ganado', reclamo: { saldo: 80 } });
     expect(sesion.set).toHaveBeenCalledWith(expect.objectContaining({ saldo: 80 }));
+  });
+
+  it('HU-M403: con el código escrito, el mensaje dice que escriba el nuevo', async () => {
+    api.claimConCodigo.mockRejectedValue(new ErrorApi('QR_VENCIDO', 422, '', null));
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.claimConCodigo('7K2Q9M');
+    expect(api.claimConCodigo).toHaveBeenCalledWith('7K2Q9M', expect.any(String));
+    expect(servicio.resultado()).toMatchObject({
+      mensaje: 'El código cambió. Escribe el que se ve ahora en la pantalla.',
+    });
+  });
+
+  it('HU-M401: un QR que el operador reemplazó dice que fue cancelado', async () => {
+    api.claim.mockRejectedValue(new ErrorApi('QR_ANULADO', 422, '', null));
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.claim('PX1.a.e');
+    expect(servicio.resultado()).toMatchObject({
+      mensaje: 'Este código fue cancelado. Pide que te muestren uno nuevo.',
+      accion: 'escanear',
+    });
+  });
+
+  it('HU-M401: a los 60 s dice que pida otro, no que escanee de nuevo', async () => {
+    const mensaje = 'Se acabó el tiempo de este código. Pide que te muestren uno nuevo.';
+    api.claim.mockRejectedValue(
+      new ErrorApi('QR_VENCIDO', 422, mensaje, null, [], { bajoDemanda: true }),
+    );
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.claim('PX1.a.f');
+    expect(servicio.resultado()).toMatchObject({ mensaje, accion: 'escanear' });
   });
 
   it('los mensajes de Flujos §5.3, con la hora del evento', async () => {

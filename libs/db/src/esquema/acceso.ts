@@ -314,7 +314,10 @@ export const qrEmitidos = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check('qr_emitidos_modo', sql`${t.modo} in ('por_tiempo', 'un_uso')`),
+    check(
+      'qr_emitidos_modo',
+      sql`${t.modo} in ('por_tiempo', 'un_uso', 'bajo_demanda', 'usos_limitados')`,
+    ),
     check(
       'qr_emitidos_fin_motivo',
       sql`${t.finMotivo} is null or ${t.finMotivo} in ('vencio', 'usado', 'invalidado', 'pausa')`,
@@ -346,21 +349,31 @@ export const escaneos = pgTable(
     qrFranja: integer('qr_franja'),
     qrNonce: text('qr_nonce'),
     metodo: text('metodo').notNull().default('qr'),
+    // T-M402: qué hizo el escaneo (los tipos nuevos suman el desbloqueo, la entrada, la marca…).
+    accion: text('accion').notNull().default('puntos'),
     resultado: text('resultado').notNull(),
     movimientoId: uuid('movimiento_id').references(() => movimientos.id),
     latenciaMs: integer('latencia_ms'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check('escaneos_metodo', sql`${t.metodo} in ('qr')`),
+    check(
+      'escaneos_accion',
+      sql`${t.accion} in ('puntos', 'desbloqueo', 'entrada', 'marca', 'salida')`,
+    ),
+    check('escaneos_metodo', sql`${t.metodo} in ('qr', 'codigo_corto')`),
     check(
       'escaneos_resultado',
-      sql`${t.resultado} in ('aceptado', 'firma_invalida', 'evento_no_activo', 'vencido', 'ya_usado', 'fuera_de_horario', 'solo_para_grupo', 'sin_check_in', 'ya_completado', 'agotado', 'dispositivo_anulado', 'error')`,
+      sql`${t.resultado} in ('aceptado', 'firma_invalida', 'evento_no_activo', 'vencido', 'ya_usado', 'fuera_de_horario', 'solo_para_grupo', 'sin_check_in', 'ya_completado', 'agotado', 'tanda_llena', 'dispositivo_anulado', 'error')`,
     ),
     uniqueIndex('escaneos_nonce_aceptado')
       .on(t.pantallaId, t.qrNonce)
       .where(sql`${t.resultado} = 'aceptado' and ${t.qrNonce} is not null`),
     index('escaneos_evento').on(t.eventoId, t.createdAt),
+    // HU-M402: contar los que ya entraron en la tanda.
+    index('escaneos_tanda')
+      .on(t.pantallaId, t.retoId, t.qrEpoca)
+      .where(sql`${t.resultado} = 'aceptado'`),
     // HU-M201: la A5 busca los escaneos de la persona en los últimos 10 s.
     index('escaneos_asistente').on(t.asistenteId, t.createdAt),
   ],

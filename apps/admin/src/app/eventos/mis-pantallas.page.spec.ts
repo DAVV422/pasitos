@@ -24,7 +24,8 @@ function pantalla(numero: number, extra: Partial<PantallaEnVivo> = {}): Pantalla
     nombre: `Tablet ${String(numero)}`,
     estado: 'activa',
     conectada: true,
-    reto: { id: SELFIE.id, nombre: SELFIE.nombre, entregados: 3, tope: 100 },
+    reto: { id: SELFIE.id, nombre: SELFIE.nombre, entregados: 3, tope: 100, modo: 'por_tiempo' },
+    demandaVenceAt: null,
     fijado: false,
     opciones: [SELFIE, TRIVIA, REDES],
     lugar: STAND_UNO,
@@ -33,7 +34,12 @@ function pantalla(numero: number, extra: Partial<PantallaEnVivo> = {}): Pantalla
   };
 }
 
-const conReto = (r: { id: string; nombre: string }) => ({ ...r, entregados: 0, tope: 100 });
+const conReto = (r: { id: string; nombre: string }) => ({
+  ...r,
+  entregados: 0,
+  tope: 100,
+  modo: 'por_tiempo',
+});
 
 const DATOS: MisPantallas = {
   items: [

@@ -43,16 +43,28 @@ export class ReclamoService {
   readonly resultado = signal<ResultadoReclamo | null>(null);
   private ultimo = { qr: '', at: 0 };
 
-  async claim(qr: string): Promise<void> {
+  claim(qr: string): Promise<void> {
     const ahora = Date.now();
-    if (qr === this.ultimo.qr && ahora - this.ultimo.at < REPETIDO_MS) return;
+    if (qr === this.ultimo.qr && ahora - this.ultimo.at < REPETIDO_MS) return Promise.resolve();
     this.ultimo = { qr, at: ahora };
     navigator.vibrate?.(60);
+    return this.send((clave) => this.api.claim(qr, clave));
+  }
+
+  /** HU-M403: el código que se ve debajo del QR. Volver a escribirlo es a propósito: se envía. */
+  claimConCodigo(codigo: string): Promise<void> {
+    return this.send((clave) => this.api.claimConCodigo(codigo, clave), true);
+  }
+
+  private async send(
+    enviar: (clave: string) => Promise<ReclamoAceptado>,
+    escrito = false,
+  ): Promise<void> {
     this.resultado.set({ tipo: 'verificando' });
     const clave = crypto.randomUUID();
     for (let intento = 0; ; intento++) {
       try {
-        const reclamo = await this.api.claim(qr, clave);
+        const reclamo = await enviar(clave);
         const estado = this.sesion.estado();
         if (estado) this.sesion.set({ ...estado, saldo: reclamo.saldo });
         void this.sesion.refresh();
@@ -69,7 +81,7 @@ export class ReclamoService {
         if (error instanceof ErrorApi && error.code === 'ASISTENTE_SACADO') {
           void this.sesion.refresh();
         }
-        this.resultado.set(this.toError(error));
+        this.resultado.set(this.toError(error, escrito));
         return;
       }
     }
@@ -80,7 +92,7 @@ export class ReclamoService {
   }
 
   /** Los mensajes de Flujos §5.3. */
-  private toError(error: unknown): ResultadoReclamo {
+  private toError(error: unknown, escrito: boolean): ResultadoReclamo {
     if (!(error instanceof ErrorApi)) {
       return {
         tipo: 'error',
@@ -98,7 +110,14 @@ export class ReclamoService {
       ({ tipo: 'error', codigo: error.code, mensaje, accion }) as const;
     switch (error.code) {
       case 'QR_VENCIDO':
-        return conAccion('El código cambió. Escanéalo de nuevo.', 'escanear');
+        // HU-M401: bajo demanda, la pantalla ya no muestra ninguno; el servidor dice qué hacer.
+        if (error.meta['bajoDemanda'] === true) return conAccion(error.detail, 'escanear');
+        return conAccion(
+          escrito
+            ? 'El código cambió. Escribe el que se ve ahora en la pantalla.'
+            : 'El código cambió. Escanéalo de nuevo.',
+          'escanear',
+        );
       case 'RETO_YA_COMPLETADO': {
         const a = hora('completadoAt');
         return conAccion(a ? `Ya completaste este reto a las ${a}.` : 'Ya completaste este reto.');
@@ -113,8 +132,14 @@ export class ReclamoService {
       }
       case 'TOPE_ALCANZADO':
         return conAccion('Este reto ya entregó todos sus premios.');
+      // HU-M402: la tanda se llenó; escanear otra vez no cambia nada.
+      case 'CUPO_DE_TANDA_LLENO':
+        return conAccion(error.detail);
       case 'SIN_CHECK_IN':
         return conAccion('Primero registra tu llegada en la entrada.', 'mi_entrada');
+      // HU-M401: era de Pasitos, pero el operador lo reemplazó o lo anuló.
+      case 'QR_ANULADO':
+        return conAccion(CATALOGO_ERRORES.QR_ANULADO.mensaje, 'escanear');
       case 'QR_INVALIDO':
         return conAccion('Este código no es de Pasitos.', 'escanear');
       case 'SIN_CONEXION':

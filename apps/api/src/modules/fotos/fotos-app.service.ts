@@ -1,15 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { and, count, eq } from 'drizzle-orm';
-import {
-  archivos,
-  asistentes,
-  enviosFoto,
-  eventos,
-  retos,
-  withOrganizacion,
-  type Db,
-} from '@pasitos/db';
+import { archivos, enviosFoto, eventos, retos, withOrganizacion, type Db } from '@pasitos/db';
 import { AppError, FOTOS_POR_HORA, type OrigenFoto } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoAsistente, FirmaVerificada } from '../../common/sesion/asistente';
@@ -17,7 +9,7 @@ import { runIdempotente } from '../acceso/idempotencia';
 import type { ArchivosService } from '../archivos/archivos.service';
 import { Limitador } from '../auth/limitador';
 import type { Reloj } from '../auth/sesiones.service';
-import { isEnGrupo } from '../grupos/grupos-de';
+import { checkEventoEnCurso, checkRetoParaAsistente } from '../retos/comprobaciones';
 
 /** Lo que llega del celular: la foto ya achicada (HU-322 §5). */
 export interface FotoRecibida {
@@ -85,32 +77,12 @@ export class FotosAppService {
             .for('update', { of: retos });
           if (!fila || fila.reto.tipo !== 'foto') throw new AppError('NO_ENCONTRADO');
           const { reto } = fila;
-          if (fila.eventoEstado !== 'en_curso') {
-            throw new AppError('EVENTO_NO_ACTIVO', {
-              detail:
-                fila.eventoEstado === 'pausado'
-                  ? 'Pausamos un momento. Tu foto puede esperar.'
-                  : 'El evento no está en curso.',
-            });
-          }
-          if (
-            reto.estado !== 'activo' ||
-            (reto.disponibleDesde && reto.disponibleDesde > ahora) ||
-            (reto.disponibleHasta && reto.disponibleHasta <= ahora)
-          ) {
-            throw new AppError('RETO_NO_DISPONIBLE');
-          }
-          if (reto.grupoId && !(await isEnGrupo(tx, asistente.asistenteId, reto.grupoId))) {
-            throw new AppError('SOLO_PARA_GRUPO', { detail: 'Este reto es solo para un grupo.' });
-          }
-          // 3. El check-in, si el evento lo pide.
-          if (fila.requiereCheckIn) {
-            const [persona] = await tx
-              .select({ estado: asistentes.estado })
-              .from(asistentes)
-              .where(eq(asistentes.id, asistente.asistenteId));
-            if (persona?.estado !== 'presente') throw new AppError('SIN_CHECK_IN');
-          }
+          checkEventoEnCurso(fila.eventoEstado, {
+            pausado: 'Pausamos un momento. Tu foto puede esperar.',
+            otro: 'El evento no está en curso.',
+          });
+          // 3. Lo común a todos los retos, con el check-in si el evento lo pide.
+          await checkRetoParaAsistente(tx, asistente.asistenteId, reto, fila, ahora);
           // 4 a 6. Lo que ya mandó en este reto.
           const previos = await tx
             .select({ estado: enviosFoto.estado, n: count() })

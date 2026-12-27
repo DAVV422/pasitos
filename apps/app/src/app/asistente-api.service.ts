@@ -441,6 +441,17 @@ export class AsistenteApi {
     );
   }
 
+  /** HU-M403: con el código que muestra la pantalla. */
+  claimConCodigo(codigo: string, clave: string): Promise<ReclamoAceptado> {
+    return firstValueFrom(
+      this.http.post<ReclamoAceptado>(
+        `${BASE}/app/reclamos/codigo`,
+        { codigo },
+        { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
+      ),
+    );
+  }
+
   getCobro(token: string): Promise<VistaCobro> {
     return firstValueFrom(
       this.http.get<VistaCobro>(`${BASE}/app/cobros/${encodeURIComponent(token)}`),

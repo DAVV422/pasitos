@@ -1,4 +1,5 @@
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import {
   eventos,
   lugares,
@@ -7,17 +8,23 @@ import {
   qrRegistro,
   retos,
   withOrganizacion,
+  type Cifrador,
   type Db,
 } from '@pasitos/db';
 import {
   AppError,
   listRetosElegibles,
   pickRetosDePantallas,
+  isModoPorFranja,
   type EstadoSala,
+  type ModoQr,
 } from '@pasitos/dominio';
+import { getFranjaQr } from '@pasitos/firmas';
 import { uuidv7 } from 'uuidv7';
 import type { Reloj } from '../auth/sesiones.service';
 import type { TerminalConectada } from '../terminales/conexion.service';
+import { buildCodigoCorto, FRANJAS_ADELANTE } from './codigos';
+import { countTanda } from './tanda';
 
 /** `GET /sala/estado` (HU-314 §2): todo lo que la tablet necesita para armar su QR. */
 export interface EstadoSalaApi {
@@ -37,7 +44,13 @@ export interface EstadoSalaApi {
     readonly rotacionSegundos: number;
     readonly entregados: number;
     readonly tope: number;
+    /** HU-M402: cuántos entran en esta tanda y cuántos ya entraron. */
+    readonly tanda: { readonly limite: number; readonly usados: number } | null;
+    /** HU-M403: si muestra el código para escribir (se pide a `/sala/codigos`). */
+    readonly codigoCorto: boolean;
   } | null;
+  /** HU-M401: el QR que mostró el operador, mientras vale. */
+  readonly demanda: { readonly nonce: string; readonly venceAt: number } | null;
   readonly proximo: { readonly nombre: string; readonly desde: string } | null;
   readonly epoca: number;
   /** Para que la tablet calcule la franja con la hora del servidor. */
@@ -62,6 +75,13 @@ export interface EstadoSalaApi {
   readonly pestana: boolean;
 }
 
+/** `GET /sala/codigos` (HU-M403). */
+export interface CodigosSala {
+  readonly reto: string | null;
+  readonly epoca: number;
+  readonly items: readonly { readonly franja: number; readonly codigo: string }[];
+}
+
 export interface OpcionReto {
   readonly id: string;
   readonly nombre: string;
@@ -71,7 +91,7 @@ export interface OpcionReto {
 
 export interface QrEmitido {
   readonly reto: string;
-  readonly modo: 'por_tiempo' | 'un_uso';
+  readonly modo: ModoQr;
   readonly epoca: number;
   readonly franja?: number | undefined;
   readonly nonce?: string | undefined;
@@ -85,6 +105,7 @@ export class SalaService {
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
+    private readonly cifrador: Cifrador,
   ) {}
 
   getEstado(terminal: TerminalConectada): Promise<EstadoSalaApi> {
@@ -99,10 +120,14 @@ export class SalaService {
           epoca: pantallas.epoca,
           lugarId: pantallas.lugarId,
           retoFijadoId: pantallas.retoActualId,
+          demandaNonce: pantallas.demandaNonce,
+          demandaRetoId: pantallas.demandaRetoId,
+          demandaVenceAt: pantallas.demandaVenceAt,
           pantallaMadreId: pantallas.pantallaMadreId,
           lugar: lugares.nombre,
           eventoEstado: eventos.estado,
           eventoNombre: eventos.nombre,
+          contratoId: eventos.contratoId,
           pinCambioReto: eventos.pinCambioReto,
         })
         .from(pantallas)
@@ -121,13 +146,16 @@ export class SalaService {
           estado: retos.estado,
           modoQr: retos.modoQr,
           rotacionSegundos: retos.rotacionSegundos,
+          usosLimite: retos.usosLimite,
+          codigoCorto: retos.codigoCorto,
           disponibleDesde: retos.disponibleDesde,
           disponibleHasta: retos.disponibleHasta,
           entregados: retos.entregados,
           topeTotal: retos.topeTotal,
+          topeEnStellar: retos.topeEnStellar,
         })
         .from(retos)
-        .where(and(eq(retos.eventoId, terminal.evento.id), eq(retos.tipo, 'qr')));
+        .where(eq(retos.eventoId, terminal.evento.id));
       const [registro] = await tx
         .select({ nombre: qrRegistro.nombre, registros: qrRegistro.registros })
         .from(qrRegistro)
@@ -158,7 +186,7 @@ export class SalaService {
       const elegidos = pickRetosDePantallas(
         delLugar,
         filas,
-        { estado: pantalla.eventoEstado },
+        { estado: pantalla.eventoEstado, conContrato: pantalla.contratoId !== null },
         ahora,
       );
       const elegido = elegidos.get(pantalla.id) ?? {
@@ -167,6 +195,17 @@ export class SalaService {
         proximo: null,
       };
       const reto = elegido.reto;
+      const tanda =
+        reto?.modoQr === 'usos_limitados' && reto.usosLimite !== null
+          ? {
+              limite: reto.usosLimite,
+              usados: await countTanda(tx, {
+                pantallaId: pantalla.id,
+                retoId: reto.id,
+                epoca: pantalla.epoca,
+              }),
+            }
+          : null;
       // HU-M206: qué pantalla muestra cada reto (esta primero).
       const enPantalla = (retoId: string) => {
         const p = delLugar.find((d) => elegidos.get(d.id)?.reto?.id === retoId);
@@ -190,8 +229,18 @@ export class SalaService {
               rotacionSegundos: reto.rotacionSegundos,
               entregados: reto.entregados,
               tope: reto.topeTotal,
+              tanda,
+              codigoCorto: reto.codigoCorto && reto.modoQr === 'por_tiempo',
             }
           : null,
+        demanda:
+          reto?.modoQr === 'bajo_demanda' &&
+          pantalla.demandaRetoId === reto.id &&
+          pantalla.demandaNonce &&
+          pantalla.demandaVenceAt &&
+          pantalla.demandaVenceAt > ahora
+            ? { nonce: pantalla.demandaNonce, venceAt: pantalla.demandaVenceAt.getTime() }
+            : null,
         proximo: elegido.proximo?.disponibleDesde
           ? {
               nombre: elegido.proximo.nombre,
@@ -214,6 +263,45 @@ export class SalaService {
         pestana: pantalla.pantallaMadreId !== null,
       };
     });
+  }
+
+  /**
+   * HU-M403: los códigos para escribir de las próximas franjas. Vacío si el reto que está en la
+   * pantalla no los usa.
+   */
+  async getCodigos(terminal: TerminalConectada): Promise<CodigosSala> {
+    const { estado, reto, epoca, horaServidor } = await this.getEstado(terminal);
+    if (estado !== 'activa' || !reto?.codigoCorto) {
+      return { reto: reto?.id ?? null, epoca, items: [] };
+    }
+    const secreto = await withOrganizacion(this.db, terminal.organizacionId, async (tx) => {
+      const leer = async () => {
+        const [fila] = await tx
+          .select({ cifrado: pantallas.codigoSecretoCifrado })
+          .from(pantallas)
+          .where(eq(pantallas.id, terminal.id));
+        return fila?.cifrado ?? null;
+      };
+      const guardado = await leer();
+      if (guardado) return this.cifrador.decrypt(guardado);
+      // La primera vez. Si otro pedido lo creó a la vez, vale el suyo.
+      await tx
+        .update(pantallas)
+        .set({ codigoSecretoCifrado: this.cifrador.encrypt(randomBytes(32)) })
+        .where(and(eq(pantallas.id, terminal.id), isNull(pantallas.codigoSecretoCifrado)));
+      const creado = await leer();
+      if (!creado) throw new AppError('TERMINAL_DESCONECTADA');
+      return this.cifrador.decrypt(creado);
+    });
+    const actual = getFranjaQr(horaServidor, reto.rotacionSegundos);
+    return {
+      reto: reto.id,
+      epoca,
+      items: Array.from({ length: FRANJAS_ADELANTE }, (_, i) => {
+        const franja = actual + i;
+        return { franja, codigo: buildCodigoCorto(secreto, { reto: reto.numero, epoca, franja }) };
+      }),
+    };
   }
 
   /**
@@ -247,8 +335,8 @@ export class SalaService {
           retoId: i.reto,
           modo: i.modo,
           epoca: i.epoca,
-          franja: i.modo === 'por_tiempo' ? (i.franja ?? null) : null,
-          nonce: i.modo === 'un_uso' ? (i.nonce ?? null) : null,
+          franja: isModoPorFranja(i.modo) ? (i.franja ?? null) : null,
+          nonce: isModoPorFranja(i.modo) ? null : (i.nonce ?? null),
           inicioAt: new Date(i.inicioAt),
           finAt: i.finAt ? new Date(i.finAt) : null,
           finMotivo: i.finMotivo ?? null,

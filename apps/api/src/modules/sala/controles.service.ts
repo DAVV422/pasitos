@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, gte, ne, sql } from 'drizzle-orm';
 import {
   escaneos,
@@ -12,8 +13,14 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError, listRetosElegibles, pickRetosDePantallas } from '@pasitos/dominio';
-import { MAXIMO_PESTANAS, type AccionPantalla } from '@pasitos/dominio/esquemas';
+import {
+  AppError,
+  DEMANDA_SEGUNDOS,
+  listRetosElegibles,
+  pickRetosDePantallas,
+  type AccionPantalla,
+} from '@pasitos/dominio';
+import { MAXIMO_PESTANAS } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import { Limitador } from '../auth/limitador';
@@ -41,7 +48,11 @@ const OUTBOX_POR_ACCION: Readonly<Record<AccionPantalla, string>> = {
   pausar: 'pantalla.pausada',
   reanudar: 'pantalla.reanudada',
   cambiar_reto: 'pantalla.reto',
+  mostrar_qr: 'pantalla.demanda',
 };
+
+/** HU-M401: *Pausar*, *Generar otro* y *Cambiar de reto* anulan el QR que mostró el operador. */
+const SIN_DEMANDA = { demandaNonce: null, demandaRetoId: null, demandaVenceAt: null } as const;
 
 export interface DatosControl {
   readonly accion: AccionPantalla;
@@ -69,7 +80,7 @@ export class ControlesPantallaService {
 
   /**
    * Desde la tablet: el PIN, con su bloqueo guardado en la pantalla. T-M202: si el evento no lo
-   * pide, *Cambiar de reto* va sin PIN; *Pausar* y *Generar otro* lo piden siempre.
+   * pide, *Cambiar de reto* va sin PIN; los demás lo piden siempre (*Mostrar QR* entrega puntos).
    */
   async controlDesdeTablet(
     terminal: TerminalConectada,
@@ -232,6 +243,8 @@ export class ControlesPantallaService {
           estado: pantallas.estado,
           lugarId: pantallas.lugarId,
           retoFijadoId: pantallas.retoActualId,
+          demandaRetoId: pantallas.demandaRetoId,
+          demandaVenceAt: pantallas.demandaVenceAt,
           pantallaMadreId: pantallas.pantallaMadreId,
           ultimoContactoAt: pantallas.ultimoContactoAt,
           lugarNombre: lugares.nombre,
@@ -243,14 +256,14 @@ export class ControlesPantallaService {
         .orderBy(pantallas.numero);
       const filasRetos = await this.listRetos(tx, contexto.eventoId);
       const [evento] = await tx
-        .select({ estado: eventos.estado })
+        .select({ estado: eventos.estado, contratoId: eventos.contratoId })
         .from(eventos)
         .where(eq(eventos.id, contexto.eventoId));
       const ahora = this.reloj.now();
       const elegidos = pickRetosDePantallas(
         filas,
         filasRetos,
-        { estado: evento?.estado ?? '' },
+        { estado: evento?.estado ?? '', conContrato: !!evento?.contratoId },
         ahora,
       );
       const visibles = soloSuyas
@@ -278,8 +291,14 @@ export class ControlesPantallaService {
                   nombre: reto.nombre,
                   entregados: reto.entregados,
                   tope: reto.topeTotal,
+                  modo: reto.modoQr,
                 }
               : null,
+            // HU-M401: hasta cuándo vale el QR que mostró el operador.
+            demandaVenceAt:
+              reto && p.demandaRetoId === reto.id && p.demandaVenceAt && p.demandaVenceAt > ahora
+                ? p.demandaVenceAt.toISOString()
+                : null,
             fijado: p.retoFijadoId !== null,
             opciones: this.getOpciones(filasRetos, p.lugarId, ahora),
           };
@@ -298,7 +317,7 @@ export class ControlesPantallaService {
    */
   getHistorial(contexto: ContextoEvento, pantallaId: string, desde: Date | undefined) {
     if (contexto.rol === 'registrador') {
-      return Promise.resolve({ qr: [], aceptados: 0, rechazos: [] });
+      return Promise.resolve({ qr: [], aceptados: 0, conCodigo: 0, rechazos: [] });
     }
     if (contexto.rol === 'operador_stand' && !contexto.terminales.pantallas.includes(pantallaId)) {
       throw new AppError('NO_ENCONTRADO');
@@ -323,7 +342,11 @@ export class ControlesPantallaService {
         .orderBy(desc(qrEmitidos.inicioAt))
         .limit(300);
       const porResultado = await tx
-        .select({ resultado: escaneos.resultado, total: count() })
+        .select({
+          resultado: escaneos.resultado,
+          total: count(),
+          conCodigo: sql<number>`count(*) filter (where ${escaneos.metodo} = 'codigo_corto')::int`,
+        })
         .from(escaneos)
         .where(and(eq(escaneos.pantallaId, pantallaId), gte(escaneos.createdAt, inicio)))
         .groupBy(escaneos.resultado);
@@ -339,6 +362,8 @@ export class ControlesPantallaService {
           invalidadoPor: getNombreCorto(q.invalidadoPor),
         })),
         aceptados: porResultado.find((r) => r.resultado === 'aceptado')?.total ?? 0,
+        // HU-M403: de los aceptados, cuántos escribieron el código.
+        conCodigo: porResultado.find((r) => r.resultado === 'aceptado')?.conCodigo ?? 0,
         rechazos: porResultado
           .filter((r) => r.resultado !== 'aceptado')
           .sort((a, b) => b.total - a.total)
@@ -374,18 +399,18 @@ export class ControlesPantallaService {
     const { accion } = paso.datos;
     const ahora = this.reloj.now();
     let cambios: Partial<typeof pantallas.$inferInsert>;
+    let retoId = paso.datos.retoId ?? null;
     switch (accion) {
       case 'generar_otro':
-        cambios = { epoca: pantalla.epoca + 1 };
+        cambios = { ...SIN_DEMANDA, epoca: pantalla.epoca + 1 };
         break;
       case 'pausar':
-        cambios = { estado: 'pausada', epoca: pantalla.epoca + 1 };
+        cambios = { ...SIN_DEMANDA, estado: 'pausada', epoca: pantalla.epoca + 1 };
         break;
       case 'reanudar':
-        cambios = { estado: 'activa', epoca: pantalla.epoca + 1 };
+        cambios = { ...SIN_DEMANDA, estado: 'activa', epoca: pantalla.epoca + 1 };
         break;
       case 'cambiar_reto': {
-        const retoId = paso.datos.retoId ?? null;
         if (retoId) {
           // Solo retos con QR del lugar y en horario.
           const opciones = this.getOpciones(
@@ -398,7 +423,17 @@ export class ControlesPantallaService {
           // HU-M209: un reto agotado no se elige (el que ya está fijado puede quedarse).
           if (opcion.agotado && retoId !== pantalla.retoFijadoId) throw errorRetoAgotado();
         }
-        cambios = { retoActualId: retoId, epoca: pantalla.epoca + 1 };
+        cambios = { ...SIN_DEMANDA, retoActualId: retoId, epoca: pantalla.epoca + 1 };
+        break;
+      }
+      case 'mostrar_qr': {
+        retoId = await this.getRetoBajoDemanda(tx, paso.eventoId, pantalla, ahora);
+        // Tocar otra vez reemplaza el anterior. La época no cambia: el nonce ya es otro.
+        cambios = {
+          demandaNonce: randomBytes(16).toString('base64url'),
+          demandaRetoId: retoId,
+          demandaVenceAt: new Date(ahora.getTime() + DEMANDA_SEGUNDOS * 1000),
+        };
         break;
       }
     }
@@ -407,14 +442,18 @@ export class ControlesPantallaService {
       .set({ ...cambios, updatedAt: ahora })
       .where(eq(pantallas.id, pantalla.id));
     // HU-M205: fijar o soltar un reto cambia el reparto de las demás pantallas del lugar.
-    if (accion === 'cambiar_reto' && (paso.datos.retoId ?? null) !== pantalla.retoFijadoId) {
+    if (accion === 'cambiar_reto' && retoId !== pantalla.retoFijadoId) {
       await notifyHermanas(tx, { ...pantalla, eventoId: paso.eventoId });
     }
     await tx.insert(outbox).values({
       id: uuidv7(),
       tipo: OUTBOX_POR_ACCION[accion],
       eventoId: paso.eventoId,
-      payload: { eventoId: paso.eventoId, pantallaId: pantalla.id, epoca: cambios.epoca },
+      payload: {
+        eventoId: paso.eventoId,
+        pantallaId: pantalla.id,
+        epoca: cambios.epoca ?? pantalla.epoca,
+      },
     });
     await this.bitacora.record(tx, {
       actor: paso.actor,
@@ -424,7 +463,7 @@ export class ControlesPantallaService {
       objeto: { tipo: 'pantalla', id: pantalla.id, nombre: pantalla.nombre },
       despues: {
         accion,
-        ...(accion === 'cambiar_reto' ? { retoId: paso.datos.retoId ?? null } : {}),
+        ...(accion === 'cambiar_reto' || accion === 'mostrar_qr' ? { retoId } : {}),
       },
     });
     return {
@@ -432,6 +471,63 @@ export class ControlesPantallaService {
       estado: cambios.estado ?? pantalla.estado,
       epoca: cambios.epoca ?? pantalla.epoca,
     };
+  }
+
+  /**
+   * HU-M401: el reto que está ahora en la pantalla, si es bajo demanda y puede dar puntos. El mismo
+   * reparto que ve la tablet (HU-M205).
+   */
+  private async getRetoBajoDemanda(
+    tx: Tx,
+    eventoId: string,
+    pantalla: { readonly id: string; readonly lugarId: string | null },
+    ahora: Date,
+  ): Promise<string> {
+    const [evento] = await tx
+      .select({ estado: eventos.estado, contratoId: eventos.contratoId })
+      .from(eventos)
+      .where(eq(eventos.id, eventoId));
+    const delLugar = await tx
+      .select({
+        id: pantallas.id,
+        numero: pantallas.numero,
+        estado: pantallas.estado,
+        lugarId: pantallas.lugarId,
+        retoFijadoId: pantallas.retoActualId,
+      })
+      .from(pantallas)
+      .where(
+        and(
+          eq(pantallas.eventoId, eventoId),
+          pantalla.lugarId
+            ? eq(pantallas.lugarId, pantalla.lugarId)
+            : eq(pantallas.id, pantalla.id),
+        ),
+      );
+    const elegido = pickRetosDePantallas(
+      delLugar,
+      await this.listRetos(tx, eventoId),
+      { estado: evento?.estado ?? '', conContrato: !!evento?.contratoId },
+      ahora,
+    ).get(pantalla.id);
+    switch (elegido?.estado) {
+      case 'evento_no_activo':
+        throw new AppError('EVENTO_NO_ACTIVO');
+      case 'preparando':
+        throw new AppError('RETO_EN_PREPARACION');
+      case 'agotado':
+        throw errorRetoAgotado();
+      case 'pausada':
+        throw new AppError('VALIDACION', {
+          detail: 'La pantalla está en pausa. Reanúdala para mostrar el QR.',
+        });
+    }
+    if (elegido?.reto?.modoQr !== 'bajo_demanda') {
+      throw new AppError('VALIDACION', {
+        detail: 'El reto que está en la pantalla no usa el QR bajo demanda.',
+      });
+    }
+    return elegido.reto.id;
   }
 
   /**
@@ -524,9 +620,10 @@ export class ControlesPantallaService {
         disponibleHasta: retos.disponibleHasta,
         entregados: retos.entregados,
         topeTotal: retos.topeTotal,
+        topeEnStellar: retos.topeEnStellar,
       })
       .from(retos)
-      .where(and(eq(retos.eventoId, eventoId), eq(retos.tipo, 'qr')));
+      .where(eq(retos.eventoId, eventoId));
   }
 
   /** Los retos que se pueden elegir con *Cambiar de reto* (la regla vive en `libs/dominio`). */

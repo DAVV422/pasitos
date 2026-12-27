@@ -36,6 +36,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
   sin_check_in: 'Todavía no marcó su asistencia: que pase primero por la puerta.',
   cancelado: 'Su registro está cancelado. Consulta con el organizador.',
   no_encontrado: 'No encontramos a esta persona en el evento.',
+  en_preparacion: 'Este reto se está preparando. Intenta de nuevo en un momento.',
   no_se_pudo: 'No se pudo dar el reto. Intenta de nuevo.',
 };
 

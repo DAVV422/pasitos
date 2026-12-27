@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { hasQr } from '@pasitos/dominio';
 import {
   IconoComponent,
   RetoTarjetaComponent as PxRetoTarjetaComponent,
@@ -35,7 +36,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
           >
             <px-icono nombre="image" [tamano]="18" />{{ textoFoto() }}
           </a>
-        } @else if (r.tipo === 'qr') {
+        } @else if (hasQr(r)) {
           <a
             pxRetoAccion
             routerLink="/escanear"
@@ -56,6 +57,7 @@ export class RetoTarjetaComponent {
   /** La tarjeta lleva al detalle (`/retos/:id`, HU-309) y muestra el comienzo de la descripción; en el detalle, no. */
   readonly enlace = input(true);
 
+  protected readonly hasQr = hasQr;
   protected readonly tarjeta = computed((): RetoTarjeta => {
     const r = this.reto();
     const { estado, desde, completadoAt } = r.estadoPersona;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { getComoSeCompleta, type EnlaceReto } from '@pasitos/dominio';
+import { getComoSeCompleta, hasQr, type EnlaceReto } from '@pasitos/dominio';
 import { PestanasComponent } from '@pasitos/panel';
 import {
   IconoComponent,
@@ -103,7 +103,7 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             >
               <px-icono nombre="image" [tamano]="18" />Sacar foto
             </span>
-          } @else if (r.tipo === 'qr') {
+          } @else if (hasQr(r)) {
             <span
               pxRetoAccion
               class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
@@ -169,6 +169,7 @@ export class RetoVistaPreviaComponent {
     { clave: 'lista', texto: 'En la lista' },
   ];
   /** Primero el detalle: es donde se lee la descripción. */
+  protected readonly hasQr = hasQr;
   protected readonly pantallaActiva = signal<'detalle' | 'lista'>('detalle');
   protected readonly elegido = signal<EstadoVista>('disponible');
   /** Si se borra la hora de inicio mientras se mira *Todavía no empieza*, vuelve a *Por hacer*. */

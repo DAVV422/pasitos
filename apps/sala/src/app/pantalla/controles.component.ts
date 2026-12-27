@@ -16,7 +16,7 @@ const CIERRE_MS = 30_000;
 
 /**
  * Los controles de la tablet (HU-315 §3): un botón discreto en una esquina, el PIN y los botones
- * grandes de *Generar otro* y *Pausar*, que siempre piden el PIN (T-M202). Cambiar de reto está en
+ * grandes de *Mostrar QR* (HU-M401), *Generar otro* y *Pausar*, que siempre piden el PIN (T-M202). Cambiar de reto está en
  * su propio botón (HU-M206). Se cierran solos a los 30 s sin uso.
  */
 @Component({
@@ -46,6 +46,30 @@ const CIERRE_MS = 30_000;
             <sala-teclado-pin (pin)="pin.set($event)" (tecla)="error.set(null)" />
           } @else {
             <h2 class="text-center text-lejos-texto font-extrabold">Controles</h2>
+            @if (bajoDemanda()) {
+              <!-- HU-M401: siempre con PIN, porque cada QR entrega puntos. -->
+              <button
+                pxBoton
+                type="button"
+                class="h-16 text-lejos-texto"
+                data-testid="mostrar-qr"
+                [cargando]="enviando()"
+                [disabled]="agotado() || pausada()"
+                [attr.aria-describedby]="agotado() || pausada() ? 'motivo-mostrar-qr' : null"
+                (click)="run('mostrar_qr')"
+              >
+                <px-icono nombre="scan" [tamano]="22" />Mostrar QR
+              </button>
+              @if (agotado() || pausada()) {
+                <p id="motivo-mostrar-qr" class="text-muted text-center">
+                  {{
+                    agotado()
+                      ? 'Este reto ya llegó a su límite de participación.'
+                      : 'Reanuda la pantalla para mostrar el QR.'
+                  }}
+                </p>
+              }
+            }
             <button
               pxBoton
               type="button"
@@ -90,6 +114,9 @@ export class ControlesComponent {
   private readonly api = inject(SalaApi);
 
   readonly pausada = input(false);
+  /** HU-M401: el reto de la pantalla usa el QR bajo demanda. */
+  readonly bajoDemanda = input(false);
+  readonly agotado = input(false);
   /** Antes de que el servidor confirme: la pausa esconde el QR al instante. */
   readonly optimista = output<'pausada' | 'activa' | null>();
   /** El servidor confirmó: hay que volver a pedir el estado. */

@@ -16,7 +16,10 @@ const AGOTADO: EstadoSala = {
     rotacionSegundos: 30,
     entregados: 2,
     tope: 2,
+    tanda: null,
+    codigoCorto: false,
   },
+  demanda: null,
   proximo: null,
   epoca: 0,
   horaServidor: Date.now(),
@@ -36,6 +39,99 @@ const AGOTADO: EstadoSala = {
   pinCambioReto: false,
   pestana: false,
 };
+
+/** La página con ese estado; `emitir` simula un aviso en vivo. */
+async function renderPantalla(estado: EstadoSala) {
+  const oyentes = new Map<string, (aviso: { datos: unknown }) => void>();
+  const api = {
+    getEstado: vi.fn(async () => estado),
+    getCodigos: vi.fn(),
+    recordEmitidos: vi.fn(),
+  };
+  await TestBed.configureTestingModule({
+    imports: [PantallaPage],
+    providers: [
+      { provide: SalaApi, useValue: api },
+      { provide: Router, useValue: { navigate: vi.fn(async () => true) } },
+      { provide: TerminalActual, useValue: { id: () => null, url: (u: string) => u } },
+      {
+        provide: EnVivoService,
+        useValue: {
+          connect: () => ({
+            on: (tipo: string, fn: (aviso: { datos: unknown }) => void) => oyentes.set(tipo, fn),
+            close: () => undefined,
+          }),
+        },
+      },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(PantallaPage);
+  await (fixture.componentInstance as unknown as { loadEstado(): Promise<void> }).loadEstado();
+  fixture.detectChanges();
+  const html = fixture.nativeElement as HTMLElement;
+  const texto = (id: string) =>
+    html.querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+  const emitir = (tipo: string, datos: unknown) => {
+    oyentes.get(tipo)?.({ datos });
+    fixture.detectChanges();
+  };
+  return { fixture, html, texto, emitir };
+}
+
+function conReto(reto: Partial<NonNullable<EstadoSala['reto']>>, extra: Partial<EstadoSala> = {}) {
+  if (!AGOTADO.reto) throw new Error('Falta el reto de prueba');
+  return {
+    ...AGOTADO,
+    estado: 'activa',
+    horaServidor: Date.now(),
+    reto: { ...AGOTADO.reto, entregados: 0, tope: 100, ...reto },
+    ...extra,
+  } as EstadoSala;
+}
+
+describe('los modos de QR de la etapa 1 de M4', () => {
+  it('HU-M401: sin que el operador lo muestre no hay QR; al usarse vuelve a la espera', async () => {
+    const espera = await renderPantalla(conReto({ modo: 'bajo_demanda' }));
+    expect(espera.texto('sin-qr')).toBe('El equipo muestra el QR cuando te lo ganas');
+    expect(espera.html.querySelector('px-qr')).toBeNull();
+    espera.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const demanda = { nonce: 'aB3dE5fG7hJ9kL1mN3pQ5r', venceAt: Date.now() + 60_000 };
+    const mostrado = await renderPantalla(conReto({ modo: 'bajo_demanda' }, { demanda }));
+    expect(mostrado.texto('sin-qr')).toBeNull();
+    expect(mostrado.texto('demanda')).toMatch(/^Para una sola persona · (59|60) s$/);
+    mostrado.emitir('contador.actualizado', {
+      retoId: 'r-1',
+      entregados: 1,
+      nonceUsado: demanda.nonce,
+    });
+    expect(mostrado.texto('sin-qr')).toBe('El equipo muestra el QR cuando te lo ganas');
+    mostrado.fixture.destroy();
+  });
+
+  it('HU-M402: cuántos quedan en la tanda, y sin QR cuando entraron los primeros', async () => {
+    const tanda = { limite: 10, usados: 7 };
+    const p = await renderPantalla(conReto({ modo: 'usos_limitados', tanda }));
+    expect(p.texto('tanda')).toBe('Quedan 3 de 10');
+    // La cuenta de otra pantalla del lugar no es la de esta.
+    p.emitir('contador.actualizado', {
+      retoId: 'r-1',
+      pantallaId: 'p-otra',
+      entregados: 8,
+      tanda: { limite: 10, usados: 10 },
+    });
+    expect(p.texto('tanda')).toBe('Quedan 3 de 10');
+    p.emitir('contador.actualizado', {
+      retoId: 'r-1',
+      pantallaId: 'p-1',
+      entregados: 11,
+      tanda: { limite: 10, usados: 10 },
+    });
+    expect(p.texto('sin-qr')).toBe('¡Ya entraron los primeros 10!');
+    p.fixture.destroy();
+  });
+});
 
 describe('Pantalla de sala con el reto agotado (HU-M209)', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

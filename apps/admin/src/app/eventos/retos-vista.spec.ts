@@ -41,6 +41,18 @@ function buildReto(datos: Partial<RetoPanel> = {}): RetoPanel {
   } as RetoPanel;
 }
 
+describe('los modos de QR de la etapa 1 de M4', () => {
+  it('el límite por tanda solo va en su modo, y el código para escribir solo por tiempo', () => {
+    const f = toFormularioReto(buildReto({ codigoCorto: true, usosLimite: 25 }));
+    expect(toDatosReto(f)).toMatchObject({ usosLimite: null, codigoCorto: true });
+    expect(toDatosReto({ ...f, modoQr: 'usos_limitados' })).toMatchObject({
+      usosLimite: 25,
+      codigoCorto: false,
+    });
+    expect(toDatosReto({ ...f, tipo: 'otorgado' }).codigoCorto).toBe(false);
+  });
+});
+
 describe('reglas de vista de los retos (T-M309)', () => {
   it('el formulario de un reto vuelve a dar los mismos datos', () => {
     expect(toDatosReto(toFormularioReto(buildReto()))).toMatchObject({

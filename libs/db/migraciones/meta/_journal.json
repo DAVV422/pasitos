@@ -428,6 +428,34 @@
       "when": 1797000000000,
       "tag": "0060_lotes_version_contenido",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0061_base_tipos_de_reto",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797200000000,
+      "tag": "0062_qr_bajo_demanda",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0063_qr_usos_limitados",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0064_codigo_corto",
+      "breakpoints": true
     }
   ]
 }

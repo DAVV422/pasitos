@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { EncabezadoPaginaComponent, AvisoComponent, LectorQrComponent } from '@pasitos/ui';
 import { SesionAsistente } from '../sesion-asistente';
 import { Router } from '@angular/router';
+import { IngresarCodigoComponent } from './ingresar-codigo.component';
 import { getTokenCobro, isQrReto, ReclamoService } from './reclamo.service';
 import { ResultadoReclamoComponent } from './resultado-reclamo.component';
 
@@ -15,6 +16,7 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
   imports: [
     EncabezadoPaginaComponent,
     AvisoComponent,
+    IngresarCodigoComponent,
     LectorQrComponent,
     ResultadoReclamoComponent,
   ],
@@ -36,6 +38,8 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
       @if (ajeno()) {
         <px-aviso variante="advertencia">Este código no es de Pasitos.</px-aviso>
       }
+      <!-- HU-M403: no depende del permiso de la cámara. -->
+      <app-ingresar-codigo (codigo)="onCodigo($event)" />
     }
   `,
 })
@@ -76,6 +80,10 @@ export class EscanearPage {
     }
     this.ajeno.set(false);
     void this.reclamos.claim(texto);
+  }
+
+  protected onCodigo(codigo: string): void {
+    void this.reclamos.claimConCodigo(codigo);
   }
 
   protected reset(): void {

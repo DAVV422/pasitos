@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { hasQr } from '../retos/tipos';
 
 /**
  * Ciclo de vida del evento (HU-205 §3, Modelo §11.1). Volver a borrador no existe; cerrar
@@ -103,7 +104,7 @@ export function buildListaChequeo(datos: DatosChequeo): {
       enlace: 'retos',
     },
     ...activos
-      .filter((r) => r.tipo === 'qr' && !r.tienePantalla)
+      .filter((r) => hasQr(r) && !r.tienePantalla)
       .map((r): ItemChequeo => ({
         clave: 'retos_con_pantalla',
         ok: false,

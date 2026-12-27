@@ -1,3 +1,6 @@
+import { isEnPreparacion } from '../retos/preparacion';
+import { hasQr, MODOS_QR } from '../retos/tipos';
+
 /**
  * Qué reto muestra una pantalla (HU-314 §2 y HU-M205). Puro: lo usan `GET /sala/estado` y *Mis
  * pantallas*.
@@ -12,10 +15,14 @@
  *
  * El tope no cuenta para el reparto: un reto agotado se queda en su pantalla (HU-M209).
  */
-export type EstadoSala = 'activa' | 'pausada' | 'agotado' | 'espera' | 'evento_no_activo';
-
-/** Los modos de QR del piloto: *bajo demanda* y *usos limitados* son P2. */
-export const MODOS_QR_PILOTO = ['por_tiempo', 'un_uso'] as const;
+export type EstadoSala =
+  | 'activa'
+  | 'pausada'
+  | 'agotado'
+  /** T-M402: el reto todavía no entró en el contrato, o espera que suba su tope. */
+  | 'preparando'
+  | 'espera'
+  | 'evento_no_activo';
 
 export interface RetoDeSala {
   readonly id: string;
@@ -29,6 +36,13 @@ export interface RetoDeSala {
   readonly disponibleHasta: Date | null;
   readonly entregados: number;
   readonly topeTotal: number;
+  readonly topeEnStellar?: number | null;
+}
+
+/** El evento de la pantalla. */
+export interface EventoDeSala {
+  readonly estado: string;
+  readonly conContrato?: boolean;
 }
 
 export interface PantallaParaReto {
@@ -54,9 +68,7 @@ export interface RetoElegido<T extends RetoDeSala> {
 
 function isMostrable(reto: RetoDeSala): boolean {
   return (
-    reto.estado === 'activo' &&
-    reto.tipo === 'qr' &&
-    (MODOS_QR_PILOTO as readonly string[]).includes(reto.modoQr)
+    reto.estado === 'activo' && hasQr(reto) && (MODOS_QR as readonly string[]).includes(reto.modoQr)
   );
 }
 
@@ -89,7 +101,7 @@ function compareAgenda(a: RetoDeSala, b: RetoDeSala): number {
 export function pickRetoDePantalla<T extends RetoDeSala>(
   pantalla: PantallaParaReto,
   retos: readonly T[],
-  evento: { readonly estado: string },
+  evento: EventoDeSala,
   ahora: Date,
   hermanas: readonly PantallaHermana[] = [],
 ): RetoElegido<T> {
@@ -113,6 +125,10 @@ export function pickRetoDePantalla<T extends RetoDeSala>(
   if (pantalla.estado === 'pausada') return { estado: 'pausada', reto, proximo };
   if (!reto) return { estado: 'espera', reto: null, proximo };
   if (reto.entregados >= reto.topeTotal) return { estado: 'agotado', reto, proximo };
+  const enRed = { ...reto, topeEnStellar: reto.topeEnStellar ?? null };
+  if (isEnPreparacion(enRed, evento.conContrato ?? false)) {
+    return { estado: 'preparando', reto, proximo };
+  }
   return { estado: 'activa', reto, proximo };
 }
 
@@ -148,7 +164,7 @@ export function pickRetosDePantallas<
 >(
   pantallas: readonly P[],
   retos: readonly T[],
-  evento: { readonly estado: string },
+  evento: EventoDeSala,
   ahora: Date,
 ): Map<string, RetoElegido<T>> {
   return new Map(

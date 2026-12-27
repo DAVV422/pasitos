@@ -1,5 +1,11 @@
-import { findSponsorEnNombre, type RolEvento } from '@pasitos/dominio';
-import { hasResponsables } from '@pasitos/dominio/esquemas';
+import {
+  findSponsorEnNombre,
+  hasQr,
+  hasResponsables,
+  type ModoQr,
+  type RolEvento,
+  type TipoCreable,
+} from '@pasitos/dominio';
 import { getUrlArchivo } from '@pasitos/panel';
 import type { FilaContenido, RetoPanel } from './eventos-api.service';
 import type { GrupoPanel } from './grupos-api.service';
@@ -37,9 +43,12 @@ export interface FormularioReto {
   nombre: string;
   descripcion: string;
   enlaces: readonly EnlaceForm[];
-  tipo: 'qr' | 'otorgado' | 'foto';
-  modoQr: 'por_tiempo' | 'un_uso';
+  tipo: TipoCreable;
+  modoQr: ModoQr;
   rotacionSegundos: string;
+  // HU-M402 y HU-M403.
+  usosLimite: string;
+  codigoCorto: boolean;
   puntos: string;
   topeTotal: string;
   vecesPorPersona: string;
@@ -63,6 +72,8 @@ export const VACIO: FormularioReto = {
   tipo: 'qr',
   modoQr: 'por_tiempo',
   rotacionSegundos: '30',
+  usosLimite: '10',
+  codigoCorto: false,
   puntos: '10',
   topeTotal: '100',
   vecesPorPersona: '1',
@@ -97,6 +108,8 @@ export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
         tipo: reto.tipo === 'verificacion_ci' ? 'otorgado' : reto.tipo,
         modoQr: reto.modoQr,
         rotacionSegundos: String(reto.rotacionSegundos),
+        usosLimite: String(reto.usosLimite ?? VACIO.usosLimite),
+        codigoCorto: reto.codigoCorto ?? false,
         puntos: String(reto.puntos),
         topeTotal: String(reto.topeTotal),
         vecesPorPersona: String(reto.vecesPorPersona),
@@ -114,6 +127,11 @@ export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
     : VACIO;
 }
 
+/** HU-M403: el código para escribir solo va con el QR *por tiempo*. */
+export function hasCodigoCorto(f: Pick<FormularioReto, 'tipo' | 'modoQr'>): boolean {
+  return hasQr(f) && f.modoQr === 'por_tiempo';
+}
+
 export function toDatosReto(f: FormularioReto) {
   return {
     nombre: f.nombre.trim(),
@@ -127,10 +145,12 @@ export function toDatosReto(f: FormularioReto) {
     tipo: f.tipo,
     modoQr: f.modoQr,
     rotacionSegundos: Number(f.rotacionSegundos),
+    usosLimite: f.modoQr === 'usos_limitados' ? Number(f.usosLimite) : null,
+    codigoCorto: hasCodigoCorto(f) && f.codigoCorto,
     puntos: Number(f.puntos),
     topeTotal: Number(f.topeTotal),
     vecesPorPersona: Number(f.vecesPorPersona),
-    lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+    lugarId: hasQr(f) ? f.lugarId || null : null,
     disponibleDesde: toIso(f.desde),
     disponibleHasta: toIso(f.hasta),
     sponsorId: f.sponsorId || null,
@@ -220,7 +240,7 @@ export function toVistaFormulario(f: FormularioReto, contexto: ContextoRetos): R
         .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
       tipo: f.tipo,
       puntos: Number(f.puntos) || 0,
-      lugarId: f.tipo === 'qr' ? f.lugarId || null : null,
+      lugarId: hasQr(f) ? f.lugarId || null : null,
       instruccionFoto: f.instruccionFoto.trim() || null,
       desde: toIso(f.desde),
       hasta: toIso(f.hasta),

@@ -40,10 +40,13 @@ export class LibroRepository {
         entregados: retos.entregados,
         vecesPorPersona: retos.vecesPorPersona,
         estado: retos.estado,
+        topeEnStellar: retos.topeEnStellar,
+        contratoId: eventos.contratoId,
       })
       .from(retos)
+      .innerJoin(eventos, eq(eventos.id, retos.eventoId))
       .where(eq(retos.id, retoId))
-      .for('update');
+      .for('update', { of: retos });
     return fila ?? null;
   }
 

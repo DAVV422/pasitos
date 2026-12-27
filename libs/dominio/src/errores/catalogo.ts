@@ -304,6 +304,12 @@ export const CATALOGO_ERRORES = {
     title: 'QR vencido',
     mensaje: 'Este QR ya venció. Escanea el que se ve ahora en la pantalla.',
   },
+  // HU-M401: el operador mostró otro, o pausó, generó otro o cambió de reto.
+  QR_ANULADO: {
+    status: 422,
+    title: 'QR cancelado',
+    mensaje: 'Este código fue cancelado. Pide que te muestren uno nuevo.',
+  },
   QR_REGISTRO_INVALIDO: {
     status: 404,
     title: 'QR de registro inválido',
@@ -419,6 +425,29 @@ export const CATALOGO_ERRORES = {
     status: 422,
     title: 'Reto no disponible',
     mensaje: 'Este reto no está activo ahora.',
+  },
+  // HU-M402: el servicio pone el número (`detail`).
+  CUPO_DE_TANDA_LLENO: {
+    status: 409,
+    title: 'Tanda completa',
+    mensaje: 'Ya entraron los primeros. ¡Más suerte en la próxima!',
+  },
+  // HU-M403: el código para escribir de una pantalla.
+  CODIGO_CORTO_INVALIDO: {
+    status: 422,
+    title: 'Código incorrecto',
+    mensaje: 'Ese código no es correcto. Revisa el que se ve ahora en la pantalla.',
+  },
+  CODIGO_CORTO_REPETIDO: {
+    status: 409,
+    title: 'Código repetido',
+    mensaje: 'Escríbelo de nuevo cuando cambie.',
+  },
+  // T-M402: todavía no entró en el contrato del evento, o espera que suba su tope.
+  RETO_EN_PREPARACION: {
+    status: 409,
+    title: 'Reto en preparación',
+    mensaje: 'Este reto se está preparando. Intenta de nuevo en un momento.',
   },
   RETO_CON_PARTICIPACIONES: {
     status: 409,

@@ -140,11 +140,17 @@ export const retos = pgTable(
     entregados: integer('entregados').notNull().default(0),
     estado: text('estado').notNull().default('activo'),
     registradoEnStellarAt: timestamp('registrado_en_stellar_at', { withTimezone: true }),
+    // T-M402: el tope que conoce el contrato. Nulo = nunca entró.
+    topeEnStellar: integer('tope_en_stellar'),
     // HU-207: cómo se completa y dónde. Los modos de P2 quedan en el CHECK para después.
     descripcion: text('descripcion'),
     enlaces: jsonb('enlaces').$type<readonly EnlaceReto[]>().notNull().default([]),
     modoQr: text('modo_qr').notNull().default('por_tiempo'),
     rotacionSegundos: integer('rotacion_segundos').notNull().default(30),
+    // HU-M402: cuántas personas entran por tanda, en `usos_limitados`.
+    usosLimite: integer('usos_limite'),
+    // HU-M403: si la pantalla muestra también un código para escribir (solo `por_tiempo`).
+    codigoCorto: boolean('codigo_corto').notNull().default(false),
     // Las pantallas de este lugar lo muestran (HU-209). Sin FK aquí: `lugares` está en contenido.ts.
     lugarId: uuid('lugar_id'),
     disponibleDesde: timestamp('disponible_desde', { withTimezone: true }),
@@ -184,6 +190,11 @@ export const retos = pgTable(
       'retos_modo_qr',
       sql`${t.modoQr} in ('por_tiempo', 'un_uso', 'bajo_demanda', 'usos_limitados')`,
     ),
+    check('retos_usos_limite', sql`${t.usosLimite} is null or ${t.usosLimite} between 1 and 1000`),
+    check(
+      'retos_usos_limite_modo',
+      sql`${t.modoQr} <> 'usos_limitados' or ${t.usosLimite} is not null`,
+    ),
     check('retos_rotacion', sql`${t.rotacionSegundos} in (15, 30, 60)`),
     check(
       'retos_horario',
@@ -215,6 +226,14 @@ export const pantallas = pgTable(
     controlesBloqueadosHasta: timestamp('controles_bloqueados_hasta', { withTimezone: true }),
     estado: text('estado').notNull().default('desconectada'),
     retoActualId: uuid('reto_actual_id').references((): AnyPgColumn => retos.id),
+    // HU-M401: el QR que mostró el operador, el reto para el que vale y hasta cuándo.
+    demandaNonce: text('demanda_nonce'),
+    demandaRetoId: uuid('demanda_reto_id').references((): AnyPgColumn => retos.id, {
+      onDelete: 'set null',
+    }),
+    demandaVenceAt: timestamp('demanda_vence_at', { withTimezone: true }),
+    // HU-M403: con este secreto (cifrado) el servidor calcula los códigos para escribir.
+    codigoSecretoCifrado: bytea('codigo_secreto_cifrado'),
     sessionTokenHash: bytea('session_token_hash').unique(),
     conectadaPor: uuid('conectada_por').references(() => usuarios.id),
     conectadaAt: timestamp('conectada_at', { withTimezone: true }),

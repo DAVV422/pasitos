@@ -89,9 +89,6 @@ export const esquemaDarReto = z.object({
   nota: z.string().trim().max(300).optional(),
 });
 
-/** Los retos que D y C pueden dar por cumplidos a mano (HU-412). El carnet tiene su flujo. */
-export const TIPOS_RETO_MANUALES = ['otorgado', 'qr', 'encuesta', 'foto'] as const;
-
 /**
  * Canjear un premio a mano desde el panel (HU-412): la persona, los premios y el motivo. Queda un
  * canje confirmado con su comprobante, sin mesa.

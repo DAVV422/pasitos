@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { esquemaReclamo } from '@pasitos/dominio/esquemas';
+import { esquemaReclamo, esquemaReclamoCodigo } from '@pasitos/dominio/esquemas';
 import {
   Asistente,
   AsistenteActual,
@@ -23,5 +23,21 @@ export class ReclamosController {
     @Body() cuerpo: unknown,
   ) {
     return this.reclamos.claim(asistente, esquemaReclamo.parse(cuerpo).qr, firma);
+  }
+
+  /** HU-M403: con el código que muestra la pantalla debajo del QR. */
+  @Post('reclamos/codigo')
+  @Asistente({ firmado: true, momento: 'reclamo', participa: true })
+  @HttpCode(201)
+  claimConCodigo(
+    @AsistenteActual() asistente: ContextoAsistente,
+    @Firma() firma: FirmaVerificada,
+    @Body() cuerpo: unknown,
+  ) {
+    return this.reclamos.claimConCodigo(
+      asistente,
+      esquemaReclamoCodigo.parse(cuerpo).codigo,
+      firma,
+    );
   }
 }

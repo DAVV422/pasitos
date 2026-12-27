@@ -74,7 +74,8 @@ export class ContratoService {
     const salt = await ContratoService.buildSalt(eventoId);
     const contratoId = this.stellar.computeContratoId(salt);
     const retos = await this.repositorio.listRetosActivos(eventoId);
-    if (!(await this.stellar.existsContrato(contratoId))) {
+    const yaExistia = await this.stellar.existsContrato(contratoId);
+    if (!yaExistia) {
       await this.execute(eventoId, {
         operacion: 'deploy',
         salt,
@@ -87,10 +88,15 @@ export class ContratoService {
       });
     }
     await this.repositorio.setContratoId(eventoId, contratoId);
-    await this.repositorio.markRetosRegistrados(
-      eventoId,
-      retos.map((r) => r.numero),
-    );
+    if (yaExistia) {
+      // Se creó en un intento anterior: los retos pueden haber cambiado desde entonces.
+      await this.syncRetos(eventoId);
+    } else {
+      await this.repositorio.markRetosRegistrados(
+        eventoId,
+        retos.map((r) => [r.numero, r.topeTotal] as const),
+      );
+    }
     this.logger.log({ eventoId, contratoId }, 'Contrato del evento creado');
     await this.registerPantallas(eventoId);
     return contratoId;
@@ -102,17 +108,22 @@ export class ContratoService {
     const retos = await this.repositorio.listRetosActivos(eventoId);
     const nuevos: ParNumerico[] = [];
     const subidas: ParNumerico[] = [];
+    // Los que la red ya tiene al día: si se cayó antes de anotarlo, el reto no queda esperando.
+    const alDia: ParNumerico[] = [];
     for (const reto of retos) {
       const enRed = await this.stellar.getReto(contratoId, reto.numero);
       if (!enRed) {
         nuevos.push([reto.numero, reto.topeTotal]);
       } else if (reto.topeTotal > enRed.tope) {
         subidas.push([reto.numero, reto.topeTotal]);
-      } else if (reto.topeTotal < enRed.tope) {
-        this.logger.warn(
-          { eventoId, reto: reto.numero },
-          'El tope bajó en la base, pero en la red no se puede bajar',
-        );
+      } else {
+        alDia.push([reto.numero, enRed.tope]);
+        if (reto.topeTotal < enRed.tope) {
+          this.logger.warn(
+            { eventoId, reto: reto.numero },
+            'El tope bajó en la base, pero en la red no se puede bajar',
+          );
+        }
       }
     }
     if (nuevos.length > 0) {
@@ -121,10 +132,7 @@ export class ContratoService {
     for (const [reto, tope] of subidas) {
       await this.execute(eventoId, { operacion: 'raise_tope', contratoId, reto, tope });
     }
-    await this.repositorio.markRetosRegistrados(
-      eventoId,
-      [...nuevos, ...subidas].map(([numero]) => numero),
-    );
+    await this.repositorio.markRetosRegistrados(eventoId, [...alDia, ...nuevos, ...subidas]);
   }
 
   /** Registra las llaves de las pantallas conectadas, juntas en una llamada, con la hora del ledger. */

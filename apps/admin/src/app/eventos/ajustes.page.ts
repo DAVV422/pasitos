@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CATEGORIAS_AJUSTE, TIPOS_MOTIVO_AJUSTE, type TipoMotivoAjuste } from '@pasitos/dominio';
-import { TIPOS_RETO_MANUALES } from '@pasitos/dominio/esquemas';
+import { isRetoManual } from '@pasitos/dominio';
 import { AvisosService, getMensajeError, PestanasComponent } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
@@ -33,6 +33,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
   sin_check_in: 'Sin check-in: márcalo en la puerta primero',
   cancelado: 'Su registro está cancelado',
   no_encontrado: 'No hay nadie con ese código en este evento',
+  en_preparacion: 'El reto se está preparando: intenta de nuevo en un momento',
   no_se_pudo: 'No se pudo: intenta de nuevo',
 };
 
@@ -461,7 +462,7 @@ export class AjustesPage {
   // HU-412: dar por cumplido (todos menos el del carnet, que tiene su flujo).
   protected readonly motivoReto = signal('');
   protected readonly retosManuales = computed(() =>
-    this.retos().filter((r) => (TIPOS_RETO_MANUALES as readonly string[]).includes(r.tipo)),
+    this.retos().filter((r) => isRetoManual(r.tipo)),
   );
   protected readonly pideMotivoReto = computed(() => {
     const reto = this.retos().find((r) => r.id === this.retoId());

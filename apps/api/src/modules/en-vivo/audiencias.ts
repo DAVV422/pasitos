@@ -123,10 +123,12 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         : null;
     }
 
+    // `demanda` (HU-M401): el operador mostró un QR. El nonce lo pide la tablet: no viaja aquí.
     case 'pantalla.epoca':
     case 'pantalla.pausada':
     case 'pantalla.reanudada':
     case 'pantalla.reto':
+    case 'pantalla.demanda':
       return veLaPantalla(suscriptor, texto(payload, 'pantallaId'))
         ? { evento: aviso.tipo, datos }
         : null;
@@ -241,6 +243,16 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
       }
       return suscriptor.tipo === 'asistente'
         ? { evento: 'contenido.actualizado', datos: {}, agrupar: 'contenido' }
+        : null;
+
+    // T-M402: el reto entró en el contrato (o subió su tope): las pantallas vuelven solas al QR.
+    case 'reto.registrado':
+      return suscriptor.tipo === 'pantalla' || isEquipo(suscriptor, ORGANIZADORES)
+        ? {
+            evento: 'reto.registrado',
+            datos: { retoId: texto(payload, 'retoId') },
+            agrupar: 'reto_registrado',
+          }
         : null;
 
     // HU-M209: un reto llegó a su tope. Un aviso (no una alerta) para D y C, y para el operador de
