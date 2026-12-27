@@ -1,6 +1,7 @@
 # Política de privacidad de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.4 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-11
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.5 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-27
+> ✅ **1.5 vigente desde el 27/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-27'`): el organizador puede pedir el **correo** como obligatorio, opcional o no pedirlo; hasta ahora siempre era opcional (§2, §8 y §11). Además, el menú de la app que se llamaba *Mi cuenta* ahora dice **Perfil** (HU-M301). Va junto con los [términos 1.4](03-terminos-y-condiciones.md).
 > ✅ **1.4 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma las **listas para sorteos**. El organizador y el coorganizador pueden descargar la lista de quienes cumplieron un reto o canjearon un premio, **con el carnet completo**. Hasta ahora el organizador solo veía el carnet oculto. Cambian §2 (carnet), §4, §6, §7 y el anexo. Va junto con los [términos 1.3](03-terminos-y-condiciones.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte (decidido el 11/12).
 > ✅ **1.3 aprobada el 02/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-02'`): Pasitos pasa de **piloto a beta** (§1 y donde decía *"en el piloto"*); las fotos de los retos **ya no se borran a los 30 o 90 días**; se guardan para que la persona las vea y las descargue en *Mi cuenta → Mis fotos*. Solo las inapropiadas se siguen borrando a los 7 días. Cambian §2 (fotos), §7, §8 y el anexo.
 > ✅ **1.2 vigente desde el 21/11/2026:** suma el **número de celular** del asistente (HU-411): solo si el evento lo pide, para que el organizador lo contacte; Pasitos no manda mensajes. Cambian §2, §4, §6, §7, §8 y §11.
@@ -9,7 +10,7 @@
 
 ---
 
-**Versión:** beta 1.4 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.5 · **Vigente desde:** {vigenteDesde}
 
 En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo y qué puedes hacer con ellos. Lo escribimos en palabras simples.
 
@@ -32,7 +33,7 @@ Contacto para temas de privacidad: **{correoPrivacidad}**.
 | Dato | De dónde viene | Obligatorio |
 |---|---|---|
 | Nombre | De la lista del organizador, de lo que le dices al registrador o de lo que escribes al registrarte con el QR del evento | Sí |
-| Correo electrónico | De la lista del organizador, del registrador o de lo que escribes | No |
+| Correo electrónico | De la lista del organizador, de lo que le dices al registrador o de lo que escribes, si el evento lo pide | **Solo si el evento lo pide como obligatorio** |
 | **Número de celular** | De la lista del organizador, de lo que le dices al registrador o de lo que escribes, si el evento lo pide | **Solo si el evento lo pide como obligatorio** |
 | **Carnet de identidad** | Lo escribes tú, si el evento lo pide, o el registrador desde tu documento | **Solo si el evento lo pide** |
 | Código de asistente (por ejemplo `A-0231`) | Lo crea Pasitos para ese evento | Sí |
@@ -55,8 +56,8 @@ Algunos eventos piden el carnet para **comprobar que cada persona participa una 
 
 - **Las ve el equipo del reto y el organizador,** para darte los puntos.
 - Al procesarla, **le quitamos los datos ocultos** (la ubicación GPS, el modelo de la cámara) y guardamos un resumen de la imagen para detectar fotos repetidas entre cuentas.
-- **Usarla en redes es aparte:** solo si lo autorizaste. Puedes **retirar la autorización** cuando quieras en *Mi cuenta → Mis fotos*: deja de estar en las descargas para redes. Si ya se había descargado, avisamos al organizador para que no la publique.
-- **Las ves y las descargas** en *Mi cuenta → Mis fotos*: las aprobadas, las rechazadas (con el motivo) y las que están en revisión. Una foto rechazada por inapropiada no se muestra.
+- **Usarla en redes es aparte:** solo si lo autorizaste. Puedes **retirar la autorización** cuando quieras en *Perfil → Mis fotos*: deja de estar en las descargas para redes. Si ya se había descargado, avisamos al organizador para que no la publique.
+- **Las ves y las descargas** en *Perfil → Mis fotos*: las aprobadas, las rechazadas (con el motivo) y las que están en revisión. Una foto rechazada por inapropiada no se muestra.
 - **Se guardan** para que las sigas teniendo después del evento. **Las inapropiadas se borran del servidor 7 días después del cierre**: queda que mandaste una foto, sin la imagen. Si quieres que borremos las tuyas, escríbenos (sección 8).
 
 ### Si formas parte del equipo de un evento o de Pasitos
@@ -166,14 +167,14 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 
 Puedes pedirnos:
 - **Saber** qué datos tuyos tenemos.
-- **Corregirlos** si están mal, por ejemplo tu nombre, tu correo, tu celular o tu carnet. El nombre, el correo, el celular y el carnet (si todavía no se verificó) los puedes corregir tú en *Mi cuenta → Mis datos*. El celular también lo puedes **borrar** ahí, salvo que el evento lo pida como obligatorio y todavía no haya cerrado.
+- **Corregirlos** si están mal, por ejemplo tu nombre, tu correo, tu celular o tu carnet. El nombre, el correo, el celular y el carnet (si todavía no se verificó) los puedes corregir tú en *Perfil → Mis datos*. Si recibiste una invitación, tu correo es el de esa invitación: para cambiarlo, habla con el equipo del evento. El celular y el correo con el que te registraste también los puedes **borrar** ahí, salvo que el evento los pida como obligatorios y todavía no haya cerrado.
 - **Borrar** tus fotos, una vez cerrado el evento, y tu carnet y los datos técnicos de tu dispositivo antes de los plazos.
-- **Retirar la autorización** de uso de una foto, en *Mi cuenta → Mis fotos*.
+- **Retirar la autorización** de uso de una foto, en *Perfil → Mis fotos*.
 - **Oponerte** a que usemos tus datos para algo en particular.
 
 Escríbenos a **{correoPrivacidad}**. Te responderemos en un plazo de **15 días hábiles**. Si la consulta es sobre un evento, podemos pedirle ayuda al organizador.
 
-En la app, en *Mi cuenta → Mi dispositivo*, ves qué celular tiene tu entrada, el historial de cambios y si alguien intentó usarla desde otro dispositivo.
+En la app, en *Perfil → Mi dispositivo*, ves qué celular tiene tu entrada, el historial de cambios y si alguien intentó usarla desde otro dispositivo.
 
 ## 9. Cómo cuidamos tus datos
 
@@ -192,7 +193,7 @@ Si borras los datos del navegador, pierdes el acceso, pero no tus puntos: pide u
 
 ## 11. Datos que no pedimos
 
-Como asistente, solo te pedimos tu **nombre** y, si quieres, tu **correo**. **El carnet y el celular, solo si el evento los pide**, y las fotos, solo en los retos que las piden. **No pedimos tu edad, tu dirección ni datos de pago.**
+Como asistente, solo te pedimos tu **nombre**. **El correo, el celular y el carnet, solo si el evento los pide**, y las fotos, solo en los retos que las piden. **No pedimos tu edad, tu dirección ni datos de pago.**
 
 **Menores de edad:** Pasitos no pide la edad. Si un menor participa, lo hace con el permiso de sus padres o tutores, y las fotos donde aparezcan menores solo se mandan con ese permiso.
 

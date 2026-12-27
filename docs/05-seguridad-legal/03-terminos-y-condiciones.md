@@ -1,6 +1,7 @@
 # Términos y condiciones de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.3 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-11
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.4 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-27
+> ✅ **1.4 vigente desde el 27/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-27'`): el menú de la app que se llamaba *Mi cuenta* ahora dice **Perfil** (§2 y §5). No cambia ninguna regla. Va junto con la [política 1.5](04-politica-de-privacidad.md).
 > ✅ **1.3 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma los **sorteos**. §4: qué es un sorteo en Pasitos, quién entra (quien cumplió un reto o canjeó un premio, sin trampa) y que las reglas, el premio y los permisos son del organizador. §7: cómo usa el equipo una lista para sorteo. §10: Pasitos no organiza los sorteos. Va junto con la [política 1.4](04-politica-de-privacidad.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte a los asistentes.
 > ✅ **1.2 aprobada el 02/12/2026:** Pasitos pasa de **piloto a beta** (el piloto fue la Expo Fitness); para los asistentes sigue siendo gratis y las condiciones con cada organizador se acuerdan con el equipo (§1 y §10). §5: las fotos se ven y se descargan en *Mis fotos* y ya no se borran a los 30 o 90 días (solo las inapropiadas). Va junto con la [política 1.3](04-politica-de-privacidad.md).
 > ✅ **1.1 aprobada el 19/11/2026.** Escrita para que **no dependa de una razón social ni de una dirección**: el responsable es el equipo del proyecto, y el §13 dice qué pasa cuando Pasitos se constituya. La [sección final](#textos-cortos-para-la-app) tiene los textos que se muestran en la app.
@@ -8,7 +9,7 @@
 
 ---
 
-**Versión:** beta 1.3 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.4 · **Vigente desde:** {vigenteDesde}
 
 Estos términos explican las reglas para usar Pasitos. Al vincular tu celular a un evento, al registrarte con el QR de un evento o al aceptar una invitación para formar parte de su equipo, los aceptas junto con la [Política de privacidad](04-politica-de-privacidad.md).
 
@@ -31,7 +32,7 @@ Pasitos es la herramienta. **Cada evento lo organiza y lo controla su organizado
 2. **Una entrada, un dispositivo.** Si vinculas otro, el anterior deja de funcionar.
 3. **Cuida tu acceso:** no compartas tu enlace de invitación ni tu celular desbloqueado. Quien tenga tu dispositivo vinculado puede usar tus puntos.
 4. **Si pierdes el acceso** (cambiaste de celular, borraste el navegador o se te acabó la batería), pide un acceso nuevo en la puerta. Tus puntos no se pierden.
-5. **Si ves algo raro** en *Mi cuenta → Mi dispositivo*, toca **No fui yo** y acércate a la puerta.
+5. **Si ves algo raro** en *Perfil → Mi dispositivo*, toca **No fui yo** y acércate a la puerta.
 6. **Los puntos se ganan después del check-in,** si el evento lo pide: primero pasa por la puerta para que registren tu llegada.
 7. **Los datos que escribes tienen que ser tuyos y verdaderos.** Si te registras con el QR del evento, usa tu nombre real y, si el evento lo pide, tu carnet de identidad.
 
@@ -64,8 +65,8 @@ Algunos retos se completan **mandando una foto**.
 - **Si aparecen otras personas,** mándala solo si están de acuerdo. **Si aparecen menores de edad, solo con el permiso de sus padres o tutores.**
 - No se permiten fotos con desnudos, violencia, contenido ofensivo o que dañen a alguien. El equipo del evento puede **rechazarlas** y, si son inapropiadas, avisar al organizador.
 - **El equipo del reto y el organizador ven tu foto** para darte los puntos.
-- **Usarla en redes es aparte:** solo si lo autorizas al mandarla. Algunos retos piden esa autorización para participar; el reto lo dice antes de que mandes la foto. Puedes **retirar la autorización** cuando quieras en *Mi cuenta → Mis fotos*: no se usa en las publicaciones que vengan. Lo que ya se publicó antes de que la retires lo maneja el organizador.
-- **Tus fotos las ves y las descargas** en *Mi cuenta → Mis fotos*, también después del evento. Las inapropiadas se borran del servidor después del cierre; las demás se guardan, como dice la [Política de privacidad](04-politica-de-privacidad.md#7-cuánto-tiempo-los-guardamos).
+- **Usarla en redes es aparte:** solo si lo autorizas al mandarla. Algunos retos piden esa autorización para participar; el reto lo dice antes de que mandes la foto. Puedes **retirar la autorización** cuando quieras en *Perfil → Mis fotos*: no se usa en las publicaciones que vengan. Lo que ya se publicó antes de que la retires lo maneja el organizador.
+- **Tus fotos las ves y las descargas** en *Perfil → Mis fotos*, también después del evento. Las inapropiadas se borran del servidor después del cierre; las demás se guardan, como dice la [Política de privacidad](04-politica-de-privacidad.md#7-cuánto-tiempo-los-guardamos).
 
 ## 6. Juego limpio
 
@@ -142,7 +143,7 @@ Estos textos aparecen en la app y en el panel, cada uno con un enlace al documen
 > Acepto que el organizador de {evento} y Pasitos usen esta foto en sus redes y su difusión del evento. Si en la foto hay menores de edad, la mando con el permiso de sus padres o tutores.
 
 **En el registro en la puerta** (pantalla del registrador, antes de **Generar QR de asistente**):
-> Informa a la persona: *"Vamos a registrar tu nombre (y tu correo, si quieres) para este evento. Al escanear, vas a ver los términos en tu celular."*
+> Informa a la persona: *"Vamos a registrar tu nombre (y tu correo y tu celular, si el evento los pide) para este evento. Al escanear, vas a ver los términos en tu celular."*
 
 **Al aceptar una invitación al equipo:**
 > Al aceptar, te comprometes a usar los datos de los asistentes solo para este evento y a registrar únicamente a personas reales que estén presentes. Todas tus acciones quedan registradas. *Términos* · *Política de privacidad*

@@ -86,6 +86,7 @@ Menú **Evento → Configuración**. Tiene varias pestañas:
 | **Tope de registros del evento** y **tope por registrador** | Cuántas personas se pueden registrar en la puerta, en total o por cada registrador. Vacío: sin límite | Úsalo si te preocupa que se creen invitados falsos |
 | **Pedir el carnet al registrarse** | Se pide el carnet (opcional para la persona) en el autorregistro y en la puerta | Solo si vas a verificar carnets |
 | **Puntos por verificar** | Lo que gana la persona cuando alguien del equipo verifica su carnet físico | Por ejemplo, 30 |
+| **Pedir el correo al registrarse** | Obligatorio, opcional o no pedirlo, en el autorregistro y en la puerta. Quien está en tu lista de invitados usa el de su invitación | Opcional. Con correo, a quien registras en la puerta le llega un aviso con su código |
 | **Pedir el celular al registrarse** | Para poder contactar a la persona por WhatsApp | Opcional |
 | **Pedir el PIN para cambiar de reto en las pantallas** | Si está marcada, cambiar el reto que muestra una pantalla (o abrir otro reto en otra pestaña) pide el PIN de la pantalla. *Pausar* y *Generar otro* lo piden siempre. Al desmarcarla, el panel te advierte que cualquiera que toque la pantalla podrá cambiar el reto. Se puede cambiar con el evento en curso: las pantallas abiertas lo toman sin recargar | Marcada (es lo que viene). Desmárcala en ferias llenas, donde el operador del stand cambia de reto muchas veces y no tiene tiempo para el PIN |
 
@@ -421,7 +422,7 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **El nombre y el correo** de los asistentes se conservan como historial del evento.
 - **Los datos técnicos del celular** (para detectar trampas) se borran solos **30 días después del cierre**.
 - **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
-- **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Mi cuenta → Mis fotos*.
+- **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Perfil → Mis fotos*.
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 

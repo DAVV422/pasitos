@@ -66,7 +66,7 @@ Las tablets de la mesa y de las pantallas **no usan la cuenta de nadie**: se *co
 | **Premio** | Lo que se canjea con puntos en la mesa. Tiene stock y, a veces, un máximo por persona |
 | **Check-in** | Marcar que la persona llegó. **Sin check-in, no gana puntos** |
 | **Código de asistente** | Código corto de cada persona en el evento, por ejemplo `A-0231`. Sirve para buscarla |
-| **Mi entrada** | La pantalla de la app del asistente con su QR personal y su código |
+| **Mi entrada** | El QR personal y el código del asistente. Está arriba en su **Perfil**, en la app |
 | **QR de asistente** | QR de un solo uso que genera la puerta para vincular el celular de una persona |
 | **QR de registro** | QR con el que la gente crea su propia cuenta del evento, sin estar en la lista |
 | **Comprobante** | Código de un canje, por ejemplo `C-4821`. Se muestra igual en la mesa y en el celular |

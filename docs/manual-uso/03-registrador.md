@@ -52,7 +52,7 @@ La meta es atender a cada persona en **unos 5 segundos** si ya trae su entrada. 
 
 Para quien ya abrió su invitación antes del evento.
 
-1. Pídele que abra **Mi entrada** en la app de Pasitos.
+1. Pídele que abra **Perfil** en la app de Pasitos: arriba está **Mi entrada**, con su QR.
 2. Toca **Escanear entrada** y apunta a su QR.
 3. Se abre su **ficha**: **compara el nombre con la persona**.
 4. Toca **Marcar presente**. Listo: ya puede ganar puntos.
@@ -91,7 +91,7 @@ Para quien está en la lista pero **todavía no tiene Pasitos en su celular**.
 Solo aparece si el organizador activó el registro en la puerta.
 
 1. Toca **Registrar a alguien nuevo**.
-2. Escribe **Nombre y apellido** (obligatorio) y, si la persona quiere, su **correo**. Si el evento lo pide, también su **celular** y su **carnet**.
+2. Escribe **Nombre y apellido** (obligatorio). Si el evento los pide, también su **correo**, su **celular** y su **carnet**; los obligatorios no dicen *opcional*.
 3. Antes de guardar, el sistema puede preguntarte *"¿Es alguna de estas personas?"*: si ya estaba en la lista, **elígela** en vez de crear otra.
 4. Guarda. La persona queda **presente** al instante y queda anotado que **tú** la registraste.
 5. Sigue con el **flujo 3** desde el paso 2 para vincular su celular.

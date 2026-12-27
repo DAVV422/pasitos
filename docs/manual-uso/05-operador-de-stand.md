@@ -165,7 +165,7 @@ Algunos retos no tienen QR: los das tú cuando la persona cumplió (hizo la demo
 
 1. En tu celular, entra al panel, abre el evento y toca **Dar un reto** (en *Juego*).
 2. Si tienes más de un reto, elige cuál vas a dar. Con uno solo, entra directo.
-3. Toca **Escanear Mi entrada** y apunta al QR que la persona muestra en su app (*Mi entrada*). Si no puede mostrarlo, toca **Buscar** y escribe su nombre o su código (`A-0123`).
+3. Toca **Escanear Mi entrada** y apunta al QR que la persona muestra en su app (en **Perfil**, arriba). Si no puede mostrarlo, toca **Buscar** y escribe su nombre o su código (`A-0123`).
 4. Revisa que el **nombre** sea el de la persona que tienes enfrente.
 5. Si quieres, escribe una **nota** (por ejemplo, *"Hizo la demo completa"*). La ve el organizador en el historial.
 6. Toca **Dar +20 puntos**. Verás *"Listo ✓"* con su saldo nuevo, y a la persona le llegan al instante en su app.
