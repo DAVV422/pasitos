@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -102,7 +103,8 @@ import { SesionAsistente } from '../sesion-asistente';
               <div>
                 <p class="font-semibold">Tus {{ e.evento.nombrePuntos }}</p>
                 <p
-                  class="font-display text-display font-extrabold tabular-nums"
+                  class="font-display text-display font-extrabold tabular-nums transition-transform duration-500"
+                  [class.scale-110]="cambio()"
                   [class.text-muted]="e.evento.estado === 'cerrado'"
                   data-testid="saldo"
                 >
@@ -365,6 +367,9 @@ export class InicioPage {
       .join(' · ');
   }
 
+  /** El saldo se agranda un momento cuando cambia (`saldo.actualizado`). */
+  protected readonly cambio = signal(false);
+
   constructor() {
     // La bienvenida del autorregistro se muestra una sola vez.
     inject(DestroyRef).onDestroy(() => {
@@ -374,5 +379,17 @@ export class InicioPage {
 
     const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+
+    let anterior: number | null = null;
+    let apagar: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const saldo = this.sesion.estado()?.saldo ?? null;
+      if (anterior !== null && saldo !== null && saldo !== anterior) {
+        this.cambio.set(true);
+        clearTimeout(apagar);
+        apagar = setTimeout(() => this.cambio.set(false), 900);
+      }
+      anterior = saldo;
+    });
   }
 }

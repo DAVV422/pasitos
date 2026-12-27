@@ -134,6 +134,15 @@ describe('InicioPage', () => {
     expect((await render(null)).textContent).toContain('Cargando');
   });
 
+  it('el saldo se agranda un momento solo cuando cambia', async () => {
+    const html = await render(estadoDe({}));
+    const saldo = html.querySelector('[data-testid="saldo"]');
+    expect(saldo?.classList).not.toContain('scale-110');
+    sesion.estado.set({ ...estadoDe({}), saldo: 100 });
+    await vi.waitFor(() => expect(saldo?.classList).toContain('scale-110'));
+    await vi.waitFor(() => expect(saldo?.classList).not.toContain('scale-110'), { timeout: 2000 });
+  });
+
   it('en curso: el saldo, el progreso y los retos para hacer', async () => {
     const html = await render(estadoDe());
     expect(html.querySelector('[data-testid="saldo"]')?.textContent?.trim()).toBe('80');

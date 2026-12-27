@@ -127,7 +127,8 @@ function newNonce(): string {
                     </p>
                   }
                   <p
-                    class="font-display text-lejos-subtitulo font-extrabold tabular-nums"
+                    class="font-display text-lejos-subtitulo font-extrabold tabular-nums transition-transform duration-300"
+                    [class.scale-125]="destello()"
                     [class.text-success]="destello()"
                     aria-live="polite"
                     data-testid="contador"
