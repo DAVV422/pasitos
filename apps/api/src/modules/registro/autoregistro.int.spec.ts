@@ -331,6 +331,7 @@ describe('Autorregistro en la app (HU-320)', () => {
       ciVerificado: false,
       celular: null,
       pideCelular: 'opcional',
+      pideCorreo: 'opcional',
     });
 
     const cuerpo = JSON.stringify({ ci: '7654321 SC', email: 'carla@example.com' });
@@ -470,6 +471,61 @@ describe('Autorregistro en la app (HU-320)', () => {
     for (const numero of ['71234567', '61234567', '1123456789']) {
       expect(JSON.stringify(filas)).not.toContain(numero);
     }
+  });
+
+  it('correo: obligatorio lo exige y avisa a quien le falta; con No pedir se ignora', async () => {
+    const setPedirCorreo = (modo: 'no' | 'opcional' | 'obligatorio') =>
+      base.sistema.db
+        .update(eventos)
+        .set({ pedirCorreo: modo })
+        .where(eq(eventos.id, evento.eventoId));
+    const getEstado = async (navegador: Navegador) =>
+      (
+        await api.app.inject({
+          method: 'GET',
+          url: '/api/v1/app/estado',
+          headers: { cookie: navegador.cookie ?? '' },
+        })
+      ).json();
+    const qrId = await newQr();
+    // Opcional (por defecto): entra sin correo.
+    const antes = await newNavegador();
+    await abrir(qrId, antes);
+    expect((await registrar(antes, { nombre: 'Corina Antes' })).statusCode).toBe(201);
+    expect((await getEstado(antes)).asistente.correoPendiente).toBe(false);
+
+    await setPedirCorreo('obligatorio');
+    expect((await getEstado(antes)).asistente.correoPendiente).toBe(true);
+    const falta = await newNavegador();
+    await abrir(qrId, falta);
+    const sinCorreo = await registrar(falta, { nombre: 'Corina Falta' });
+    expect(sinCorreo.statusCode).toBe(400);
+    expect(sinCorreo.json().errors[0]).toMatchObject({ field: 'email', code: 'CORREO_REQUERIDO' });
+    expect(
+      (await registrar(falta, { nombre: 'Corina Falta', email: 'corina@example.com' })).statusCode,
+    ).toBe(201);
+    // Mis datos: se cambia, pero no se deja vacío.
+    expect((await editMisDatos(falta, { email: null })).statusCode).toBe(400);
+    expect((await editMisDatos(falta, { email: 'otra@example.com' })).json()).toMatchObject({
+      email: 'otra@example.com',
+      pideCorreo: 'obligatorio',
+    });
+
+    // No pedir: el que llega no se guarda, y quien lo tenía lo puede borrar.
+    await setPedirCorreo('no');
+    const ignorado = await newNavegador();
+    await abrir(qrId, ignorado);
+    expect(
+      (await registrar(ignorado, { nombre: 'Corina Ignorada', email: 'nada@example.com' }))
+        .statusCode,
+    ).toBe(201);
+    const [fila] = await base.sistema.db
+      .select({ email: asistentes.email })
+      .from(asistentes)
+      .where(eq(asistentes.nombre, 'Corina Ignorada'));
+    expect(fila?.email).toBeNull();
+    expect((await editMisDatos(falta, { email: null })).json()).toMatchObject({ email: null });
+    await setPedirCorreo('opcional');
   });
 
   it('A9: 3 cuentas con la misma huella desde el mismo QR en 10 minutos (sin bloquear)', async () => {

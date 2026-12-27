@@ -14,6 +14,7 @@ import {
   isNavegadorSoportado,
   MENSAJE_CELULAR_INVALIDO,
   MENSAJE_CELULAR_REQUERIDO,
+  MENSAJE_CORREO_REQUERIDO,
   normalizeCelular,
 } from '@pasitos/dominio';
 import {
@@ -153,22 +154,24 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
                 (input)="nombre.set($any($event.target).value)"
               />
             </px-campo>
-            <px-campo
-              etiqueta="Correo"
-              [opcional]="true"
-              [error]="errores()['email'] ?? null"
-              #c2="pxCampo"
-            >
-              <input
-                [id]="c2.idControl"
-                [attr.aria-describedby]="c2.idDescripcion"
-                type="email"
-                autocomplete="email"
-                maxlength="254"
-                [value]="email()"
-                (input)="email.set($any($event.target).value)"
-              />
-            </px-campo>
+            @if (r.pideCorreo !== 'no') {
+              <px-campo
+                etiqueta="Correo"
+                [opcional]="r.pideCorreo !== 'obligatorio'"
+                [error]="errores()['email'] ?? null"
+                #c2="pxCampo"
+              >
+                <input
+                  [id]="c2.idControl"
+                  [attr.aria-describedby]="c2.idDescripcion"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  [value]="email()"
+                  (input)="email.set($any($event.target).value)"
+                />
+              </px-campo>
+            }
             @if (r.pideCelular !== 'no') {
               <!-- HU-411. -->
               <px-campo
@@ -308,11 +311,14 @@ export class RegistroPage implements OnInit {
     const registro = this.registro();
     if (!registro || this.entrando()) return;
     const nombre = this.nombre().trim();
-    const email = this.email().trim();
+    const email = registro.pideCorreo === 'no' ? '' : this.email().trim();
     const errores: Record<string, string | null> = {};
     if (nombre.length < 2) errores['nombre'] = 'Escribe tu nombre (al menos 2 letras).';
     if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) {
       errores['email'] = 'Escribe un correo como nombre@dominio.';
+    }
+    if (!email && registro.pideCorreo === 'obligatorio') {
+      errores['email'] = MENSAJE_CORREO_REQUERIDO;
     }
     // HU-411: el mismo control que hace el servidor, para avisar antes de enviar.
     const celular = registro.pideCelular === 'no' ? '' : this.celular().trim();

@@ -17,6 +17,7 @@ import { runIdempotente } from '../acceso/idempotencia';
 import { formatFechaHora } from '../auth/auth.service';
 import { toActor } from '../bitacora/actores';
 import { resolveCelular } from '../registro/celular';
+import { resolveCorreo } from '../registro/correo';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { normalizado } from '../invitados/asistentes.service';
 import { checkA12, checkA3 } from '../acceso/reglas-alertas';
@@ -58,8 +59,8 @@ export class RegistroPuertaService {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       runIdempotente(tx, `usuario:${contexto.usuarioId}`, pedido, async () => {
         const evento = await this.lockTopes(tx, contexto);
-        const email = datos.email ?? null;
-        // HU-411: el celular según la regla del evento.
+        // El correo y el celular (HU-411), según las reglas del evento.
+        const email = resolveCorreo(evento.pedirCorreo, datos.email);
         const celular = resolveCelular(evento.pedirCelular, datos.celular);
         await this.checkParecidos(
           tx,
@@ -157,6 +158,7 @@ export class RegistroPuertaService {
         activo: eventos.registroPuertaActivo,
         tope: eventos.topeRegistrosPuerta,
         pedirCelular: eventos.pedirCelular,
+        pedirCorreo: eventos.pedirCorreo,
       })
       .from(eventos)
       .where(eq(eventos.id, contexto.eventoId))

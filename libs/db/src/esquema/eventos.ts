@@ -66,6 +66,8 @@ export const eventos = pgTable(
     pedirCi: text('pedir_ci').notNull().default('no'),
     // HU-411: el celular del asistente. Por defecto se pide, opcional.
     pedirCelular: text('pedir_celular').notNull().default('opcional'),
+    // Lo mismo para el correo.
+    pedirCorreo: text('pedir_correo').notNull().default('opcional'),
     verificacionCiActiva: boolean('verificacion_ci_activa').notNull().default(false),
     retoVerificacionId: uuid('reto_verificacion_id'),
     llaveCarnetsCifrada: bytea('llave_carnets_cifrada'),
@@ -119,6 +121,7 @@ export const eventos = pgTable(
     check('eventos_puntos_check_in', sql`${t.puntosCheckIn} between 0 and 1000`),
     check('eventos_pedir_ci', sql`${t.pedirCi} in ('no', 'opcional')`),
     check('eventos_pedir_celular', sql`${t.pedirCelular} in ('no', 'opcional', 'obligatorio')`),
+    check('eventos_pedir_correo', sql`${t.pedirCorreo} in ('no', 'opcional', 'obligatorio')`),
     check('eventos_tope_ajuste', sql`${t.topeAjuste} between 1 and 10000`),
     check('eventos_nombre_puntos', sql`char_length(${t.nombrePuntos}) between 2 and 20`),
     check(

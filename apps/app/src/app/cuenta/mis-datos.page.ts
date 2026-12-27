@@ -58,22 +58,24 @@ import { SesionAsistente } from '../sesion-asistente';
               (input)="nombre.set($any($event.target).value)"
             />
           </px-campo>
-          <px-campo
-            etiqueta="Correo"
-            [opcional]="true"
-            [error]="errores()['email'] ?? null"
-            #c2="pxCampo"
-          >
-            <input
-              [id]="c2.idControl"
-              [attr.aria-describedby]="c2.idDescripcion"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              [value]="email()"
-              (input)="email.set($any($event.target).value)"
-            />
-          </px-campo>
+          @if (datos()?.pideCorreo !== 'no' || datos()?.email) {
+            <px-campo
+              etiqueta="Correo"
+              [opcional]="datos()?.pideCorreo !== 'obligatorio'"
+              [error]="errores()['email'] ?? null"
+              #c2="pxCampo"
+            >
+              <input
+                [id]="c2.idControl"
+                [attr.aria-describedby]="c2.idDescripcion"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)"
+              />
+            </px-campo>
+          }
           @if (datos()?.ciVerificado) {
             <div class="border-line bg-surface rounded-xl border p-4">
               <p class="text-muted text-secundario">Carnet de identidad</p>

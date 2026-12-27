@@ -35,6 +35,7 @@ export * from './reporte/operacion';
 export * from './reporte/comparar';
 export * from './reporte/revision';
 export * from './registro/celular';
+export * from './registro/correo';
 export * from './premios/horario';
 export * from './premios/requisito';
 export * from './sorteos/listas';

@@ -597,6 +597,7 @@ export class EventosService {
         autoregistroActivo: evento.autoregistroActivo,
         pedirCi: evento.pedirCi,
         pedirCelular: evento.pedirCelular,
+        pedirCorreo: evento.pedirCorreo,
         verificacionCiActiva: evento.verificacionCiActiva,
         puntosVerificacionCi: contadores.puntosVerificacionCi,
         topeRegistrosPuerta: evento.topeRegistrosPuerta,

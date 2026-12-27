@@ -6,6 +6,7 @@ import type { ContextoAsistente } from '../../common/sesion/asistente';
 import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { resolveCelular } from './celular';
+import { resolveCorreo } from './correo';
 
 /** *Mis datos* (HU-320 §4): lo que ve y edita la persona. El carnet completo, solo ella. */
 export interface MisDatosApi {
@@ -18,6 +19,8 @@ export interface MisDatosApi {
   readonly celular: string | null;
   /** Si el evento lo pide: `no`, `opcional` u `obligatorio` (el formulario muestra el campo). */
   readonly pideCelular: string;
+  /** Lo mismo para el correo. */
+  readonly pideCorreo: string;
 }
 
 /** *Mis datos* en *Mi cuenta*: ver y editar el nombre, el correo, el carnet y el celular. */
@@ -40,6 +43,7 @@ export class MisDatosService {
           verificadoAt: asistentes.ciVerificadoAt,
           celular: asistentes.celular,
           pedirCelular: eventos.pedirCelular,
+          pedirCorreo: eventos.pedirCorreo,
         })
         .from(asistentes)
         .innerJoin(eventos, eq(eventos.id, asistentes.eventoId))
@@ -60,6 +64,7 @@ export class MisDatosService {
           verificadoAt: asistentes.ciVerificadoAt,
           celular: asistentes.celular,
           pedirCelular: eventos.pedirCelular,
+          pedirCorreo: eventos.pedirCorreo,
           eventoEstado: eventos.estado,
         })
         .from(asistentes)
@@ -91,20 +96,25 @@ export class MisDatosService {
       }
       // HU-411: borrarlo se puede, salvo que sea obligatorio con el evento abierto. Con `no`, un
       // número nuevo no se guarda (el campo ni aparece).
+      const abierto = actual.eventoEstado !== 'cerrado' && actual.eventoEstado !== 'archivado';
       let celular: string | null | undefined;
       if (datos.celular === null) {
-        const abierto = actual.eventoEstado !== 'cerrado' && actual.eventoEstado !== 'archivado';
         celular = resolveCelular(abierto ? actual.pedirCelular : 'opcional', null);
       } else if (datos.celular !== undefined && actual.pedirCelular !== 'no') {
         celular = datos.celular;
+      }
+      // El correo, con la misma regla.
+      let email: string | null | undefined;
+      if (datos.email === null) {
+        email = resolveCorreo(abierto ? actual.pedirCorreo : 'opcional', null);
+      } else if (datos.email !== undefined && actual.pedirCorreo !== 'no') {
+        email = datos.email;
       }
       const cambios = {
         ...(datos.nombre !== undefined && datos.nombre !== actual.nombre
           ? { nombre: datos.nombre }
           : {}),
-        ...(datos.email !== undefined && datos.email !== actual.email
-          ? { email: datos.email }
-          : {}),
+        ...(email !== undefined && email !== actual.email ? { email } : {}),
         ...(celular !== undefined && celular !== actual.celular ? { celular } : {}),
         ...(datos.ci !== undefined && datos.ci !== ciAntes
           ? {
@@ -146,6 +156,7 @@ export class MisDatosService {
           verificadoAt: asistentes.ciVerificadoAt,
           celular: asistentes.celular,
           pedirCelular: eventos.pedirCelular,
+          pedirCorreo: eventos.pedirCorreo,
         })
         .from(asistentes)
         .innerJoin(eventos, eq(eventos.id, asistentes.eventoId))
@@ -162,6 +173,7 @@ export class MisDatosService {
     verificadoAt: Date | null;
     celular: string | null;
     pedirCelular: string;
+    pedirCorreo: string;
   }): MisDatosApi {
     return {
       nombre: fila.nombre,
@@ -170,6 +182,7 @@ export class MisDatosService {
       ciVerificado: fila.verificadoAt !== null,
       celular: fila.celular,
       pideCelular: fila.pedirCelular,
+      pideCorreo: fila.pedirCorreo,
     };
   }
 }

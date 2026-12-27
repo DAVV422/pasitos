@@ -27,6 +27,7 @@ export interface ReglasEvento {
   readonly pedirCi: 'no' | 'opcional';
   /** HU-411. */
   readonly pedirCelular: 'no' | 'opcional' | 'obligatorio';
+  readonly pedirCorreo: 'no' | 'opcional' | 'obligatorio';
   readonly verificacionCiActiva: boolean;
   readonly puntosVerificacionCi: number;
   readonly topeRegistrosPuerta: number | null;

@@ -28,6 +28,7 @@ function buildEvento(miRol: RolEvento): EventoDetalle {
       autoregistroActivo: false,
       pedirCi: 'no',
       pedirCelular: 'opcional',
+      pedirCorreo: 'opcional',
       verificacionCiActiva: false,
       puntosVerificacionCi: 30,
       topeRegistrosPuerta: null,

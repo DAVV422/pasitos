@@ -22,7 +22,7 @@ interface Candidato {
 }
 
 /**
- * Registrar a alguien nuevo en la puerta (HU-303 §2, mockup PU4): nombre y, si quiere, correo.
+ * Registrar a alguien nuevo en la puerta (HU-303 §2, mockup PU4): nombre y, según las reglas, correo y celular.
  * Con un nombre parecido pregunta *"¿Es alguna de estas personas?"* antes de crear.
  */
 @Component({
@@ -72,23 +72,25 @@ interface Candidato {
             (input)="nombre.set($any($event.target).value)"
           />
         </px-campo>
-        <px-campo
-          #campoEmail="pxCampo"
-          etiqueta="Correo"
-          [opcional]="true"
-          ayuda="Le llega un aviso con su código de asistente."
-          [error]="errorEmail()"
-        >
-          <input
-            [id]="campoEmail.idControl"
-            [attr.aria-describedby]="campoEmail.idDescripcion"
-            type="email"
-            autocomplete="off"
-            inputmode="email"
-            [value]="email()"
-            (input)="email.set($any($event.target).value)"
-          />
-        </px-campo>
+        @if (pideCorreo() !== 'no') {
+          <px-campo
+            #campoEmail="pxCampo"
+            etiqueta="Correo"
+            [opcional]="pideCorreo() === 'opcional'"
+            ayuda="Le llega un aviso con su código de asistente."
+            [error]="errorEmail()"
+          >
+            <input
+              [id]="campoEmail.idControl"
+              [attr.aria-describedby]="campoEmail.idDescripcion"
+              type="email"
+              autocomplete="off"
+              inputmode="email"
+              [value]="email()"
+              (input)="email.set($any($event.target).value)"
+            />
+          </px-campo>
+        }
         @if (pideCelular() !== 'no') {
           <!-- HU-411. -->
           <px-campo
@@ -147,6 +149,9 @@ export class RegistroPuertaComponent {
   protected readonly pideCelular = computed(
     () => this.actual.evento()?.reglas?.pedirCelular ?? 'opcional',
   );
+  protected readonly pideCorreo = computed(
+    () => this.actual.evento()?.reglas?.pedirCorreo ?? 'opcional',
+  );
   protected readonly candidatos = signal<readonly Candidato[]>([]);
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -173,7 +178,9 @@ export class RegistroPuertaComponent {
         this.eventoId(),
         {
           nombre: this.nombre().trim(),
-          ...(this.email().trim() ? { email: this.email().trim() } : {}),
+          ...(this.pideCorreo() !== 'no' && this.email().trim()
+            ? { email: this.email().trim() }
+            : {}),
           ...(this.pideCelular() !== 'no' && this.celular().trim()
             ? { celular: this.celular().trim() }
             : {}),

@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { MODOS_CELULAR } from '../registro/celular';
+import { MODOS_CORREO } from '../registro/correo';
 
 /**
  * Datos del evento y su contenido (HU-206). Los usan el API (valida) y el panel (arma los
@@ -82,6 +83,7 @@ export const esquemaEditarEvento = z
     pedirCi: z.enum(['no', 'opcional']),
     // HU-411: el celular del asistente.
     pedirCelular: z.enum(MODOS_CELULAR),
+    pedirCorreo: z.enum(MODOS_CORREO),
     verificacionCiActiva: z.boolean(),
     puntosVerificacionCi: z.number().int().min(1).max(1_000),
     topeRegistrosPuerta: z.number().int().min(1).max(10_000).nullable(),
@@ -102,6 +104,7 @@ export const CAMPOS_REGLAS = [
   'autoregistroActivo',
   'pedirCi',
   'pedirCelular',
+  'pedirCorreo',
   'verificacionCiActiva',
   'puntosVerificacionCi',
   'topeRegistrosPuerta',

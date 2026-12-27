@@ -234,4 +234,26 @@ describe('Registro en la puerta (HU-303)', () => {
     expect((await lista(nora)).json().items[0].celular).toBe('•••• 4567');
     await setEvento({ pedirCelular: 'opcional' });
   });
+
+  it('correo: obligatorio en la puerta lo exige; con No pedir no se guarda', async () => {
+    await setEvento({ topeRegistrosPuerta: null, pedirCorreo: 'obligatorio' });
+    const rita = await createPersonaConSesion(base, 'Rita Registra');
+    await addRol(base, evento, rita, 'registrador');
+
+    const sinCorreo = await registrar(rita, { nombre: 'Ximena Correo' });
+    expect(sinCorreo.statusCode).toBe(400);
+    expect(sinCorreo.json().errors[0]).toMatchObject({ field: 'email', code: 'CORREO_REQUERIDO' });
+    const conCorreo = { nombre: 'Ximena Correo', email: 'ximena@example.com' };
+    expect((await registrar(rita, conCorreo)).statusCode).toBe(201);
+
+    await setEvento({ pedirCorreo: 'no' });
+    const ignorado = await registrar(rita, { nombre: 'Yolanda Ficha', email: 'yoli@example.com' });
+    expect(ignorado.statusCode).toBe(201);
+    const [fila] = await base.sistema.db
+      .select({ email: asistentes.email })
+      .from(asistentes)
+      .where(eq(asistentes.nombre, 'Yolanda Ficha'));
+    expect(fila?.email).toBeNull();
+    await setEvento({ pedirCorreo: 'opcional' });
+  });
 });

@@ -6,7 +6,12 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { MODOS_CELULAR, NOMBRES_MODO_CELULAR, type ModoCelular } from '@pasitos/dominio';
+import {
+  MODOS_CELULAR,
+  NOMBRES_MODO_CELULAR,
+  type ModoCelular,
+  type ModoCorreo,
+} from '@pasitos/dominio';
 import { esquemaEditarEvento } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
@@ -33,6 +38,7 @@ interface Formulario {
   autoregistroActivo: boolean;
   pedirCi: 'no' | 'opcional';
   pedirCelular: ModoCelular;
+  pedirCorreo: ModoCorreo;
   verificacionCiActiva: boolean;
   puntosVerificacionCi: string;
   topeRegistrosPuerta: string;
@@ -87,7 +93,25 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
             (change)="set('autoregistroActivo', !form().autoregistroActivo)"
           />
         </label>
-        <h2 class="mt-2 text-seccion font-bold">Celular de los asistentes</h2>
+        <h2 class="mt-2 text-seccion font-bold">Correo y celular de los asistentes</h2>
+        <px-campo
+          etiqueta="Pedir el correo al registrarse"
+          ayuda="Se pide al registrarse con el QR y en la puerta. Quien está en la lista de invitados usa el de su invitación."
+          #cco="pxCampo"
+        >
+          <select
+            [id]="cco.idControl"
+            [attr.aria-describedby]="cco.idDescripcion"
+            data-testid="pedir-correo"
+            (change)="set('pedirCorreo', $any(valorDe($event)))"
+          >
+            @for (modo of modosCelular; track modo.valor) {
+              <option [value]="modo.valor" [selected]="form().pedirCorreo === modo.valor">
+                {{ modo.texto }}
+              </option>
+            }
+          </select>
+        </px-campo>
         <!-- HU-411. -->
         <px-campo
           etiqueta="Pedir el celular al registrarse"
@@ -347,6 +371,7 @@ export class ReglasPuertaComponent implements OnInit {
       autoregistroActivo: f.autoregistroActivo,
       pedirCi: f.pedirCi,
       pedirCelular: f.pedirCelular,
+      pedirCorreo: f.pedirCorreo,
       verificacionCiActiva: f.verificacionCiActiva,
       ...(f.verificacionCiActiva ? { puntosVerificacionCi: Number(f.puntosVerificacionCi) } : {}),
       topeRegistrosPuerta: toNumero(f.topeRegistrosPuerta),
@@ -434,6 +459,7 @@ export class ReglasPuertaComponent implements OnInit {
       autoregistroActivo: reglas?.autoregistroActivo ?? false,
       pedirCi: reglas?.pedirCi ?? 'no',
       pedirCelular: reglas?.pedirCelular ?? 'opcional',
+      pedirCorreo: reglas?.pedirCorreo ?? 'opcional',
       verificacionCiActiva: reglas?.verificacionCiActiva ?? false,
       puntosVerificacionCi: String(reglas?.puntosVerificacionCi ?? 30),
       topeRegistrosPuerta: toTexto(reglas?.topeRegistrosPuerta ?? null),

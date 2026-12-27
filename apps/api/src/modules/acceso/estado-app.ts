@@ -38,6 +38,8 @@ export interface EstadoApp {
     readonly ci: { readonly cargado: boolean; readonly verificado: boolean };
     /** HU-411: si ya dio su celular (el número no viaja aquí). */
     readonly celularCargado: boolean;
+    /** El evento pide el correo, le falta y lo puede completar en *Mis datos*. */
+    readonly correoPendiente: boolean;
   };
   readonly saldo: number;
   /**
@@ -144,6 +146,9 @@ export async function getEstadoApp(
       ciCargado: sql<boolean>`${asistentes.ciCifrado} is not null`,
       ciVerificado: sql<boolean>`${asistentes.ciVerificadoAt} is not null`,
       celularCargado: sql<boolean>`${asistentes.celular} is not null`,
+      // El de los invitados de la lista es el de la invitación: no lo cambian desde la app.
+      correoPendiente: sql<boolean>`(${eventos.pedirCorreo} = 'obligatorio' and ${asistentes.email} is null
+        and ${asistentes.origen} = 'autoregistro')`,
     })
     .from(asistentes)
     .innerJoin(eventos, eq(eventos.id, asistentes.eventoId))
@@ -254,6 +259,7 @@ export async function getEstadoApp(
       grupos: gruposDeLaPersona.map((g) => g.nombre),
       ci: { cargado: fila.ciCargado, verificado: fila.ciVerificado },
       celularCargado: fila.celularCargado,
+      correoPendiente: fila.correoPendiente,
     },
     saldo: fila.saldo ?? 0,
     sacado: fila.sacadoAt !== null,

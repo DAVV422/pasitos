@@ -27,6 +27,7 @@ import type { CheckInService } from '../puerta/check-in.service';
 import { readPermisoRegistro } from './firma-registro';
 import { getDisponibilidadQr } from './qr-registro.service';
 import { resolveCelular } from './celular';
+import { resolveCorreo } from './correo';
 
 /** Lo que responde `POST /app/registro`: el estado de la app, y la sesión para la cookie. */
 export interface Autoregistrado {
@@ -92,6 +93,7 @@ export class AutoregistroService {
               finAt: eventos.finAt,
               autoregistroActivo: eventos.autoregistroActivo,
               pedirCelular: eventos.pedirCelular,
+              pedirCorreo: eventos.pedirCorreo,
             },
           })
           .from(qrRegistro)
@@ -139,15 +141,16 @@ export class AutoregistroService {
           };
         }
 
-        // 3. La cuenta, con el carnet cifrado y sus últimos 3 dígitos, y el celular si se pide.
+        // 3. La cuenta, con el carnet cifrado y sus últimos 3 dígitos, y el celular y el correo si se piden.
         const celular = resolveCelular(evento.pedirCelular, datos.celular);
+        const email = resolveCorreo(evento.pedirCorreo, datos.email);
         const asistenteId = uuidv7();
         await tx.insert(asistentes).values({
           id: asistenteId,
           organizacionId,
           eventoId: evento.id,
           nombre: datos.nombre,
-          email: datos.email,
+          email,
           celular,
           estado: 'registrado',
           origen: 'autoregistro',
@@ -226,7 +229,7 @@ export class AutoregistroService {
             organizacionId,
             eventoId: evento.id,
             asistenteId,
-            email: datos.email,
+            email,
             celular,
             ci: datos.ci,
           },
@@ -244,7 +247,7 @@ export class AutoregistroService {
             qrRegistroId: qr.id,
             qr: qr.nombre,
             presente: qr.marcaPresente,
-            conCorreo: datos.email !== null,
+            conCorreo: email !== null,
             conCarnet: datos.ci !== null,
           },
         });

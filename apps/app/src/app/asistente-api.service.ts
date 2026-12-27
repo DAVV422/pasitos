@@ -36,6 +36,8 @@ export interface EstadoApp {
     readonly ci: { readonly cargado: boolean; readonly verificado: boolean };
     /** HU-411. */
     readonly celularCargado: boolean;
+    /** El evento pide el correo y le falta. Una copia guardada de antes no lo trae. */
+    readonly correoPendiente?: boolean;
   };
   readonly saldo: number;
   /** HU-M204: sacada del evento; la franja *"Ya no participas en este evento."* */
@@ -299,6 +301,7 @@ export interface RegistroVisto {
   readonly pideCarnet: boolean;
   /** HU-411. */
   readonly pideCelular: 'no' | 'opcional' | 'obligatorio';
+  readonly pideCorreo: 'no' | 'opcional' | 'obligatorio';
 }
 
 /** Lo que manda el formulario del autorregistro (HU-320 §2). */
@@ -338,6 +341,7 @@ export interface MisDatos {
   /** HU-411: `+59171234567`, o `null`. */
   readonly celular: string | null;
   readonly pideCelular: 'no' | 'opcional' | 'obligatorio';
+  readonly pideCorreo: 'no' | 'opcional' | 'obligatorio';
 }
 
 /** El API del asistente: ningún componente usa HttpClient directo (AGENTS.md). */

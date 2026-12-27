@@ -31,6 +31,7 @@ export interface AperturaRegistro {
   readonly pideCarnet: boolean;
   /** HU-411: `no`, `opcional` u `obligatorio`. */
   readonly pideCelular: string;
+  readonly pideCorreo: string;
 }
 
 const MOTIVOS: Partial<Record<CodigoError, string>> = {
@@ -87,6 +88,7 @@ export class RegistroAppService {
             autoregistroActivo: eventos.autoregistroActivo,
             pedirCi: eventos.pedirCi,
             pedirCelular: eventos.pedirCelular,
+            pedirCorreo: eventos.pedirCorreo,
           },
         })
         .from(qrRegistro)
@@ -149,6 +151,7 @@ export class RegistroAppService {
         pideCarnet: evento.pedirCi === 'opcional',
         // HU-411: `no`, `opcional` u `obligatorio`.
         pideCelular: evento.pedirCelular,
+        pideCorreo: evento.pedirCorreo,
       },
       permiso: valor,
       expira: new Date(exp),
