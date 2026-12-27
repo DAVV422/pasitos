@@ -19,9 +19,15 @@
           {
             "glob": "**/*",
             "input": "apps/app/public"
+          },
+          {
+            "glob": "*.woff2",
+            "input": "libs/ui/src/fuentes",
+            "output": "fuentes"
           }
         ],
-        "styles": ["apps/app/src/styles.css"],
+        "styles": ["libs/ui/src/estilos/tipografias.css", "apps/app/src/styles.css"],
+        "externalDependencies": ["./fuentes/*"],
         "baseHref": "/app/"
       },
       "configurations": {

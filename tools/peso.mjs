@@ -4,12 +4,12 @@
  *
  * Angular mide sus budgets sin comprimir: sirven como primer aviso. Este script es el control
  * que vale: comprime los archivos que carga cada app al entrar (los que enlaza su index.html)
- * y compara con los límites de Aplicaciones web §0. Sale con código 1 si alguna se pasa.
+ * más las fuentes de la marca, y compara con los límites de Aplicaciones web §0. Sale con código 1 si alguna se pasa.
  *
  * Uso: node tools/peso.mjs [app ...]   (después de `nx run-many -t build`)
  *      node tools/peso.mjs --json      (para el comentario del PR)
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 
@@ -42,6 +42,13 @@ function archivosIniciales(html) {
   return [...archivos].filter((ruta) => !/^https?:/.test(ruta));
 }
 
+/** Las fuentes de la marca (T-M305): el woff2 ya viene comprimido, cuenta su tamaño tal cual. */
+function pesoFuentes(carpeta) {
+  const fuentes = join(carpeta, 'fuentes');
+  if (!existsSync(fuentes)) return 0;
+  return readdirSync(fuentes).reduce((suma, n) => suma + statSync(join(fuentes, n)).size, 0);
+}
+
 export function medir(app) {
   const carpeta = join(RAIZ, 'dist/apps', app, 'browser');
   const candidatos = ['index.csr.html', 'index.html'].map((nombre) => join(carpeta, nombre));
@@ -49,7 +56,7 @@ export function medir(app) {
   if (!index) throw new Error(`No hay build de ${app}: corre "nx build ${app}" primero.`);
   const html = readFileSync(index, 'utf8');
   const limite = LIMITES[app];
-  let bytes = 0;
+  let bytes = limite.soloJs ? 0 : pesoFuentes(carpeta);
   for (const ruta of archivosIniciales(html)) {
     if (limite.soloJs && !ruta.endsWith('.js')) continue;
     bytes += brotli(readFileSync(join(carpeta, ruta)));

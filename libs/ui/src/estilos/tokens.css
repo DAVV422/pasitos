@@ -119,9 +119,9 @@
   --qr-fondo: #fff;
   --qr-tinta: #000;
 
-  /* Tipografía. El peso de las fuentes se fija en T-008; mientras tanto, la del sistema. */
-  --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Tipografía: los archivos se declaran en tipografias.css (T-M305). */
+  --font-display: 'Plus Jakarta Sans', 'Plus Jakarta Sans respaldo', system-ui, sans-serif;
+  --font-body: 'Inter', 'Inter respaldo', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', consolas, monospace;
 
   /* Forma */

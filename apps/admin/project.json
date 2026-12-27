@@ -21,12 +21,18 @@
             "input": "apps/admin/public"
           },
           {
+            "glob": "*.woff2",
+            "input": "libs/ui/src/fuentes",
+            "output": "fuentes"
+          },
+          {
             "glob": "leaflet.css",
             "input": "node_modules/leaflet/dist",
             "output": "vendor"
           }
         ],
-        "styles": ["apps/admin/src/styles.css"],
+        "styles": ["libs/ui/src/estilos/tipografias.css", "apps/admin/src/styles.css"],
+        "externalDependencies": ["./fuentes/*"],
         "baseHref": "/admin/"
       },
       "configurations": {
