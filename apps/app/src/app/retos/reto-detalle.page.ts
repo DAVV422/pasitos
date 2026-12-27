@@ -1,8 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EstadoComponent, IconoComponent, RetoDescripcionComponent } from '@pasitos/ui';
+import {
+  BotonDirective,
+  EstadoComponent,
+  IconoComponent,
+  RetoDescripcionComponent,
+} from '@pasitos/ui';
 import { formatDiaYHora, formatHora } from '../formato';
-import { getComoSeCompleta, getRetosVista } from '../retos-vista';
+import { getComoSeCompleta, getMotivoSinAccion, getRetosVista } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 import { FotoRetoComponent } from './foto-reto.component';
 import { RetoTarjetaComponent } from './reto-tarjeta.component';
@@ -15,6 +20,7 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
   selector: 'app-reto-detalle-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BotonDirective,
     EstadoComponent,
     FotoRetoComponent,
     IconoComponent,
@@ -32,9 +38,38 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
       <px-estado tipo="cargando" titulo="Cargando el reto…" />
     } @else if (reto(); as r) {
       @let zona = sesion.estado()?.evento?.zonaHoraria ?? 'America/La_Paz';
-      <app-reto-tarjeta [reto]="r" [zona]="zona" [accion]="puedeActuar()" [enlace]="false" />
+      <app-reto-tarjeta [reto]="r" [zona]="zona" [accion]="false" [enlace]="false" />
       <!-- La misma pieza que *Ver como asistente* en el panel. -->
       <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces ?? []" />
+      <!-- HU-M303: una sola acción, y solo si todavía se puede hacer. -->
+      @if (r.estadoPersona.estado === 'disponible') {
+        @if (r.tipo === 'qr') {
+          @if (motivo(); as texto) {
+            <div class="flex flex-col gap-1.5">
+              <!-- Igual lleva a Escanear, como la barra: allí se explica. -->
+              <a
+                pxBoton="secundario"
+                routerLink="/escanear"
+                class="min-h-14 whitespace-normal"
+                aria-describedby="motivo-escanear"
+              >
+                <px-icono nombre="scan" [tamano]="22" />Escanear código QR
+              </a>
+              <p id="motivo-escanear" class="text-muted text-secundario text-center">
+                {{ texto }}.
+              </p>
+            </div>
+          } @else {
+            <a pxBoton routerLink="/escanear" class="min-h-14 whitespace-normal">
+              <px-icono nombre="scan" [tamano]="22" />Escanear código QR
+            </a>
+          }
+        } @else if (r.tipo === 'verificacion_ci') {
+          <a pxBoton routerLink="/cuenta" class="min-h-14 whitespace-normal">
+            <px-icono nombre="ticket" [tamano]="22" />Ver mi entrada
+          </a>
+        }
+      }
       @if (r.tipo === 'foto') {
         <!-- HU-322: el achicador y la subida se cargan solo en los retos de foto. -->
         @defer {
@@ -121,8 +156,9 @@ export class RetoDetallePage {
   protected readonly charlas = computed(() =>
     (this.sesion.evento()?.agenda ?? []).filter((a) => a.retoId === this.id()),
   );
-  protected readonly puedeActuar = computed(
-    () => this.sesion.estado()?.evento.estado === 'en_curso' && !this.sesion.sinConexion(),
+  /** Por qué no se puede escanear ahora, con las palabras de la barra. */
+  protected readonly motivo = computed(() =>
+    getMotivoSinAccion(this.sesion.estado(), this.sesion.sinConexion()),
   );
 
   /**

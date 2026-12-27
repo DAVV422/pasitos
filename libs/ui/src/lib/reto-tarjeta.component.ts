@@ -43,7 +43,7 @@ export interface RetoTarjeta {
   template: `
     @let r = reto();
     <article class="border-line bg-surface relative flex flex-col gap-2 rounded-xl border p-4">
-      <div class="flex items-start gap-3">
+      <div class="flex flex-wrap items-start gap-3">
         <span
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           [class]="'px-tono--' + tono()"
@@ -51,33 +51,35 @@ export interface RetoTarjeta {
         >
           <px-icono [nombre]="r.estado === 'completado' ? 'check' : icono()" [tamano]="22" />
         </span>
-        <h3 class="min-w-0 flex-1 text-destacado leading-snug font-bold break-words">
-          <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
-          @if (enlace() && r.sponsor; as sponsor) {
-            <span
-              class="text-muted mb-0.5 flex items-center gap-2 text-secundario font-semibold"
-              data-testid="sponsor-reto"
-            >
-              @if (sponsor.logoUrl) {
-                <img
-                  class="h-6 w-6 shrink-0 rounded object-contain"
-                  [src]="sponsor.logoUrl"
-                  alt=""
-                  width="24"
-                  height="24"
-                  loading="lazy"
-                />
-              }
-              {{ sponsor.nombre }}
-            </span>
-          }
-          @if (enlace()) {
-            <ng-content select="[pxRetoEnlace]" />
-          } @else {
+        @if (!enlace()) {
+          <h1 class="min-w-0 flex-[1_1_7rem] text-titulo leading-tight font-extrabold break-words">
             {{ r.nombre }}
-          }
-        </h3>
-        <span class="flex shrink-0 gap-1">
+          </h1>
+        } @else {
+          <h3 class="min-w-0 flex-[1_1_7rem] text-destacado leading-snug font-bold break-words">
+            <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
+            @if (r.sponsor; as sponsor) {
+              <span
+                class="text-muted mb-0.5 flex items-center gap-2 text-secundario font-semibold"
+                data-testid="sponsor-reto"
+              >
+                @if (sponsor.logoUrl) {
+                  <img
+                    class="h-6 w-6 shrink-0 rounded object-contain"
+                    [src]="sponsor.logoUrl"
+                    alt=""
+                    width="24"
+                    height="24"
+                    loading="lazy"
+                  />
+                }
+                {{ sponsor.nombre }}
+              </span>
+            }
+            <ng-content select="[pxRetoEnlace]" />
+          </h3>
+        }
+        <span class="flex flex-wrap gap-1">
           @if (r.grupo; as grupo) {
             <px-chip [variante]="varianteGrupo(grupo.color)">{{ grupo.nombre }}</px-chip>
           }
@@ -92,10 +94,13 @@ export interface RetoTarjeta {
       }
       @switch (r.estado) {
         @case ('disponible') {
-          <p class="text-muted flex items-center gap-2 text-secundario">
-            <px-icono [nombre]="icono()" [tamano]="16" />{{ r.como }}
-          </p>
-          <ng-content select="[pxRetoAccion]" />
+          <!-- En el detalle ya lo dice *Cómo se completa*, y la acción va aparte (HU-M303). -->
+          @if (enlace()) {
+            <p class="text-muted flex items-center gap-2 text-secundario">
+              <px-icono [nombre]="icono()" [tamano]="16" />{{ r.como }}
+            </p>
+            <ng-content select="[pxRetoAccion]" />
+          }
         }
         @case ('desde') {
           <p class="text-muted flex items-center gap-2 text-secundario">
@@ -133,7 +138,10 @@ export class RetoTarjetaComponent {
   readonly reto = input.required<RetoTarjeta>();
   /** HU-M209: el mismo texto que la pantalla y el panel. */
   protected readonly textoAgotado = TEXTOS_RETO_AGOTADO.enLaApp;
-  /** En la lista: el nombre lleva al detalle y se ve el comienzo de la descripción. */
+  /**
+   * En la lista: el nombre lleva al detalle y se ve el comienzo de la descripción. Sin enlace es el
+   * detalle: el nombre es el título de la pantalla (`h1`).
+   */
   readonly enlace = input(true);
 
   protected readonly icono = computed(() => getIconoTipoReto(this.reto().tipo));

@@ -114,6 +114,18 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
         </px-reto-tarjeta>
         @if (pantalla === 'detalle') {
           <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces" />
+          @if (estado() === 'disponible' && r.tipo !== 'otorgado') {
+            <!-- El botón del detalle (HU-M303), solo para verlo. -->
+            <span
+              class="text-on-points flex min-h-14 items-center justify-center gap-2 rounded-xl bg-(image:--grad) font-bold"
+            >
+              @if (r.tipo === 'foto') {
+                <px-icono nombre="image" [tamano]="20" />Sacar foto
+              } @else {
+                <px-icono nombre="scan" [tamano]="22" />Escanear código QR
+              }
+            </span>
+          }
           <dl class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
             <div>
               <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>

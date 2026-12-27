@@ -117,4 +117,68 @@ describe('RetoDetallePage', () => {
     expect(botones[2]?.textContent?.trim()).toBe('X');
     expect(botones[3]?.textContent?.trim()).toBe('Facebook');
   });
+
+  const como = 'Escanea el QR en Sala A';
+
+  async function render(
+    reto: Partial<EventoApp['retos'][number]>,
+    persona: Partial<EstadoApp['retos'][number]> = {},
+    evento: Partial<EstadoApp['evento']> = {},
+    sinConexion = false,
+  ): Promise<HTMLElement> {
+    sesion.evento.set({
+      ...EVENTO,
+      retos: EVENTO.retos.map((r) => ({ ...r, lugar: 'Sala A', ...reto })),
+    });
+    sesion.estado.set({
+      ...ESTADO,
+      evento: { ...ESTADO.evento, ...evento },
+      retos: ESTADO.retos.map((r) => ({ ...r, ...persona })),
+    });
+    sesion.sinConexion.set(sinConexion);
+    const fixture = TestBed.createComponent(RetoDetallePage);
+    fixture.componentRef.setInput('id', 'r1');
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const boton = (html: HTMLElement, ruta: string) =>
+    html.querySelector<HTMLAnchorElement>(`a[href="${ruta}"]`);
+
+  it('QR disponible: se escanea desde aquí, y cómo se completa sale una sola vez', async () => {
+    const html = await render({ tipo: 'qr' });
+    expect(boton(html, '/escanear')?.textContent).toContain('Escanear código QR');
+    expect(html.textContent?.split(como)).toHaveLength(2);
+    expect(html.querySelector('h1')?.textContent).toContain('Síguenos en redes');
+  });
+
+  it('si no se puede escanear, dice por qué', async () => {
+    const pausa = await render({ tipo: 'qr' }, {}, { estado: 'pausado' });
+    expect(pausa.querySelector('#motivo-escanear')?.textContent).toContain('está en pausa');
+    const antes = await render({ tipo: 'qr' }, {}, { estado: 'publicado' });
+    expect(antes.querySelector('#motivo-escanear')?.textContent).toContain('todavía no empezó');
+    const sinRed = await render({ tipo: 'qr' }, {}, {}, true);
+    expect(sinRed.querySelector('#motivo-escanear')?.textContent).toContain('Necesitas conexión');
+  });
+
+  it('el que da el equipo no tiene botón: dice a quién pedírselo', async () => {
+    const html = await render({ tipo: 'otorgado' });
+    expect(boton(html, '/escanear')).toBeNull();
+    expect(boton(html, '/cuenta')).toBeNull();
+    expect(html.textContent).toContain('Te lo dan en Sala A');
+  });
+
+  it('verificación de carnet: lleva a Mi entrada', async () => {
+    const html = await render({ tipo: 'verificacion_ci' });
+    expect(boton(html, '/cuenta')?.textContent).toContain('Ver mi entrada');
+  });
+
+  it('completado, agotado, anulado o fuera de horario: sin botón', async () => {
+    for (const estado of ['completado', 'agotado', 'anulado', 'desde'] as const) {
+      const qr = await render({ tipo: 'qr' }, { estado, desde: '2026-11-21T20:00:00Z' });
+      expect(boton(qr, '/escanear')).toBeNull();
+      const carnet = await render({ tipo: 'verificacion_ci' }, { estado });
+      expect(boton(carnet, '/cuenta')).toBeNull();
+    }
+  });
 });
