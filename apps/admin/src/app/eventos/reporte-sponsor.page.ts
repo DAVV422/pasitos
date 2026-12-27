@@ -31,7 +31,7 @@ import {
   TarjetaComponent,
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
-import { BarrasReporteComponent } from './reporte.page';
+import { BarrasReporteComponent } from './barras-reporte.component';
 import { ReportesApi } from './reportes-api.service';
 
 interface BarraSimple {
