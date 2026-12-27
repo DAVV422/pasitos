@@ -30,10 +30,17 @@ export function getRetosVista(estado: EstadoApp | null, evento: EventoApp | null
   });
 }
 
+/** Mandó la foto y el equipo todavía no la revisó: no le queda nada por hacer en ese reto. */
+export function isFotoEnRevision(reto: RetoVista): boolean {
+  const { estado, foto } = reto.estadoPersona;
+  return estado === 'disponible' && (foto?.estado === 'recibida' || foto?.estado === 'en_revision');
+}
+
 /** Los grupos de la pantalla *Retos* (mockup A2). */
 export function groupRetos(retos: readonly RetoVista[]) {
   return {
-    porHacer: retos.filter((r) => r.estadoPersona.estado === 'disponible'),
+    porHacer: retos.filter((r) => r.estadoPersona.estado === 'disponible' && !isFotoEnRevision(r)),
+    enRevision: retos.filter(isFotoEnRevision),
     masTarde: retos.filter((r) => r.estadoPersona.estado === 'desde'),
     completados: retos.filter((r) => r.estadoPersona.estado === 'completado'),
     // HU-M203: un reto anulado no vuelve a *Por hacer*: va con los cerrados.
@@ -44,6 +51,22 @@ export function groupRetos(retos: readonly RetoVista[]) {
         r.estadoPersona.estado === 'anulado',
     ),
   };
+}
+
+/** Por qué no se puede escanear ni canjear ahora; `null` si se puede. */
+export function getMotivoSinAccion(estado: EstadoApp | null, sinConexion: boolean): string | null {
+  if (estado?.sacado === true) return 'Ya no participas en este evento';
+  if (sinConexion) return 'Necesitas conexión';
+  switch (estado?.evento.estado) {
+    case 'en_curso':
+      return null;
+    case 'pausado':
+      return 'El evento está en pausa';
+    case 'cerrado':
+      return 'El evento terminó';
+    default:
+      return 'El evento todavía no empezó';
+  }
 }
 
 /** Cómo se completa: la misma frase que la vista previa del panel (`@pasitos/dominio`). */

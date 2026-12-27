@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { EstadoApp, EventoApp } from '../asistente-api.service';
+import { PreferenciasService } from '../preferencias';
 import { SesionAsistente } from '../sesion-asistente';
 import { InicioPage } from './inicio.page';
 
@@ -138,7 +139,13 @@ describe('InicioPage', () => {
     expect(html.querySelector('[data-testid="saldo"]')?.textContent?.trim()).toBe('80');
     expect(html.textContent).toContain('1 de 2 retos');
     expect(html.textContent).toContain('Charla de apertura');
-    expect(html.textContent).toContain('Escanea el QR en Sala A');
+    // Es el único por hacer: se sugiere y no se repite en la lista.
+    const sugerido = html.querySelector('[data-testid="reto-sugerido"]');
+    expect(sugerido?.textContent).toContain('Haz este ahora: Charla de apertura');
+    expect(sugerido?.textContent).toContain('+20 puntos · Sala A');
+    expect(sugerido?.querySelector('a')?.getAttribute('href')).toBe('/retos/r1');
+    expect(html.querySelector('app-reto-tarjeta')).toBeNull();
+    expect(html.querySelectorAll('h1')).toHaveLength(1);
     expect(html.textContent).not.toContain('Pasa por la puerta');
   });
 
@@ -146,6 +153,69 @@ describe('InicioPage', () => {
     const html = await render(estadoDe({}, 'registrado'));
     expect(html.textContent).toContain('Pasa por la puerta para empezar a ganar puntos');
     expect(html.querySelector('a[href="/cuenta"]')).not.toBeNull();
+    // La puerta va primero: no se sugiere un reto, y sigue en la lista.
+    expect(html.querySelector('[data-testid="reto-sugerido"]')).toBeNull();
+    expect(html.querySelectorAll('app-reto-tarjeta')).toHaveLength(1);
+  });
+
+  it('en pausa o cerrado no sugiere un reto', async () => {
+    for (const estado of ['pausado', 'cerrado'] as const) {
+      const html = await render(estadoDe({ estado }));
+      expect(html.querySelector('[data-testid="reto-sugerido"]')).toBeNull();
+    }
+  });
+
+  it('todo completado o con la foto en revisión: no sugiere nada', async () => {
+    const base = estadoDe();
+    const completado = base.retos.map((r) => ({ ...r, estado: 'completado' as const }));
+    let html = await render({ ...base, retos: completado });
+    expect(html.querySelector('[data-testid="reto-sugerido"]')).toBeNull();
+    expect(html.textContent).toContain('No hay retos para hacer ahora');
+
+    const enRevision = base.retos.map((r) =>
+      r.id === 'r1'
+        ? { ...r, foto: { estado: 'en_revision', motivo: null, intentosRestantes: 2 } }
+        : r,
+    );
+    html = await render({ ...base, retos: enRevision });
+    expect(html.querySelector('[data-testid="reto-sugerido"]')).toBeNull();
+    expect(html.textContent).not.toContain('Charla de apertura');
+  });
+
+  it('sugiere según lo que eligió en el Perfil, y siempre primero el de la charla de ahora', async () => {
+    const base = estadoDe();
+    const retos = base.retos.map((r) => ({ ...r, estado: 'disponible' as const }));
+    const sugerido = (html: HTMLElement) =>
+      html.querySelector('[data-testid="reto-sugerido"]')?.textContent;
+    const preferencias = TestBed.inject(PreferenciasService);
+
+    preferencias.ordenRetos.set('nuevos');
+    expect(sugerido(await render({ ...base, retos }))).toContain('Bienvenida al stand');
+    preferencias.ordenRetos.set('puntos');
+    expect(sugerido(await render({ ...base, retos }))).toContain('Charla de apertura');
+
+    const charla = {
+      id: 'a1',
+      titulo: 'Los stands',
+      descripcion: null,
+      lugar: null,
+      lugarId: null,
+      inicioAt: new Date(Date.now() - 60_000).toISOString(),
+      finAt: new Date(Date.now() + 600_000).toISOString(),
+      retoId: 'r2',
+    } as unknown as EventoApp['agenda'][number];
+    sesion.evento.set({ ...EVENTO, agenda: [charla] });
+    expect(sugerido(await render({ ...base, retos }))).toContain('Bienvenida al stand');
+    sesion.evento.set(EVENTO);
+  });
+
+  it('avisa si el evento pide el correo y le falta', async () => {
+    const base = estadoDe();
+    const html = await render({
+      ...base,
+      asistente: { ...base.asistente, correoPendiente: true },
+    });
+    expect(html.querySelector('[data-testid="completa-correo"]')).not.toBeNull();
   });
 
   it('no iniciado (A19): cuándo empieza y cuánto falta', async () => {

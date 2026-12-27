@@ -23,6 +23,7 @@ export * from './retos/enlaces';
 export * from './retos/como-se-completa';
 export * from './retos/sponsor-en-nombre';
 export * from './retos/agotado';
+export * from './retos/orden';
 export * from './grupos/grupos';
 export * from './puntos/motivos-ajuste';
 export * from './alertas/reglas';

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import { ORDENES_RETOS, type OrdenRetos } from '@pasitos/dominio';
 
-/** *Ver mejor* (mockup A17): texto más grande y tema. Viven en este navegador. */
+/** *Ver mejor* (mockup A17) y qué reto ver primero en *Inicio* (HU-M302). Viven en este navegador. */
 export type Tema = 'claro' | 'oscuro';
 
 const CLAVE = 'px_preferencias';
@@ -8,6 +9,7 @@ const CLAVE = 'px_preferencias';
 interface Guardadas {
   readonly tema?: Tema;
   readonly textoGrande?: boolean;
+  readonly ordenRetos?: OrdenRetos;
 }
 
 function read(): Guardadas {
@@ -24,6 +26,11 @@ export class PreferenciasService {
   readonly tema = signal<Tema>(read().tema ?? 'claro');
   readonly textoGrande = signal(read().textoGrande ?? false);
 
+  /** Por defecto, los que vencen antes. */
+  readonly ordenRetos = signal<OrdenRetos>(
+    ORDENES_RETOS.find((o) => o === read().ordenRetos) ?? 'vence',
+  );
+
   constructor() {
     this.apply();
   }
@@ -38,11 +45,20 @@ export class PreferenciasService {
     this.save();
   }
 
+  setOrdenRetos(orden: OrdenRetos): void {
+    this.ordenRetos.set(orden);
+    this.save();
+  }
+
   private save(): void {
     try {
       localStorage.setItem(
         CLAVE,
-        JSON.stringify({ tema: this.tema(), textoGrande: this.textoGrande() }),
+        JSON.stringify({
+          tema: this.tema(),
+          textoGrande: this.textoGrande(),
+          ordenRetos: this.ordenRetos(),
+        }),
       );
     } catch {
       // Sin localStorage: vale hasta cerrar la pestaña.

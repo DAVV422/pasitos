@@ -6,7 +6,7 @@ import { SesionAsistente } from '../sesion-asistente';
 import { RetoTarjetaComponent } from './reto-tarjeta.component';
 
 /**
- * *Retos* (mockup A2): agrupados en *Por hacer*, *Más tarde* y *Completados*. El nombre de cada
+ * *Retos* (mockup A2): agrupados en *Por hacer*, *En revisión*, *Más tarde* y *Completados*. El nombre de cada
  * uno lleva a su detalle (`/retos/:id`, HU-309).
  */
 @Component({
@@ -36,9 +36,13 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
         @if (grupo.retos.length > 0) {
           <section class="flex flex-col gap-3" [attr.aria-label]="grupo.titulo">
             <h2 class="text-muted mt-2 text-secundario font-bold uppercase">{{ grupo.titulo }}</h2>
-            @for (reto of grupo.retos; track reto.id) {
-              <app-reto-tarjeta [reto]="reto" [zona]="zona" [accion]="puedeActuar()" />
-            }
+            <div
+              class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-3"
+            >
+              @for (reto of grupo.retos; track reto.id) {
+                <app-reto-tarjeta [reto]="reto" [zona]="zona" [accion]="puedeActuar()" />
+              }
+            </div>
           </section>
         }
       }
@@ -62,6 +66,7 @@ export class RetosPage {
     const g = this.grupos();
     return [
       { titulo: 'Por hacer', retos: g.porHacer },
+      { titulo: 'En revisión', retos: g.enRevision },
       { titulo: 'Más tarde', retos: g.masTarde },
       { titulo: 'Completados', retos: g.completados },
       { titulo: 'Cerrados', retos: g.cerrados },
