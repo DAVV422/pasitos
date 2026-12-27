@@ -330,8 +330,8 @@ function toLocal(iso: unknown): string {
         @default {
           @for (fila of filas(); track fila.id; let i = $index; let ultimo = $last) {
             <px-tarjeta>
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <span>
+              <div class="flex items-start justify-between gap-2">
+                <span class="min-w-0 wrap-anywhere">
                   <b>{{ fila[c.principal] }}</b>
                   <span class="text-muted block text-secundario">
                     @switch (c.recurso) {
@@ -357,7 +357,7 @@ function toLocal(iso: unknown): string {
                   </span>
                 </span>
                 @if (puedeEditar()) {
-                  <span class="flex items-center gap-1.5">
+                  <span class="flex shrink-0 items-center gap-2">
                     @if (c.ordenable) {
                       <button
                         type="button"

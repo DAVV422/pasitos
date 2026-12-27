@@ -165,8 +165,8 @@
 
 /*
  * Densidad del panel (/admin y /plataforma): escritorio primero, más compacto y sobrio.
- * Radio de 8 px en campos y botones, 12 px en tarjetas; controles de 40 px (44 px en el celular,
- * para el dedo). Se activa con <html data-densidad="panel">.
+ * Radio de 8 px en campos y botones, 12 px en tarjetas; controles de 40 px (44 px en pantallas
+ * angostas y 48 px en las táctiles). Se activa con <html data-densidad="panel">.
  */
 [data-densidad='panel'] {
   --radio-control: 8px;
@@ -193,6 +193,15 @@
     --alto-boton-chico: 36px;
     --control-texto: var(--texto-lectura);
     --tarjeta-espacio: 16px;
+  }
+}
+
+/* HU-M308: con el dedo, todo lo que se toca mide 48 px. Con mouse, la densidad no cambia. */
+@media (pointer: coarse) {
+  [data-densidad='panel'] {
+    --alto-control: var(--area-tactil);
+    --alto-boton: var(--area-tactil);
+    --alto-boton-chico: var(--area-tactil);
   }
 }
 

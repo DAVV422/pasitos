@@ -666,74 +666,77 @@ function toIso(local: string): string | null {
         }
         @for (reto of retosFiltrados(); track reto.id) {
           <px-tarjeta>
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <span>
-                <b>{{ reto.nombre }}</b> · {{ reto.puntos }} {{ nombrePuntos() }}
-                @if (nombreGrupo(reto.grupoId); as g) {
-                  <px-chip variante="puntos">{{ g }}</px-chip>
-                }
-                @if (nombreSponsor(reto.sponsorId); as sponsor) {
-                  <span class="text-muted block text-secundario" data-testid="sponsor-reto">{{
-                    sponsor
-                  }}</span>
-                }
-                <span class="text-muted block text-secundario">
-                  {{
-                    reto.tipo === 'qr'
-                      ? (reto.lugar?.nombre ?? 'Sin lugar')
-                      : reto.tipo === 'foto'
-                        ? 'Con foto'
-                        : reto.tipo === 'verificacion_ci'
-                          ? 'Verificación de carnet'
-                          : 'Otorgado · sin QR, lo da el equipo'
-                  }}
-                  @if (reto.disponibleDesde) {
-                    · {{ reto.disponibleDesde | date: 'dd/MM HH:mm' }}–{{
-                      reto.disponibleHasta | date: 'HH:mm'
+            <!-- HU-M308: "⋯" queda en la primera línea aunque el título ocupe varias. -->
+            <div class="flex items-start gap-2">
+              <div class="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
+                <span class="min-w-0 wrap-anywhere">
+                  <b>{{ reto.nombre }}</b> · {{ reto.puntos }} {{ nombrePuntos() }}
+                  @if (nombreGrupo(reto.grupoId); as g) {
+                    <px-chip variante="puntos">{{ g }}</px-chip>
+                  }
+                  @if (nombreSponsor(reto.sponsorId); as sponsor) {
+                    <span class="text-muted block text-secundario" data-testid="sponsor-reto">{{
+                      sponsor
+                    }}</span>
+                  }
+                  <span class="text-muted block text-secundario">
+                    {{
+                      reto.tipo === 'qr'
+                        ? (reto.lugar?.nombre ?? 'Sin lugar')
+                        : reto.tipo === 'foto'
+                          ? 'Con foto'
+                          : reto.tipo === 'verificacion_ci'
+                            ? 'Verificación de carnet'
+                            : 'Otorgado · sin QR, lo da el equipo'
                     }}
+                    @if (reto.disponibleDesde) {
+                      · {{ reto.disponibleDesde | date: 'dd/MM HH:mm' }}–{{
+                        reto.disponibleHasta | date: 'HH:mm'
+                      }}
+                    }
+                  </span>
+                </span>
+                <span class="flex min-h-8 flex-wrap items-center gap-2 empty:hidden">
+                  @if (reto.estado === 'desactivado') {
+                    <px-chip variante="atenuado">Desactivado</px-chip>
+                  }
+                  @if (reto.entregados >= reto.topeTotal) {
+                    <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
+                  }
+                  @if (publicado() && !reto.registradoEnStellar && reto.estado === 'activo') {
+                    <px-chip variante="turquesa">Registrando en Stellar…</px-chip>
                   }
                 </span>
-              </span>
-              <span class="flex flex-wrap items-center gap-2">
-                @if (reto.estado === 'desactivado') {
-                  <px-chip variante="atenuado">Desactivado</px-chip>
-                }
-                @if (reto.entregados >= reto.topeTotal) {
-                  <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
-                }
-                @if (publicado() && !reto.registradoEnStellar && reto.estado === 'activo') {
-                  <px-chip variante="turquesa">Registrando en Stellar…</px-chip>
-                }
-                @if (puedeEditar() || puedeExportar()) {
-                  <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
-                    @if (puedeEditar()) {
-                      <button type="button" (click)="start(reto)">Editar</button>
-                      <button type="button" (click)="previewReto(reto)">Ver como asistente</button>
-                      <button type="button" (click)="toggleActivo(reto)">
-                        {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-                      </button>
-                    }
-                    @if (puedeExportar()) {
-                      <!-- HU-M210: también con el evento cerrado. -->
-                      <button
-                        type="button"
-                        data-testid="lista-sorteo"
-                        [disabled]="reto.entregados === 0"
-                        [attr.title]="reto.entregados === 0 ? textosSorteo.sinCumplir : null"
-                        (click)="openListaSorteo(reto)"
-                      >
-                        {{ textosSorteo.accion }}
-                      </button>
-                    }
-                    @if (puedeEditar()) {
-                      <hr />
-                      <button type="button" class="pnl-acciones__peligro" (click)="remove(reto)">
-                        Borrar
-                      </button>
-                    }
-                  </pnl-menu-acciones>
-                }
-              </span>
+              </div>
+              @if (puedeEditar() || puedeExportar()) {
+                <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
+                  @if (puedeEditar()) {
+                    <button type="button" (click)="start(reto)">Editar</button>
+                    <button type="button" (click)="previewReto(reto)">Ver como asistente</button>
+                    <button type="button" (click)="toggleActivo(reto)">
+                      {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  }
+                  @if (puedeExportar()) {
+                    <!-- HU-M210: también con el evento cerrado. -->
+                    <button
+                      type="button"
+                      data-testid="lista-sorteo"
+                      [disabled]="reto.entregados === 0"
+                      [attr.title]="reto.entregados === 0 ? textosSorteo.sinCumplir : null"
+                      (click)="openListaSorteo(reto)"
+                    >
+                      {{ textosSorteo.accion }}
+                    </button>
+                  }
+                  @if (puedeEditar()) {
+                    <hr />
+                    <button type="button" class="pnl-acciones__peligro" (click)="remove(reto)">
+                      Borrar
+                    </button>
+                  }
+                </pnl-menu-acciones>
+              }
             </div>
             <div
               class="mt-3"

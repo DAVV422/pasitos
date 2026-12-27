@@ -1181,6 +1181,50 @@
       "pagination": {
         "nextCursor": null
       }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/en-vivo/resumen": {
+      "atencion": {
+        "alertas": 3,
+        "fotos": 0,
+        "pantallasSinConectar": 2,
+        "retosAgotados": 0,
+        "premiosConPocas": 1
+      },
+      "asistencia": {
+        "presentes": 78,
+        "total": 120
+      },
+      "participacion": {
+        "retosCumplidos": 214,
+        "canjes": 31,
+        "puntosEntregados": 4390
+      }
+    },
+    "GET /api/v1/eventos/01a2b5bb-cefa-7c6c-8fd1-e96769e93e8f/actividades": {
+      "items": [
+        {
+          "id": "01a2b5bb-cf30-7000-8000-000000000001",
+          "titulo": "Charla de apertura",
+          "inicioAt": "2026-12-27T01:00:00.000Z",
+          "finAt": "2026-12-27T01:45:00.000Z",
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "expositor": "Lucía Inventada",
+          "sponsorId": null,
+          "retoId": null,
+          "descripcion": null
+        },
+        {
+          "id": "01a2b5bb-cf30-7000-8000-000000000002",
+          "titulo": "Panel: cómo emprender en tecnología desde Bolivia sin dejar de estudiar",
+          "inicioAt": "2026-12-27T05:00:00.000Z",
+          "finAt": "2026-12-27T05:45:00.000Z",
+          "lugarId": "01a2b5bb-cf08-7280-981e-62ff856ea0f0",
+          "expositor": "Varias personas",
+          "sponsorId": null,
+          "retoId": null,
+          "descripcion": null
+        }
+      ]
     }
   },
   "sala": {

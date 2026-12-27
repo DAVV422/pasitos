@@ -188,8 +188,8 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
       @default {
         @for (miembro of miembros(); track miembro.id) {
           <px-tarjeta>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span>
+            <div class="flex items-start justify-between gap-2">
+              <span class="min-w-0 wrap-anywhere">
                 <b>{{ miembro.nombre ?? miembro.email }}</b> · {{ nombreRol(miembro.rol)
                 }}{{
                   miembro.rol === 'financiador' ? ' · ' + (miembro.sponsorNombre ?? 'General') : ''
@@ -204,7 +204,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                   }}
                 </span>
               </span>
-              <span class="flex items-center gap-2">
+              <span class="flex shrink-0 items-center gap-2">
                 <px-chip
                   [variante]="
                     miembro.estado === 'activo'

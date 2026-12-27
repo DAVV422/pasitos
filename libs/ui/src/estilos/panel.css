@@ -797,3 +797,52 @@ input[type='checkbox'][role='switch']:disabled {
   font-size: var(--texto-secundario);
   line-height: 1.35;
 }
+
+/* ---------- Con el dedo (HU-M308) ---------- */
+
+/*
+ * En pantallas táctiles, todo lo que se toca responde en 48 px. Los botones y campos los toman de
+ * los tokens; aquí va el resto. Con mouse no cambia nada.
+ */
+@media (pointer: coarse) {
+  .px-boton,
+  .pnl-pestanas__pestana,
+  .pnl-chip-filtro {
+    min-width: var(--area-tactil);
+    min-height: var(--area-tactil);
+  }
+
+  .pnl-menu__item,
+  .pnl-menu__volver {
+    display: flex;
+    min-height: var(--area-tactil);
+    align-items: center;
+  }
+
+  .pnl-panel__cerrar,
+  .pnl-avisos__cerrar {
+    width: var(--area-tactil);
+    height: var(--area-tactil);
+  }
+
+  .pnl-contenido summary,
+  .pnl-contenido label:has(> :is([type='checkbox'], [type='radio'])) {
+    min-height: var(--area-tactil);
+    align-content: center;
+  }
+
+  /* Un enlace o botón de texto se ve igual, pero responde alrededor. */
+  .pnl-contenido :is(a, button):is(.underline, .hover\:underline) {
+    position: relative;
+  }
+
+  .pnl-contenido :is(a, button):is(.underline, .hover\:underline)::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--area-tactil));
+    height: max(100%, var(--area-tactil));
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+}

@@ -107,6 +107,7 @@ for (const ancho of [320, 768, 1024]) {
 for (const [ruta, nombre] of [
   ['', 'resumen'],
   ['/puerta', 'puerta'],
+  ['/agenda', 'agenda'],
   ['/retos', 'retos'],
 ] as const) {
   test(`panel: ${nombre}`, async ({ page }) => {
@@ -116,6 +117,50 @@ for (const [ruta, nombre] of [
     await compare(page, `/admin/eventos/${datos.evento}${ruta}`, `panel-${nombre}`);
   });
 }
+
+/** Lo que se toca y mide menos de 48 px, contando la zona que lo rodea (`::after`). */
+function findChicos(): string[] {
+  const chicos: string[] = [];
+  for (const control of document.querySelectorAll('a[href], button, select, input, summary')) {
+    if (!control.checkVisibility()) continue;
+    const casilla = control.matches('[type=checkbox], [type=radio]');
+    const { width, height } = (
+      (casilla && control.closest('label')) ||
+      control
+    ).getBoundingClientRect();
+    const zona = getComputedStyle(control, '::after');
+    const conZona = zona.content !== 'none' && zona.position === 'absolute';
+    const ancho = Math.max(width, conZona ? parseFloat(zona.width) : 0);
+    const alto = Math.max(height, conZona ? parseFloat(zona.height) : 0);
+    if (width > 0 && Math.min(ancho, alto) < 47.5) {
+      const nombre = control.getAttribute('aria-label') ?? control.textContent;
+      chicos.push(`${nombre.trim()}: ${Math.round(ancho)}×${Math.round(alto)}`);
+    }
+  }
+  return chicos;
+}
+
+/** HU-M308: con el dedo, todo control del panel responde en 48 px y "⋯" queda junto al título. */
+test('panel: zona táctil de 48 px en el celular', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular');
+  await prepare(page, 'panel');
+  for (const ruta of ['', '/puerta', '/alertas', '/retos', '/agenda', '/sponsors']) {
+    await page.goto(`/admin/eventos/${datos.evento}${ruta}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(faltantes, 'pedidos sin respuesta en datos.json').toEqual([]);
+    expect(await page.evaluate(findChicos), ruta || 'resumen').toEqual([]);
+  }
+  for (const ruta of ['/retos', '/agenda']) {
+    await page.goto(`/admin/eventos/${datos.evento}${ruta}`);
+    const tarjeta = page.locator('px-tarjeta').last();
+    const titulo = tarjeta.locator('b').first();
+    await titulo.evaluate((nodo) => (nodo.textContent = 'Un título muy largo '.repeat(6)));
+    const acciones = await tarjeta.getByRole('button', { name: /^Acciones de/ }).boundingBox();
+    const arriba = await tarjeta.boundingBox();
+    expect((acciones?.y ?? 0) - (arriba?.y ?? 0), ruta).toBeLessThan(24);
+  }
+});
 
 test('sala: el QR del reto', async ({ page }) => {
   await prepare(page, 'sala');
