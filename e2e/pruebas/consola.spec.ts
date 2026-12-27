@@ -4,6 +4,7 @@ import {
   createIpPrueba,
   createPersona,
   getEnlaceCorreo,
+  seedEventoPublico,
   setEstadoEvento,
 } from './apoyo/base';
 
@@ -356,4 +357,47 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await page.getByRole('link', { name: 'Salir' }).click();
   await page.getByRole('link', { name: 'Invitados', exact: true }).click();
   await expect(page.getByText(/Autorregistro · QR «Entrada e2e»/)).toBeVisible();
+});
+
+test('Eventos: el menú de una fila cambia el intervalo y descarga las fotos (HU-M311)', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const email = createEmailPrueba('admin-eventos');
+  const password = 'una frase larga para la consola';
+  await createPersona({ email, password, nombre: 'Admin eventos e2e', rolPlataforma: 'admin' });
+  const nombre = `Encuentro consola ${Date.now()}`;
+  await seedEventoPublico(nombre);
+  await addAutenticadorVirtual(page);
+  await page.goto('/plataforma/entrar');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await createPasskey(page);
+  await page.getByRole('link', { name: 'Eventos', exact: true }).click();
+
+  const fila = page.locator('px-tarjeta').filter({ hasText: nombre });
+  await expect(fila.getByRole('button')).toHaveText(['', 'Costo de red']);
+  // Con el teclado: el menú se abre, las flechas lo recorren y Enter elige.
+  const acciones = fila.getByRole('button', { name: `Acciones de ${nombre}` });
+  await acciones.focus();
+  await page.keyboard.press('Enter');
+  await expect(fila.getByRole('button', { name: 'Cambiar el intervalo' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await fila.getByLabel('Cada cuántos minutos').selectOption('5');
+  await fila.getByLabel('Motivo').fill('Prueba de punta a punta');
+  await fila.getByRole('button', { name: 'Guardar' }).click();
+  await expect(fila.getByText('Anclaje cada 5 min')).toBeVisible();
+
+  await acciones.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('¿Descargar las fotos?');
+  const pedido = page.waitForRequest(
+    (p) => p.method() === 'POST' && /descargas/.test(new URL(p.url()).pathname),
+  );
+  await page.getByRole('dialog').getByRole('button', { name: 'Descargar' }).click();
+  expect((await pedido).postData()).toBeDefined();
+  await expect(fila.getByText('Armando el ZIP de las fotos…')).toBeVisible();
 });

@@ -1,7 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
-import { INTERVALOS_ANCLAJE_MIN } from '@pasitos/dominio';
-import { AvisosService, getMensajeError, valorDe, ConfirmacionService } from '@pasitos/panel';
+import { INTERVALOS_ANCLAJE_MIN, NOMBRES_TIPO_EVENTO } from '@pasitos/dominio';
+import {
+  AvisosService,
+  ConfirmacionService,
+  getMensajeError,
+  MenuAccionesComponent,
+  valorDe,
+} from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
   AvisoComponent,
@@ -29,6 +35,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     ChipComponent,
     EncabezadoPaginaComponent,
     EstadoComponent,
+    MenuAccionesComponent,
     TarjetaComponent,
   ],
   template: `
@@ -49,17 +56,31 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
       @default {
         @for (e of items(); track e.id) {
           <px-tarjeta>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <b>{{ e.nombre }}</b>
-              <span class="text-muted flex flex-wrap items-center gap-2 text-secundario">
-                {{ e.organizacion.nombre }}
-                @if (e.tipo !== 'real') {
-                  <px-chip variante="violeta">{{ e.tipo }}</px-chip>
-                }
-                <px-chip [variante]="varianteEstado(e.estado)">{{
-                  nombreEstado(e.estado)
-                }}</px-chip>
-              </span>
+            <div class="flex items-start gap-2">
+              <div class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-2">
+                <b>{{ e.nombre }}</b>
+                <span class="text-muted flex flex-wrap items-center gap-2 text-secundario">
+                  {{ e.organizacion.nombre }}
+                  @if (e.tipo !== 'real') {
+                    <px-chip variante="violeta">{{ nombresTipo[e.tipo] }}</px-chip>
+                  }
+                  <px-chip [variante]="varianteEstado(e.estado)">{{
+                    nombreEstado(e.estado)
+                  }}</px-chip>
+                </span>
+              </div>
+              @if (permisos.puedeEscribir()) {
+                <pnl-menu-acciones [etiqueta]="'Acciones de ' + e.nombre">
+                  <button type="button" (click)="openIntervalo(e)">Cambiar el intervalo</button>
+                  <button
+                    type="button"
+                    [disabled]="descargando() !== null"
+                    (click)="downloadFotos(e)"
+                  >
+                    Descargar fotos para redes
+                  </button>
+                </pnl-menu-acciones>
+              }
             </div>
             <p class="text-muted text-secundario">
               {{ e.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
@@ -77,24 +98,10 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
               <button type="button" pxBoton="secundario" [chico]="true" (click)="loadCosto(e)">
                 Costo de red
               </button>
-              @if (permisos.puedeEscribir()) {
-                <button
-                  type="button"
-                  pxBoton="secundario"
-                  [chico]="true"
-                  (click)="editando.set(e.id)"
+              @if (descargando() === e.id) {
+                <span class="text-muted self-center text-secundario" role="status"
+                  >Armando el ZIP de las fotos…</span
                 >
-                  Cambiar el intervalo
-                </button>
-                <button
-                  type="button"
-                  pxBoton="secundario"
-                  [chico]="true"
-                  [cargando]="descargando() === e.id"
-                  (click)="downloadFotos(e)"
-                >
-                  Descargar fotos para redes
-                </button>
               }
             </div>
             @if (costos()[e.id]; as costo) {
@@ -155,6 +162,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
   `,
 })
 export class EventosPage implements OnInit {
+  protected readonly nombresTipo = NOMBRES_TIPO_EVENTO;
   protected readonly varianteEstado = getVarianteEstadoEvento;
 
   protected nombreEstado(estado: string): string {
@@ -194,6 +202,13 @@ export class EventosPage implements OnInit {
       this.traceId.set(error instanceof ErrorApi ? error.traceId : null);
       this.estado.set('error');
     }
+  }
+
+  /** Cada fila empieza con su propio intervalo y sin el motivo de otra. */
+  protected openIntervalo(evento: EventoFila): void {
+    this.intervalo.set(String(evento.intervaloAnclajeMin ?? ''));
+    this.motivo.set('');
+    this.editando.set(evento.id);
   }
 
   protected async loadCosto(evento: EventoFila): Promise<void> {
@@ -242,7 +257,8 @@ export class EventosPage implements OnInit {
     this.enviando.set(true);
     this.mensaje.set(null);
     try {
-      const valor = this.intervalo() || String(fila.intervaloAnclajeMin ?? '');
+      // Vacío: el de la plataforma.
+      const valor = this.intervalo();
       await this.api.updateIntervalo(fila.id, valor ? Number(valor) : null, this.motivo().trim());
       this.avisos.ok('Intervalo cambiado: vale desde el próximo ciclo del sellador.');
       this.editando.set(null);

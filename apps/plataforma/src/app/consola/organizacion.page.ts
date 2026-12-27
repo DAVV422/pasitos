@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NOMBRES_TIPO_EVENTO } from '@pasitos/dominio';
 import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
@@ -197,8 +198,8 @@ type Accion = 'dueno' | 'prueba' | null;
                 }}</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                <px-chip [variante]="e.tipo === 'prueba' ? 'violeta' : 'atenuado'">{{
-                  e.tipo
+                <px-chip [variante]="e.tipo === 'real' ? 'atenuado' : 'violeta'">{{
+                  nombresTipo[e.tipo]
                 }}</px-chip>
                 <px-chip [variante]="varianteEstado(e.estado)">{{
                   nombreEstado(e.estado)
@@ -218,6 +219,7 @@ type Accion = 'dueno' | 'prueba' | null;
   `,
 })
 export class OrganizacionPage implements OnInit {
+  protected readonly nombresTipo = NOMBRES_TIPO_EVENTO;
   protected readonly varianteEstado = getVarianteEstadoEvento;
 
   protected nombreEstado(estado: string): string {

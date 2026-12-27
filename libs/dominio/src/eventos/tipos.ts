@@ -2,6 +2,12 @@
 export const TIPOS_EVENTO = ['real', 'demo', 'prueba'] as const;
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
+export const NOMBRES_TIPO_EVENTO: Readonly<Record<TipoEvento, string>> = {
+  real: 'Real',
+  demo: 'Demo',
+  prueba: 'Prueba',
+};
+
 /** Los únicos tipos que se listan públicamente y cuentan en las métricas. */
 export const TIPOS_PUBLICABLES = ['real'] as const satisfies readonly TipoEvento[];
 

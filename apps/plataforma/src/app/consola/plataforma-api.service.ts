@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import type { TipoEvento } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
 export interface Pagina<T> {
@@ -37,7 +38,7 @@ export interface OrganizacionDetalle {
   readonly eventos: readonly {
     readonly id: string;
     readonly nombre: string;
-    readonly tipo: string;
+    readonly tipo: TipoEvento;
     readonly estado: string;
     readonly inicioAt: string;
   }[];
@@ -46,7 +47,7 @@ export interface OrganizacionDetalle {
 export interface EventoFila {
   readonly id: string;
   readonly nombre: string;
-  readonly tipo: string;
+  readonly tipo: TipoEvento;
   readonly estado: string;
   readonly inicioAt: string;
   readonly finAt: string;
