@@ -4,7 +4,7 @@ import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type EstadoApp, type MiEntrada } from '../asistente-api.service';
 import { sortConAnulaciones } from '../historial/historial.page';
 import { SesionAsistente } from '../sesion-asistente';
-import { MiEntradaPage } from './mi-entrada.page';
+import { MiEntradaComponent } from './mi-entrada.component';
 
 const ENTRADA: MiEntrada = {
   qr: 'PXE1.AZ_fake.12345.firma',
@@ -15,7 +15,7 @@ const ENTRADA: MiEntrada = {
   ci: { cargado: true, verificado: true },
 };
 
-describe('MiEntradaPage (HU-311)', () => {
+describe('MiEntradaComponent (HU-311)', () => {
   const api = { getMiEntrada: vi.fn<() => Promise<MiEntrada>>() };
   const sesion = {
     estado: signal({
@@ -32,7 +32,7 @@ describe('MiEntradaPage (HU-311)', () => {
   beforeEach(async () => {
     api.getMiEntrada.mockReset();
     await TestBed.configureTestingModule({
-      imports: [MiEntradaPage],
+      imports: [MiEntradaComponent],
       providers: [
         { provide: AsistenteApi, useValue: api },
         { provide: SesionAsistente, useValue: sesion },
@@ -41,7 +41,7 @@ describe('MiEntradaPage (HU-311)', () => {
   });
 
   async function render(): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(MiEntradaPage);
+    const fixture = TestBed.createComponent(MiEntradaComponent);
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
     fixture.detectChanges();
@@ -64,6 +64,20 @@ describe('MiEntradaPage (HU-311)', () => {
     const html = await render();
     expect(html.querySelector('px-qr')).toBeNull();
     expect(html.textContent).toContain('Dicta tu código: A-0231');
+  });
+
+  it('mientras carga el QR, el código y el nombre ya se ven', async () => {
+    api.getMiEntrada.mockReturnValue(new Promise(() => undefined));
+    const html = await render();
+    expect(html.querySelector('px-qr')).toBeNull();
+    expect(html.querySelector('[data-testid="codigo"]')?.textContent?.trim()).toBe('A-0231');
+    expect(html.textContent).toContain('Valeria Quispe');
+  });
+
+  it('si el servidor falla, queda el código para dictar', async () => {
+    api.getMiEntrada.mockRejectedValue(new ErrorApi('ERROR_INTERNO', 500, 'Falló', null));
+    const html = await render();
+    expect(html.textContent).toContain('No pudimos cargar tu QR. Dicta tu código: A-0231');
   });
 });
 

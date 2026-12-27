@@ -17,3 +17,4 @@ export * from './lib/reto-descripcion.component';
 export * from './lib/premio-tarjeta.component';
 export * from './lib/reto-tarjeta.component';
 export * from './lib/contenido-tarjetas.component';
+export * from './lib/tono';

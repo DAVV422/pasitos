@@ -5,7 +5,7 @@ import { ContactoFormComponent } from './landing/contacto-form.component';
 import { TEXTOS_LANDING } from './landing/textos';
 
 const ICONOS_PROBLEMA: readonly NombreIcono[] = ['clock', 'gift', 'image'];
-const ICONOS_PASOS: readonly NombreIcono[] = ['scan', 'puntos', 'check'];
+const ICONOS_PASOS: readonly NombreIcono[] = ['scan', 'coins', 'check'];
 const RETOS_MOCK: readonly {
   readonly icono: NombreIcono;
   readonly titulo: string;
@@ -60,7 +60,7 @@ const BENEFICIOS_PILOTO = [
         <div class="bg-surface2 mx-auto h-1.5 w-14 rounded-full"></div>
         <div class="flex items-center justify-between px-1">
           <span class="text-xs font-extrabold">Pasitos</span>
-          <px-chip variante="ok">En curso</px-chip>
+          <px-chip variante="vivo">En curso</px-chip>
         </div>
         <div class="border-points bg-pts-bg/35 flex flex-col gap-1.5 rounded-2xl border p-3.5">
           <div class="text-muted flex items-center justify-between text-xs">
@@ -148,7 +148,7 @@ const BENEFICIOS_PILOTO = [
           <article
             class="border-line bg-surface2/70 flex flex-col items-start gap-2.5 rounded-2xl border p-5"
           >
-            <px-chip variante="puntos">{{ rol.para }}</px-chip>
+            <px-chip variante="violeta">{{ rol.para }}</px-chip>
             <h3 class="text-xl font-bold">{{ rol.titulo }}</h3>
             <p class="text-muted text-sm leading-relaxed">{{ rol.texto }}</p>
           </article>

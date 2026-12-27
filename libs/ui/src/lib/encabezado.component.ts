@@ -38,7 +38,7 @@ import { IconoComponent } from './icono.component';
     }
     <span class="px-encabezado__chips">
       @if (esDemo()) {
-        <px-chip variante="puntos">Demo</px-chip>
+        <px-chip variante="violeta">Demo</px-chip>
       }
       <px-chip variante="testnet">Testnet</px-chip>
     </span>

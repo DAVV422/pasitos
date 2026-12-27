@@ -115,7 +115,7 @@ function formatFecha(evento: EventoPublico): string {
                 }
                 <span class="flex flex-col gap-1 p-4">
                   @if (e.estado === 'en_curso') {
-                    <px-chip variante="ok" class="self-start" data-testid="en-curso"
+                    <px-chip variante="vivo" class="self-start" data-testid="en-curso"
                       >En curso</px-chip
                     >
                   }

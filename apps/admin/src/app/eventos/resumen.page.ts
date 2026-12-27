@@ -24,6 +24,7 @@ import {
   EstadoComponent,
   IconoComponent,
   TarjetaComponent,
+  getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
@@ -85,11 +86,11 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
             {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} –
             {{ evento.finAt | date: 'dd/MM/yyyy HH:mm' }}
           </span>
-          <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
+          <px-chip [variante]="varianteEstado(evento.estado)">{{
             nombreEstado(evento.estado)
           }}</px-chip>
           @if (evento.tipo !== 'real') {
-            <px-chip variante="puntos">{{ evento.tipo === 'demo' ? 'Demo' : 'Prueba' }}</px-chip>
+            <px-chip variante="violeta">{{ evento.tipo === 'demo' ? 'Demo' : 'Prueba' }}</px-chip>
           }
         </p>
         @if (boton(); as b) {
@@ -314,6 +315,8 @@ export class ResumenPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearInterval(this.sondeo);
   }
+
+  protected readonly varianteEstado = getVarianteEstadoEvento;
 
   protected nombreEstado(estado: string): string {
     return NOMBRES_ESTADO_EVENTO[estado as keyof typeof NOMBRES_ESTADO_EVENTO] ?? estado;

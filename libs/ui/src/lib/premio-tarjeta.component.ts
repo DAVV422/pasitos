@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ChipComponent, type VarianteChip } from './chip.component';
 import { IconoComponent } from './icono.component';
+import { getTonoDeTexto } from './tono';
 
 /** Un premio tal como sale en *Canjear*, ya con lo que le toca a la persona. */
 export interface PremioTarjeta {
@@ -37,7 +38,7 @@ export interface PremioTarjeta {
   host: {
     class:
       'border-line bg-surface flex h-full flex-col justify-between gap-3 rounded-2xl border p-3.5',
-    '[class.opacity-60]': 'premio().agotado || !!premio().horario || !!premio().pideReto',
+    '[class.px-apagado]': 'premio().agotado || !!premio().horario || !!premio().pideReto',
   },
   template: `
     @let p = premio();
@@ -51,10 +52,11 @@ export interface PremioTarjeta {
         />
       } @else {
         <div
-          class="bg-surface2 text-muted flex aspect-square w-full items-center justify-center rounded-xl"
+          class="px-foto flex aspect-square w-full items-center justify-center rounded-xl"
+          [class]="'px-tono--' + tono()"
           aria-hidden="true"
         >
-          <px-icono nombre="gift" [tamano]="36" />
+          <px-icono nombre="gift" [tamano]="44" />
         </div>
       }
       <p class="leading-snug font-bold">
@@ -89,7 +91,7 @@ export interface PremioTarjeta {
           } @else if (p.agotado) {
             <px-chip variante="peligro">Agotado</px-chip>
           } @else if (p.pocos) {
-            <px-chip variante="puntos">Quedan pocos</px-chip>
+            <px-chip variante="rosa">¡Quedan pocos!</px-chip>
           }
         </div>
       }
@@ -105,6 +107,8 @@ export interface PremioTarjeta {
 export class PremioTarjetaComponent {
   readonly premio = input.required<PremioTarjeta>();
   readonly nombrePuntos = input('puntos');
+
+  protected readonly tono = computed(() => getTonoDeTexto(this.premio().nombre));
 
   /** El color del grupo es una variante de chip (lo valida el servidor). */
   protected varianteGrupo(color: string): VarianteChip {

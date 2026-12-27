@@ -70,47 +70,53 @@ const RAPIDOS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Menú del evento según el rol, en grupos (Fase 2 de UI): cada HU suma sus pantallas.
- * Un grupo sin ninguna opción para el rol no aparece.
+ * Menú del evento según el rol, por momento (cada HU suma sus pantallas): lo que se arma antes, lo
+ * que se usa con el evento en marcha y lo que se revisa al final. Un grupo sin ninguna opción para
+ * el rol no aparece.
  */
+const PREPARAR = 'Preparar';
+const EN_VIVO = 'En vivo';
+const CERRAR = 'Cerrar';
+
 const MENU_EVENTO: readonly (ItemMenu & { accion: AccionEvento })[] = [
-  { ruta: '', texto: 'Resumen', grupo: 'Evento', exacto: true, accion: 'evento.read' },
-  { ruta: 'configuracion', texto: 'Configuración', grupo: 'Evento', accion: 'evento.update' },
-  { ruta: 'bitacora', texto: 'Bitácora', grupo: 'Evento', accion: 'bitacora.read' },
-  { ruta: 'alertas', texto: 'Alertas', grupo: 'Evento', accion: 'bitacora.read' },
-  // HU-401: al final del grupo, solo para el dueño.
-  { ruta: 'cierre', texto: 'Cerrar el evento', grupo: 'Evento', accion: 'evento.close' },
-  // HU-402: con el evento cerrado.
-  { ruta: 'reporte', texto: 'Reporte', grupo: 'Evento', accion: 'reporte.read' },
-  { ruta: 'lugares', texto: 'Lugares', grupo: 'Contenido', accion: 'contenido.read' },
+  { ruta: '', texto: 'Resumen', exacto: true, accion: 'evento.read' },
+  { ruta: 'configuracion', texto: 'Configuración', grupo: PREPARAR, accion: 'evento.update' },
+  { ruta: 'equipo', texto: 'Equipo', grupo: PREPARAR, accion: 'equipo.read' },
+  { ruta: 'invitados', texto: 'Invitados', grupo: PREPARAR, accion: 'invitados.update' },
+  { ruta: 'qr-registro', texto: 'QR de registro', grupo: PREPARAR, accion: 'qr_registro.read' },
+  { ruta: 'lugares', texto: 'Lugares', grupo: PREPARAR, accion: 'contenido.read' },
   // HU-414.
-  { ruta: 'mapa', texto: 'Mapa', grupo: 'Contenido', accion: 'contenido.read' },
-  { ruta: 'agenda', texto: 'Agenda', grupo: 'Contenido', accion: 'contenido.read' },
-  { ruta: 'sponsors', texto: 'Sponsors', grupo: 'Contenido', accion: 'contenido.read' },
-  { ruta: 'preguntas', texto: 'Preguntas', grupo: 'Contenido', accion: 'contenido.read' },
-  { ruta: 'retos', texto: 'Retos', grupo: 'Juego', accion: 'contenido.read' },
+  { ruta: 'mapa', texto: 'Mapa', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'agenda', texto: 'Agenda', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'sponsors', texto: 'Sponsors', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'preguntas', texto: 'Preguntas', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'retos', texto: 'Retos', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'catalogo', texto: 'Catálogo', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'pantallas', texto: 'Pantallas', grupo: PREPARAR, accion: 'terminales.read' },
+  { ruta: 'mesas', texto: 'Mesas', grupo: PREPARAR, accion: 'terminales.read' },
+  { ruta: 'puerta', texto: 'Puerta', grupo: EN_VIVO, accion: 'puerta.use' },
+  { ruta: 'alertas', texto: 'Alertas', grupo: EN_VIVO, accion: 'bitacora.read' },
   // HU-323: aparece si a la persona le toca revisar (lo dice el servidor).
-  { ruta: 'fotos/revisar', texto: 'Fotos por revisar', grupo: 'Juego', accion: 'evento.read' },
-  // HU-324: todas las fotos, para quien revisa.
-  { ruta: 'fotos', texto: 'Fotos', grupo: 'Juego', exacto: true, accion: 'evento.read' },
-  { ruta: 'catalogo', texto: 'Catálogo', grupo: 'Juego', accion: 'contenido.read' },
-  { ruta: 'ajustes', texto: 'Ajustes', grupo: 'Juego', accion: 'puntos.ajustar' },
+  { ruta: 'fotos/revisar', texto: 'Fotos por revisar', grupo: EN_VIVO, accion: 'evento.read' },
   // HU-415: D y C, y los responsables de algún reto otorgado (`miDaRetos`).
-  { ruta: 'dar-retos', texto: 'Dar un reto', grupo: 'Juego', accion: 'evento.read' },
-  { ruta: 'pantallas', texto: 'Pantallas', grupo: 'Dispositivos', accion: 'terminales.read' },
-  { ruta: 'mesas', texto: 'Mesas', grupo: 'Dispositivos', accion: 'terminales.read' },
-  {
-    ruta: 'mis-pantallas',
-    texto: 'Mis pantallas',
-    grupo: 'Dispositivos',
-    accion: 'pantallas.control',
-  },
-  { ruta: 'puerta', texto: 'Puerta', grupo: 'Personas', accion: 'puerta.use' },
-  { ruta: 'invitados', texto: 'Invitados', grupo: 'Personas', accion: 'invitados.update' },
-  { ruta: 'qr-registro', texto: 'QR de registro', grupo: 'Personas', accion: 'qr_registro.read' },
-  { ruta: 'carnets', texto: 'Verificar carnet', grupo: 'Personas', accion: 'ci.verify' },
-  { ruta: 'equipo', texto: 'Equipo', grupo: 'Personas', accion: 'equipo.read' },
+  { ruta: 'dar-retos', texto: 'Dar un reto', grupo: EN_VIVO, accion: 'evento.read' },
+  { ruta: 'carnets', texto: 'Verificar carnet', grupo: EN_VIVO, accion: 'ci.verify' },
+  { ruta: 'mis-pantallas', texto: 'Mis pantallas', grupo: EN_VIVO, accion: 'pantallas.control' },
+  { ruta: 'ajustes', texto: 'Ajustes', grupo: EN_VIVO, accion: 'puntos.ajustar' },
+  // HU-401: solo para el dueño.
+  { ruta: 'cierre', texto: 'Cerrar el evento', grupo: CERRAR, accion: 'evento.close' },
+  // HU-402: con el evento cerrado.
+  { ruta: 'reporte', texto: 'Reporte', grupo: CERRAR, accion: 'reporte.read' },
+  // HU-324: todas las fotos, para quien revisa.
+  { ruta: 'fotos', texto: 'Fotos', grupo: CERRAR, exacto: true, accion: 'evento.read' },
+  { ruta: 'bitacora', texto: 'Bitácora', grupo: CERRAR, accion: 'bitacora.read' },
 ];
+
+/** El grupo que toca según el estado del evento: el que el menú muestra abierto. */
+function getMomento(estado: string | undefined): string {
+  if (estado === 'cerrado') return CERRAR;
+  return estado === 'en_curso' || estado === 'pausado' ? EN_VIVO : PREPARAR;
+}
 
 /** Lo que solo existe con el evento cerrado. */
 const SOLO_CON_EVENTO_CERRADO: ReadonlySet<string> = new Set(['reporte']);
@@ -136,6 +142,7 @@ const SOLO_CON_EVENTO_ABIERTO: ReadonlySet<string> = new Set([
       [contexto]="actual.evento()?.nombre ?? 'Evento'"
       [volver]="{ ruta: '/eventos', texto: 'Mis eventos' }"
       [menu]="menu()"
+      [grupoActual]="momento()"
     >
       @if (actual.evento()?.estado === 'cerrado') {
         <!-- HU-401 §5.1: el resto del panel queda en solo lectura. -->
@@ -167,6 +174,8 @@ export class EventoLayout {
       if (evento && !evento.miSponsorAlcance) this.fotos.watch(evento.id, this.destroy);
     });
   }
+
+  protected readonly momento = computed(() => getMomento(this.actual.evento()?.estado));
 
   protected readonly menu = computed(() => {
     const evento = this.actual.evento();

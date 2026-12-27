@@ -120,7 +120,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
                 a.tipo === 'no_fui_yo' ? 'No fui yo' : a.tipo
               }}</px-chip>
               @if (a.estado === 'derivada') {
-                <px-chip variante="puntos">Derivada</px-chip>
+                <px-chip variante="violeta">Derivada</px-chip>
               }
               <span class="text-muted text-sm">{{ hora(a.at) }}</span>
             </p>

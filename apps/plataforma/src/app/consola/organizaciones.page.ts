@@ -176,7 +176,7 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
                   <td>
                     <span class="flex flex-wrap gap-2">
                       @if (org.esDemo) {
-                        <px-chip variante="puntos">Demo</px-chip>
+                        <px-chip variante="violeta">Demo</px-chip>
                       }
                       @if (org.estado === 'suspendida') {
                         <px-chip variante="peligro">Suspendida</px-chip>

@@ -17,8 +17,10 @@ import {
   EstadoComponent,
   TarjetaComponent,
   FechaHoraDirective,
+  getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { usePermisosConsola } from './consola.layout';
 import { PlataformaApi, type OrganizacionDetalle } from './plataforma-api.service';
 
@@ -46,7 +48,7 @@ type Accion = 'dueno' | 'prueba' | null;
         <h1 class="font-display text-3xl font-extrabold">{{ org.nombre }}</h1>
         <span class="flex gap-2">
           @if (org.esDemo) {
-            <px-chip variante="puntos">Demo</px-chip>
+            <px-chip variante="violeta">Demo</px-chip>
           }
           <px-chip [variante]="org.estado === 'activa' ? 'ok' : 'peligro'">
             {{ org.estado === 'activa' ? 'Activa' : 'Suspendida' }}
@@ -195,11 +197,11 @@ type Accion = 'dueno' | 'prueba' | null;
                 <span class="text-muted text-sm">{{ e.inicioAt | date: 'dd/MM/yyyy' }}</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                <px-chip [variante]="e.tipo === 'prueba' ? 'puntos' : 'atenuado'">{{
+                <px-chip [variante]="e.tipo === 'prueba' ? 'violeta' : 'atenuado'">{{
                   e.tipo
                 }}</px-chip>
-                <px-chip [variante]="e.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
-                  e.estado
+                <px-chip [variante]="varianteEstado(e.estado)">{{
+                  nombreEstado(e.estado)
                 }}</px-chip>
               </div>
             </div>
@@ -216,6 +218,12 @@ type Accion = 'dueno' | 'prueba' | null;
   `,
 })
 export class OrganizacionPage implements OnInit {
+  protected readonly varianteEstado = getVarianteEstadoEvento;
+
+  protected nombreEstado(estado: string): string {
+    return NOMBRES_ESTADO_EVENTO[estado as keyof typeof NOMBRES_ESTADO_EVENTO] ?? estado;
+  }
+
   private readonly api = inject(PlataformaApi);
   private readonly avisos = inject(AvisosService);
   protected readonly permisos = usePermisosConsola();

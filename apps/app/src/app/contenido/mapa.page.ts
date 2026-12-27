@@ -27,7 +27,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
       routerLink="/cuenta"
       class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
     >
-      <px-icono nombre="back" [tamano]="18" />Más
+      <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     <h1 class="text-2xl font-extrabold">Mapa</h1>
     @if (sesion.errorEvento()) {
@@ -54,8 +54,10 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                   @for (lugar of marcados(); track lugar.id) {
                     <button
                       type="button"
-                      class="text-on-points absolute flex h-9 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 px-1.5 text-sm font-bold shadow-md"
-                      [class.bg-points]="lugar.id !== elegidoId()"
+                      class="absolute flex h-9 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 px-1.5 text-sm font-bold shadow-md"
+                      [class.bg-points-fill]="lugar.id !== elegidoId()"
+                      [class.text-on-points]="lugar.id !== elegidoId()"
+                      [class.text-surface]="lugar.id === elegidoId()"
                       [class.bg-danger]="lugar.id === elegidoId()"
                       [class.border-surface]="true"
                       [class.scale-125]="lugar.id === elegidoId()"
@@ -151,7 +153,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                   <button
                     type="button"
                     class="border-line min-h-11 min-w-11 rounded-lg border px-2 text-sm font-semibold"
-                    [class.bg-points]="zoom() === z"
+                    [class.bg-points-fill]="zoom() === z"
                     [class.text-on-points]="zoom() === z"
                     [attr.aria-pressed]="zoom() === z"
                     (click)="zoom.set(z)"
@@ -167,7 +169,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
           @for (lugar of lugares(); track lugar.id) {
             <li class="border-line bg-surface flex gap-3 rounded-xl border p-4">
               <span
-                class="bg-points text-on-points flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 font-bold"
+                class="bg-points-fill text-on-points flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 font-bold"
                 [attr.aria-label]="'Número ' + lugar.etiqueta"
                 >{{ lugar.etiqueta }}</span
               >

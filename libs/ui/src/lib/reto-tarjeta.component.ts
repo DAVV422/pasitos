@@ -3,6 +3,7 @@ import { TEXTOS_RETO_AGOTADO } from '@pasitos/dominio';
 import { ChipComponent, type VarianteChip } from './chip.component';
 import { IconoComponent } from './icono.component';
 import { getIconoTipoReto } from './reto-descripcion.component';
+import { getTonoTipoReto } from './tono';
 
 /** Dónde está un reto para la persona (lo decide el servidor). */
 export type EstadoRetoTarjeta =
@@ -42,8 +43,15 @@ export interface RetoTarjeta {
   template: `
     @let r = reto();
     <article class="border-line bg-surface relative flex flex-col gap-2 rounded-xl border p-4">
-      <div class="flex items-start justify-between gap-3">
-        <h3 class="text-lg leading-snug font-bold">
+      <div class="flex items-start gap-3">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          [class]="'px-tono--' + tono()"
+          aria-hidden="true"
+        >
+          <px-icono [nombre]="r.estado === 'completado' ? 'check' : icono()" [tamano]="22" />
+        </span>
+        <h3 class="min-w-0 flex-1 text-lg leading-snug font-bold break-words">
           <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
           @if (enlace() && r.sponsor; as sponsor) {
             <span
@@ -129,6 +137,10 @@ export class RetoTarjetaComponent {
   readonly enlace = input(true);
 
   protected readonly icono = computed(() => getIconoTipoReto(this.reto().tipo));
+
+  protected readonly tono = computed(() =>
+    this.reto().estado === 'completado' ? 'verde' : getTonoTipoReto(this.reto().tipo),
+  );
 
   /** El color del grupo es una variante de chip (lo valida el servidor). */
   protected varianteGrupo(color: string): VarianteChip {

@@ -51,7 +51,7 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
       <h1 class="font-display text-3xl font-extrabold">{{ c.organizacion ?? c.nombre }}</h1>
       <p class="text-muted flex items-center gap-2">
         {{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}
-        <px-chip [variante]="c.estado === 'nuevo' ? 'puntos' : 'atenuado'">{{
+        <px-chip [variante]="c.estado === 'nuevo' ? 'rosa' : 'atenuado'">{{
           textoEstado[c.estado]
         }}</px-chip>
       </p>

@@ -699,7 +699,7 @@ function toIso(local: string): string | null {
                   <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
                 }
                 @if (publicado() && !reto.registradoEnStellar && reto.estado === 'activo') {
-                  <px-chip variante="puntos">Registrando en Stellar…</px-chip>
+                  <px-chip variante="turquesa">Registrando en Stellar…</px-chip>
                 }
                 @if (puedeEditar() || puedeExportar()) {
                   <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">

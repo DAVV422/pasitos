@@ -167,7 +167,7 @@ const INDICADORES: readonly FilaIndicador[] = [
                 />
                 <span>{{ ev.nombre }}</span>
                 @if (ev.tipo !== 'real') {
-                  <px-chip variante="puntos">{{ ev.tipo === 'demo' ? 'Demo' : 'Prueba' }}</px-chip>
+                  <px-chip variante="violeta">{{ ev.tipo === 'demo' ? 'Demo' : 'Prueba' }}</px-chip>
                 }
               </label>
             }

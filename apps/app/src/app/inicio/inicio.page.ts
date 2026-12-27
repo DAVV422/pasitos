@@ -78,15 +78,19 @@ import { SesionAsistente } from '../sesion-asistente';
         }
 
         <div
-          class="border-line bg-surface relative overflow-hidden rounded-xl border p-5"
-          [class.border-points]="cambio()"
+          class="relative overflow-hidden rounded-2xl p-5"
+          [class]="
+            e.evento.estado === 'cerrado'
+              ? 'border-line bg-surface border'
+              : 'text-on-points bg-(image:--grad) shadow-lg'
+          "
           aria-live="polite"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-muted text-sm">Tus {{ e.evento.nombrePuntos }}</p>
+              <p class="font-semibold">Tus {{ e.evento.nombrePuntos }}</p>
               <p
-                class="font-display text-points text-5xl font-extrabold tabular-nums transition-transform duration-500"
+                class="font-display text-6xl font-extrabold tabular-nums transition-transform duration-500"
                 [class.scale-110]="cambio()"
                 [class.text-muted]="e.evento.estado === 'cerrado'"
                 data-testid="saldo"
@@ -96,45 +100,51 @@ import { SesionAsistente } from '../sesion-asistente';
             </div>
             <div class="flex flex-col items-end gap-2">
               @if (e.evento.estado !== 'cerrado') {
-                <px-chip variante="atenuado">Vence al cierre</px-chip>
+                <px-chip variante="atenuado"
+                  ><px-icono nombre="clock" [tamano]="14" />Vence al cierre</px-chip
+                >
               }
               <svg
                 viewBox="0 0 64 64"
-                class="h-10 w-10 opacity-20"
+                class="h-10 w-10 opacity-30"
                 aria-hidden="true"
                 focusable="false"
               >
                 <svg:path
                   d="M13 11 L32 32 L13 53"
                   fill="none"
-                  stroke="var(--logo-amarillo)"
+                  stroke="currentColor"
                   stroke-width="9"
                 />
                 <svg:path
                   d="M32 11 L51 32 L32 53"
                   fill="none"
-                  stroke="var(--logo-naranja)"
+                  stroke="currentColor"
                   stroke-width="9"
                 />
               </svg>
             </div>
           </div>
           @if (retos().length > 0) {
-            <div class="bg-track mt-3 h-2 w-full overflow-hidden rounded-full" aria-hidden="true">
+            <div
+              class="bg-track-on-points mt-3 h-2.5 w-full overflow-hidden rounded-full"
+              aria-hidden="true"
+            >
               <div
-                class="bg-points-fill h-full rounded-full transition-[width] duration-200"
+                class="h-full rounded-full transition-[width] duration-200"
+                [class]="e.evento.estado === 'cerrado' ? 'bg-points-fill' : 'bg-on-points'"
                 [style.width.%]="(grupos().completados.length * 100) / retos().length"
               ></div>
             </div>
           }
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <p class="text-muted">
+            <p class="font-semibold">
               {{ grupos().completados.length }} de {{ retos().length }} retos
             </p>
             <a
               routerLink="/info"
               fragment="como-puntos"
-              class="text-points inline-flex items-center gap-1 font-semibold underline"
+              class="inline-flex items-center gap-1 font-semibold underline"
             >
               <px-icono nombre="info" [tamano]="16" />¿Cómo funciona?
             </a>
@@ -162,7 +172,7 @@ import { SesionAsistente } from '../sesion-asistente';
           @if (e.evento.requiereCheckIn && e.asistente.estado !== 'presente') {
             <div class="border-points bg-pts-bg/25 flex flex-col gap-3 rounded-xl border-2 p-4">
               <p class="font-semibold">Pasa por la puerta para empezar a ganar puntos.</p>
-              <a pxBoton routerLink="/mi-entrada">
+              <a pxBoton routerLink="/cuenta">
                 <px-icono nombre="ticket" [tamano]="20" />Mi entrada
               </a>
             </div>
@@ -180,9 +190,12 @@ import { SesionAsistente } from '../sesion-asistente';
                 >
               </div>
               @for (fila of filasAgenda(); track fila.actividad.id) {
-                <div class="border-line bg-surface rounded-xl border p-4">
-                  <p class="text-muted text-sm font-semibold uppercase">
-                    {{ fila.etiqueta }} · {{ hora(fila.actividad.inicioAt, zona) }}
+                <div class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-4">
+                  <p class="text-muted flex items-center gap-2 text-sm font-semibold">
+                    <px-chip [variante]="fila.enVivo ? 'vivo' : 'violeta'">{{
+                      fila.etiqueta
+                    }}</px-chip>
+                    {{ hora(fila.actividad.inicioAt, zona) }}
                   </p>
                   <p class="text-lg font-bold">{{ fila.actividad.titulo }}</p>
                   @if (fila.actividad.lugar) {
@@ -250,9 +263,18 @@ export class InicioPage {
     const puntosDe = (retoId: string | null) =>
       retoId ? (this.sesion.evento()?.retos.find((r) => r.id === retoId)?.puntos ?? null) : null;
     return [
-      ...(ahora ? [{ etiqueta: 'Ahora', actividad: ahora, puntos: puntosDe(ahora.retoId) }] : []),
+      ...(ahora
+        ? [{ etiqueta: 'Ahora', enVivo: true, actividad: ahora, puntos: puntosDe(ahora.retoId) }]
+        : []),
       ...(siguiente
-        ? [{ etiqueta: 'A continuación', actividad: siguiente, puntos: puntosDe(siguiente.retoId) }]
+        ? [
+            {
+              etiqueta: 'A continuación',
+              enVivo: false,
+              actividad: siguiente,
+              puntos: puntosDe(siguiente.retoId),
+            },
+          ]
         : []),
     ];
   });

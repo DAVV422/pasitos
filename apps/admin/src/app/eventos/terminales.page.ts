@@ -284,7 +284,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
                   {{ nombreConexion(terminal.conexion) }}
                 </px-chip>
                 @if (terminal.registradaEnStellarAt) {
-                  <px-chip variante="puntos">En Stellar</px-chip>
+                  <px-chip variante="turquesa">En Stellar</px-chip>
                 }
               </span>
             </div>

@@ -94,6 +94,10 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Encuentro e2e');
   await expect(page.getByText('Crea al menos un reto')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publicar' })).toBeDisabled();
+  await page
+    .getByRole('navigation', { name: 'Menú' })
+    .getByRole('button', { name: 'Cerrar' })
+    .click();
   await page.getByRole('link', { name: 'Bitácora', exact: true }).click();
   await expect(page.getByText('Creó el evento')).toBeVisible();
 
@@ -205,9 +209,9 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await expect(page.getByText('1 en la lista')).toBeVisible();
 
   // HU-211: envía su invitación; queda en la cola con la fecha en que sale.
-  page.once('dialog', (dialogo) => void dialogo.accept());
   await page.getByRole('button', { name: 'Más' }).click();
   await page.getByRole('button', { name: 'Enviar invitaciones (1 pendientes)' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByText('Pusimos 1 invitaciones en la cola.')).toBeVisible();
   await expect(page.getByText(/En cola \(sale el/)).toBeVisible();
 
@@ -228,22 +232,22 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await expect(celular).toHaveURL(/\/app\/inicio$/);
   await expect(celular.getByText('Pasa por la puerta para empezar a ganar puntos.')).toBeVisible();
   await expect(celular.getByTestId('saldo')).toHaveText('0');
-  // HU-308 y HU-311: la barra inferior, Mi entrada con su código y el historial vacío.
+  // HU-308 y HU-311: la barra inferior, el Perfil con su entrada y su código y el historial vacío.
   const barra = celular.getByRole('navigation', { name: 'Principal' });
   await expect(barra.getByRole('link', { name: 'Retos' })).toBeVisible();
   await celular.getByRole('link', { name: 'Mi entrada' }).click();
-  await expect(celular).toHaveURL(/\/app\/mi-entrada$/);
+  await expect(celular).toHaveURL(/\/app\/cuenta$/);
   await expect(celular.getByTestId('codigo')).toHaveText('A-0001');
   await expect(celular.getByRole('img', { name: 'QR de tu entrada' })).toBeVisible();
-  await barra.getByRole('link', { name: 'Más' }).click();
+  await barra.getByRole('link', { name: 'Perfil' }).click();
   await celular.getByRole('link', { name: /Historial/ }).click();
   await expect(celular.getByText('Todavía no tienes movimientos.')).toBeVisible();
   // Al volver a abrir la app, entra directo (la sesión vive en la cookie).
   await celular.goto(new URL('/app/', page.url()).href);
   await expect(celular).toHaveURL(/\/app\/inicio$/);
-  // HU-309: Mi cuenta lleva al mapa; con la red cortada, la app vuelve a abrir y lo muestra (el
+  // HU-309: el Perfil lleva al mapa; con la red cortada, la app vuelve a abrir y lo muestra (el
   // service worker guarda la app y el contenido queda en la copia local).
-  await barra.getByRole('link', { name: 'Más' }).click();
+  await barra.getByRole('link', { name: 'Perfil' }).click();
   await celular.getByRole('link', { name: 'Mapa', exact: true }).click();
   await expect(celular.getByRole('heading', { name: 'Auditorio principal' })).toBeVisible();
   await celular.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -328,6 +332,10 @@ test('un administrador crea una organización y la dueña acepta la invitación'
     items: { id: string; nombre: string }[];
   };
   const qrId = qrs.items.find((q) => q.nombre === 'Entrada e2e')?.id ?? '';
+  await page
+    .getByRole('navigation', { name: 'Menú' })
+    .getByRole('button', { name: 'En vivo' })
+    .click();
   await page.getByRole('link', { name: 'Puerta', exact: true }).click();
   await page.getByRole('link', { name: 'Activar cuentas con mi QR' }).click();
   await expect(page.getByRole('img', { name: 'QR para crear tu cuenta' })).toBeVisible();

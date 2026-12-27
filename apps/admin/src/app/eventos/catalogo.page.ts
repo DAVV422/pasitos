@@ -528,7 +528,7 @@ const CAMPOS = [
                   } @else if (premio.disponible === 0) {
                     <px-chip variante="peligro">Agotado</px-chip>
                   } @else if (pocos(premio)) {
-                    <px-chip variante="puntos">Quedan pocos</px-chip>
+                    <px-chip variante="rosa">Quedan pocos</px-chip>
                   }
                 </span>
               </div>

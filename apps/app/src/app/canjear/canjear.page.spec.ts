@@ -82,7 +82,7 @@ describe('Canjear: premio que pide un reto (HU-M117)', () => {
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
     const botella = html.querySelector('[data-testid="premio-p1"]');
-    expect(botella?.classList).toContain('opacity-60');
+    expect(botella?.classList).toContain('px-apagado');
     expect(botella?.querySelector('[data-testid="sponsor-premio"]')?.textContent?.trim()).toBe(
       'De Marca Tres',
     );
@@ -91,13 +91,13 @@ describe('Canjear: premio que pide un reto (HU-M117)', () => {
     expect(chip?.getAttribute('href')).toBe('/retos?sponsor=s3');
     // El premio sin requisito, como siempre.
     const gorra = html.querySelector('[data-testid="premio-p2"]');
-    expect(gorra?.classList).not.toContain('opacity-60');
+    expect(gorra?.classList).not.toContain('px-apagado');
     expect(gorra?.querySelector('[data-testid="pide-reto"]')).toBeNull();
 
     // Cumple uno de los retos de Marca Tres: en la siguiente actualización se libera.
     sesion.estado.set(buildEstado(1));
     await fixture.whenStable();
-    expect(html.querySelector('[data-testid="premio-p1"]')?.classList).not.toContain('opacity-60');
+    expect(html.querySelector('[data-testid="premio-p1"]')?.classList).not.toContain('px-apagado');
     expect(html.querySelector('[data-testid="premio-p1"] [data-testid="pide-reto"]')).toBeNull();
   });
 });

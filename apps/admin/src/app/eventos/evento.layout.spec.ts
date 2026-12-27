@@ -76,9 +76,9 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
         '← Mis eventos',
         'Resumen',
         'Configuración',
-        'Bitácora',
-        'Alertas',
-        'Cerrar el evento',
+        'Equipo',
+        'Invitados',
+        'QR de registro',
         'Lugares',
         'Mapa',
         'Agenda',
@@ -86,15 +86,15 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
         'Preguntas',
         'Retos',
         'Catálogo',
-        'Ajustes',
         'Pantallas',
         'Mesas',
-        'Mis pantallas',
         'Puerta',
-        'Invitados',
-        'QR de registro',
+        'Alertas',
         'Verificar carnet',
-        'Equipo',
+        'Mis pantallas',
+        'Ajustes',
+        'Cerrar el evento',
+        'Bitácora',
       ],
     ],
     [
@@ -103,8 +103,9 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
         '← Mis eventos',
         'Resumen',
         'Configuración',
-        'Bitácora',
-        'Alertas',
+        'Equipo',
+        'Invitados',
+        'QR de registro',
         'Lugares',
         'Mapa',
         'Agenda',
@@ -112,15 +113,14 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
         'Preguntas',
         'Retos',
         'Catálogo',
-        'Ajustes',
         'Pantallas',
         'Mesas',
-        'Mis pantallas',
         'Puerta',
-        'Invitados',
-        'QR de registro',
+        'Alertas',
         'Verificar carnet',
-        'Equipo',
+        'Mis pantallas',
+        'Ajustes',
+        'Bitácora',
       ],
     ],
     [
@@ -162,5 +162,19 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
       a.textContent?.trim(),
     );
     expect(textos.filter((t) => t !== 'Mi cuenta')).toEqual(esperado);
+  });
+
+  it.each([
+    ['borrador', 'Preparar'],
+    ['en_curso', 'En vivo'],
+    ['cerrado', 'Cerrar'],
+  ] as const)('evento %s: el menú abre en %s', async (estado, grupo) => {
+    TestBed.inject(EventoActualService).set({ ...buildEvento('dueno'), estado });
+    const fixture = TestBed.createComponent(EventoLayout);
+    await fixture.whenStable();
+    const abiertos = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('nav [aria-expanded="true"]'),
+    ].map((b) => b.querySelector('span')?.textContent);
+    expect(abiertos).toEqual([grupo]);
   });
 });

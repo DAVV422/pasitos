@@ -73,6 +73,16 @@ export const ICONOS = {
     { t: 'path', d: 'M4 18h16' },
   ],
   abajo: [{ t: 'path', d: 'm6 9 6 6 6-6' }],
+  home: [
+    { t: 'path', d: 'm3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+    { t: 'path', d: 'M9 22v-9h6v9' },
+  ],
+  coins: [
+    { t: 'circle', cx: '8', cy: '8', r: '6' },
+    { t: 'path', d: 'M18.09 10.37A6 6 0 1 1 10.34 18' },
+    { t: 'path', d: 'M7 6h1v4' },
+    { t: 'path', d: 'm16.71 13.88.7.71-2.82 2.82' },
+  ],
   puntos: [
     { t: 'circle', cx: '5', cy: '12', r: '1' },
     { t: 'circle', cx: '12', cy: '12', r: '1' },

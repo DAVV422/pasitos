@@ -170,15 +170,16 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                     }
                     {{ p.nombre }}
                   </h3>
-                  <px-chip [variante]="p.estado === 'activa' && p.conectada ? 'ok' : 'atenuado'">{{
-                    estadoDe(p)
-                  }}</px-chip>
+                  <px-chip
+                    [variante]="p.estado === 'activa' && p.conectada ? 'vivo' : 'atenuado'"
+                    >{{ estadoDe(p) }}</px-chip
+                  >
                 </div>
                 @if (p.reto; as r) {
                   <p>
                     {{ r.nombre }} · <b>{{ r.entregados }}</b> de {{ r.tope }}
                     @if (p.fijado) {
-                      <px-chip variante="puntos">Fijado</px-chip>
+                      <px-chip variante="violeta">Fijado</px-chip>
                     }
                   </p>
                 } @else {

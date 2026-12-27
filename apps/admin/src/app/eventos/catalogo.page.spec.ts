@@ -171,7 +171,7 @@ describe('Catálogo: sponsor del premio y lo que pide (T-M105, HU-M117)', () => 
     expect(texto).toContain('De Marca Tres');
     expect(texto).toContain('Taza');
     expect(texto).toContain('Marca Tres');
-    expect(alLado()?.querySelector('px-premio-tarjeta')?.classList).toContain('opacity-60');
+    expect(alLado()?.querySelector('px-premio-tarjeta')?.classList).toContain('px-apagado');
   });
 
   it('un sponsor sin retos: error de campo y no se guarda', async () => {

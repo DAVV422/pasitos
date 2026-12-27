@@ -10,7 +10,7 @@ interface Pestana {
 
 /**
  * La barra inferior (HU-308 §3): Inicio, Retos, **Escanear** al centro y más grande, Canjear y
- * Más. Escanear se apaga cuando no se puede (pausa, cierre, antes del inicio o sin red), pero
+ * Perfil (con la entrada adentro). Escanear se apaga cuando no se puede (pausa, cierre, antes del inicio o sin red), pero
  * igual lleva a su pantalla, que dice por qué.
  */
 @Component({
@@ -42,7 +42,7 @@ interface Pestana {
                   class="-mt-6 flex h-14 w-14 items-center justify-center rounded-full"
                   [class]="
                     activas()
-                      ? 'bg-points text-on-points ring-line-strong shadow-lg'
+                      ? 'bg-(image:--grad) text-on-points ring-line-strong shadow-lg'
                       : 'bg-surface2 text-muted'
                   "
                   [class.ring-2]="activas() && activo.isActive"
@@ -75,10 +75,10 @@ export class NavegacionComponent {
   readonly motivo = input('');
 
   protected readonly pestanas: readonly Pestana[] = [
-    { ruta: '/inicio', icono: 'puntos', texto: 'Inicio' },
+    { ruta: '/inicio', icono: 'home', texto: 'Inicio' },
     { ruta: '/retos', icono: 'trophy', texto: 'Retos' },
     { ruta: '/escanear', icono: 'scan', texto: 'Escanear' },
     { ruta: '/canjear', icono: 'gift', texto: 'Canjear' },
-    { ruta: '/cuenta', icono: 'menu', texto: 'Más' },
+    { ruta: '/cuenta', icono: 'user', texto: 'Perfil' },
   ];
 }

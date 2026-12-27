@@ -132,8 +132,10 @@ function redondear(n: number): number {
                   <!-- El centro del número es el punto exacto: se arrastra o se mueve con las flechas. -->
                   <button
                     type="button"
-                    class="text-on-points border-surface absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-2 px-1 text-xs font-bold shadow-md"
-                    [class.bg-points]="l.id !== elegidoId() && !encimados().has(l.id)"
+                    class="border-surface absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-2 px-1 text-xs font-bold shadow-md"
+                    [class.bg-points-fill]="l.id !== elegidoId() && !encimados().has(l.id)"
+                    [class.text-on-points]="l.id !== elegidoId() && !encimados().has(l.id)"
+                    [class.text-surface]="l.id === elegidoId() || encimados().has(l.id)"
                     [class.bg-danger]="l.id === elegidoId() || encimados().has(l.id)"
                     [class.z-10]="l.id === elegidoId()"
                     [class.cursor-grab]="puedeEditar()"

@@ -98,7 +98,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                   <px-chip variante="peligro">Esperando</px-chip>
                 }
                 @if (a.estado === 'derivada') {
-                  <px-chip variante="puntos">Pasado a coorganizador</px-chip>
+                  <px-chip variante="violeta">Pasado a coorganizador</px-chip>
                 }
               </p>
               @if (a.estado === 'atendiendo' && a.atendidaPor && a.id !== alertaActual()?.id) {
@@ -289,7 +289,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                 </button>
               }
               @if (f.estado !== 'cancelado') {
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     pxBoton="secundario"
                     type="button"

@@ -75,14 +75,14 @@ export function textoAsistentes(valor: string | null): string {
                   <span class="text-muted text-sm">{{
                     c.createdAt | date: 'dd/MM/yyyy HH:mm'
                   }}</span>
-                  <px-chip [variante]="c.estado === 'nuevo' ? 'puntos' : 'atenuado'">{{
+                  <px-chip [variante]="c.estado === 'nuevo' ? 'rosa' : 'atenuado'">{{
                     textoEstado[c.estado]
                   }}</px-chip>
                 </span>
               </a>
             </li>
           } @empty {
-            <px-estado tipo="vacio" titulo="No hay mensajes" />
+            <li><px-estado tipo="vacio" titulo="No hay mensajes" /></li>
           }
         </ul>
         @if (cursor()) {

@@ -27,6 +27,7 @@
   --color-ok-border: var(--ok-border);
   --color-warn-bg: var(--warn-bg);
   --color-warn-fg: var(--warn-fg);
+  --color-track-on-points: var(--track-on-points);
   --color-code-bg: var(--code-bg);
   --color-transparent: transparent;
   --font-display: var(--font-display);

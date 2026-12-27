@@ -145,7 +145,7 @@ describe('InicioPage', () => {
   it('antes del check-in: el aviso y Mi entrada', async () => {
     const html = await render(estadoDe({}, 'registrado'));
     expect(html.textContent).toContain('Pasa por la puerta para empezar a ganar puntos');
-    expect(html.querySelector('a[href="/mi-entrada"]')).not.toBeNull();
+    expect(html.querySelector('a[href="/cuenta"]')).not.toBeNull();
   });
 
   it('no iniciado (A19): cuándo empieza y cuánto falta', async () => {

@@ -129,8 +129,11 @@ test('mandar, rechazar, reenviar, aprobar y retirar la autorización', async ({ 
   const visor = celular.getByTestId('visor-foto');
   await expect(visor).toBeVisible();
   await expect(visor.getByRole('button', { name: 'Descargar' })).toBeVisible();
-  celular.once('dialog', (dialogo) => void dialogo.accept());
   await visor.getByRole('button', { name: 'Retirar autorización' }).click();
+  await celular
+    .getByTestId('hoja-retirar')
+    .getByRole('button', { name: 'Retirar la autorización' })
+    .click();
   await expect(visor.getByText('Retiramos tu autorización.')).toBeVisible();
   await expect(visor.getByRole('button', { name: 'Retirar autorización' })).toHaveCount(0);
   // *Atrás* cierra la foto y deja a la persona en *Mis fotos*.

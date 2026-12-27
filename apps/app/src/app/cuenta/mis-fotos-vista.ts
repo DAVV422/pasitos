@@ -32,8 +32,8 @@ const TEXTO_ESTADO: Readonly<Record<EstadoEnvioFoto, string>> = {
 };
 
 const VARIANTE_ESTADO: Readonly<Record<EstadoEnvioFoto, VarianteChip>> = {
-  recibida: 'atenuado',
-  en_revision: 'atenuado',
+  recibida: 'turquesa',
+  en_revision: 'turquesa',
   aprobada: 'ok',
   rechazada: 'peligro',
   rechazada_sistema: 'peligro',

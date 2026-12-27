@@ -44,7 +44,7 @@ import { ReclamoService } from './reclamo.service';
             @if (e.accion === 'escanear') {
               <button pxBoton type="button" (click)="otro.emit()">Escanear de nuevo</button>
             } @else if (e.accion === 'mi_entrada') {
-              <a pxBoton routerLink="/mi-entrada">Mi entrada</a>
+              <a pxBoton routerLink="/cuenta">Mi entrada</a>
             }
             <a pxBoton="secundario" routerLink="/inicio">Volver a Inicio</a>
           </section>

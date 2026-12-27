@@ -58,10 +58,6 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./canjear/cobro.page').then((m) => m.CobroPage),
       },
       {
-        path: 'mi-entrada',
-        loadComponent: () => import('./mi-entrada/mi-entrada.page').then((m) => m.MiEntradaPage),
-      },
-      {
         path: 'historial',
         loadComponent: () => import('./historial/historial.page').then((m) => m.HistorialPage),
       },
@@ -81,6 +77,9 @@ export const appRoutes: Route[] = [
         path: 'cuenta/dispositivo',
         loadComponent: () => import('./cuenta/dispositivo.page').then((m) => m.DispositivoPage),
       },
+      // La entrada vive en el Perfil; los enlaces anteriores siguen sirviendo.
+      { path: 'mi-entrada', pathMatch: 'full', redirectTo: 'cuenta' },
+      { path: 'perfil', pathMatch: 'full', redirectTo: 'cuenta' },
       { path: 'mas', pathMatch: 'full', redirectTo: 'cuenta' },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],

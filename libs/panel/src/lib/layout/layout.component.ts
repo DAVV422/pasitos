@@ -23,7 +23,7 @@ import { SesionService } from '../sesion/sesion.service';
 export interface ItemMenu {
   readonly ruta: string;
   readonly texto: string;
-  /** Sección del menú (*Contenido*, *Juego*…). Los ítems sin grupo van arriba, sin título. */
+  /** Sección del menú (*Preparar*, *En vivo*…). Los ítems sin grupo van arriba, sin título. */
   readonly grupo?: string;
   /** Activo solo en esa ruta exacta (por ejemplo, el *Resumen* en la ruta base del evento). */
   readonly exacto?: boolean;
@@ -36,7 +36,12 @@ export interface ItemMenu {
 interface GrupoMenu {
   readonly titulo: string | null;
   readonly items: readonly ItemMenu[];
+  /** Lo pendiente del grupo: se ve aunque esté plegado. */
+  readonly pendientes: number;
 }
+
+/** Hasta cuántas opciones el menú entra completo en la pantalla: con más, los grupos se pliegan. */
+const MAX_SIN_PLEGAR = 12;
 
 /**
  * Marco de las pantallas con sesión (`/admin` y `/plataforma`), Fase 2 de UI.
@@ -143,10 +148,32 @@ interface GrupoMenu {
         }
         @for (grupo of grupos(); track grupo.titulo) {
           <div class="pnl-menu__grupo">
-            @if (grupo.titulo) {
-              <p class="pnl-menu__titulo">{{ grupo.titulo }}</p>
+            @if (grupo.titulo; as titulo) {
+              @if (plegable()) {
+                <button
+                  type="button"
+                  class="pnl-menu__titulo pnl-menu__titulo--plegable"
+                  [attr.aria-expanded]="isAbierto(grupo)"
+                  (click)="toggle(grupo)"
+                >
+                  <span>{{ titulo }}</span>
+                  @if (titulo === grupoActual()) {
+                    <px-chip variante="puntos">Ahora</px-chip>
+                  }
+                  @if (!isAbierto(grupo) && grupo.pendientes > 0) {
+                    <span
+                      class="bg-danger text-surface rounded-full px-2 text-xs font-bold"
+                      [attr.aria-label]="grupo.pendientes + ' sin revisar'"
+                      >{{ grupo.pendientes }}</span
+                    >
+                  }
+                  <span class="pnl-menu__flecha"><px-icono nombre="abajo" [tamano]="18" /></span>
+                </button>
+              } @else {
+                <p class="pnl-menu__titulo">{{ titulo }}</p>
+              }
             }
-            <ul>
+            <ul [hidden]="!isAbierto(grupo)">
               @for (item of grupo.items; track item.ruta) {
                 <li>
                   <a
@@ -202,6 +229,9 @@ export class LayoutComponent {
   readonly volver = input<{ ruta: string; texto: string } | null>(null);
   readonly menu = input.required<readonly ItemMenu[]>();
 
+  /** El grupo que toca ahora: abierto y marcado. `null`: todos abiertos. */
+  readonly grupoActual = input<string | null>(null);
+
   protected readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
   protected readonly menuAbierto = signal(false);
@@ -223,18 +253,45 @@ export class LayoutComponent {
         grupos.push({ titulo, items: [item] });
       }
     }
-    return grupos;
+    return grupos.map((g) => ({
+      ...g,
+      pendientes: g.items.reduce((suma, item) => suma + (item.contador ?? 0), 0),
+    }));
   });
 
-  /** La sección actual, para la barra del celular: el ítem cuya ruta coincide más. */
-  protected readonly seccion = computed(() => {
+  protected readonly plegable = computed(
+    () => this.grupoActual() !== null && this.menu().length > MAX_SIN_PLEGAR,
+  );
+  /** Lo que la persona abrió o cerró a mano; si no tocó un grupo, manda el momento. */
+  private readonly aMano = signal<Readonly<Record<string, boolean>>>({});
+
+  protected isAbierto(grupo: GrupoMenu): boolean {
+    if (!grupo.titulo || !this.plegable()) return true;
+    return (
+      this.aMano()[grupo.titulo] ??
+      (grupo.titulo === this.grupoActual() ||
+        grupo.items.some((item) => item.ruta === this.itemActual()?.ruta))
+    );
+  }
+
+  protected toggle(grupo: GrupoMenu): void {
+    if (!grupo.titulo) return;
+    this.aMano.set({ ...this.aMano(), [grupo.titulo]: !this.isAbierto(grupo) });
+  }
+
+  /** El ítem de la pantalla actual: el de la ruta que coincide más. */
+  private readonly itemActual = computed(() => {
     const url = this.url().split(/[?#]/)[0] ?? '';
-    if (url.startsWith('/cuenta')) return 'Mi cuenta';
     const candidatos = this.menu().filter((item) =>
       item.exacto ? url === item.ruta : url === item.ruta || url.startsWith(`${item.ruta}/`),
     );
-    return candidatos.sort((a, b) => b.ruta.length - a.ruta.length)[0]?.texto ?? '';
+    return candidatos.sort((a, b) => b.ruta.length - a.ruta.length)[0];
   });
+
+  /** La sección actual, para la barra del celular. */
+  protected readonly seccion = computed(() =>
+    this.url().startsWith('/cuenta') ? 'Mi cuenta' : (this.itemActual()?.texto ?? ''),
+  );
 
   constructor() {
     const suscripcion = this.router.events.subscribe((evento) => {

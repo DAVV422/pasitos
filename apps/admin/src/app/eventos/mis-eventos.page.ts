@@ -19,6 +19,7 @@ import {
   EstadoComponent,
   TarjetaComponent,
   FechaHoraDirective,
+  getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventosApi, type EventoResumen } from './eventos-api.service';
@@ -181,11 +182,11 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                     </span>
                     <span class="flex gap-2">
                       @if (evento.tipo !== 'real') {
-                        <px-chip variante="puntos">{{
+                        <px-chip variante="violeta">{{
                           evento.tipo === 'demo' ? 'Demo' : 'Prueba'
                         }}</px-chip>
                       }
-                      <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
+                      <px-chip [variante]="varianteEstado(evento.estado)">{{
                         nombreEstado(evento.estado)
                       }}</px-chip>
                     </span>
@@ -204,11 +205,11 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                     <b>{{ evento.nombre }}</b>
                     <span class="flex gap-2">
                       @if (evento.tipo !== 'real') {
-                        <px-chip variante="puntos">{{
+                        <px-chip variante="violeta">{{
                           evento.tipo === 'demo' ? 'Demo' : 'Prueba'
                         }}</px-chip>
                       }
-                      <px-chip [variante]="evento.estado === 'en_curso' ? 'ok' : 'atenuado'">{{
+                      <px-chip [variante]="varianteEstado(evento.estado)">{{
                         nombreEstado(evento.estado)
                       }}</px-chip>
                     </span>
@@ -315,6 +316,8 @@ export class MisEventosPage implements OnInit {
   protected nombreRol(rol: EventoResumen['miRol']): string {
     return NOMBRES_ROL[rol];
   }
+
+  protected readonly varianteEstado = getVarianteEstadoEvento;
 
   protected nombreEstado(estado: string): string {
     return NOMBRES_ESTADO_EVENTO[estado as keyof typeof NOMBRES_ESTADO_EVENTO] ?? estado;

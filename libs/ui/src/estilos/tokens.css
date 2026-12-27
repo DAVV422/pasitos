@@ -26,10 +26,10 @@
   --net-fg: #065f46;
   --pts-bg: #fef3c7;
   --pts-fg: #92400e;
-  --ok-bg: #d1fae5;
-  --ok-fg: #047857;
+  --ok-bg: #a7f3d0;
+  --ok-fg: #065f46;
   --ok-border: #34d399;
-  --warn-bg: #fef3c7;
+  --warn-bg: #fde68a;
   --warn-fg: #92400e;
   --nav-on: #fef3c7;
   --dim: rgb(15 23 42 / 45%);
@@ -37,6 +37,23 @@
   --code-bg: #f1f5f9;
   --dock: #fff;
   --focus: #1d4ed8;
+
+  /* Acentos vivos: etiquetas, avisos e íconos. El azul no está: es solo para dólares.
+     `-bg`/`-fg` es la etiqueta llena; `-suave`/`-tinta`, el fondo claro con su texto. */
+  --vivo-bg: #047857;
+  --vivo-fg: #fff;
+  --violeta-bg: #7c3aed;
+  --violeta-fg: #fff;
+  --violeta-suave: #ede9fe;
+  --violeta-tinta: #5b21b6;
+  --rosa-bg: #be185d;
+  --rosa-fg: #fff;
+  --rosa-suave: #fce7f3;
+  --rosa-tinta: #9d174d;
+  --turquesa-bg: #99f6e4;
+  --turquesa-fg: #115e59;
+  --turquesa-suave: #ccfbf1;
+  --turquesa-tinta: #115e59;
 
   color-scheme: light;
 }
@@ -73,6 +90,20 @@
   --code-bg: #0b0f19;
   --dock: #0b0f19;
   --focus: #fde68a;
+  --vivo-bg: #10b981;
+  --vivo-fg: #0b0f19;
+  --violeta-bg: #a78bfa;
+  --violeta-fg: #0b0f19;
+  --violeta-suave: #2a2150;
+  --violeta-tinta: #c4b5fd;
+  --rosa-bg: #f472b6;
+  --rosa-fg: #0b0f19;
+  --rosa-suave: #3d1a30;
+  --rosa-tinta: #f9a8d4;
+  --turquesa-bg: #2dd4bf;
+  --turquesa-fg: #0b0f19;
+  --turquesa-suave: #10363a;
+  --turquesa-tinta: #5eead4;
 
   color-scheme: dark;
 }
@@ -83,6 +114,8 @@
   --logo-amarillo: #ecc223;
   --logo-naranja: #e3832b;
   --on-points: #0b0f19;
+  --puntos-vivo: #f59e0b;
+  --track-on-points: rgb(11 15 25 / 22%);
   --qr-fondo: #fff;
   --qr-tinta: #000;
 

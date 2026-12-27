@@ -624,14 +624,13 @@ input[type='checkbox'][role='switch']:disabled {
 }
 
 .pnl-chip-filtro[aria-pressed='true'] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--surface);
+  border-color: var(--points-fill);
+  background: var(--points-fill);
+  color: var(--on-points);
 }
 
 .pnl-chip-filtro__cuenta {
   font-variant-numeric: tabular-nums;
-  opacity: 0.75;
 }
 
 /* Diálogo centrado: Conectar una pantalla, Ver enlace. */

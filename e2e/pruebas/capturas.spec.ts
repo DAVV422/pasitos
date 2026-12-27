@@ -181,6 +181,10 @@ test('capturas del panel', async ({ page }, testInfo) => {
   await capturar(page, '20-equipo-invitar');
   await page.keyboard.press('Escape');
 
+  await page
+    .getByRole('navigation', { name: 'Menú' })
+    .getByRole('button', { name: 'Cerrar' })
+    .click();
   await page.getByRole('link', { name: 'Bitácora', exact: true }).click();
   await capturar(page, '21-bitacora');
 

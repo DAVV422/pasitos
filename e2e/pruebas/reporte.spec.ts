@@ -46,8 +46,8 @@ test('ver el reporte, compartirlo y abrir el enlace sin sesión', async ({ brows
 
   // El botón de la tarjeta *Compartir* (el aviso sin QR del PDF tiene el mismo atajo).
   const compartir = page.getByTestId('compartir');
-  page.once('dialog', (dialogo) => void dialogo.accept());
   await compartir.getByRole('button', { name: 'Crear el enlace público' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Compartir', exact: true }).click();
   const enlace = (await page.getByTestId('enlace').textContent())?.trim() ?? '';
   expect(enlace).toMatch(/\/reporte\/[A-Za-z0-9_-]{43}$/);
   const camino = new URL(enlace).pathname;

@@ -214,8 +214,8 @@ h3 {
 }
 
 .px-chip--puntos {
-  background: var(--pts-bg);
-  color: var(--pts-fg);
+  background: var(--puntos-vivo);
+  color: var(--on-points);
 }
 
 .px-chip--ok {
@@ -234,6 +234,68 @@ h3 {
   color: var(--danger-fg);
 }
 
+/* Lo que pasa ahora mismo: lleva un punto, sin animación. */
+.px-chip--vivo {
+  background: var(--vivo-bg);
+  color: var(--vivo-fg);
+}
+
+.px-chip--vivo::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.px-chip--violeta {
+  background: var(--violeta-bg);
+  color: var(--violeta-fg);
+}
+
+.px-chip--rosa {
+  background: var(--rosa-bg);
+  color: var(--rosa-fg);
+}
+
+.px-chip--turquesa {
+  background: var(--turquesa-bg);
+  color: var(--turquesa-fg);
+}
+
+/* ---------- Tono: el fondo de un ícono (tipo de reto, sección, premio sin foto) ---------- */
+.px-tono--ambar {
+  background: var(--pts-bg);
+  color: var(--pts-fg);
+}
+
+.px-tono--verde {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.px-tono--violeta {
+  background: var(--violeta-suave);
+  color: var(--violeta-tinta);
+}
+
+.px-tono--rosa {
+  background: var(--rosa-suave);
+  color: var(--rosa-tinta);
+}
+
+.px-tono--turquesa {
+  background: var(--turquesa-suave);
+  color: var(--turquesa-tinta);
+}
+
+/* Lo que ahora no se puede elegir: se apaga la imagen, no el texto (que se tiene que leer). */
+.px-apagado :is(img, .px-foto) {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
 /* ---------- Aviso ---------- */
 .px-aviso {
   display: flex;
@@ -247,13 +309,8 @@ h3 {
 }
 
 .px-aviso--info {
-  background: var(--surface2);
-  color: var(--text);
-  font-weight: 500;
-}
-
-.px-aviso--info .px-icono {
-  color: var(--points);
+  background: var(--turquesa-suave);
+  color: var(--turquesa-tinta);
 }
 
 .px-aviso--advertencia {
@@ -339,7 +396,7 @@ h3 {
 .px-campo :is(input, select, textarea),
 .px-control,
 [data-densidad='panel']
-  :is(
+  :where(
     input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
     select,
     textarea
@@ -789,6 +846,35 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+/* El título de un grupo que se pliega: ocupa el ancho para tocarlo fácil. */
+.pnl-menu__titulo--plegable {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--alto-control);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.pnl-menu__titulo--plegable:hover {
+  background: var(--surface2);
+}
+
+.pnl-menu__flecha {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+[aria-expanded='true'] > .pnl-menu__flecha {
+  transform: rotate(180deg);
+}
+
 .pnl-menu__item {
   display: block;
   padding: 8px 12px;
@@ -804,6 +890,7 @@ textarea::placeholder {
 .pnl-menu__item--activo,
 .pnl-menu__item--activo:hover {
   background: var(--nav-on);
+  box-shadow: inset 3px 0 0 var(--points-fill);
   font-weight: 700;
 }
 

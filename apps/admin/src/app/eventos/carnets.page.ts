@@ -195,7 +195,7 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
             <button
               type="button"
               pxBoton
-              class="min-h-24 flex-col text-lg"
+              class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
               (click)="modo.set('escanear')"
             >
               <px-icono nombre="scan" [tamano]="28" />Escanear Mi entrada
@@ -203,7 +203,7 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
             <button
               type="button"
               pxBoton="secundario"
-              class="min-h-24 flex-col text-lg"
+              class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
               (click)="modo.set('buscar')"
             >
               <px-icono nombre="search" [tamano]="28" />Buscar

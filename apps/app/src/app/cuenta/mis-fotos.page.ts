@@ -34,7 +34,7 @@ import { VisorFotoComponent } from './visor-foto.component';
 const MARCA_VISOR = 'pxVisorFoto';
 
 /**
- * *Mi cuenta → Mis fotos* (HU-324 §1), como galería: todas las fotos que mandó la persona, con
+ * *Perfil → Mis fotos* (HU-324 §1), como galería: todas las fotos que mandó la persona, con
  * filtros por estado (aprobadas, rechazadas, en revisión y deshechas). Al tocar una se ve en
  * pantalla completa, se descarga al celular y se puede retirar la autorización (firmado: la foto
  * sale de las descargas siguientes y los puntos no cambian). Una inapropiada nunca se muestra.
@@ -57,7 +57,7 @@ const MARCA_VISOR = 'pxVisorFoto';
       routerLink="/cuenta"
       class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
     >
-      <px-icono nombre="back" [tamano]="18" />Mi cuenta
+      <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     <h1 class="text-2xl font-extrabold">Mis fotos</h1>
     @switch (estado()) {
@@ -86,7 +86,7 @@ const MARCA_VISOR = 'pxVisorFoto';
             <button
               type="button"
               class="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
-              [class.bg-points]="filtro() === opcion.valor"
+              [class.bg-points-fill]="filtro() === opcion.valor"
               [class.text-on-points]="filtro() === opcion.valor"
               [attr.aria-pressed]="filtro() === opcion.valor"
               (click)="filtro.set(opcion.valor)"

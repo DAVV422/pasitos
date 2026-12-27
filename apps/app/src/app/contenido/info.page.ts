@@ -17,7 +17,7 @@ import { SesionAsistente } from '../sesion-asistente';
       routerLink="/cuenta"
       class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
     >
-      <px-icono nombre="back" [tamano]="18" />Más
+      <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     @if (sesion.errorEvento()) {
       <h1 class="text-2xl font-extrabold">Información</h1>

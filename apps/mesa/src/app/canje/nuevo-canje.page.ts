@@ -13,6 +13,7 @@ import {
   ChipComponent,
   EstadoComponent,
   IconoComponent,
+  getTonoDeTexto,
 } from '@pasitos/ui';
 import { EnVivoService, ErrorApi, TerminalActual } from '@pasitos/web-core';
 import { MesaApi, type PremioMesa } from '../mesa-api.service';
@@ -54,7 +55,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
               [class.border-points]="cantidad(p.id) > 0"
               [class.border-2]="cantidad(p.id) > 0"
               [class.bg-pts-bg/20]="cantidad(p.id) > 0"
-              [class.opacity-60]="p.disponible === 0 || p.fueraDeHorario"
+              [class.px-apagado]="p.disponible === 0 || p.fueraDeHorario"
             >
               <!-- Tocar la foto o el nombre suma uno, como el botón +. -->
               <button
@@ -72,7 +73,8 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
                   />
                 } @else {
                   <span
-                    class="bg-surface2 text-muted flex aspect-square w-full items-center justify-center rounded-lg"
+                    class="px-foto flex aspect-square w-full items-center justify-center rounded-lg"
+                    [class]="'px-tono--' + getTono(p.nombre)"
                     aria-hidden="true"
                   >
                     <px-icono nombre="gift" [tamano]="36" />
@@ -99,7 +101,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
                 } @else {
                   Quedan {{ p.disponible }}
                   @if (p.pocos) {
-                    <px-chip variante="puntos">Pocos</px-chip>
+                    <px-chip variante="rosa">Pocos</px-chip>
                   }
                 }
               </p>
@@ -154,7 +156,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
             [cargando]="cobrando()"
             (click)="cobrar()"
           >
-            <px-icono nombre="puntos" [tamano]="22" />Cobrar
+            <px-icono nombre="coins" [tamano]="22" />Cobrar
           </button>
         </footer>
       }
@@ -217,6 +219,8 @@ export class NuevoCanjePage {
       void this.load();
     });
   }
+
+  protected readonly getTono = getTonoDeTexto;
 
   protected cantidad(id: string): number {
     return this.cantidades()[id] ?? 0;

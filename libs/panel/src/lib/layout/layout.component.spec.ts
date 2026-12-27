@@ -65,6 +65,30 @@ describe('pnl-layout en el celular (UI/UX §6.1)', () => {
     expect(html.querySelector('[data-testid="accesos-rapidos"]')).toBeNull();
   });
 
+  it('un menú largo se pliega: abre el grupo del momento y muestra lo pendiente de los demás', async () => {
+    const largo: ItemMenu[] = Array.from({ length: 13 }, (_, i) => ({
+      ruta: `/x/${i}`,
+      texto: `Opción ${i}`,
+      grupo: i < 10 ? 'Preparar' : 'En vivo',
+      ...(i === 12 ? { contador: 3 } : {}),
+    }));
+    const html = await render(largo);
+    // Sin momento (la consola), todo abierto y sin botones.
+    expect(html.querySelector('.pnl-menu__titulo--plegable')).toBeNull();
+
+    fixture.componentRef.setInput('grupoActual', 'Preparar');
+    fixture.detectChanges();
+    const [preparar, enVivo] = html.querySelectorAll<HTMLButtonElement>(
+      'nav.hidden .pnl-menu__titulo--plegable',
+    );
+    expect(preparar?.getAttribute('aria-expanded')).toBe('true');
+    expect(enVivo?.getAttribute('aria-expanded')).toBe('false');
+    expect(enVivo?.textContent).toContain('3');
+    enVivo?.click();
+    fixture.detectChanges();
+    expect(enVivo?.getAttribute('aria-expanded')).toBe('true');
+  });
+
   describe('cerrar el menú sin elegir una opción (en el celular no hay Escape)', () => {
     it('con el botón ✕', async () => {
       const html = await render(MENU);

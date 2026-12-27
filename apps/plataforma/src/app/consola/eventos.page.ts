@@ -12,10 +12,13 @@ import {
   AvisoComponent,
   BotonDirective,
   CampoComponent,
+  ChipComponent,
   EstadoComponent,
   TarjetaComponent,
+  getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { usePermisosConsola } from './consola.layout';
 import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.service';
 
@@ -28,6 +31,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     AvisoComponent,
     BotonDirective,
     CampoComponent,
+    ChipComponent,
     EncabezadoPaginaComponent,
     EstadoComponent,
     TarjetaComponent,
@@ -52,15 +56,24 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
           <px-tarjeta>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <b>{{ e.nombre }}</b>
-              <span class="text-muted text-sm"
-                >{{ e.organizacion.nombre }} · {{ e.tipo }} · {{ e.estado }}</span
-              >
+              <span class="text-muted flex flex-wrap items-center gap-2 text-sm">
+                {{ e.organizacion.nombre }}
+                @if (e.tipo !== 'real') {
+                  <px-chip variante="violeta">{{ e.tipo }}</px-chip>
+                }
+                <px-chip [variante]="varianteEstado(e.estado)">{{
+                  nombreEstado(e.estado)
+                }}</px-chip>
+              </span>
             </div>
             <p class="text-muted text-sm">
               {{ e.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
-              {{ e.contratoId ? 'Contrato creado' : 'Sin contrato' }} · Anclaje cada
-              {{ e.intervaloAnclajeMin ?? 'el de la plataforma'
-              }}{{ e.intervaloAnclajeMin ? ' min' : '' }}
+              {{ e.contratoId ? 'Contrato creado' : 'Sin contrato' }} ·
+              {{
+                e.intervaloAnclajeMin
+                  ? 'Anclaje cada ' + e.intervaloAnclajeMin + ' min'
+                  : 'Anclaje: el intervalo de la plataforma'
+              }}
               @if (e.ultimoLoteConfirmadoAt) {
                 · último lote {{ e.ultimoLoteConfirmadoAt | date: 'dd/MM HH:mm' }}
               }
@@ -147,6 +160,12 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
   `,
 })
 export class EventosPage implements OnInit {
+  protected readonly varianteEstado = getVarianteEstadoEvento;
+
+  protected nombreEstado(estado: string): string {
+    return NOMBRES_ESTADO_EVENTO[estado as keyof typeof NOMBRES_ESTADO_EVENTO] ?? estado;
+  }
+
   private readonly api = inject(PlataformaApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);

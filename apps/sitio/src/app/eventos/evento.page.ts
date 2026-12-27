@@ -80,7 +80,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                 class="border-line bg-surface flex flex-col items-start gap-2 rounded-2xl border p-5"
               >
                 @if (e.estado === 'en_curso') {
-                  <px-chip variante="ok" data-testid="en-curso">En curso</px-chip>
+                  <px-chip variante="vivo" data-testid="en-curso">En curso</px-chip>
                 }
                 @if (e.fecha; as f) {
                   <p class="text-lg font-semibold" data-testid="fecha">

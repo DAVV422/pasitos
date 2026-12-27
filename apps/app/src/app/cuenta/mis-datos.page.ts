@@ -32,7 +32,7 @@ import { SesionAsistente } from '../sesion-asistente';
       routerLink="/cuenta"
       class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
     >
-      <px-icono nombre="back" [tamano]="18" />Mi cuenta
+      <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     <h1 class="text-2xl font-extrabold">Mis datos</h1>
     @switch (estado()) {

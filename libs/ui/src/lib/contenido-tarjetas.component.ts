@@ -27,14 +27,19 @@ export interface ActividadTarjeta {
   template: `
     @let a = actividad();
     <article
-      class="border-line bg-surface flex gap-4 rounded-xl border p-4"
-      [class.border-points]="a.ahora"
-      [class.opacity-60]="a.terminada"
+      class="flex gap-4 rounded-xl border p-4"
+      [class]="
+        a.ahora
+          ? 'border-points-fill bg-surface border-2'
+          : a.terminada
+            ? 'border-line bg-surface2'
+            : 'border-line bg-surface'
+      "
     >
       <p class="w-14 shrink-0 font-bold">{{ a.inicio }}</p>
       <div class="flex min-w-0 flex-col gap-1">
         @if (a.ahora) {
-          <px-chip variante="puntos">Ahora</px-chip>
+          <px-chip variante="vivo" class="self-start">Ahora</px-chip>
         }
         <h3 class="leading-snug font-bold break-words">{{ a.titulo }}</h3>
         <p class="text-muted text-sm">

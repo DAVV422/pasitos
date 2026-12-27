@@ -31,7 +31,7 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
       routerLink="/cuenta"
       class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
     >
-      <px-icono nombre="back" [tamano]="18" />Más
+      <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     <h1 class="text-2xl font-extrabold">Agenda</h1>
     @if (sesion.errorEvento()) {
@@ -52,7 +52,7 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
             <button
               type="button"
               class="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
-              [class.bg-points]="lugar() === opcion.valor"
+              [class.bg-points-fill]="lugar() === opcion.valor"
               [class.text-on-points]="lugar() === opcion.valor"
               [attr.aria-pressed]="lugar() === opcion.valor"
               (click)="lugar.set(opcion.valor)"
