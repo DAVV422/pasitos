@@ -68,6 +68,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - name: Librerías del sistema que necesita Stellar CLI
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libdbus-1-dev libudev-dev pkg-config
       - name: Stellar CLI (queda en la caché de ~/.cargo/bin)
         run: cargo install --locked stellar-cli@30.0.1
       - name: WASM y su tamaño
@@ -90,6 +92,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: contracts
+      - name: Librerías del sistema que necesita Stellar CLI
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libdbus-1-dev libudev-dev pkg-config
       - name: Stellar CLI (queda en la caché de ~/.cargo/bin)
         run: cargo install --locked stellar-cli@30.0.1
       - uses: pnpm/action-setup@v4

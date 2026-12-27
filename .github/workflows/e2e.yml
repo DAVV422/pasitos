@@ -50,6 +50,11 @@ jobs:
           echo "LLAVE_CIFRADO_DATOS=$(openssl rand -base64 32)" >> .env
           echo "HIBP_ACTIVO=false" >> .env
           echo "CORREO_ADAPTADOR=archivo" >> .env
+          # Procesar las fotos valida la configuración del trabajador, pero no usa Stellar: valores de relleno.
+          echo "STELLAR_RED=local" >> .env
+          echo "STELLAR_RPC_URL=http://127.0.0.1:8000/rpc" >> .env
+          echo "STELLAR_OPERADOR_LLAVE_ARCHIVO=no-se-usa" >> .env
+          echo "STELLAR_ADMIN_DIRECCION=GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF" >> .env
 
       - name: Base de datos
         run: docker compose -f infra/compose.dev.yml --env-file .env up -d --wait
