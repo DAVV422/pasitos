@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from 
 import { NOMBRES_ROL_PLATAFORMA } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   getMensajeError,
   MenuAccionesComponent,
   PanelLateralComponent,
@@ -10,6 +9,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -38,14 +38,14 @@ import { PlataformaApi, type PersonaFila } from './plataforma-api.service';
     PanelLateralComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Personas"
       descripcion="Quién entra a la consola de Pasitos, y ayuda a cualquier persona con su acceso."
     >
       @if (permisos.esPrincipal()) {
         <button type="button" pxBoton (click)="invitando.set(true)">Invitar a la consola</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
@@ -99,7 +99,7 @@ import { PlataformaApi, type PersonaFila } from './plataforma-api.service';
     </pnl-panel-lateral>
 
     <section class="flex flex-col gap-3" aria-labelledby="equipo-pasitos">
-      <h2 id="equipo-pasitos" class="text-xl font-bold">Equipo de Pasitos</h2>
+      <h2 id="equipo-pasitos" class="text-seccion font-bold">Equipo de Pasitos</h2>
       @switch (estado()) {
         @case ('cargando') {
           <px-estado tipo="cargando" />
@@ -127,7 +127,7 @@ import { PlataformaApi, type PersonaFila } from './plataforma-api.service';
                   <td data-etiqueta="Estado">
                     {{ p.aceptado ? 'Activa' : 'Invitación pendiente' }}
                     @if (p.segundoFactor) {
-                      <span class="text-muted text-sm">· con segundo factor</span>
+                      <span class="text-muted text-secundario">· con segundo factor</span>
                     }
                   </td>
                   <td class="pnl-tabla__acciones">
@@ -159,8 +159,8 @@ import { PlataformaApi, type PersonaFila } from './plataforma-api.service';
     </section>
 
     <px-tarjeta>
-      <h2 class="mb-1 text-xl font-bold">Ayudar a una persona</h2>
-      <p class="text-muted mb-3 text-sm">
+      <h2 class="mb-1 text-seccion font-bold">Ayudar a una persona</h2>
+      <p class="text-muted mb-3 text-secundario">
         Busca por el correo exacto. Para restablecer su segundo factor, primero verifica que es
         ella.
       </p>

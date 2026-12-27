@@ -20,7 +20,7 @@ const TEXTO_ESTADO: Readonly<Record<string, string>> = {
   template: `
     @if (fotos(); as lista) {
       @if (lista.length > 0) {
-        <details class="text-sm" data-testid="fotos-asistente">
+        <details class="text-secundario" data-testid="fotos-asistente">
           <summary class="cursor-pointer font-semibold">Fotos ({{ lista.length }})</summary>
           <ul class="mt-2 flex flex-col gap-2">
             @for (f of lista; track f.id) {

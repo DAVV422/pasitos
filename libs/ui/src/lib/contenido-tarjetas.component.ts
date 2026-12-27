@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { FilaComponent } from './fila.component';
 import { ChipComponent } from './chip.component';
 
 /** Una actividad tal como sale en *Agenda*, con las horas ya en texto. */
@@ -42,17 +43,20 @@ export interface ActividadTarjeta {
           <px-chip variante="vivo" class="self-start">Ahora</px-chip>
         }
         <h3 class="leading-snug font-bold break-words">{{ a.titulo }}</h3>
-        <p class="text-muted text-sm">
+        <p class="text-muted text-secundario">
           {{ a.inicio }}{{ a.fin ? '–' + a.fin : '' }}
           @if (a.lugar) {
             · {{ a.lugar }}
           }
         </p>
         @if (a.expositor) {
-          <p class="text-sm">{{ a.expositor }}</p>
+          <p class="text-secundario">{{ a.expositor }}</p>
         }
         @if (a.descripcion) {
-          <p class="text-sm break-words whitespace-pre-line" data-testid="descripcion-actividad">
+          <p
+            class="text-secundario break-words whitespace-pre-line"
+            data-testid="descripcion-actividad"
+          >
             {{ a.descripcion }}
           </p>
         }
@@ -82,26 +86,26 @@ export interface SponsorTarjeta {
 @Component({
   selector: 'px-sponsor-tarjeta',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FilaComponent],
   host: { class: 'block' },
   template: `
     @let s = sponsor();
-    <article class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
-      <div class="flex items-center gap-4">
-        @if (s.logoUrl) {
-          <img
-            [src]="s.logoUrl"
-            [alt]="'Logo de ' + s.nombre"
-            loading="lazy"
-            class="h-16 w-16 shrink-0 rounded-lg object-contain"
-          />
-        }
-        <div class="flex min-w-0 flex-col">
-          <h2 class="text-lg font-bold break-words">{{ s.nombre }}</h2>
-          @if (s.lugar) {
-            <p class="text-muted text-sm">Está en {{ s.lugar }}</p>
-          }
-        </div>
-      </div>
+    <article
+      pxFila
+      class="items-start!"
+      [titulo]="s.nombre"
+      [detalle]="s.lugar ? 'Está en ' + s.lugar : null"
+      [conEncabezado]="true"
+    >
+      @if (s.logoUrl) {
+        <img
+          pxFilaInicio
+          [src]="s.logoUrl"
+          [alt]="'Logo de ' + s.nombre"
+          loading="lazy"
+          class="h-16 w-16 shrink-0 rounded-lg object-contain"
+        />
+      }
       @if (s.descripcion) {
         <p class="break-words" data-testid="descripcion-sponsor">{{ s.descripcion }}</p>
       }

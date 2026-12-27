@@ -4,6 +4,8 @@ import nx from '@nx/eslint-plugin';
 const VERBOS_EN_ESPANOL =
   '^(crear|obtener|buscar|actualizar|borrar|eliminar|listar|guardar|enviar|validar|calcular|es|tiene|puede)[A-Z]';
 
+const TAMANOS_DE_TAILWIND = '/(^|[^a-z-])text-(xs|sm|base|lg|[2-9]?xl)([^a-z-]|$)/';
+
 /**
  * Para /app, /sala, /mesa, /sitio y sus librerías (libs/ui, libs/web-core): las apps del evento
  * (internet a veces lento) no cargan los esquemas Zod: lo que necesitan de libs/dominio está en
@@ -104,6 +106,12 @@ export default [
             "ImportDeclaration[source.value='zod'][importKind!='type'] > ImportSpecifier[imported.name='z']",
           message: "Usa `import * as z from 'zod'`: así el paquete solo lleva lo que se usa.",
         },
+        ...['TemplateElement[value.raw=PATRON]', 'Literal[value=PATRON]'].map((selector) => ({
+          // Escala de texto (T-M306): los tamaños de Tailwind están apagados y no harían nada.
+          selector: selector.replace('PATRON', TAMANOS_DE_TAILWIND),
+          message:
+            'Usa un tamaño de la escala: text-display, titulo, seccion, destacado, lectura, secundario o etiqueta.',
+        })),
       ],
       // Nomenclatura (Reglas generales §2.2, D39). El prefijo is/has/can de los booleanos
       // necesita análisis de tipos (lento): se revisa en el PR.

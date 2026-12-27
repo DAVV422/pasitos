@@ -41,12 +41,12 @@ const MENSAJES: Readonly<Record<string, string>> = {
         <div
           class="border-ok-border bg-ok-bg/40 flex w-full flex-col items-center gap-2 rounded-2xl border-2 p-6"
         >
-          <p class="text-success text-2xl font-extrabold">Canje confirmado</p>
-          <p class="font-display text-7xl font-extrabold" data-testid="comprobante">
+          <p class="text-success text-seccion font-extrabold">Canje confirmado</p>
+          <p class="font-display text-lejos-dato font-extrabold" data-testid="comprobante">
             {{ c.comprobante }}
           </p>
-          <p class="text-xl font-semibold">Muéstralo en la mesa.</p>
-          <ul class="mt-2 flex flex-col gap-1 text-lg font-bold">
+          <p class="text-seccion font-semibold">Muéstralo en la mesa.</p>
+          <ul class="mt-2 flex flex-col gap-1 text-destacado font-bold">
             @for (i of c.items; track i.premioId) {
               <li>{{ i.cantidad }} × {{ i.nombre }}</li>
             }
@@ -60,7 +60,7 @@ const MENSAJES: Readonly<Record<string, string>> = {
     } @else if (vista(); as v) {
       <!-- A4 -->
       <section class="flex flex-col gap-4">
-        <h1 class="text-2xl font-extrabold">{{ v.mesa }} te cobra</h1>
+        <h1 class="text-titulo font-extrabold">{{ v.mesa }} te cobra</h1>
         <ul class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-4">
           @for (i of v.items; track i.premioId) {
             <li class="flex justify-between">
@@ -69,7 +69,7 @@ const MENSAJES: Readonly<Record<string, string>> = {
             </li>
           }
         </ul>
-        <p class="font-display text-4xl font-extrabold">
+        <p class="font-display text-display font-extrabold">
           Total: {{ v.total }} {{ nombrePuntos() }}
         </p>
         @if (falta() > 0) {
@@ -84,7 +84,7 @@ const MENSAJES: Readonly<Record<string, string>> = {
         <button
           pxBoton
           type="button"
-          class="min-h-14 text-xl"
+          class="min-h-14 text-seccion"
           [deshabilitado]="falta() > 0 || error() !== null"
           [cargando]="confirmando()"
           (click)="confirm()"

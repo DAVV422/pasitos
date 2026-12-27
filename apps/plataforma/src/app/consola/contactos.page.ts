@@ -2,8 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, type OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ASISTENTES_CONTACTO, TIPOS_EVENTO_CONTACTO } from '@pasitos/dominio/esquemas';
-import { EncabezadoPaginaComponent, FiltrosComponent, valorDe } from '@pasitos/panel';
-import { BotonDirective, ChipComponent, EstadoComponent } from '@pasitos/ui';
+import { FiltrosComponent, valorDe } from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  BotonDirective,
+  ChipComponent,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { PlataformaApi, type ContactoFila } from './plataforma-api.service';
 
@@ -35,7 +40,7 @@ export function textoAsistentes(valor: string | null): string {
     FiltrosComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Contactos"
       descripcion="Los mensajes del formulario de la landing. Se borran a los 12 meses."
     />
@@ -66,13 +71,13 @@ export function textoAsistentes(valor: string | null): string {
                   <span [class.font-bold]="c.estado === 'nuevo'">
                     {{ c.organizacion ?? c.nombre }}
                   </span>
-                  <span class="text-muted text-sm">
+                  <span class="text-muted text-secundario">
                     {{ c.nombre }} · {{ textoTipoEvento(c.tipoEvento) }} ·
                     {{ textoAsistentes(c.asistentesAprox) }}
                   </span>
                 </span>
                 <span class="flex items-center gap-2">
-                  <span class="text-muted text-sm">{{
+                  <span class="text-muted text-secundario">{{
                     c.createdAt | date: 'dd/MM/yyyy HH:mm'
                   }}</span>
                   <px-chip [variante]="c.estado === 'nuevo' ? 'rosa' : 'atenuado'">{{

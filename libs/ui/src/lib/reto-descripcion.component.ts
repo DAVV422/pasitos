@@ -61,7 +61,7 @@ export function getIconoTipoReto(tipo: string): NombreIcono {
             [href]="e.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="border-line-strong bg-surface inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-sm font-bold"
+            class="border-line-strong bg-surface inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-secundario font-bold"
           >
             <px-icono [nombre]="e.icono" [tamano]="18" />
             <span>{{ e.texto }}</span>

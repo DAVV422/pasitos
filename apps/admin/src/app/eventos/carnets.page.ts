@@ -2,6 +2,7 @@ import { canDo } from '@pasitos/dominio';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { getMensajeError, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -26,6 +27,7 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
     style: '--alto-control: 48px; --alto-boton: 52px; --radio-control: 12px',
   },
   imports: [
+    EncabezadoPaginaComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -35,7 +37,7 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
   ],
   template: `
     <section class="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 class="text-2xl font-extrabold">Verificar carnet</h1>
+      <px-encabezado-pagina titulo="Verificar carnet" />
       @if (!activa()) {
         <px-aviso variante="advertencia">
           La verificación de carnet está apagada. Se activa en Configuración → Reglas y puerta.
@@ -85,10 +87,10 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
         @case ('ficha') {
           @if (ficha(); as f) {
             <article class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-5">
-              <p class="text-3xl font-extrabold" data-testid="nombre">{{ f.nombre }}</p>
+              <p class="text-titulo font-extrabold" data-testid="nombre">{{ f.nombre }}</p>
               <p class="text-muted">{{ f.codigo }}</p>
               @if (f.verificacion; as v) {
-                <p class="text-success flex items-center gap-2 text-lg font-bold">
+                <p class="text-success flex items-center gap-2 text-destacado font-bold">
                   <px-icono nombre="check" [tamano]="22" />Carnet verificado
                   @if (v.por) {
                     por {{ v.por }}
@@ -96,11 +98,11 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
                 </p>
               } @else {
                 @if (f.ci) {
-                  <p class="text-2xl">
+                  <p class="text-seccion">
                     Carnet escrito: <b data-testid="carnet">{{ f.ci }}</b>
                   </p>
                 } @else {
-                  <p class="text-xl">No escribió su carnet.</p>
+                  <p class="text-seccion">No escribió su carnet.</p>
                 }
                 <p class="text-muted">Compáralo con el carnet físico.</p>
               }
@@ -136,7 +138,7 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
                 <button
                   type="button"
                   pxBoton
-                  class="min-h-14 text-lg"
+                  class="min-h-14 text-destacado"
                   [cargando]="cargando()"
                   (click)="verify(null)"
                 >
@@ -192,20 +194,10 @@ type Modo = 'inicio' | 'escanear' | 'buscar' | 'ficha';
         }
         @default {
           <div class="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              pxBoton
-              class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
-              (click)="modo.set('escanear')"
-            >
+            <button type="button" pxBoton [grande]="true" (click)="modo.set('escanear')">
               <px-icono nombre="scan" [tamano]="28" />Escanear Mi entrada
             </button>
-            <button
-              type="button"
-              pxBoton="secundario"
-              class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
-              (click)="modo.set('buscar')"
-            >
+            <button type="button" pxBoton="secundario" [grande]="true" (click)="modo.set('buscar')">
               <px-icono nombre="search" [tamano]="28" />Buscar
             </button>
           </div>

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   ChipComponent,
@@ -26,6 +27,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
   selector: 'mesa-nuevo-canje-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     AvisoComponent,
     BotonDirective,
     ChipComponent,
@@ -34,10 +36,9 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
     RouterLink,
   ],
   template: `
-    <header class="flex items-center justify-between gap-3">
-      <h1 class="text-3xl font-extrabold">Nuevo canje</h1>
+    <px-encabezado-pagina titulo="Nuevo canje">
       <a routerLink="/historial" class="text-points font-semibold underline">Historial</a>
-    </header>
+    </px-encabezado-pagina>
     @if (sinRed()) {
       <px-aviso variante="peligro">Sin conexión: no se puede cobrar.</px-aviso>
     }
@@ -80,9 +81,9 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
                     <px-icono nombre="gift" [tamano]="36" />
                   </span>
                 }
-                <span class="text-lg leading-tight font-bold">{{ p.nombre }}</span>
+                <span class="text-destacado leading-tight font-bold">{{ p.nombre }}</span>
               </button>
-              <p class="text-points font-display text-xl font-extrabold tabular-nums">
+              <p class="text-points font-display text-seccion font-extrabold tabular-nums">
                 {{ p.puntos === 0 ? 'Gratis' : p.puntos + ' pts' }}
               </p>
               @if (p.grupo) {
@@ -92,7 +93,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
                 <!-- HU-M117: el + no se deshabilita (la mesa no sabe quién va a escanear). -->
                 <px-chip variante="atenuado" data-testid="pide-reto">{{ pide }}</px-chip>
               }
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 @if (p.fueraDeHorario; as horario) {
                   <!-- HU-413. -->
                   <px-chip variante="atenuado">{{ horario }}</px-chip>
@@ -117,7 +118,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
                   −
                 </button>
                 <span
-                  class="font-display text-2xl font-extrabold tabular-nums"
+                  class="font-display text-seccion font-extrabold tabular-nums"
                   [attr.aria-label]="'Cantidad de ' + p.nombre"
                   >{{ cantidad(p.id) }}</span
                 >
@@ -139,7 +140,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
           class="border-line bg-surface sticky bottom-0 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg"
         >
           <div class="flex items-baseline gap-3">
-            <p class="font-display text-3xl font-extrabold tabular-nums" data-testid="total">
+            <p class="font-display text-titulo font-extrabold tabular-nums" data-testid="total">
               Total: {{ total() }} pts
             </p>
             @if (tieneSeleccion()) {
@@ -151,7 +152,7 @@ import { MesaApi, type PremioMesa } from '../mesa-api.service';
           <button
             pxBoton
             type="button"
-            class="min-h-14 text-xl"
+            class="min-h-14 text-seccion"
             [deshabilitado]="!tieneSeleccion() || sinRed()"
             [cargando]="cobrando()"
             (click)="cobrar()"

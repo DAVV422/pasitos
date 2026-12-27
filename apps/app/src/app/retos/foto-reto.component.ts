@@ -72,7 +72,7 @@ import { FotosService } from './fotos.service';
           }
           @if (puedeEnviar()) {
             @if (intentosRestantes() !== null) {
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Te {{ intentosRestantes() === 1 ? 'queda' : 'quedan' }} {{ intentosRestantes() }}
                 {{ intentosRestantes() === 1 ? 'intento' : 'intentos' }}
               </p>
@@ -80,7 +80,7 @@ import { FotosService } from './fotos.service';
             @if (vista(); as v) {
               <img [src]="v.url" alt="Tu foto, antes de mandarla" class="w-full rounded-lg" />
               <label
-                class="border-line bg-surface2 flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm"
+                class="border-line bg-surface2 flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-secundario"
               >
                 <input
                   type="checkbox"
@@ -94,7 +94,7 @@ import { FotosService } from './fotos.service';
                   permiso de sus padres o tutores.
                 </span>
               </label>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Tu foto la ven el equipo del reto y el organizador para darte los puntos.
               </p>
               <div class="grid grid-cols-2 gap-2">
@@ -142,7 +142,7 @@ import { FotosService } from './fotos.service';
                 />
               }
               @if (preparando()) {
-                <p class="text-muted text-sm" aria-live="polite">Preparando la foto…</p>
+                <p class="text-muted text-secundario" aria-live="polite">Preparando la foto…</p>
               }
             }
           } @else if (intentosRestantes() === 0) {

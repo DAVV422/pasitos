@@ -111,7 +111,7 @@ let siguienteId = 0;
             <div class="bg-track h-2 w-full rounded-full">
               <div class="bg-points-fill h-2 rounded-full" [style.width.%]="progreso()"></div>
             </div>
-            <p class="text-muted mt-1 text-sm">Subiendo… {{ progreso() }} %</p>
+            <p class="text-muted mt-1 text-secundario">Subiendo… {{ progreso() }} %</p>
           </div>
         } @else {
           <label class="cursor-pointer">
@@ -127,7 +127,7 @@ let siguienteId = 0;
               (change)="onElegir($event)"
             />
           </label>
-          <span class="text-muted text-sm">o arrástrala aquí</span>
+          <span class="text-muted text-secundario">o arrástrala aquí</span>
         }
       </div>
       <div [id]="idAyuda">

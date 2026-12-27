@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { BotonDirective, EstadoComponent, IconoComponent } from '@pasitos/ui';
+import {
+  FilaComponent,
+  EncabezadoPaginaComponent,
+  BotonDirective,
+  EstadoComponent,
+  IconoComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type MovimientoHistorial } from '../asistente-api.service';
 import { formatHora } from '../formato';
@@ -36,9 +42,15 @@ export function sortConAnulaciones(
 @Component({
   selector: 'app-historial-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective, EstadoComponent, IconoComponent],
+  imports: [
+    FilaComponent,
+    EncabezadoPaginaComponent,
+    BotonDirective,
+    EstadoComponent,
+    IconoComponent,
+  ],
   template: `
-    <h1 class="text-2xl font-extrabold">Historial</h1>
+    <px-encabezado-pagina titulo="Historial" />
     @if (sesion.estado(); as e) {
       <p class="text-muted">
         Tu saldo: <b class="text-text">{{ e.saldo }} {{ e.evento.nombrePuntos }}</b>
@@ -51,37 +63,35 @@ export function sortConAnulaciones(
     } @else if (items().length === 0) {
       <px-estado tipo="vacio" titulo="Todavía no tienes movimientos." />
     } @else {
-      <ul class="flex flex-col gap-2">
+      <ul class="px-filas">
         @for (m of filas(); track m.id) {
           <li
-            class="border-line bg-surface flex items-start justify-between gap-3 rounded-xl border p-4"
-            [class.ml-6]="m.anulaMovimientoId !== null"
+            pxFila
+            [titulo]="m.detalle"
+            [tachada]="anulados().has(m.id)"
+            [class.pl-10]="m.anulaMovimientoId !== null"
           >
-            <div class="flex flex-col gap-1">
-              <p class="font-semibold" [class.line-through]="anulados().has(m.id)">
-                {{ m.detalle }}
-              </p>
-              <p class="text-muted text-sm">
-                {{ hora(m.hora) }} ·
-                @if (m.estado === 'registrado_en_stellar') {
-                  @if (m.enlaceStellar) {
-                    <a
-                      [href]="m.enlaceStellar"
-                      target="_blank"
-                      rel="noopener"
-                      class="text-success font-semibold underline"
-                      >Registrado en Stellar ✓</a
-                    >
-                  } @else {
-                    <span class="text-success font-semibold">Registrado en Stellar ✓</span>
-                  }
+            <p class="text-muted text-secundario">
+              {{ hora(m.hora) }} ·
+              @if (m.estado === 'registrado_en_stellar') {
+                @if (m.enlaceStellar) {
+                  <a
+                    [href]="m.enlaceStellar"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-success font-semibold underline"
+                    >Registrado en Stellar ✓</a
+                  >
                 } @else {
-                  Confirmado
+                  <span class="text-success font-semibold">Registrado en Stellar ✓</span>
                 }
-              </p>
-            </div>
+              } @else {
+                Confirmado
+              }
+            </p>
             <p
-              class="font-display text-lg font-extrabold whitespace-nowrap"
+              pxFilaFin
+              class="font-display text-destacado font-extrabold whitespace-nowrap"
               [class.text-success]="m.puntos > 0"
               [class.text-danger]="m.puntos < 0"
             >

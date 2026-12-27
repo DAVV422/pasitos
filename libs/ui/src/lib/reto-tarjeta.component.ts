@@ -51,11 +51,11 @@ export interface RetoTarjeta {
         >
           <px-icono [nombre]="r.estado === 'completado' ? 'check' : icono()" [tamano]="22" />
         </span>
-        <h3 class="min-w-0 flex-1 text-lg leading-snug font-bold break-words">
+        <h3 class="min-w-0 flex-1 text-destacado leading-snug font-bold break-words">
           <!-- HU-M116: de qué sponsor es (en el detalle ya sale aparte). -->
           @if (enlace() && r.sponsor; as sponsor) {
             <span
-              class="text-muted mb-0.5 flex items-center gap-2 text-sm font-semibold"
+              class="text-muted mb-0.5 flex items-center gap-2 text-secundario font-semibold"
               data-testid="sponsor-reto"
             >
               @if (sponsor.logoUrl) {
@@ -92,18 +92,18 @@ export interface RetoTarjeta {
       }
       @switch (r.estado) {
         @case ('disponible') {
-          <p class="text-muted flex items-center gap-2 text-sm">
+          <p class="text-muted flex items-center gap-2 text-secundario">
             <px-icono [nombre]="icono()" [tamano]="16" />{{ r.como }}
           </p>
           <ng-content select="[pxRetoAccion]" />
         }
         @case ('desde') {
-          <p class="text-muted flex items-center gap-2 text-sm">
+          <p class="text-muted flex items-center gap-2 text-secundario">
             <px-icono nombre="clock" [tamano]="16" />Disponible desde las {{ r.desde }}
           </p>
         }
         @case ('completado') {
-          <p class="text-success flex items-center gap-2 text-sm font-semibold">
+          <p class="text-success flex items-center gap-2 text-secundario font-semibold">
             <px-icono nombre="check" [tamano]="16" />Completado
             @if (r.completadoA; as hora) {
               a las {{ hora }}
@@ -111,17 +111,17 @@ export interface RetoTarjeta {
           </p>
         }
         @case ('agotado') {
-          <p class="text-muted flex items-center gap-2 text-sm">
+          <p class="text-muted flex items-center gap-2 text-secundario">
             <px-icono nombre="lock" [tamano]="16" />{{ textoAgotado }}
           </p>
         }
         @case ('anulado') {
-          <p class="text-muted flex items-center gap-2 text-sm" data-testid="reto-anulado">
+          <p class="text-muted flex items-center gap-2 text-secundario" data-testid="reto-anulado">
             <px-icono nombre="lock" [tamano]="16" />Anulado: el equipo del evento anuló este reto.
           </p>
         }
         @default {
-          <p class="text-muted flex items-center gap-2 text-sm">
+          <p class="text-muted flex items-center gap-2 text-secundario">
             <px-icono nombre="lock" [tamano]="16" />Ya no está disponible
           </p>
         }

@@ -9,6 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { describeHorarioPremio, describeRequisito, getRequisitoPendiente } from '@pasitos/dominio';
 import {
+  EncabezadoPaginaComponent,
   BotonDirective,
   ChipComponent,
   EstadoComponent,
@@ -27,6 +28,7 @@ import { getEnlaceRequisito } from './enlace-requisito';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   imports: [
+    EncabezadoPaginaComponent,
     BotonDirective,
     ChipComponent,
     EstadoComponent,
@@ -36,23 +38,22 @@ import { getEnlaceRequisito } from './enlace-requisito';
   ],
   template: `
     <div class="flex flex-col gap-2">
-      <header class="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 class="text-2xl font-extrabold">Canjear</h1>
+      <px-encabezado-pagina titulo="Canjear">
         @if (saldo() !== null) {
-          <p class="text-muted text-sm">
+          <p class="text-muted text-secundario">
             Disponibles:
-            <b class="text-points font-display text-base font-extrabold tabular-nums"
+            <b class="text-points font-display text-lectura font-extrabold tabular-nums"
               >{{ saldo() }} {{ nombrePuntos() }}</b
             >
           </p>
         }
-      </header>
+      </px-encabezado-pagina>
       <p class="text-muted leading-relaxed">
         Elige tu premio en la mesa de canje y escanea el QR de cobro que te muestren.
       </p>
     </div>
 
-    <a pxBoton routerLink="/escanear" class="min-h-14 text-lg">
+    <a pxBoton routerLink="/escanear" class="min-h-14 text-destacado">
       <px-icono nombre="scan" [tamano]="22" />Escanear el cobro
     </a>
 

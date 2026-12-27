@@ -29,21 +29,29 @@ const MOTIVOS: Readonly<Record<string, string>> = {
   imports: [AvisoComponent, QrComponent],
   template: `
     <section class="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 class="font-display text-4xl font-extrabold">Escanea para entrar a {{ evento() }}</h1>
+      <h1 class="font-display text-lejos-titulo font-extrabold">
+        Escanea para entrar a {{ evento() }}
+      </h1>
       @if (franja(); as f) {
         @if (f.url) {
           <px-qr [texto]="f.url" [tamano]="tamano()" descripcion="QR para crear tu cuenta" />
-          <p class="text-muted text-xl">Con la cámara del celular. No hace falta descargar nada.</p>
+          <p class="text-muted text-lejos-texto">
+            Con la cámara del celular. No hace falta descargar nada.
+          </p>
         } @else {
-          <p class="text-2xl">{{ motivo(f.disponibilidad) }}</p>
+          <p class="text-lejos-texto">{{ motivo(f.disponibilidad) }}</p>
         }
-        <p class="font-display text-3xl font-extrabold" aria-live="polite" data-testid="cuentas">
+        <p
+          class="font-display text-lejos-subtitulo font-extrabold"
+          aria-live="polite"
+          data-testid="cuentas"
+        >
           {{ f.registros }} {{ f.registros === 1 ? 'cuenta' : 'cuentas' }}
         </p>
       } @else if (sinRed()) {
         <px-aviso variante="advertencia">Sin conexión. Volvemos a intentar…</px-aviso>
       } @else {
-        <p class="text-2xl">Cargando…</p>
+        <p class="text-lejos-texto">Cargando…</p>
       }
     </section>
   `,

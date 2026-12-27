@@ -28,7 +28,7 @@ import {
         <button type="button" pxBoton [cargando]="enviando()" (click)="usePasskey()">
           {{ enviando() ? 'Esperando la passkey…' : 'Usar mi passkey' }}
         </button>
-        <p class="text-muted text-sm">
+        <p class="text-muted text-secundario">
           ¿Tu passkey está en otro celular? Cuando se abra, elige «Usar un teléfono o tablet» (u
           «Otro dispositivo») y escanea el QR con ese celular.
         </p>

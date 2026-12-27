@@ -70,8 +70,8 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             />
           }
           <div class="flex flex-col gap-1">
-            <p class="text-muted text-sm font-bold">Reporte del evento</p>
-            <h1 class="text-4xl font-extrabold tracking-tight">{{ r.datos.evento.nombre }}</h1>
+            <p class="text-muted text-secundario font-bold">Reporte del evento</p>
+            <h1 class="text-titulo font-extrabold tracking-tight">{{ r.datos.evento.nombre }}</h1>
             <p class="text-muted" data-testid="subtitulo">{{ subtitulo() }}</p>
           </div>
         </header>
@@ -88,19 +88,19 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
         <section class="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Los números">
           @for (n of numeros(); track n.clave) {
             <div class="border-line bg-surface rounded-2xl border p-4">
-              <p class="text-3xl font-extrabold tabular-nums">{{ n.valor }}</p>
-              <p class="text-muted text-sm">{{ n.etiqueta }}</p>
+              <p class="text-titulo font-extrabold tabular-nums">{{ n.valor }}</p>
+              <p class="text-muted text-secundario">{{ n.etiqueta }}</p>
             </div>
           }
         </section>
 
         @if (porForma().length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="como-entraron">
-            <h2 id="como-entraron" class="text-2xl font-extrabold">Cómo entraron</h2>
+            <h2 id="como-entraron" class="text-seccion font-extrabold">Cómo entraron</h2>
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of porForma(); track b.nombre) {
                 <li
-                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
                 >
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   <span
@@ -121,14 +121,14 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         @if (franjasVista().franjas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-hora">
-            <h2 id="por-hora" class="text-2xl font-extrabold">Personas activas por hora</h2>
+            <h2 id="por-hora" class="text-seccion font-extrabold">Personas activas por hora</h2>
             @if (franjasVista().pico; as pico) {
-              <p class="text-sm font-semibold">{{ pico }}</p>
+              <p class="text-secundario font-semibold">{{ pico }}</p>
             }
             <ul class="flex flex-col gap-2">
               @for (f of franjasVista().franjas; track f.hora) {
                 <li
-                  class="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm"
+                  class="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-secundario"
                   [class.font-bold]="f.pico"
                 >
                   <span>{{ f.rango }}</span>
@@ -147,9 +147,9 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                 </li>
               }
             </ul>
-            <p class="text-muted text-xs">{{ franjasVista().nota }}</p>
+            <p class="text-muted text-etiqueta">{{ franjasVista().nota }}</p>
             @if (r.datos.asistencia.retencion; as ret) {
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Primera hora: {{ textoRetencion(ret.primeraHora, ret.reservados, 'primeraHora') }} ·
                 última hora: {{ textoRetencion(ret.ultimaHora, ret.reservados, 'ultimaHora') }}
                 personas activas.
@@ -160,11 +160,11 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         @if (embudo(); as emb) {
           <section class="flex flex-col gap-3" aria-labelledby="embudo" data-testid="embudo">
-            <h2 id="embudo" class="text-2xl font-extrabold">Embudo de participación</h2>
+            <h2 id="embudo" class="text-seccion font-extrabold">Embudo de participación</h2>
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of barrasEmbudo(); track b.nombre) {
                 <li
-                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
                 >
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   <span
@@ -181,28 +181,28 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
               }
             </ul>
             @if (emb.notaPuerta) {
-              <p class="text-muted text-xs">{{ emb.notaPuerta }}</p>
+              <p class="text-muted text-etiqueta">{{ emb.notaPuerta }}</p>
             }
-            <p class="text-muted text-xs">{{ emb.nota }}</p>
+            <p class="text-muted text-etiqueta">{{ emb.nota }}</p>
           </section>
         }
 
         <section class="flex flex-col gap-3" aria-labelledby="retos">
-          <h2 id="retos" class="text-2xl font-extrabold">Participaciones por reto</h2>
-          <p class="text-muted text-sm">
+          <h2 id="retos" class="text-seccion font-extrabold">Participaciones por reto</h2>
+          <p class="text-muted text-secundario">
             {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
             reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
           </p>
-          <p class="text-muted text-xs">{{ descripcionRetos() }}</p>
+          <p class="text-muted text-etiqueta">{{ descripcionRetos() }}</p>
           <ul class="flex flex-col gap-3 sm:gap-2">
             @for (b of porReto(); track b.nombre) {
               <li
-                class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
               >
                 <span class="flex min-w-0 flex-col">
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   @if (b.subtitulo) {
-                    <span class="text-muted text-xs sm:truncate">{{ b.subtitulo }}</span>
+                    <span class="text-muted text-etiqueta sm:truncate">{{ b.subtitulo }}</span>
                   }
                 </span>
                 <span
@@ -218,7 +218,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                   <span>{{ b.valorTexto }}</span>
                   @if (b.sello) {
                     <span
-                      class="border-line text-muted rounded-full border px-2 py-0.5 text-xs font-semibold"
+                      class="border-line text-muted rounded-full border px-2 py-0.5 text-etiqueta font-semibold"
                       >{{ b.sello }}</span
                     >
                   }
@@ -230,11 +230,11 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         @if (porSponsor().filas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-sponsor">
-            <h2 id="por-sponsor" class="text-2xl font-extrabold">Por sponsor</h2>
+            <h2 id="por-sponsor" class="text-seccion font-extrabold">Por sponsor</h2>
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of barrasSponsor(); track b.nombre) {
                 <li
-                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
                 >
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   <span
@@ -251,18 +251,18 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
               }
             </ul>
             @if (porSponsor().notaSinAgrupar; as nota) {
-              <p class="text-muted text-xs">{{ nota }}</p>
+              <p class="text-muted text-etiqueta">{{ nota }}</p>
             }
           </section>
         }
 
         @if (porLugar().filas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-lugar">
-            <h2 id="por-lugar" class="text-2xl font-extrabold">Por lugar</h2>
+            <h2 id="por-lugar" class="text-seccion font-extrabold">Por lugar</h2>
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of barrasLugar(); track b.nombre) {
                 <li
-                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
                 >
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   <span
@@ -279,19 +279,19 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
               }
             </ul>
             @if (porLugar().notaSinAgrupar; as nota) {
-              <p class="text-muted text-xs">{{ nota }}</p>
+              <p class="text-muted text-etiqueta">{{ nota }}</p>
             }
           </section>
         }
 
         <section class="grid gap-4 md:grid-cols-2">
           <div class="border-line rounded-2xl border p-4">
-            <h2 class="mb-1 text-xl font-extrabold">{{ tituloPuntos().titulo }}</h2>
+            <h2 class="mb-1 text-seccion font-extrabold">{{ tituloPuntos().titulo }}</h2>
             @if (tituloPuntos().alias; as alias) {
-              <p class="text-muted mb-2 text-sm">En el evento se llamaron «{{ alias }}».</p>
+              <p class="text-muted mb-2 text-secundario">En el evento se llamaron «{{ alias }}».</p>
             }
             @if (balancePuntos(); as bal) {
-              <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+              <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-secundario">
                 <dt class="text-muted">Ganados (check-in y retos)</dt>
                 <dd class="text-right tabular-nums">{{ miles(bal.ganados) }}</dd>
                 @if (bal.ajustados !== 0) {
@@ -313,7 +313,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                 <span class="bg-points-fill block h-3" [style.width.%]="bal.porcentajeCanje"></span>
               </div>
             } @else {
-              <dl class="grid grid-cols-2 gap-1 text-sm">
+              <dl class="grid grid-cols-2 gap-1 text-secundario">
                 <dt class="text-muted">Ganados</dt>
                 <dd class="tabular-nums">{{ miles(r.datos.puntos.ganados) }}</dd>
                 <dt class="text-muted">Canjeados</dt>
@@ -326,9 +326,9 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             }
           </div>
           <div class="border-line rounded-2xl border p-4">
-            <h2 class="mb-2 text-xl font-extrabold">Premios</h2>
-            <p class="text-sm">{{ premiosVista().resumen }}</p>
-            <ul class="mt-1 flex flex-col gap-1 text-sm">
+            <h2 class="mb-2 text-seccion font-extrabold">Premios</h2>
+            <p class="text-secundario">{{ premiosVista().resumen }}</p>
+            <ul class="mt-1 flex flex-col gap-1 text-secundario">
               @for (p of premiosVista().premios; track p.nombre) {
                 <li>{{ p.texto }}</li>
               }
@@ -341,7 +341,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           aria-labelledby="stellar"
           data-testid="stellar"
         >
-          <h2 id="stellar" class="text-2xl font-extrabold">Reporte verificable</h2>
+          <h2 id="stellar" class="text-seccion font-extrabold">Reporte verificable</h2>
           @if (r.stellar.estado === 'registrado') {
             <p>
               Los movimientos del evento quedaron sellados en
@@ -355,10 +355,10 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             <p>El cierre en Stellar todavía está pendiente.</p>
           }
           @if (r.stellar.huellaFinal; as huella) {
-            <div class="text-muted flex flex-col gap-1 text-sm">
+            <div class="text-muted flex flex-col gap-1 text-secundario">
               <span id="titulo-huella">Huella final</span>
               <code
-                class="px-codigo bg-code-bg block rounded-lg p-2 text-xs break-all"
+                class="px-codigo bg-code-bg block rounded-lg p-2 text-etiqueta break-all"
                 aria-labelledby="titulo-huella"
                 >{{ huella }}</code
               >
@@ -390,14 +390,16 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             </div>
             <p class="px-sr-only" aria-live="polite">{{ copiada() ? 'Huella copiada' : '' }}</p>
           }
-          <p class="text-muted text-sm">
+          <p class="text-muted text-secundario">
             {{ r.stellar.lotes.length }}
             {{ r.stellar.lotes.length === 1 ? 'lote anclado' : 'lotes anclados' }}.
           </p>
         </section>
       } @else {
-        <h1 class="text-4xl font-extrabold tracking-tight">Este reporte no está disponible</h1>
-        <p class="text-muted text-lg">El enlace no existe o el organizador dejó de compartirlo.</p>
+        <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
+        <p class="text-muted text-destacado">
+          El enlace no existe o el organizador dejó de compartirlo.
+        </p>
         <div><a pxBoton="secundario" href="/eventos">Ver eventos</a></div>
       }
     } @else {

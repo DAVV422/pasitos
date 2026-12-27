@@ -29,7 +29,12 @@ export default [
   },
   {
     files: ['**/*.html'],
-    // Override or add rules here
-    rules: {},
+    rules: {
+      // `titulo` es el texto de `pxFila` y de otros componentes de @pasitos/ui: sí tiene contenido.
+      '@angular-eslint/template/elements-content': [
+        'error',
+        { allowList: ['aria-label', 'innerHTML', 'title', 'titulo'] },
+      ],
+    },
   },
 ];

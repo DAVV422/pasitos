@@ -33,8 +33,8 @@ const GRUPOS: readonly { readonly clave: Grupo; readonly titulo: string; readonl
   imports: [BotonDirective, EstadoComponent, RouterLink, TarjetaComponent],
   template: `
     <px-tarjeta data-testid="revision-nombres">
-      <h2 class="mb-1 text-xl font-bold">Así van a salir en el reporte</h2>
-      <p class="text-muted mb-3 text-sm">
+      <h2 class="mb-1 text-seccion font-bold">Así van a salir en el reporte</h2>
+      <p class="text-muted mb-3 text-secundario">
         Revisa los nombres: después de cerrar no se pueden cambiar.
       </p>
       @switch (estado()) {
@@ -43,7 +43,7 @@ const GRUPOS: readonly { readonly clave: Grupo; readonly titulo: string; readonl
         }
         @case ('error') {
           <px-estado tipo="error" titulo="No pudimos revisar los nombres">
-            <p class="text-sm">Igual puedes cerrar el evento.</p>
+            <p class="text-secundario">Igual puedes cerrar el evento.</p>
             <button type="button" pxBoton="secundario" (click)="load()">Reintentar</button>
           </px-estado>
         }
@@ -70,7 +70,7 @@ const GRUPOS: readonly { readonly clave: Grupo; readonly titulo: string; readonl
                       <li class="border-line rounded-lg border p-2" data-testid="item-con-aviso">
                         <p class="font-semibold break-words">{{ item.nombre }}</p>
                         <div class="flex flex-wrap items-start justify-between gap-2">
-                          <ul class="text-muted text-sm">
+                          <ul class="text-muted text-secundario">
                             @for (aviso of item.avisos; track aviso) {
                               <li>{{ textoAviso(aviso, item) }}</li>
                             }

@@ -32,7 +32,7 @@ interface Pestana {
                 routerLinkActive="text-points font-bold"
                 #activo="routerLinkActive"
                 [attr.aria-current]="activo.isActive ? 'page' : null"
-                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-xs"
+                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-etiqueta"
                 [attr.aria-label]="
                   activas() ? 'Escanear código QR' : 'Escanear no disponible: ' + motivo()
                 "
@@ -57,7 +57,7 @@ interface Pestana {
                 routerLinkActive="text-points font-bold"
                 #activo="routerLinkActive"
                 [attr.aria-current]="activo.isActive ? 'page' : null"
-                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-xs"
+                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-etiqueta"
               >
                 <px-icono [nombre]="pestana.icono" [tamano]="22" />
                 <span>{{ pestana.texto }}</span>

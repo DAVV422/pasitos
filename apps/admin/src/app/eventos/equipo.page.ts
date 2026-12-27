@@ -10,7 +10,6 @@ import { canManageRol, NOMBRES_ROL, ROLES_INVITABLES, type RolEvento } from '@pa
 import { esquemaEmail } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   MenuAccionesComponent,
@@ -19,6 +18,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -64,12 +64,12 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
     PanelLateralComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Equipo"
       descripcion="Quién te ayuda con el evento y qué puede hacer cada uno."
     >
       <button type="button" pxBoton (click)="invitando.set(true)">Invitar</button>
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
@@ -168,7 +168,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                 {{ t.nombre }}
               </label>
             } @empty {
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Todavía no hay {{ rol() === 'operador_stand' ? 'pantallas' : 'mesas' }}: las asignas
                 después, desde esta lista.
               </p>
@@ -194,7 +194,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                 }}{{
                   miembro.rol === 'financiador' ? ' · ' + (miembro.sponsorNombre ?? 'General') : ''
                 }}
-                <span class="text-muted block text-sm">
+                <span class="text-muted block text-secundario">
                   {{ miembro.email
                   }}{{ miembro.invitadoPor ? ' · invitó ' + miembro.invitadoPor : '' }}
                   {{
@@ -235,7 +235,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
             </div>
             @if (canManage(miembro)) {
               <div class="mt-3 flex flex-wrap gap-2">
-                <label class="flex items-center gap-2 text-sm">
+                <label class="flex items-center gap-2 text-secundario">
                   Rol
                   <select
                     [attr.aria-label]="'Rol de ' + (miembro.nombre ?? miembro.email)"
@@ -249,7 +249,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                   </select>
                 </label>
                 @if (miembro.rol === 'financiador') {
-                  <label class="flex items-center gap-2 text-sm">
+                  <label class="flex items-center gap-2 text-secundario">
                     Qué reporte ve
                     <select
                       [attr.aria-label]="'Alcance de ' + (miembro.nombre ?? miembro.email)"
@@ -266,7 +266,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                 }
               </div>
               @if (miembro.rol !== 'registrador' && miembro.rol !== 'coorganizador') {
-                <label class="mt-3 flex items-center gap-2 text-sm">
+                <label class="mt-3 flex items-center gap-2 text-secundario">
                   <input
                     type="checkbox"
                     [checked]="miembro.verificaCi"
@@ -277,11 +277,11 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
               }
               @if (miembro.rol === 'operador_stand' || miembro.rol === 'operador_mesa') {
                 <fieldset class="mt-3 flex flex-wrap gap-3">
-                  <legend class="mb-1 text-sm font-bold">
+                  <legend class="mb-1 text-secundario font-bold">
                     {{ miembro.rol === 'operador_stand' ? 'Sus pantallas' : 'Sus mesas' }}
                   </legend>
                   @for (t of opcionesTerminal(miembro.rol); track t.id) {
-                    <label class="flex items-center gap-2 text-sm">
+                    <label class="flex items-center gap-2 text-secundario">
                       <input
                         type="checkbox"
                         [checked]="getAsignadas(miembro).includes(t.id)"
@@ -290,7 +290,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                       {{ t.nombre }}
                     </label>
                   } @empty {
-                    <span class="text-muted text-sm">
+                    <span class="text-muted text-secundario">
                       Crea {{ miembro.rol === 'operador_stand' ? 'pantallas' : 'mesas' }} para
                       asignarlas.
                     </span>

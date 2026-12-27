@@ -7,8 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { getAvisosLugar, type AvisoLugar } from '@pasitos/dominio';
-import { ConfirmacionService, EncabezadoPaginaComponent, getMensajeError } from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, ChipComponent, EstadoComponent } from '@pasitos/ui';
+import { ConfirmacionService, getMensajeError } from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  ChipComponent,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { EnVivoService } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
 import {
@@ -114,7 +120,7 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
     EstadoComponent,
   ],
   template: `
-    <pnl-encabezado-pagina titulo="Mis pantallas" descripcion="El QR de cada pantalla, en vivo." />
+    <px-encabezado-pagina titulo="Mis pantallas" descripcion="El QR de cada pantalla, en vivo." />
     @if (datos(); as d) {
       @if (error(); as e) {
         <px-aviso variante="peligro">{{ e }}</px-aviso>
@@ -136,10 +142,10 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
       }
       @for (g of grupos(); track g.id) {
         <section class="flex flex-col gap-3" [attr.aria-label]="g.nombre">
-          <h2 class="text-lg font-bold">
+          <h2 class="text-destacado font-bold">
             {{ g.nombre }}
             @if (g.id) {
-              <span class="text-muted text-base font-normal">
+              <span class="text-muted text-lectura font-normal">
                 · {{ g.retos }} {{ g.retos === 1 ? 'reto' : 'retos' }} en horario ·
                 {{ g.conectadas }} {{ g.conectadas === 1 ? 'pantalla' : 'pantallas' }}
               </span>
@@ -162,7 +168,7 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                 [attr.data-testid]="p.pantallaMadreId ? 'pestana' : 'pantalla'"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-lg font-bold">
+                  <h3 class="text-destacado font-bold">
                     @if (p.pantallaMadreId) {
                       <span class="text-muted font-normal">Pestaña · </span>
                     } @else {
@@ -260,13 +266,13 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
                     </button>
                   </div>
                 } @else if (p.pantallaMadreId) {
-                  <p class="text-muted text-sm">Pestaña cerrada.</p>
+                  <p class="text-muted text-secundario">Pestaña cerrada.</p>
                 } @else {
-                  <p class="text-muted text-sm">Desconectada: conéctala desde Pantallas.</p>
+                  <p class="text-muted text-secundario">Desconectada: conéctala desde Pantallas.</p>
                 }
                 @if (abierta() === p.id) {
                   @if (historial(); as h) {
-                    <section class="flex flex-col gap-2 text-sm">
+                    <section class="flex flex-col gap-2 text-secundario">
                       <p>
                         <b>{{ h.aceptados }}</b> aceptados
                         @for (r of h.rechazos; track r.resultado) {

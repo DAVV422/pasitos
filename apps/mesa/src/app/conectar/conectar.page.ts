@@ -1,15 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { isNavegadorDeOtraApp, TerminalService, type TerminalConectada } from '@pasitos/web-core';
 
 /** Conectar la mesa de canje (HU-209 §4); después, *Nuevo canje* (HU-316). */
 @Component({
   selector: 'mesa-conectar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective, EstadoComponent],
+  imports: [EncabezadoPaginaComponent, AvisoComponent, BotonDirective, EstadoComponent],
   template: `
-    <h1 class="text-3xl font-extrabold">Mesa de canje</h1>
+    <px-encabezado-pagina titulo="Mesa de canje" />
     @if (otraApp) {
       <px-aviso variante="advertencia">Ábrelo en Chrome o Safari.</px-aviso>
     }
@@ -46,7 +51,7 @@ import { isNavegadorDeOtraApp, TerminalService, type TerminalConectada } from '@
       @case ('conectada') {
         @if (terminal.terminal(); as t) {
           <section class="flex flex-col gap-3" aria-live="polite">
-            <p class="font-display text-2xl font-extrabold">Conectada</p>
+            <p class="font-display text-seccion font-extrabold">Conectada</p>
             <p>
               <b>{{ t.nombre }}</b>
               @if (t.lugar) {

@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { getMensajeError } from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, EstadoComponent, QrComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+  QrComponent,
+} from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { PuertaApi, type TarjetaImpresa } from './puerta-api.service';
 
@@ -20,17 +26,19 @@ import { PuertaApi, type TarjetaImpresa } from './puerta-api.service';
 @Component({
   selector: 'adm-imprimir-tarjeta-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective, EstadoComponent, QrComponent, RouterLink],
+  imports: [
+    EncabezadoPaginaComponent,
+    AvisoComponent,
+    BotonDirective,
+    EstadoComponent,
+    QrComponent,
+    RouterLink,
+  ],
   template: `
-    <header class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-      <h1 class="font-display text-3xl font-extrabold">Tarjeta de entrada</h1>
-      <span class="flex gap-2">
-        <button type="button" pxBoton [deshabilitado]="!tarjeta()" (click)="print()">
-          Imprimir
-        </button>
-        <a pxBoton="secundario" [routerLink]="['/eventos', eventoId(), 'puerta']">Volver</a>
-      </span>
-    </header>
+    <px-encabezado-pagina titulo="Tarjeta de entrada" class="print:hidden">
+      <button type="button" pxBoton [deshabilitado]="!tarjeta()" (click)="print()">Imprimir</button>
+      <a pxBoton="secundario" [routerLink]="['/eventos', eventoId(), 'puerta']">Volver</a>
+    </px-encabezado-pagina>
     @if (error(); as texto) {
       <px-aviso variante="peligro">{{ texto }}</px-aviso>
     } @else if (tarjeta(); as t) {
@@ -38,11 +46,11 @@ import { PuertaApi, type TarjetaImpresa } from './puerta-api.service';
         <article
           class="border-line flex w-[105mm] flex-col items-center gap-2 rounded-lg border p-4 text-center"
         >
-          <p class="text-muted text-sm">{{ t.evento }}</p>
-          <p class="text-xl font-bold">{{ t.nombre }}</p>
-          <p class="font-display text-3xl font-extrabold">{{ t.codigo }}</p>
+          <p class="text-muted text-secundario">{{ t.evento }}</p>
+          <p class="text-seccion font-bold">{{ t.nombre }}</p>
+          <p class="font-display text-titulo font-extrabold">{{ t.codigo }}</p>
           <px-qr [texto]="t.qr" [tamano]="200" [descripcion]="'Entrada de ' + t.nombre" />
-          <p class="text-sm">Muéstrala en la puerta y en los stands.</p>
+          <p class="text-secundario">Muéstrala en la puerta y en los stands.</p>
         </article>
       </section>
     } @else {

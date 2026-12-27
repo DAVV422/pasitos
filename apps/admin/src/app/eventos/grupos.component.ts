@@ -50,8 +50,8 @@ import { GruposApi, type GrupoPanel } from './grupos-api.service';
     }
     <px-tarjeta>
       <div class="flex flex-col gap-2">
-        <h2 class="text-xl font-bold">Grupos</h2>
-        <p class="text-muted text-sm">
+        <h2 class="text-seccion font-bold">Grupos</h2>
+        <p class="text-muted text-secundario">
           Un grupo da retos y premios exclusivos, incluso souvenirs de 0 puntos. Los puntos son los
           mismos para todos.
         </p>
@@ -160,7 +160,7 @@ import { GruposApi, type GrupoPanel } from './grupos-api.service';
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="flex flex-col gap-1">
                 <px-chip [variante]="g.color">{{ g.nombre }}</px-chip>
-                <span class="text-muted text-sm">
+                <span class="text-muted text-secundario">
                   {{ g.personas }} {{ g.personas === 1 ? 'persona' : 'personas' }} · {{ g.retos }}
                   {{ g.retos === 1 ? 'reto' : 'retos' }} · {{ g.premios }}
                   {{ g.premios === 1 ? 'premio' : 'premios' }}

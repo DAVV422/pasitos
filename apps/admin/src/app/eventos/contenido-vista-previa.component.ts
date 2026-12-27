@@ -34,12 +34,12 @@ export type ContenidoVistaPrevia =
       </span>
       @switch (c.tipo) {
         @case ('actividad') {
-          <h2 class="text-2xl font-extrabold">Agenda</h2>
+          <h2 class="text-seccion font-extrabold">Agenda</h2>
           <px-actividad-tarjeta [actividad]="c.actividad" />
         }
         @case ('sponsor') {
-          <h2 class="text-2xl font-extrabold">Sponsors</h2>
-          <px-sponsor-tarjeta [sponsor]="c.sponsor" />
+          <h2 class="text-seccion font-extrabold">Sponsors</h2>
+          <div class="px-filas"><px-sponsor-tarjeta [sponsor]="c.sponsor" /></div>
         }
       }
     </adm-marco-celular>

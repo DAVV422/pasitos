@@ -70,13 +70,15 @@ export type ObjetoListaSorteo =
                 />
                 <span>
                   {{ textos[opcion].titulo }}
-                  <span class="text-muted block text-sm">{{ textos[opcion][o.tipo] }}</span>
+                  <span class="text-muted block text-secundario">{{ textos[opcion][o.tipo] }}</span>
                 </span>
               </label>
             }
           </fieldset>
           @if (o.tipo === 'premio' && o.conRequisito) {
-            <p class="text-muted text-sm" data-testid="con-requisito">{{ textos.requisito }}</p>
+            <p class="text-muted text-secundario" data-testid="con-requisito">
+              {{ textos.requisito }}
+            </p>
           }
           <px-aviso variante="advertencia">{{ textos.aviso }}</px-aviso>
           @if (error(); as e) {

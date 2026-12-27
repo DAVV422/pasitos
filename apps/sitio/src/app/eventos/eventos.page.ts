@@ -64,8 +64,8 @@ function formatFecha(evento: EventoPublico): string {
   imports: [ChipComponent],
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <h1 class="text-4xl font-extrabold tracking-tight">Eventos</h1>
-    <p class="text-muted text-lg">Los eventos que usan Pasitos.</p>
+    <h1 class="text-titulo font-extrabold tracking-tight">Eventos</h1>
+    <p class="text-muted text-destacado">Los eventos que usan Pasitos.</p>
     <nav aria-label="Momento" class="border-line flex gap-1 overflow-x-auto border-b">
       @for (p of pestanas; track p.momento) {
         <a
@@ -108,7 +108,7 @@ function formatFecha(evento: EventoPublico): string {
                   />
                 } @else {
                   <div
-                    class="bg-surface2 text-muted flex aspect-[2/1] w-full items-center justify-center text-sm font-bold tracking-wider uppercase"
+                    class="bg-surface2 text-muted flex aspect-[2/1] w-full items-center justify-center text-secundario font-bold tracking-wider uppercase"
                   >
                     {{ e.organizacion }}
                   </div>
@@ -119,12 +119,12 @@ function formatFecha(evento: EventoPublico): string {
                       >En curso</px-chip
                     >
                   }
-                  <b class="text-lg">{{ e.nombre }}</b>
-                  <span class="text-muted text-sm">{{ fecha(e) }}</span>
+                  <b class="text-destacado">{{ e.nombre }}</b>
+                  <span class="text-muted text-secundario">{{ fecha(e) }}</span>
                   @if (e.lugar) {
-                    <span class="text-muted text-sm">{{ e.lugar }}</span>
+                    <span class="text-muted text-secundario">{{ e.lugar }}</span>
                   }
-                  <span class="text-muted text-sm">Organiza {{ e.organizacion }}</span>
+                  <span class="text-muted text-secundario">Organiza {{ e.organizacion }}</span>
                 </span>
               </a>
             </li>

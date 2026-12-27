@@ -1,7 +1,13 @@
 import { DatePipe, JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
-import { EncabezadoPaginaComponent, valorDe } from '@pasitos/panel';
-import { BotonDirective, CampoComponent, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
+import { valorDe } from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  BotonDirective,
+  CampoComponent,
+  EstadoComponent,
+  TarjetaComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type FilaBitacoraEvento } from './eventos-api.service';
@@ -20,7 +26,7 @@ import { EventosApi, type FilaBitacoraEvento } from './eventos-api.service';
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina titulo="Bitácora" />
+    <px-encabezado-pagina titulo="Bitácora" />
     <px-campo etiqueta="Buscar por persona" ayuda="Al menos 3 letras del nombre." #cb="pxCampo">
       <input
         [id]="cb.idControl"
@@ -40,7 +46,7 @@ import { EventosApi, type FilaBitacoraEvento } from './eventos-api.service';
       @default {
         @for (fila of items(); track fila.id) {
           <px-tarjeta>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               {{ fila.cuando | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ fila.quien.nombre
               }}{{ fila.quien.rol ? ' · ' + fila.quien.rol : ''
               }}{{ fila.dispositivo ? ' · ' + fila.dispositivo : '' }}
@@ -49,14 +55,16 @@ import { EventosApi, type FilaBitacoraEvento } from './eventos-api.service';
               <b>{{ fila.texto }}</b>{{ fila.objeto?.nombre ? ': ' + fila.objeto.nombre : '' }}
             </p>
             @if (fila.despues) {
-              <p class="text-muted mt-1 flex flex-wrap items-center gap-1.5 text-sm break-all">
+              <p
+                class="text-muted mt-1 flex flex-wrap items-center gap-1.5 text-secundario break-all"
+              >
                 @if (fila.antes) {
-                  <code class="bg-code-bg rounded px-1.5 py-0.5 text-xs">{{
+                  <code class="bg-code-bg rounded px-1.5 py-0.5 text-etiqueta">{{
                     fila.antes | json
                   }}</code>
                   <span>→</span>
                 }
-                <code class="bg-code-bg rounded px-1.5 py-0.5 text-xs">{{
+                <code class="bg-code-bg rounded px-1.5 py-0.5 text-etiqueta">{{
                   fila.despues | json
                 }}</code>
               </p>

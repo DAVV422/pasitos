@@ -12,7 +12,6 @@ import { canDo } from '@pasitos/dominio';
 import { NOMBRES_TIPO_LUGAR, TIPOS_LUGAR } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   MenuAccionesComponent,
@@ -24,6 +23,7 @@ import {
   getUrlArchivo,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -160,11 +160,11 @@ function toLocal(iso: unknown): string {
   ],
   template: `
     @if (config(); as c) {
-      <pnl-encabezado-pagina [titulo]="c.titulo" [descripcion]="c.vacio">
+      <px-encabezado-pagina [titulo]="c.titulo" [descripcion]="c.vacio">
         @if (puedeEditar()) {
           <button type="button" pxBoton (click)="start(null)">Agregar {{ c.singular }}</button>
         }
-      </pnl-encabezado-pagina>
+      </px-encabezado-pagina>
       @if (mensaje(); as aviso) {
         <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
       }
@@ -195,7 +195,7 @@ function toLocal(iso: unknown): string {
           data-testid="contenido-al-lado"
         >
           @if (editando() !== null && vistaContenido(); as vista) {
-            <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+            <p class="text-muted text-secundario font-bold uppercase">Así lo ve un asistente</p>
             <adm-contenido-vista-previa [contenido]="vista" />
           }
         </div>
@@ -309,7 +309,9 @@ function toLocal(iso: unknown): string {
         (cerrado)="viendo.set(false)"
       >
         @if (viendo() && vistaContenido(); as vista) {
-          <p class="text-muted mb-3 text-sm">Con lo que escribiste, aunque no lo guardes.</p>
+          <p class="text-muted mb-3 text-secundario">
+            Con lo que escribiste, aunque no lo guardes.
+          </p>
           <adm-contenido-vista-previa [contenido]="vista" />
         }
       </pnl-dialogo>
@@ -331,7 +333,7 @@ function toLocal(iso: unknown): string {
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <span>
                   <b>{{ fila[c.principal] }}</b>
-                  <span class="text-muted block text-sm">
+                  <span class="text-muted block text-secundario">
                     @switch (c.recurso) {
                       @case ('lugares') {
                         {{ nombreTipo(fila['tipo'])

@@ -9,8 +9,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { isConfirmacionCierre } from '@pasitos/dominio/esquemas';
-import { AvisosService, EncabezadoPaginaComponent, getMensajeError, valorDe } from '@pasitos/panel';
+import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -47,7 +48,7 @@ function toLocalBolivia(iso: string): string {
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina titulo="Cerrar el evento" />
+    <px-encabezado-pagina titulo="Cerrar el evento" />
     @if (error(); as e) {
       <px-aviso variante="peligro" role="alert">{{ e }}</px-aviso>
     }
@@ -56,7 +57,7 @@ function toLocalBolivia(iso: string): string {
         <px-aviso variante="ok">El evento ya está cerrado.</px-aviso>
       } @else {
         <px-tarjeta>
-          <h2 class="mb-2 text-xl font-bold">Al cerrar</h2>
+          <h2 class="mb-2 text-seccion font-bold">Al cerrar</h2>
           <ul class="flex list-disc flex-col gap-1 pl-5" data-testid="vista-previa">
             <li>
               @if (v.personasConSaldo > 0) {
@@ -84,8 +85,8 @@ function toLocalBolivia(iso: string): string {
         </px-tarjeta>
 
         <px-tarjeta>
-          <h2 class="mb-1 text-xl font-bold">Programar el cierre</h2>
-          <p class="text-muted mb-3 text-sm">
+          <h2 class="mb-1 text-seccion font-bold">Programar el cierre</h2>
+          <p class="text-muted mb-3 text-secundario">
             Media hora antes, los asistentes ven
             <i>"Los {{ nombrePuntos() }} vencen a las … ¡Canjéalos!"</i>. Si no lo cierras ni lo
             programas, se cierra solo el {{ v.automaticoAt | date: 'dd/MM HH:mm' }}.
@@ -123,7 +124,7 @@ function toLocalBolivia(iso: string): string {
         <adm-revision-nombres [eventoId]="eventoId()" />
 
         <px-tarjeta>
-          <h2 class="mb-3 text-xl font-bold">Cerrar ahora</h2>
+          <h2 class="mb-3 text-seccion font-bold">Cerrar ahora</h2>
           <form class="flex flex-col gap-3" (submit)="close($event)" novalidate>
             <px-campo etiqueta="Escribe CERRAR para confirmar" #cc="pxCampo">
               <input

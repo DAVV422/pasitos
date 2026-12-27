@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { AvisoComponent, BotonDirective, EstadoComponent, IconoComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+  IconoComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type DispositivoApp } from '../asistente-api.service';
 import { formatHora } from '../formato';
@@ -20,25 +26,31 @@ const QUE: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-dispositivo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective, EstadoComponent, IconoComponent],
+  imports: [
+    EncabezadoPaginaComponent,
+    AvisoComponent,
+    BotonDirective,
+    EstadoComponent,
+    IconoComponent,
+  ],
   template: `
-    <h1 class="text-2xl font-extrabold">Mi dispositivo</h1>
+    <px-encabezado-pagina titulo="Mi dispositivo" />
     @if (datos(); as d) {
       @if (d.actual; as a) {
         <section class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-4">
-          <h2 class="text-muted text-sm font-bold uppercase">Este celular</h2>
-          <p class="text-lg font-bold">{{ a.modelo }}</p>
-          <p class="text-muted text-sm">Desde el {{ fecha(a.desde) }} · {{ a.puesto }}</p>
+          <h2 class="text-muted text-secundario font-bold uppercase">Este celular</h2>
+          <p class="text-destacado font-bold">{{ a.modelo }}</p>
+          <p class="text-muted text-secundario">Desde el {{ fecha(a.desde) }} · {{ a.puesto }}</p>
         </section>
       }
 
       @if (d.historial.length > 0) {
         <section class="flex flex-col gap-2">
-          <h2 class="text-muted text-sm font-bold uppercase">Celulares anteriores</h2>
+          <h2 class="text-muted text-secundario font-bold uppercase">Celulares anteriores</h2>
           @for (h of d.historial; track h.anuladaAt) {
             <div class="border-line bg-surface rounded-xl border p-4">
               <p class="font-semibold">{{ h.modelo }}</p>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Hasta el {{ fecha(h.anuladaAt) }} · lo reemplazó {{ h.por }}
               </p>
             </div>
@@ -48,7 +60,9 @@ const QUE: Readonly<Record<string, string>> = {
 
       @if (d.intentos.length > 0) {
         <section class="flex flex-col gap-2">
-          <h2 class="text-muted text-sm font-bold uppercase">Intentos de otro dispositivo</h2>
+          <h2 class="text-muted text-secundario font-bold uppercase">
+            Intentos de otro dispositivo
+          </h2>
           @for (i of d.intentos; track i.at) {
             <p class="border-line bg-surface rounded-xl border p-4">
               El {{ fecha(i.at) }} alguien {{ que(i.que) }} en un {{ i.modelo }}.

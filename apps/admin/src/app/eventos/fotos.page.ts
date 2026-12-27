@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { canDo } from '@pasitos/dominio';
 import { AvisosService, getMensajeError, valorDe, ConfirmacionService } from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi } from './eventos-api.service';
 import { FotosApi, type FotoPanel, type ListaFotos } from './fotos-api.service';
@@ -34,18 +39,15 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
 @Component({
   selector: 'adm-fotos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective, EstadoComponent],
+  imports: [EncabezadoPaginaComponent, AvisoComponent, BotonDirective, EstadoComponent],
   template: `
     <section class="flex flex-col gap-4">
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 class="text-2xl font-extrabold">Fotos</h1>
-          @if (lista()?.contadores; as c) {
-            <p class="text-muted" data-testid="contadores">
-              {{ c.aprobadas }} aprobadas · {{ c.conAutorizacion }} con autorización
-            </p>
-          }
-        </div>
+      <px-encabezado-pagina titulo="Fotos">
+        @if (lista()?.contadores; as c) {
+          <p pxDetalle class="text-muted" data-testid="contadores">
+            {{ c.aprobadas }} aprobadas · {{ c.conAutorizacion }} con autorización
+          </p>
+        }
         @if (puedeDescargar()) {
           <button
             type="button"
@@ -57,7 +59,7 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
             {{ retoFiltrado() ? 'Descargar las de este reto' : 'Descargar para redes' }}
           </button>
         }
-      </header>
+      </px-encabezado-pagina>
       @if (mensaje(); as m) {
         <px-aviso [variante]="m.variante" role="alert">{{ m.texto }}</px-aviso>
       }
@@ -120,20 +122,22 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
                   />
                 } @else {
                   <div
-                    class="bg-track text-muted flex aspect-square w-full items-center justify-center rounded-lg text-sm"
+                    class="bg-track text-muted flex aspect-square w-full items-center justify-center rounded-lg text-secundario"
                   >
                     Sin imagen
                   </div>
                 }
-                <p class="text-sm font-bold">{{ f.asistente.nombre }}</p>
-                <p class="text-muted text-xs">{{ f.reto.nombre }} · {{ f.intento }}.º intento</p>
-                <p class="text-xs">
+                <p class="text-secundario font-bold">{{ f.asistente.nombre }}</p>
+                <p class="text-muted text-etiqueta">
+                  {{ f.reto.nombre }} · {{ f.intento }}.º intento
+                </p>
+                <p class="text-etiqueta">
                   {{ textoEstado(f) }}
                   @if (f.revisor) {
                     · {{ f.revisor }}
                   }
                 </p>
-                <p class="text-muted text-xs">
+                <p class="text-muted text-etiqueta">
                   {{ f.origen === 'camara' ? '📷 Cámara' : '🖼 Galería' }}
                   @if (f.autorizaUso) {
                     · Autoriza ✓
@@ -151,7 +155,7 @@ type Filtro = 'reto' | 'estado' | 'revisor' | 'origen' | 'autoriza';
                   <button
                     type="button"
                     pxBoton="peligro-contorno"
-                    class="text-xs"
+                    class="text-etiqueta"
                     (click)="cancel(f)"
                   >
                     Deshacer

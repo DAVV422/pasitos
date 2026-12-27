@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { AvisoComponent, LectorQrComponent } from '@pasitos/ui';
+import { EncabezadoPaginaComponent, AvisoComponent, LectorQrComponent } from '@pasitos/ui';
 import { SesionAsistente } from '../sesion-asistente';
 import { Router } from '@angular/router';
 import { getTokenCobro, isQrReto, ReclamoService } from './reclamo.service';
@@ -12,9 +12,14 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
 @Component({
   selector: 'app-escanear-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, LectorQrComponent, ResultadoReclamoComponent],
+  imports: [
+    EncabezadoPaginaComponent,
+    AvisoComponent,
+    LectorQrComponent,
+    ResultadoReclamoComponent,
+  ],
   template: `
-    <h1 class="text-2xl font-extrabold">Escanear</h1>
+    <px-encabezado-pagina titulo="Escanear" />
     @if (motivo(); as m) {
       <px-aviso variante="advertencia">{{ m }}</px-aviso>
     } @else if (reclamos.resultado()) {

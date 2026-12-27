@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DISTANCIA_CERCANOS, findLugaresCercanos, ZOOMS_MAPA } from '@pasitos/dominio';
-import { EstadoComponent, IconoComponent } from '@pasitos/ui';
+import {
+  FilaComponent,
+  EncabezadoPaginaComponent,
+  EstadoComponent,
+  IconoComponent,
+} from '@pasitos/ui';
 import { getRetosVista } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 
@@ -21,15 +26,17 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-mapa-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EstadoComponent, IconoComponent, RouterLink],
+  imports: [FilaComponent, EncabezadoPaginaComponent, EstadoComponent, IconoComponent, RouterLink],
   template: `
-    <a
-      routerLink="/cuenta"
-      class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
-    >
-      <px-icono nombre="back" [tamano]="18" />Perfil
-    </a>
-    <h1 class="text-2xl font-extrabold">Mapa</h1>
+    <px-encabezado-pagina titulo="Mapa">
+      <a
+        pxVolver
+        routerLink="/cuenta"
+        class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
+      >
+        <px-icono nombre="back" [tamano]="18" />Perfil
+      </a>
+    </px-encabezado-pagina>
     @if (sesion.errorEvento()) {
       <px-estado tipo="error" titulo="No pudimos cargar el mapa. Revisa tu conexión." />
     } @else if (sesion.evento(); as evento) {
@@ -54,7 +61,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                   @for (lugar of marcados(); track lugar.id) {
                     <button
                       type="button"
-                      class="absolute flex h-9 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 px-1.5 text-sm font-bold shadow-md"
+                      class="absolute flex h-9 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 px-1.5 text-secundario font-bold shadow-md"
                       [class.bg-points-fill]="lugar.id !== elegidoId()"
                       [class.text-on-points]="lugar.id !== elegidoId()"
                       [class.text-surface]="lugar.id === elegidoId()"
@@ -82,10 +89,12 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                 >
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <p class="text-muted text-xs font-semibold uppercase">
+                      <p class="text-muted text-etiqueta font-semibold uppercase">
                         {{ nombreTipo(lugar.tipo) }}
                       </p>
-                      <h2 class="text-lg font-bold">{{ lugar.etiqueta }} · {{ lugar.nombre }}</h2>
+                      <h2 class="text-destacado font-bold">
+                        {{ lugar.etiqueta }} · {{ lugar.nombre }}
+                      </h2>
                     </div>
                     <button
                       type="button"
@@ -97,10 +106,10 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                     </button>
                   </div>
                   @if (lugar.descripcion) {
-                    <p class="text-sm">{{ lugar.descripcion }}</p>
+                    <p class="text-secundario">{{ lugar.descripcion }}</p>
                   }
                   @for (sponsor of lugar.sponsors; track sponsor.id) {
-                    <p class="flex items-center gap-2 text-sm">
+                    <p class="flex items-center gap-2 text-secundario">
                       @if (sponsor.logoUrl) {
                         <img
                           [src]="sponsor.logoUrl"
@@ -114,7 +123,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                   @for (reto of lugar.retos; track reto.id) {
                     <a
                       [routerLink]="['/retos', reto.id]"
-                      class="text-points text-sm font-semibold underline"
+                      class="text-points text-secundario font-semibold underline"
                       >{{ reto.nombre }} · +{{ reto.puntos }}</a
                     >
                   }
@@ -123,12 +132,12 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                       class="border-line flex flex-col gap-1 border-t pt-2"
                       data-testid="cercanos"
                     >
-                      <p class="text-muted text-xs font-semibold uppercase">Muy cerca</p>
+                      <p class="text-muted text-etiqueta font-semibold uppercase">Muy cerca</p>
                       <div class="flex flex-wrap gap-1.5">
                         @for (vecino of cercanosDelElegido(); track vecino.id) {
                           <button
                             type="button"
-                            class="border-line min-h-11 rounded-full border px-3 text-sm font-semibold"
+                            class="border-line min-h-11 rounded-full border px-3 text-secundario font-semibold"
                             (click)="elegir(vecino.id)"
                           >
                             {{ vecino.etiqueta }} · {{ vecino.nombre }}
@@ -141,7 +150,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
               }
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 @if (marcados().length > 0) {
                   Toca un número para ver qué hay ahí.
                 } @else {
@@ -152,7 +161,7 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
                 @for (z of zooms; track z) {
                   <button
                     type="button"
-                    class="border-line min-h-11 min-w-11 rounded-lg border px-2 text-sm font-semibold"
+                    class="border-line min-h-11 min-w-11 rounded-lg border px-2 text-secundario font-semibold"
                     [class.bg-points-fill]="zoom() === z"
                     [class.text-on-points]="zoom() === z"
                     [attr.aria-pressed]="zoom() === z"
@@ -165,40 +174,43 @@ const NOMBRES_TIPO: Readonly<Record<string, string>> = {
             </div>
           </section>
         }
-        <ul class="flex flex-col gap-2" aria-label="Lugares">
+        <ul class="px-filas" aria-label="Lugares">
           @for (lugar of lugares(); track lugar.id) {
-            <li class="border-line bg-surface flex gap-3 rounded-xl border p-4">
+            <li
+              pxFila
+              class="items-start!"
+              [titulo]="lugar.nombre"
+              [detalle]="nombreTipo(lugar.tipo)"
+              [conEncabezado]="true"
+            >
               <span
+                pxFilaInicio
                 class="bg-points-fill text-on-points flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5 font-bold"
                 [attr.aria-label]="'Número ' + lugar.etiqueta"
                 >{{ lugar.etiqueta }}</span
               >
-              <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <h2 class="font-bold">{{ lugar.nombre }}</h2>
-                <p class="text-muted text-xs">{{ nombreTipo(lugar.tipo) }}</p>
-                @if (lugar.descripcion) {
-                  <p class="text-muted text-sm">{{ lugar.descripcion }}</p>
-                }
-                @for (sponsor of lugar.sponsors; track sponsor.id) {
-                  <p class="text-sm">{{ sponsor.nombre }}</p>
-                }
-                @for (reto of lugar.retos; track reto.id) {
-                  <a
-                    [routerLink]="['/retos', reto.id]"
-                    class="text-points text-sm font-semibold underline"
-                    >{{ reto.nombre }} · +{{ reto.puntos }}</a
-                  >
-                }
-                @if (evento.info.planoUrl && lugar.mapaX !== null) {
-                  <button
-                    type="button"
-                    class="text-points inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold"
-                    (click)="verEnElMapa(lugar.id)"
-                  >
-                    <px-icono nombre="pin" [tamano]="16" />Ver en el mapa
-                  </button>
-                }
-              </div>
+              @if (lugar.descripcion) {
+                <p class="text-muted text-secundario">{{ lugar.descripcion }}</p>
+              }
+              @for (sponsor of lugar.sponsors; track sponsor.id) {
+                <p class="text-secundario">{{ sponsor.nombre }}</p>
+              }
+              @for (reto of lugar.retos; track reto.id) {
+                <a
+                  [routerLink]="['/retos', reto.id]"
+                  class="text-points text-secundario font-semibold underline"
+                  >{{ reto.nombre }} · +{{ reto.puntos }}</a
+                >
+              }
+              @if (evento.info.planoUrl && lugar.mapaX !== null) {
+                <button
+                  type="button"
+                  class="text-points inline-flex min-h-11 items-center gap-1 self-start text-secundario font-semibold"
+                  (click)="verEnElMapa(lugar.id)"
+                >
+                  <px-icono nombre="pin" [tamano]="16" />Ver en el mapa
+                </button>
+              }
             </li>
           }
         </ul>

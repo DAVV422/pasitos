@@ -14,7 +14,7 @@ import { SesionAsistente, type Anulacion } from './sesion-asistente';
   imports: [AvisoComponent, BotonDirective],
   template: `
     <section class="flex flex-col gap-4">
-      <h1 class="text-2xl font-extrabold">Tu entrada a Pasitos</h1>
+      <h1 class="text-titulo font-extrabold">Tu entrada a Pasitos</h1>
       @if (enOtraApp) {
         <px-aviso variante="advertencia" data-testid="otra-app">
           Estás dentro de otra app (WhatsApp, Instagram, Facebook…). Ahí Pasitos no tiene tu entrada
@@ -28,7 +28,7 @@ import { SesionAsistente, type Anulacion } from './sesion-asistente';
         }
       }
       <p>Abre el enlace de tu invitación en este celular, o pasa por la puerta del evento.</p>
-      <p class="text-muted text-sm">
+      <p class="text-muted text-secundario">
         Si ya entraste antes, abre Pasitos en el mismo navegador donde lo hiciste.
       </p>
     </section>
@@ -63,14 +63,14 @@ export class SinAccesoPage {
   template: `
     <section class="flex flex-col items-center gap-5 pt-8 text-center" role="alert">
       <px-icono nombre="shieldx" [tamano]="72" />
-      <h1 class="text-3xl font-extrabold">Tu entrada se abrió en otro celular</h1>
+      <h1 class="text-titulo font-extrabold">Tu entrada se abrió en otro celular</h1>
       @if (cuando(); as texto) {
-        <p class="text-lg">Fue el {{ texto }}.</p>
+        <p class="text-destacado">Fue el {{ texto }}.</p>
       }
       @if (noFuiYo.enviado()) {
         <px-aviso variante="info">Avisamos a la puerta. Acércate con este celular.</px-aviso>
       } @else {
-        <p class="text-lg">Si no fuiste tú, ve a la puerta.</p>
+        <p class="text-destacado">Si no fuiste tú, ve a la puerta.</p>
         <button
           pxBoton="peligro"
           type="button"
@@ -124,7 +124,7 @@ export class AnuladoPage {
   imports: [BotonDirective],
   template: `
     <section class="flex flex-col gap-4">
-      <h1 class="text-2xl font-extrabold">Sin conexión</h1>
+      <h1 class="text-titulo font-extrabold">Sin conexión</h1>
       <p>No pudimos abrir tu entrada. Tus puntos están a salvo.</p>
       <button pxBoton type="button" (click)="retry()">Intentar de nuevo</button>
     </section>

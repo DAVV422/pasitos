@@ -73,7 +73,7 @@ async function searchDireccion(texto: string): Promise<PuntoMapa | null> {
         <button type="submit" pxBoton="secundario" [cargando]="buscando()">Buscar</button>
       </form>
       @if (aviso(); as a) {
-        <p class="text-muted text-sm" role="status">{{ a }}</p>
+        <p class="text-muted text-secundario" role="status">{{ a }}</p>
       }
       <div
         #mapa
@@ -82,7 +82,7 @@ async function searchDireccion(texto: string): Promise<PuntoMapa | null> {
         role="application"
         aria-label="Mapa: toca el lugar del evento"
       ></div>
-      <p class="text-muted text-xs">Toca el lugar del evento o arrastra el marcador.</p>
+      <p class="text-muted text-etiqueta">Toca el lugar del evento o arrastra el marcador.</p>
     </div>
   `,
 })

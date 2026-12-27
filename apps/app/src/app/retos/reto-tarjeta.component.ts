@@ -31,7 +31,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
           <a
             pxRetoAccion
             [routerLink]="['/retos', r.id]"
-            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
           >
             <px-icono nombre="image" [tamano]="18" />{{ textoFoto() }}
           </a>
@@ -39,7 +39,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
           <a
             pxRetoAccion
             routerLink="/escanear"
-            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
           >
             <px-icono nombre="scan" [tamano]="18" />Escanear
           </a>

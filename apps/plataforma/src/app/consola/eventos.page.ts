@@ -1,14 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { INTERVALOS_ANCLAJE_MIN } from '@pasitos/dominio';
+import { AvisosService, getMensajeError, valorDe, ConfirmacionService } from '@pasitos/panel';
 import {
-  AvisosService,
   EncabezadoPaginaComponent,
-  getMensajeError,
-  valorDe,
-  ConfirmacionService,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -37,7 +32,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Eventos"
       descripcion="Eventos de todas las organizaciones, intervalo de anclaje en Stellar y costo de red."
     />
@@ -56,7 +51,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
           <px-tarjeta>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <b>{{ e.nombre }}</b>
-              <span class="text-muted flex flex-wrap items-center gap-2 text-sm">
+              <span class="text-muted flex flex-wrap items-center gap-2 text-secundario">
                 {{ e.organizacion.nombre }}
                 @if (e.tipo !== 'real') {
                   <px-chip variante="violeta">{{ e.tipo }}</px-chip>
@@ -66,7 +61,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
                 }}</px-chip>
               </span>
             </div>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               {{ e.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
               {{ e.contratoId ? 'Contrato creado' : 'Sin contrato' }} ·
               {{
@@ -103,7 +98,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
               }
             </div>
             @if (costos()[e.id]; as costo) {
-              <p class="mt-2 text-sm">
+              <p class="mt-2 text-secundario">
                 {{ costo.transacciones }} transacciones · {{ costo.comisionXlm }} XLM ({{
                   costo.comisionStroops
                 }}

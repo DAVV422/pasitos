@@ -20,6 +20,7 @@ import {
 } from '@pasitos/dominio';
 import { getMensajeError, LayoutComponent } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   ChipComponent,
@@ -93,6 +94,7 @@ const INDICADORES: readonly FilaIndicador[] = [
   selector: 'adm-comparar-eventos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     AvisoComponent,
     BotonDirective,
     ChipComponent,
@@ -108,13 +110,10 @@ const INDICADORES: readonly FilaIndicador[] = [
       [volver]="{ ruta: '/eventos', texto: 'Mis eventos' }"
       [menu]="[{ ruta: '/eventos', texto: 'Mis eventos' }]"
     >
-      <header class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="font-display text-3xl font-extrabold">Comparar eventos</h1>
-          <p class="text-muted text-sm">
-            Elige entre 2 y 4 eventos cerrados de la misma organización.
-          </p>
-        </div>
+      <px-encabezado-pagina
+        titulo="Comparar eventos"
+        descripcion="Elige entre 2 y 4 eventos cerrados de la misma organización."
+      >
         @if (datos()) {
           <button
             type="button"
@@ -125,12 +124,12 @@ const INDICADORES: readonly FilaIndicador[] = [
             Descargar CSV
           </button>
         }
-      </header>
+      </px-encabezado-pagina>
 
       <!-- Selector de eventos cerrados -->
       <px-tarjeta>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-bold">
+          <h2 class="text-lectura font-bold">
             Eventos seleccionados ({{ seleccionados().length }}/4)
           </h2>
           <button
@@ -147,16 +146,16 @@ const INDICADORES: readonly FilaIndicador[] = [
         </div>
 
         @if (cargandoLista()) {
-          <p class="text-muted mt-2 text-sm">Cargando tus eventos cerrados…</p>
+          <p class="text-muted mt-2 text-secundario">Cargando tus eventos cerrados…</p>
         } @else if (cerradosDisponibles().length < 2) {
-          <p class="text-muted mt-2 text-sm">
+          <p class="text-muted mt-2 text-secundario">
             Necesitas al menos dos eventos cerrados de la misma organización para comparar.
           </p>
         } @else {
           <div class="mt-3 flex flex-wrap gap-2">
             @for (ev of cerradosDisponibles(); track ev.id) {
               <label
-                class="border-line flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
+                class="border-line flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-secundario"
                 [class.opacity-50]="isBloqueado(ev)"
               >
                 <input
@@ -190,20 +189,22 @@ const INDICADORES: readonly FilaIndicador[] = [
 
         <px-tarjeta>
           <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-sm" data-testid="tabla-comparativo">
+            <table class="w-full border-collapse text-secundario" data-testid="tabla-comparativo">
               <thead>
                 <tr class="border-line border-b text-left">
-                  <th class="text-muted py-2 pr-4 text-xs uppercase">Indicador</th>
+                  <th class="text-muted py-2 pr-4 text-etiqueta uppercase">Indicador</th>
                   @for (ev of comp.eventos; track ev.id) {
                     <th class="px-3 py-2 text-right">
                       <span class="block font-bold">{{ ev.nombre }}</span>
-                      <span class="text-muted block text-xs font-normal">
+                      <span class="text-muted block text-etiqueta font-normal">
                         {{ ev.inicioAt | date: 'dd/MM/yyyy' }}
                       </span>
                     </th>
                   }
                   @if (comp.eventos.length === 2) {
-                    <th class="text-muted py-2 pl-3 text-right text-xs uppercase">Diferencia</th>
+                    <th class="text-muted py-2 pl-3 text-right text-etiqueta uppercase">
+                      Diferencia
+                    </th>
                   }
                 </tr>
               </thead>
@@ -241,14 +242,14 @@ const INDICADORES: readonly FilaIndicador[] = [
 
         @if (comp.sponsors.length > 0) {
           <px-tarjeta>
-            <h2 class="mb-1 text-lg font-bold">Sponsors en común</h2>
-            <p class="text-muted mb-3 text-xs">
+            <h2 class="mb-1 text-destacado font-bold">Sponsors en común</h2>
+            <p class="text-muted mb-3 text-etiqueta">
               Coinciden por nombre entre los eventos seleccionados.
             </p>
             <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-sm">
+              <table class="w-full border-collapse text-secundario">
                 <thead>
-                  <tr class="border-line text-muted border-b text-left text-xs uppercase">
+                  <tr class="border-line text-muted border-b text-left text-etiqueta uppercase">
                     <th class="py-2 pr-4">Sponsor</th>
                     @for (ev of comp.eventos; track ev.id) {
                       <th class="px-3 py-2 text-right">{{ ev.nombre }}</th>
@@ -263,7 +264,7 @@ const INDICADORES: readonly FilaIndicador[] = [
                         <td class="px-3 py-2 text-right tabular-nums">
                           @if (celda) {
                             {{ formatMiles(celda.participaciones) }} part.
-                            <span class="text-muted block text-xs">{{ celda.alcance }}</span>
+                            <span class="text-muted block text-etiqueta">{{ celda.alcance }}</span>
                           } @else {
                             <span class="text-muted">—</span>
                           }

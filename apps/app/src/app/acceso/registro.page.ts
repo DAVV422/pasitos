@@ -67,7 +67,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
       }
       @case ('otra_app') {
         <section class="flex flex-col gap-4">
-          <h1 class="text-2xl font-extrabold">Ábrelo en Chrome o Safari</h1>
+          <h1 class="text-titulo font-extrabold">Ábrelo en Chrome o Safari</h1>
           <p>
             Estás dentro de otra app. Ahí Pasitos no puede guardar tu entrada: copia el enlace y
             ábrelo en el navegador de tu celular.
@@ -84,7 +84,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
         <!-- Una tablet en modo escritorio parece una computadora: se avisa, pero se puede seguir. -->
         @if (!cancelado()) {
           <section class="flex flex-col gap-4" data-testid="no-es-celular">
-            <h1 class="text-2xl font-extrabold">¿Seguir en este dispositivo?</h1>
+            <h1 class="text-titulo font-extrabold">¿Seguir en este dispositivo?</h1>
             <px-aviso variante="advertencia">
               Este dispositivo no parece un celular (por ejemplo, una computadora o una tablet en
               modo escritorio). Tu entrada queda guardada en este navegador: para escanear los retos
@@ -104,7 +104,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
           </section>
         } @else {
           <section class="flex flex-col items-center gap-4 text-center">
-            <h1 class="text-2xl font-extrabold">Sigue en tu celular</h1>
+            <h1 class="text-titulo font-extrabold">Sigue en tu celular</h1>
             <p>Escanea este código con la cámara de tu celular.</p>
             <px-qr [texto]="enlace" [tamano]="220" descripcion="Código QR de tu enlace" />
             <button pxBoton="fantasma" type="button" (click)="cancelado.set(false)">
@@ -115,7 +115,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
       }
       @case ('viejo') {
         <section class="flex flex-col gap-4">
-          <h1 class="text-2xl font-extrabold">Actualiza tu navegador</h1>
+          <h1 class="text-titulo font-extrabold">Actualiza tu navegador</h1>
           <p>
             Tu navegador es muy antiguo para Pasitos. Actualiza Chrome o Safari, o abre el enlace en
             otro navegador del celular.
@@ -124,7 +124,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
       }
       @case ('error') {
         <section class="flex flex-col gap-4">
-          <h1 class="text-2xl font-extrabold">No pudimos abrir el registro</h1>
+          <h1 class="text-titulo font-extrabold">No pudimos abrir el registro</h1>
           <px-aviso variante="peligro">{{ error() }}</px-aviso>
         </section>
       }
@@ -135,7 +135,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
               <img [src]="r.evento.logoUrl" alt="" class="h-16 w-16 rounded-xl object-contain" />
             }
             <p class="text-muted">{{ r.evento.nombre }}</p>
-            <h1 class="text-3xl font-extrabold">Entra al evento</h1>
+            <h1 class="text-titulo font-extrabold">Entra al evento</h1>
             <p>Escribe tu nombre. Con eso ya ganas puntos y los canjeas por premios.</p>
             @if (incognito()) {
               <px-aviso variante="advertencia">
@@ -216,7 +216,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
                 Sin conexión. Lo intentamos de nuevo apenas vuelva la señal.
               </px-aviso>
             }
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               Al entrar aceptas los
               <a href="/terminos" target="_blank" rel="noopener" class="underline">Términos</a>
               y la

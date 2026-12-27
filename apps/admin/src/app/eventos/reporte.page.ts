@@ -35,13 +35,9 @@ import {
   type ResumenSponsorLista,
   type TramoReporte,
 } from '@pasitos/dominio';
+import { AvisosService, getMensajeError, ConfirmacionService } from '@pasitos/panel';
 import {
-  AvisosService,
   EncabezadoPaginaComponent,
-  getMensajeError,
-  ConfirmacionService,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   EstadoComponent,
@@ -74,7 +70,7 @@ interface Barra {
     <ul class="flex flex-col gap-3 sm:gap-2">
       @for (barra of barras(); track barra.nombre) {
         <li
-          class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+          class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
           [class.text-muted]="barra.atenuada"
           [class.font-bold]="barra.destacada"
           [title]="barra.titulo ?? ''"
@@ -82,7 +78,9 @@ interface Barra {
           <span class="flex min-w-0 flex-col">
             <span class="sm:truncate" [title]="barra.nombre">{{ barra.nombre }}</span>
             @if (barra.subtitulo) {
-              <span class="text-muted text-xs font-normal sm:truncate">{{ barra.subtitulo }}</span>
+              <span class="text-muted text-etiqueta font-normal sm:truncate">{{
+                barra.subtitulo
+              }}</span>
             }
           </span>
           @if (!barra.sinBarra) {
@@ -104,14 +102,14 @@ interface Barra {
             }}</span>
             @if (barra.sello) {
               <span
-                class="border-line text-muted rounded-full border px-2 py-0.5 text-xs font-semibold"
+                class="border-line text-muted rounded-full border px-2 py-0.5 text-etiqueta font-semibold"
                 >{{ barra.sello }}</span
               >
             }
           </span>
         </li>
       } @empty {
-        <li class="text-muted text-sm">Nada en este tramo.</li>
+        <li class="text-muted text-secundario">Nada en este tramo.</li>
       }
     </ul>
   `,
@@ -151,7 +149,7 @@ interface Atajo {
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Reporte del evento"
       descripcion="Solo totales: no muestra nombres ni datos de las personas."
     >
@@ -166,7 +164,7 @@ interface Atajo {
           Comparar con otro evento
         </a>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (esperandoSponsor()) {
       <px-estado tipo="vacio" titulo="Reporte en espera">
         El reporte de tu sponsor va a estar cuando termine el evento.
@@ -225,7 +223,7 @@ interface Atajo {
 
             <!-- §3.1: el tramo. -->
             <px-tarjeta>
-              <h2 class="mb-2 text-lg font-bold">Ver un tramo</h2>
+              <h2 class="mb-2 text-destacado font-bold">Ver un tramo</h2>
               <div class="mb-3 flex flex-wrap gap-2" data-testid="atajos">
                 @for (atajo of atajos(); track atajo.texto) {
                   <button
@@ -239,7 +237,7 @@ interface Atajo {
                 }
               </div>
               <div class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-1 text-sm">
+                <label class="flex flex-col gap-1 text-secundario">
                   Desde
                   <select
                     class="bg-surface rounded border px-2 py-1"
@@ -254,7 +252,7 @@ interface Atajo {
                     }
                   </select>
                 </label>
-                <label class="flex flex-col gap-1 text-sm">
+                <label class="flex flex-col gap-1 text-secundario">
                   Hasta
                   <select
                     class="bg-surface rounded border px-2 py-1"
@@ -280,9 +278,11 @@ interface Atajo {
                 </button>
               </div>
               @if (!tramoValido()) {
-                <p class="text-danger mt-2 text-sm">Hasta tiene que ser después de Desde.</p>
+                <p class="text-danger mt-2 text-secundario">
+                  Hasta tiene que ser después de Desde.
+                </p>
               }
-              <p class="text-muted mt-2 text-sm" data-testid="mostrando">
+              <p class="text-muted mt-2 text-secundario" data-testid="mostrando">
                 @if (d.tramo; as t) {
                   Mostrando de {{ hora(t.desde) }} a {{ hora(t.hasta) }} · {{ dia(t.desde) }}
                 } @else {
@@ -307,16 +307,16 @@ interface Atajo {
             <section class="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="numeros">
               @for (n of numeros(); track n.clave) {
                 <px-tarjeta>
-                  <p class="text-3xl font-bold tabular-nums">{{ n.valor }}</p>
-                  <p class="text-muted text-sm">{{ n.etiqueta }}</p>
+                  <p class="text-titulo font-bold tabular-nums">{{ n.valor }}</p>
+                  <p class="text-muted text-secundario">{{ n.etiqueta }}</p>
                 </px-tarjeta>
               }
             </section>
 
             <div class="grid gap-4 lg:grid-cols-2">
               <px-tarjeta>
-                <h2 class="mb-2 text-lg font-bold">Asistencia</h2>
-                <dl class="mb-3 grid grid-cols-2 gap-1 text-sm">
+                <h2 class="mb-2 text-destacado font-bold">Asistencia</h2>
+                <dl class="mb-3 grid grid-cols-2 gap-1 text-secundario">
                   <dt class="text-muted">Invitados</dt>
                   <dd class="tabular-nums">{{ d.asistencia.invitados }}</dd>
                   <dt class="text-muted">Presentes de la lista</dt>
@@ -338,19 +338,19 @@ interface Atajo {
 
               @if (d.asistencia.franjas; as franjas) {
                 <px-tarjeta>
-                  <h2 class="mb-2 text-lg font-bold">Personas activas por hora</h2>
+                  <h2 class="mb-2 text-destacado font-bold">Personas activas por hora</h2>
                   @if (franjasVista().pico; as pico) {
-                    <p class="mb-2 text-sm font-semibold">{{ pico }}</p>
+                    <p class="mb-2 text-secundario font-semibold">{{ pico }}</p>
                   }
                   <adm-barras-reporte [barras]="porHora()" />
-                  <p class="text-muted mt-3 text-xs">{{ franjasVista().nota }}</p>
+                  <p class="text-muted mt-3 text-etiqueta">{{ franjasVista().nota }}</p>
                   @if (d.asistencia.retencion; as ret) {
-                    <p class="mt-3 text-sm" data-testid="retencion">
+                    <p class="mt-3 text-secundario" data-testid="retencion">
                       Primera hora: <b>{{ ret.primeraHora }}</b> · última hora:
                       <b>{{ ret.ultimaHora }}</b> personas activas.
                     </p>
                     @if (ret.apertura && ret.cierre) {
-                      <p class="text-muted text-sm">
+                      <p class="text-muted text-secundario">
                         {{ ret.apertura.titulo }}: {{ ret.apertura.participantes }} ·
                         {{ ret.cierre.titulo }}:
                         {{ ret.cierre.participantes }}
@@ -362,31 +362,31 @@ interface Atajo {
 
               @if (embudo(); as emb) {
                 <px-tarjeta data-testid="embudo">
-                  <h2 class="mb-2 text-lg font-bold">Embudo de participación</h2>
+                  <h2 class="mb-2 text-destacado font-bold">Embudo de participación</h2>
                   <adm-barras-reporte [barras]="barrasEmbudo()" />
                   @if (emb.notaPuerta) {
-                    <p class="text-muted mt-2 text-xs">{{ emb.notaPuerta }}</p>
+                    <p class="text-muted mt-2 text-etiqueta">{{ emb.notaPuerta }}</p>
                   }
-                  <p class="text-muted mt-1 text-xs">{{ emb.nota }}</p>
+                  <p class="text-muted mt-1 text-etiqueta">{{ emb.nota }}</p>
                 </px-tarjeta>
               }
 
               <px-tarjeta>
-                <h2 class="mb-2 text-lg font-bold">Participación</h2>
-                <p class="mb-3 text-sm">
+                <h2 class="mb-2 text-destacado font-bold">Participación</h2>
+                <p class="mb-3 text-secundario">
                   {{ porcentaje(d.participacion.conReto, d.asistencia.presentes) }} completó al
                   menos un reto ·
                   {{ porcentaje(d.participacion.conCanje, d.asistencia.presentes) }} canjeó al menos
                   un premio.
                 </p>
                 <h3 class="mb-1 font-bold">Participaciones por reto</h3>
-                <p class="text-muted mb-2 text-xs">{{ descripcionRetos() }}</p>
+                <p class="text-muted mb-2 text-etiqueta">{{ descripcionRetos() }}</p>
                 <adm-barras-reporte [barras]="porReto()" />
                 @if (porLugar().filas.length > 0) {
                   <h3 class="mt-3 mb-1 font-bold">Por lugar</h3>
                   <adm-barras-reporte [barras]="barrasLugar()" />
                   @if (porLugar().notaSinAgrupar; as nota) {
-                    <p class="text-muted mt-1 text-xs">{{ nota }}</p>
+                    <p class="text-muted mt-1 text-etiqueta">{{ nota }}</p>
                   }
                 }
                 @if (porSponsor().filas.length > 0) {
@@ -405,7 +405,10 @@ interface Atajo {
                   </div>
                   <adm-barras-reporte [barras]="barrasSponsor()" />
                   @if (sponsorsReporte().length > 0) {
-                    <ul class="mt-2 flex flex-wrap gap-2 text-xs" data-testid="enlaces-sponsors">
+                    <ul
+                      class="mt-2 flex flex-wrap gap-2 text-etiqueta"
+                      data-testid="enlaces-sponsors"
+                    >
                       @for (s of sponsorsReporte(); track s.id) {
                         <li
                           class="border-line flex items-center gap-1.5 rounded-full border px-2.5 py-1"
@@ -424,14 +427,14 @@ interface Atajo {
                     </ul>
                   }
                   @if (porSponsor().notaSinAgrupar; as nota) {
-                    <p class="text-muted mt-1 text-xs">{{ nota }}</p>
+                    <p class="text-muted mt-1 text-etiqueta">{{ nota }}</p>
                   }
                 }
               </px-tarjeta>
 
               <px-tarjeta>
-                <h2 class="mb-2 text-lg font-bold">Fotos y grupos</h2>
-                <p class="text-sm">
+                <h2 class="mb-2 text-destacado font-bold">Fotos y grupos</h2>
+                <p class="text-secundario">
                   {{ d.participacion.fotos.enviadas }} enviadas ·
                   {{ d.participacion.fotos.aprobadas }} aprobadas ·
                   {{ d.participacion.fotos.rechazadas }} rechazadas ·
@@ -446,13 +449,15 @@ interface Atajo {
               </px-tarjeta>
 
               <px-tarjeta>
-                <h2 class="mb-1 text-lg font-bold">{{ tituloPuntos().titulo }}</h2>
+                <h2 class="mb-1 text-destacado font-bold">{{ tituloPuntos().titulo }}</h2>
                 @if (tituloPuntos().alias; as alias) {
-                  <p class="text-muted mb-2 text-sm">En el evento se llamaron «{{ alias }}».</p>
+                  <p class="text-muted mb-2 text-secundario">
+                    En el evento se llamaron «{{ alias }}».
+                  </p>
                 }
                 @if (balancePuntos(); as bal) {
                   <dl
-                    class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm"
+                    class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-secundario"
                     data-testid="puntos"
                   >
                     <dt class="text-muted">Ganados (check-in y retos)</dt>
@@ -484,7 +489,7 @@ interface Atajo {
                     ></span>
                   </div>
                 } @else {
-                  <dl class="grid grid-cols-2 gap-1 text-sm" data-testid="puntos">
+                  <dl class="grid grid-cols-2 gap-1 text-secundario" data-testid="puntos">
                     <dt class="text-muted">Ganados</dt>
                     <dd class="tabular-nums">{{ miles(d.puntos.ganados) }}</dd>
                     <dt class="text-muted">Canjeados</dt>
@@ -496,7 +501,7 @@ interface Atajo {
                   </dl>
                 }
                 @if (d.puntos.ajustes.length > 0 || d.puntos.anulaciones > 0) {
-                  <p class="text-muted mt-2 text-sm">
+                  <p class="text-muted mt-2 text-secundario">
                     @for (a of d.puntos.ajustes; track a.categoria) {
                       {{ a.categoria }}: {{ a.total }} ·
                     }
@@ -506,9 +511,9 @@ interface Atajo {
               </px-tarjeta>
 
               <px-tarjeta>
-                <h2 class="mb-2 text-lg font-bold">Premios</h2>
-                <p class="mb-2 text-sm">{{ premiosVista().resumen }}</p>
-                <ul class="flex flex-col gap-1 text-sm">
+                <h2 class="mb-2 text-destacado font-bold">Premios</h2>
+                <p class="mb-2 text-secundario">{{ premiosVista().resumen }}</p>
+                <ul class="flex flex-col gap-1 text-secundario">
                   @for (p of premiosVista().premios; track p.nombre) {
                     <li>
                       <b>{{ p.nombre }}</b>: {{ p.cantidadTexto }}
@@ -528,7 +533,7 @@ interface Atajo {
 
             <!-- Stellar: siempre del evento completo. -->
             <px-tarjeta data-testid="stellar">
-              <h2 class="mb-2 text-lg font-bold">Stellar</h2>
+              <h2 class="mb-2 text-destacado font-bold">Stellar</h2>
               @if (r.stellar.estado === 'registrado') {
                 <p class="text-success">
                   Sellado en
@@ -547,10 +552,10 @@ interface Atajo {
                   >Ver el contrato en stellar.expert</a
                 >
               } @else if (r.stellar.contratoId) {
-                <p class="text-muted text-sm break-all">{{ r.stellar.contratoId }}</p>
+                <p class="text-muted text-secundario break-all">{{ r.stellar.contratoId }}</p>
               }
               @if (r.stellar.lotes.length > 0) {
-                <ul class="mt-2 flex flex-col gap-1 text-sm">
+                <ul class="mt-2 flex flex-col gap-1 text-secundario">
                   @for (lote of r.stellar.lotes; track lote.numero) {
                     <li>
                       Lote {{ lote.numero }}:
@@ -566,20 +571,20 @@ interface Atajo {
                 </ul>
               }
               @if (r.stellar.huellaFinal) {
-                <p class="text-muted mt-2 text-sm break-all">
+                <p class="text-muted mt-2 text-secundario break-all">
                   Huella final: {{ r.stellar.huellaFinal }}
                 </p>
               }
             </px-tarjeta>
 
             <px-tarjeta>
-              <h2 class="mb-2 text-lg font-bold">Descargar</h2>
-              <p class="text-muted mb-3 text-sm">
+              <h2 class="mb-2 text-destacado font-bold">Descargar</h2>
+              <p class="text-muted mb-3 text-secundario">
                 El PDF es siempre del evento completo. El CSV es de lo que estás viendo.
               </p>
               @if (!r.publico && r.compartible) {
                 <div
-                  class="mb-3 flex flex-wrap items-center gap-2 text-sm"
+                  class="mb-3 flex flex-wrap items-center gap-2 text-secundario"
                   data-testid="aviso-sin-qr"
                 >
                   <p class="text-muted">
@@ -599,7 +604,10 @@ interface Atajo {
                 </div>
               }
               @if (puedeRegenerar()) {
-                <fieldset class="mb-3 flex flex-col gap-1 text-sm" data-testid="opcion-horas">
+                <fieldset
+                  class="mb-3 flex flex-col gap-1 text-secundario"
+                  data-testid="opcion-horas"
+                >
                   <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
                   <label class="flex items-center gap-2">
                     <input
@@ -624,7 +632,10 @@ interface Atajo {
                 </fieldset>
               }
               @if (sponsorsReporte().length > 0) {
-                <fieldset class="mb-3 flex flex-col gap-1 text-sm" data-testid="que-reporte">
+                <fieldset
+                  class="mb-3 flex flex-col gap-1 text-secundario"
+                  data-testid="que-reporte"
+                >
                   <legend class="mb-1 font-semibold">Qué reporte</legend>
                   <label class="flex items-center gap-2">
                     <input
@@ -646,7 +657,7 @@ interface Atajo {
                     />
                     De un sponsor:
                     <select
-                      class="bg-surface rounded border px-2 py-0.5 text-sm"
+                      class="bg-surface rounded border px-2 py-0.5 text-secundario"
                       data-testid="select-sponsor-descarga"
                       [value]="sponsorDescarga()"
                       (change)="
@@ -691,7 +702,7 @@ interface Atajo {
                     CSV
                   </button>
                   @if (tipoDescarga() === 'sponsor') {
-                    <span class="text-muted text-xs">El CSV es del reporte general.</span>
+                    <span class="text-muted text-etiqueta">El CSV es del reporte general.</span>
                   }
                 }
                 @if (puedeRegenerar()) {
@@ -709,16 +720,18 @@ interface Atajo {
 
             @if (puedeCompartir()) {
               <px-tarjeta data-testid="compartir">
-                <h2 class="mb-2 text-lg font-bold">Compartir</h2>
+                <h2 class="mb-2 text-destacado font-bold">Compartir</h2>
                 @if (!r.compartible) {
-                  <p class="text-muted text-sm">
+                  <p class="text-muted text-secundario">
                     El reporte de un evento demo no se puede compartir.
                   </p>
                 } @else if (r.publico && r.enlacePublico) {
                   <div class="flex flex-col items-start gap-3">
-                    <p class="text-sm">Cualquiera con el enlace ve los totales del evento.</p>
+                    <p class="text-secundario">
+                      Cualquiera con el enlace ve los totales del evento.
+                    </p>
                     <code
-                      class="bg-track rounded px-2 py-1 text-sm break-all"
+                      class="bg-track rounded px-2 py-1 text-secundario break-all"
                       data-testid="enlace"
                       >{{ r.enlacePublico }}</code
                     >
@@ -746,14 +759,14 @@ interface Atajo {
                     </div>
                   </div>
                 } @else {
-                  <p class="text-muted mb-3 text-sm">
+                  <p class="text-muted mb-3 text-secundario">
                     Crea un enlace para tus sponsors. No muestra nombres ni datos de las personas.
                   </p>
                   <button type="button" pxBoton [cargando]="compartiendo()" (click)="share(true)">
                     Crear el enlace público
                   </button>
                 }
-                <p class="mt-3 text-sm">
+                <p class="mt-3 text-secundario">
                   O invita a un financiador: lo ve y lo descarga desde el panel.
                   <a class="underline" [routerLink]="['/eventos', eventoId(), 'equipo']"
                     >Ir a Equipo</a

@@ -2,13 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute } from '@angular/router';
 import { CATEGORIAS_AJUSTE, TIPOS_MOTIVO_AJUSTE, type TipoMotivoAjuste } from '@pasitos/dominio';
 import { TIPOS_RETO_MANUALES } from '@pasitos/dominio/esquemas';
+import { AvisosService, getMensajeError, PestanasComponent } from '@pasitos/panel';
 import {
-  AvisosService,
   EncabezadoPaginaComponent,
-  getMensajeError,
-  PestanasComponent,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -58,7 +54,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Ajustes"
       descripcion="Corrige puntos, da por cumplido un reto, canjea un premio a mano o anula un canje. Todo queda en el libro y la bitácora."
     />
@@ -261,7 +257,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                     >
                       <span class="min-w-0">
                         <b class="block truncate">{{ p.nombre }}</b>
-                        <span class="text-muted text-sm"
+                        <span class="text-muted text-secundario"
                           >{{ p.puntos === 0 ? 'Gratis' : p.puntos + ' pts' }} · quedan
                           {{ p.disponible }}</span
                         >
@@ -293,7 +289,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                       </span>
                     </li>
                   } @empty {
-                    <li class="text-muted text-sm">No hay premios activos.</li>
+                    <li class="text-muted text-secundario">No hay premios activos.</li>
                   }
                 </ul>
                 <px-campo
@@ -355,7 +351,7 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                         c.estado
                       }}</px-chip>
                     </p>
-                    <p class="text-muted text-sm">
+                    <p class="text-muted text-secundario">
                       {{ c.asistente?.nombre }} · {{ c.asistente?.codigo }} · {{ c.total }} pts
                     </p>
                     @if (c.estado === 'confirmado') {
@@ -387,12 +383,12 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
     </pnl-pestanas>
 
     <section class="flex flex-col gap-2">
-      <h2 class="mt-4 text-xl font-bold">Historial</h2>
+      <h2 class="mt-4 text-seccion font-bold">Historial</h2>
       @if (historial(); as lista) {
         @if (lista.length === 0) {
           <px-estado tipo="vacio" titulo="Todavía no hay ajustes." />
         }
-        <ul class="flex flex-col gap-1 text-sm">
+        <ul class="flex flex-col gap-1 text-secundario">
           @for (m of lista; track m.id) {
             <li class="border-line flex flex-wrap justify-between gap-2 border-b py-2">
               <span

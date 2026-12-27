@@ -45,11 +45,11 @@ const CIERRE_MS = 30_000;
           @if (pin() === null) {
             <sala-teclado-pin (pin)="pin.set($event)" (tecla)="error.set(null)" />
           } @else {
-            <h2 class="text-center text-2xl font-extrabold">Controles</h2>
+            <h2 class="text-center text-lejos-texto font-extrabold">Controles</h2>
             <button
               pxBoton
               type="button"
-              class="h-16 text-xl"
+              class="h-16 text-lejos-texto"
               [cargando]="enviando()"
               (click)="run('generar_otro')"
             >
@@ -59,7 +59,7 @@ const CIERRE_MS = 30_000;
               <button
                 pxBoton
                 type="button"
-                class="h-16 text-xl"
+                class="h-16 text-lejos-texto"
                 [cargando]="enviando()"
                 (click)="run('reanudar')"
               >
@@ -69,7 +69,7 @@ const CIERRE_MS = 30_000;
               <button
                 pxBoton="secundario"
                 type="button"
-                class="h-16 text-xl"
+                class="h-16 text-lejos-texto"
                 [cargando]="enviando()"
                 (click)="run('pausar')"
               >

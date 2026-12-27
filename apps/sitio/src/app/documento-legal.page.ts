@@ -25,7 +25,7 @@ import { FUENTE_LEGAL } from './fuente-legal';
   template: `
     @if (documento(); as d) {
       <article class="sit-legal" [attr.aria-labelledby]="'titulo-' + d.tipo">
-        <h1 [id]="'titulo-' + d.tipo" class="text-4xl font-extrabold tracking-tight">
+        <h1 [id]="'titulo-' + d.tipo" class="text-titulo font-extrabold tracking-tight">
           {{ d.titulo }}
         </h1>
         <p class="text-muted" data-testid="version">
@@ -49,13 +49,13 @@ import { FUENTE_LEGAL } from './fuente-legal';
     }
     .sit-legal__texto h2 {
       margin: 2rem 0 0.5rem;
-      font-size: 1.5rem;
+      font-size: var(--texto-seccion);
       font-weight: 800;
       scroll-margin-top: 1rem;
     }
     .sit-legal__texto h3 {
       margin: 1.5rem 0 0.25rem;
-      font-size: 1.15rem;
+      font-size: var(--texto-destacado);
       font-weight: 700;
       scroll-margin-top: 1rem;
     }

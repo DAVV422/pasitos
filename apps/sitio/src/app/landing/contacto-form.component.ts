@@ -13,14 +13,14 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
   imports: [BotonDirective],
   template: `
     @if (enviado()) {
-      <p class="text-success text-lg font-bold" role="status" data-testid="contacto-enviado">
+      <p class="text-success text-destacado font-bold" role="status" data-testid="contacto-enviado">
         Gracias, te escribiremos pronto.
       </p>
     } @else {
       <form class="flex flex-col gap-4" (submit)="send($event)" data-testid="contacto-form">
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="flex flex-col gap-1"
-            ><b class="text-sm">Nombre</b>
+            ><b class="text-secundario">Nombre</b>
             <input
               class="px-control"
               name="nombre"
@@ -29,10 +29,10 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
               maxlength="100"
               autocomplete="name"
             />
-            <span class="text-danger text-sm">{{ errores()['nombre'] }}</span>
+            <span class="text-danger text-secundario">{{ errores()['nombre'] }}</span>
           </label>
           <label class="flex flex-col gap-1"
-            ><b class="text-sm">Correo</b>
+            ><b class="text-secundario">Correo</b>
             <input
               class="px-control"
               name="email"
@@ -41,10 +41,10 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
               maxlength="254"
               autocomplete="email"
             />
-            <span class="text-danger text-sm">{{ errores()['email'] }}</span>
+            <span class="text-danger text-secundario">{{ errores()['email'] }}</span>
           </label>
           <label class="flex flex-col gap-1 sm:col-span-2"
-            ><b class="text-sm"
+            ><b class="text-secundario"
               >Organización <span class="text-muted font-normal">(opcional)</span></b
             >
             <input
@@ -55,7 +55,7 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
             />
           </label>
           <label class="flex flex-col gap-1"
-            ><b class="text-sm"
+            ><b class="text-secundario"
               >Tipo de evento <span class="text-muted font-normal">(opcional)</span></b
             >
             <select class="px-control mt-auto" name="tipoEvento">
@@ -66,7 +66,7 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
             </select>
           </label>
           <label class="flex flex-col gap-1"
-            ><b class="text-sm"
+            ><b class="text-secundario"
               >Asistentes aproximados <span class="text-muted font-normal">(opcional)</span></b
             >
             <select class="px-control mt-auto" name="asistentesAprox">
@@ -78,7 +78,7 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
           </label>
         </div>
         <label class="flex flex-col gap-1"
-          ><b class="text-sm">Cuéntanos de tu evento</b>
+          ><b class="text-secundario">Cuéntanos de tu evento</b>
           <textarea
             class="px-control"
             name="mensaje"
@@ -87,7 +87,7 @@ import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from '.
             maxlength="2000"
             rows="4"
           ></textarea>
-          <span class="text-danger text-sm">{{ errores()['mensaje'] }}</span>
+          <span class="text-danger text-secundario">{{ errores()['mensaje'] }}</span>
         </label>
         <!-- La trampa: fuera de la vista de las personas; los robots la llenan. -->
         <input

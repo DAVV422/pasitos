@@ -70,7 +70,9 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
               <p data-testid="saldo">Saldo: {{ saldo() }} pts</p>
             }
           </div>
-          <p class="text-muted text-sm">Alerta {{ a.tipo }} · {{ hora(a.at) }} · {{ a.frase }}</p>
+          <p class="text-muted text-secundario">
+            Alerta {{ a.tipo }} · {{ hora(a.at) }} · {{ a.frase }}
+          </p>
 
           @if (error(); as e) {
             <px-aviso variante="peligro">{{ e }}</px-aviso>
@@ -96,13 +98,13 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
                           <px-chip variante="peligro">En la alerta</px-chip>
                         }
                       </p>
-                      <p class="text-muted text-sm">
+                      <p class="text-muted text-secundario">
                         {{ r.lugar ?? 'Sin lugar' }} · {{ hora(r.at) }} · {{ como[r.como] }} · +{{
                           r.puntos
                         }}
                       </p>
                       @if (r.anulado; as an) {
-                        <p class="text-muted text-sm" data-testid="anulado">
+                        <p class="text-muted text-secundario" data-testid="anulado">
                           Anulado {{ hora(an.at) }}{{ an.por ? ' (' + an.por + ')' : '' }}
                           @if (an.descontados < r.puntos) {
                             · se descontaron {{ an.descontados }} de {{ r.puntos }} pts
@@ -127,9 +129,9 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
             <h3 id="titulo-canjes" class="font-semibold">Canjes</h3>
             @if (canjes(); as lista) {
               @if (lista.length === 0) {
-                <p class="text-muted text-sm">No canjeó nada.</p>
+                <p class="text-muted text-secundario">No canjeó nada.</p>
               } @else {
-                <ul class="flex flex-col gap-1 text-sm" data-testid="canjes">
+                <ul class="flex flex-col gap-1 text-secundario" data-testid="canjes">
                   @for (c of lista; track c.id) {
                     <li class="flex flex-wrap justify-between gap-2">
                       <span>
@@ -208,7 +210,7 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
             }
           </px-aviso>
           @if (canjesConfirmados().length > 0) {
-            <table class="w-full text-left text-sm" data-testid="canjes-parcial">
+            <table class="w-full text-left text-secundario" data-testid="canjes-parcial">
               <thead>
                 <tr>
                   <th>Canje</th>
@@ -236,7 +238,7 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
                 }
               </tbody>
             </table>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               Si corresponde, anula un canje en Ajustes: el premio vuelve al stock y los puntos al
               saldo.
             </p>

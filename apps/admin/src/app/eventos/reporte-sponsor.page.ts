@@ -21,13 +21,9 @@ import {
   type ReporteSponsorPanel,
   type RetoReporte,
 } from '@pasitos/dominio';
+import { AvisosService, getMensajeError, ConfirmacionService } from '@pasitos/panel';
 import {
-  AvisosService,
   EncabezadoPaginaComponent,
-  getMensajeError,
-  ConfirmacionService,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   EstadoComponent,
@@ -67,7 +63,7 @@ interface BarraSimple {
     TarjetaComponent,
   ],
   template: `
-    <p class="mb-2 text-sm">
+    <p class="mb-2 text-secundario">
       <a class="underline" [routerLink]="['/eventos', eventoId(), 'reporte']"
         >← Volver al reporte</a
       >
@@ -86,7 +82,7 @@ interface BarraSimple {
             class="h-12 w-12 rounded-xl object-contain"
           />
         }
-        <pnl-encabezado-pagina
+        <px-encabezado-pagina
           [titulo]="r.datos.sponsor.nombre + ' en ' + r.datos.evento.nombre"
           [descripcion]="subtitulo()"
         />
@@ -104,44 +100,44 @@ interface BarraSimple {
 
       <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="numeros-sponsor">
         <px-tarjeta>
-          <p class="text-3xl font-bold tabular-nums">
+          <p class="text-titulo font-bold tabular-nums">
             {{ r.datos.resumen.personas !== null ? miles(r.datos.resumen.personas) : '—' }}
           </p>
-          <p class="text-muted text-sm">Personas alcanzadas</p>
+          <p class="text-muted text-secundario">Personas alcanzadas</p>
         </px-tarjeta>
         <px-tarjeta>
-          <p class="text-3xl font-bold tabular-nums">
+          <p class="text-titulo font-bold tabular-nums">
             {{
               r.datos.resumen.alcancePorcentaje !== null
                 ? r.datos.resumen.alcancePorcentaje + ' %'
                 : '—'
             }}
           </p>
-          <p class="text-muted text-sm">De los presentes</p>
+          <p class="text-muted text-secundario">De los presentes</p>
         </px-tarjeta>
         <px-tarjeta>
-          <p class="text-3xl font-bold tabular-nums">
+          <p class="text-titulo font-bold tabular-nums">
             {{ miles(r.datos.resumen.participaciones) }}
           </p>
-          <p class="text-muted text-sm">Participaciones</p>
+          <p class="text-muted text-secundario">Participaciones</p>
         </px-tarjeta>
       </section>
 
       <div class="grid gap-4 lg:grid-cols-2">
         <px-tarjeta data-testid="retos-sponsor">
-          <h2 class="mb-2 text-lg font-bold">Sus retos</h2>
+          <h2 class="mb-2 text-destacado font-bold">Sus retos</h2>
           @if (barrasReto().length > 0) {
             <adm-barras-reporte [barras]="barrasReto()" />
           } @else {
-            <p class="text-muted text-sm">Este sponsor no tuvo retos en el evento.</p>
+            <p class="text-muted text-secundario">Este sponsor no tuvo retos en el evento.</p>
           }
         </px-tarjeta>
 
         @if (barrasHora().length > 0) {
           <px-tarjeta data-testid="horas-sponsor">
-            <h2 class="mb-2 text-lg font-bold">Sus participaciones por hora</h2>
+            <h2 class="mb-2 text-destacado font-bold">Sus participaciones por hora</h2>
             <adm-barras-reporte [barras]="barrasHora()" />
-            <p class="text-muted mt-3 text-xs">
+            <p class="text-muted mt-3 text-etiqueta">
               Las horas con menos de 5 personas se muestran como «menos de 5» por privacidad.
             </p>
           </px-tarjeta>
@@ -149,16 +145,16 @@ interface BarraSimple {
 
         @if (comparacionTexto(); as comp) {
           <px-tarjeta data-testid="comparacion-sponsor">
-            <h2 class="mb-2 text-lg font-bold">Frente a los demás sponsors</h2>
-            <p class="text-lg font-bold">{{ comp.puesto }}</p>
-            <p class="text-muted text-sm">{{ comp.promedio }}</p>
+            <h2 class="mb-2 text-destacado font-bold">Frente a los demás sponsors</h2>
+            <p class="text-destacado font-bold">{{ comp.puesto }}</p>
+            <p class="text-muted text-secundario">{{ comp.promedio }}</p>
           </px-tarjeta>
         }
 
         @if (r.datos.premios.length > 0) {
           <px-tarjeta data-testid="premios-sponsor">
-            <h2 class="mb-2 text-lg font-bold">Sus premios</h2>
-            <ul class="flex flex-col gap-1 text-sm">
+            <h2 class="mb-2 text-destacado font-bold">Sus premios</h2>
+            <ul class="flex flex-col gap-1 text-secundario">
               @for (p of r.datos.premios; track p.nombre) {
                 <li>
                   <b>{{ p.nombre }}</b>:
@@ -178,8 +174,8 @@ interface BarraSimple {
 
         @if (r.datos.fotos; as fotos) {
           <px-tarjeta data-testid="fotos-sponsor">
-            <h2 class="mb-2 text-lg font-bold">Sus fotos</h2>
-            <p class="text-sm">
+            <h2 class="mb-2 text-destacado font-bold">Sus fotos</h2>
+            <p class="text-secundario">
               {{ miles(fotos.enviadas) }} enviadas · {{ miles(fotos.aprobadas) }} aprobadas ·
               {{ miles(fotos.conAutorizacion) }} con autorización de uso
             </p>
@@ -188,9 +184,9 @@ interface BarraSimple {
       </div>
 
       <px-tarjeta class="mt-4">
-        <h2 class="mb-2 text-lg font-bold">Descargar PDF</h2>
+        <h2 class="mb-2 text-destacado font-bold">Descargar PDF</h2>
         @if (puedeRegenerar()) {
-          <fieldset class="mb-3 flex flex-col gap-1 text-sm">
+          <fieldset class="mb-3 flex flex-col gap-1 text-secundario">
             <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
             <label class="flex items-center gap-2">
               <input
@@ -219,16 +215,18 @@ interface BarraSimple {
 
       @if (puedeCompartir()) {
         <px-tarjeta class="mt-4" data-testid="compartir-sponsor">
-          <h2 class="mb-2 text-lg font-bold">Compartir con el sponsor</h2>
+          <h2 class="mb-2 text-destacado font-bold">Compartir con el sponsor</h2>
           @if (!r.compartible) {
-            <p class="text-muted text-sm">El reporte de un evento demo no se puede compartir.</p>
+            <p class="text-muted text-secundario">
+              El reporte de un evento demo no se puede compartir.
+            </p>
           } @else if (r.publico && r.enlacePublico) {
             <div class="flex flex-col items-start gap-3">
-              <p class="text-sm">
+              <p class="text-secundario">
                 Cualquiera con el enlace ve solo los números de {{ r.datos.sponsor.nombre }}.
               </p>
               <code
-                class="bg-track rounded px-2 py-1 text-sm break-all"
+                class="bg-track rounded px-2 py-1 text-secundario break-all"
                 data-testid="enlace-sponsor"
                 >{{ r.enlacePublico }}</code
               >
@@ -256,7 +254,7 @@ interface BarraSimple {
               </div>
             </div>
           } @else {
-            <p class="text-muted mb-3 text-sm">
+            <p class="text-muted mb-3 text-secundario">
               Crea un enlace para {{ r.datos.sponsor.nombre }}. No muestra nombres de personas ni
               números de otros sponsors.
             </p>

@@ -1,7 +1,12 @@
 import { DatePipe, JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
-import { EncabezadoPaginaComponent } from '@pasitos/panel';
-import { BotonDirective, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
+import {} from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  BotonDirective,
+  EstadoComponent,
+  TarjetaComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { PlataformaApi, type FilaBitacora } from './plataforma-api.service';
 
@@ -18,7 +23,7 @@ import { PlataformaApi, type FilaBitacora } from './plataforma-api.service';
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Bitácora de la consola"
       descripcion="Registro inmutable de las acciones realizadas por el equipo de plataforma."
     />
@@ -32,7 +37,7 @@ import { PlataformaApi, type FilaBitacora } from './plataforma-api.service';
       @default {
         @for (fila of items(); track fila.id) {
           <px-tarjeta>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               {{ fila.cuando | date: 'dd/MM/yyyy HH:mm' }} · {{ fila.quien.nombre
               }}{{ fila.quien.rol ? ' · ' + fila.quien.rol : '' }}
             </p>
@@ -40,14 +45,16 @@ import { PlataformaApi, type FilaBitacora } from './plataforma-api.service';
               <b>{{ fila.texto }}</b>{{ fila.objeto?.nombre ? ': ' + fila.objeto?.nombre : '' }}
             </p>
             @if (fila.despues) {
-              <p class="text-muted mt-1 flex flex-wrap items-center gap-1.5 text-sm break-all">
+              <p
+                class="text-muted mt-1 flex flex-wrap items-center gap-1.5 text-secundario break-all"
+              >
                 @if (fila.antes) {
-                  <code class="px-codigo bg-code-bg rounded px-1.5 py-0.5 text-xs">{{
+                  <code class="px-codigo bg-code-bg rounded px-1.5 py-0.5 text-etiqueta">{{
                     fila.antes | json
                   }}</code>
                   <span>→</span>
                 }
-                <code class="px-codigo bg-code-bg rounded px-1.5 py-0.5 text-xs">{{
+                <code class="px-codigo bg-code-bg rounded px-1.5 py-0.5 text-etiqueta">{{
                   fila.despues | json
                 }}</code>
               </p>

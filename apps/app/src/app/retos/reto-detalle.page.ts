@@ -45,12 +45,12 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
       }
       <dl class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
         <div>
-          <dt class="text-muted text-sm font-bold uppercase">Cómo se completa</dt>
+          <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>
           <dd>{{ como() }}</dd>
         </div>
         @if (r.lugar) {
           <div>
-            <dt class="text-muted text-sm font-bold uppercase">Dónde</dt>
+            <dt class="text-muted text-secundario font-bold uppercase">Dónde</dt>
             <dd>
               {{ r.lugar }} ·
               <a routerLink="/mapa" class="text-points font-semibold underline">Ver en el mapa</a>
@@ -59,13 +59,13 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
         }
         @if (horario(); as h) {
           <div>
-            <dt class="text-muted text-sm font-bold uppercase">Cuándo</dt>
+            <dt class="text-muted text-secundario font-bold uppercase">Cuándo</dt>
             <dd>{{ h }}</dd>
           </div>
         }
         @if (sponsor(); as s) {
           <div>
-            <dt class="text-muted text-sm font-bold uppercase">Sponsor</dt>
+            <dt class="text-muted text-secundario font-bold uppercase">Sponsor</dt>
             <dd>
               <a routerLink="/sponsors" class="font-semibold underline">{{ s }}</a>
             </dd>
@@ -73,7 +73,7 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
         }
         @for (a of charlas(); track a.id) {
           <div>
-            <dt class="text-muted text-sm font-bold uppercase">En la agenda</dt>
+            <dt class="text-muted text-secundario font-bold uppercase">En la agenda</dt>
             <dd>
               <a routerLink="/agenda" class="font-semibold underline">{{ a.titulo }}</a>
               · {{ hora(a.inicioAt, zona) }}

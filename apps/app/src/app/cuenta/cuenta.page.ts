@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IconoComponent, type NombreIcono, type Tono } from '@pasitos/ui';
+import {
+  FilaComponent,
+  EncabezadoPaginaComponent,
+  IconoComponent,
+  type NombreIcono,
+  type Tono,
+} from '@pasitos/ui';
 import { MiEntradaComponent } from '../mi-entrada/mi-entrada.component';
 import { PreferenciasService } from '../preferencias';
 import { SesionAsistente } from '../sesion-asistente';
@@ -21,9 +27,15 @@ interface Opcion {
   selector: 'app-cuenta-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
-  imports: [IconoComponent, MiEntradaComponent, RouterLink],
+  imports: [
+    FilaComponent,
+    EncabezadoPaginaComponent,
+    IconoComponent,
+    MiEntradaComponent,
+    RouterLink,
+  ],
   template: `
-    <h1 class="text-2xl font-extrabold">Perfil</h1>
+    <px-encabezado-pagina titulo="Perfil" />
     <app-mi-entrada />
     <nav aria-label="El evento" class="grid grid-cols-2 gap-3">
       @for (opcion of opcionesEvento; track opcion.ruta) {
@@ -41,28 +53,21 @@ interface Opcion {
         </a>
       }
     </nav>
-    <nav aria-label="Opciones de la cuenta" class="flex flex-col gap-3">
+    <nav aria-label="Opciones de la cuenta" class="px-filas">
       @for (opcion of opciones; track opcion.ruta) {
         <a
+          pxFila
           [routerLink]="opcion.ruta"
-          class="border-line bg-surface hover:border-points flex min-h-16 items-center gap-3.5 rounded-2xl border p-4 transition-colors"
-        >
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-            [class]="'px-tono--' + opcion.tono"
-          >
-            <px-icono [nombre]="opcion.icono" [tamano]="22" />
-          </span>
-          <span class="flex flex-col gap-0.5">
-            <b>{{ opcion.texto }}</b>
-            <span class="text-muted text-sm">{{ opcion.detalle }}</span>
-          </span>
-        </a>
+          [icono]="opcion.icono"
+          [tono]="opcion.tono"
+          [titulo]="opcion.texto"
+          [detalle]="opcion.detalle"
+        ></a>
       }
     </nav>
 
     <section class="border-line bg-surface flex flex-col gap-4 rounded-2xl border p-5">
-      <h2 class="text-muted text-xs font-bold tracking-wider uppercase">Ver mejor</h2>
+      <h2 class="text-muted text-etiqueta font-bold tracking-wider uppercase">Ver mejor</h2>
       <label class="flex min-h-12 cursor-pointer items-center justify-between gap-3">
         <span class="font-medium">Texto más grande</span>
         <input
@@ -98,11 +103,11 @@ interface Opcion {
 
     <div class="flex flex-col gap-3 pt-1">
       @if (sesion.estado(); as e) {
-        <p class="text-muted text-sm leading-relaxed">
+        <p class="text-muted text-secundario leading-relaxed">
           Tus puntos valen solo durante {{ e.evento.nombre }} y vencen al cierre. No son dinero.
         </p>
       }
-      <nav aria-label="Información legal" class="text-muted flex gap-5 text-sm font-medium">
+      <nav aria-label="Información legal" class="text-muted flex gap-5 text-secundario font-medium">
         <a href="/terminos" target="_blank" rel="noopener" class="underline">Términos</a>
         <a href="/privacidad" target="_blank" rel="noopener" class="underline">Privacidad</a>
       </nav>

@@ -15,7 +15,7 @@ import { ErrorApi } from '@pasitos/web-core';
       style="--boton-ancho: 100%; --boton-alinear: stretch"
     >
       <header class="flex flex-col gap-1">
-        <h1 class="font-display text-3xl font-extrabold">{{ titulo() }}</h1>
+        <h1 class="font-display text-titulo font-extrabold">{{ titulo() }}</h1>
         @if (bajada(); as texto) {
           <p class="text-muted">{{ texto }}</p>
         }

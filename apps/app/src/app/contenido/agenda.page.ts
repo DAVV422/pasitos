@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  EncabezadoPaginaComponent,
   ActividadTarjetaComponent,
   EstadoComponent,
   IconoComponent,
@@ -25,15 +26,23 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
 @Component({
   selector: 'app-agenda-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActividadTarjetaComponent, EstadoComponent, IconoComponent, RouterLink],
+  imports: [
+    EncabezadoPaginaComponent,
+    ActividadTarjetaComponent,
+    EstadoComponent,
+    IconoComponent,
+    RouterLink,
+  ],
   template: `
-    <a
-      routerLink="/cuenta"
-      class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
-    >
-      <px-icono nombre="back" [tamano]="18" />Perfil
-    </a>
-    <h1 class="text-2xl font-extrabold">Agenda</h1>
+    <px-encabezado-pagina titulo="Agenda">
+      <a
+        pxVolver
+        routerLink="/cuenta"
+        class="text-muted inline-flex min-h-11 items-center gap-1 self-start font-semibold"
+      >
+        <px-icono nombre="back" [tamano]="18" />Perfil
+      </a>
+    </px-encabezado-pagina>
     @if (sesion.errorEvento()) {
       <px-estado tipo="error" titulo="No pudimos cargar la agenda. Revisa tu conexión." />
     } @else if (!sesion.evento()) {
@@ -51,7 +60,7 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
           @for (opcion of opcionesLugar(); track opcion.valor) {
             <button
               type="button"
-              class="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
+              class="border-line min-h-11 shrink-0 rounded-full border px-4 text-secundario font-semibold whitespace-nowrap"
               [class.bg-points-fill]="lugar() === opcion.valor"
               [class.text-on-points]="lugar() === opcion.valor"
               [attr.aria-pressed]="lugar() === opcion.valor"
@@ -64,13 +73,15 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
       }
       @for (dia of dias(); track dia.clave) {
         <section class="flex flex-col gap-2" [attr.aria-label]="diaTexto(dia.clave)">
-          <h2 class="text-muted mt-2 text-sm font-bold uppercase">{{ diaTexto(dia.clave) }}</h2>
+          <h2 class="text-muted mt-2 text-secundario font-bold uppercase">
+            {{ diaTexto(dia.clave) }}
+          </h2>
           @for (a of dia.actividades; track a.id) {
             <px-actividad-tarjeta [actividad]="tarjeta(a)">
               @if (a.puntos && a.retoId) {
                 <a
                   [routerLink]="['/retos', a.retoId]"
-                  class="text-points text-sm font-semibold underline"
+                  class="text-points text-secundario font-semibold underline"
                   >+{{ a.puntos }} {{ nombrePuntos() }}</a
                 >
               }

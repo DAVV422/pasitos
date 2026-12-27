@@ -48,10 +48,10 @@ const CADA_MS = 25_000;
         } @else {
           <px-estado tipo="cargando" titulo="Cargando tu QR…" />
         }
-        <p class="font-display text-4xl font-extrabold tracking-wider" data-testid="codigo">
+        <p class="font-display text-display font-extrabold tracking-wider" data-testid="codigo">
           {{ e.codigo }}
         </p>
-        <p class="text-lg leading-tight font-semibold break-words">{{ e.nombre }}</p>
+        <p class="text-destacado leading-tight font-semibold break-words">{{ e.nombre }}</p>
         @if (e.grupos.length > 0 || e.ci.verificado) {
           <div class="flex flex-wrap justify-center gap-2">
             @for (grupo of e.grupos; track grupo) {
@@ -64,7 +64,7 @@ const CADA_MS = 25_000;
             }
           </div>
         }
-        <p class="text-muted text-sm">
+        <p class="text-muted text-secundario">
           Muéstralo en la puerta o en el stand de Pasitos. Sube el brillo para que lo lean mejor.
         </p>
       } @else if (error() !== null) {

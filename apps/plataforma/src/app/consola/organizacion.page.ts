@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -31,6 +32,7 @@ type Accion = 'dueno' | 'prueba' | null;
   selector: 'plt-organizacion-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     DatePipe,
     RouterLink,
     AvisoComponent,
@@ -44,25 +46,21 @@ type Accion = 'dueno' | 'prueba' | null;
   template: `
     <a routerLink="/organizaciones" class="underline">← Organizaciones</a>
     @if (organizacion(); as org) {
-      <header class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="font-display text-3xl font-extrabold">{{ org.nombre }}</h1>
-        <span class="flex gap-2">
-          @if (org.esDemo) {
-            <px-chip variante="violeta">Demo</px-chip>
-          }
-          <px-chip [variante]="org.estado === 'activa' ? 'ok' : 'peligro'">
-            {{ org.estado === 'activa' ? 'Activa' : 'Suspendida' }}
-          </px-chip>
-        </span>
-      </header>
-      <p class="text-muted">{{ org.slug }}</p>
+      <px-encabezado-pagina [titulo]="org.nombre" [descripcion]="org.slug">
+        @if (org.esDemo) {
+          <px-chip variante="violeta">Demo</px-chip>
+        }
+        <px-chip [variante]="org.estado === 'activa' ? 'ok' : 'peligro'">
+          {{ org.estado === 'activa' ? 'Activa' : 'Suspendida' }}
+        </px-chip>
+      </px-encabezado-pagina>
 
       @if (mensaje(); as aviso) {
         <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
       }
 
       <px-tarjeta>
-        <h2 class="mb-2 text-xl font-bold">Dueño</h2>
+        <h2 class="mb-2 text-seccion font-bold">Dueño</h2>
         <ul class="flex flex-col gap-1">
           @for (d of org.duenos; track d.id) {
             <li>
@@ -107,8 +105,8 @@ type Accion = 'dueno' | 'prueba' | null;
 
       @if (accion() === 'dueno') {
         <px-tarjeta>
-          <h2 class="mb-1 text-xl font-bold">Invitar a un dueño</h2>
-          <p class="text-muted mb-3 text-sm">
+          <h2 class="mb-1 text-seccion font-bold">Invitar a un dueño</h2>
+          <p class="text-muted mb-3 text-secundario">
             El dueño actual sigue siéndolo hasta que el nuevo acepta.
           </p>
           <form class="flex flex-col gap-3" (submit)="submitDueno($event)" novalidate>
@@ -149,7 +147,7 @@ type Accion = 'dueno' | 'prueba' | null;
 
       @if (accion() === 'prueba') {
         <px-tarjeta>
-          <h2 class="mb-3 text-xl font-bold">Evento de prueba</h2>
+          <h2 class="mb-3 text-seccion font-bold">Evento de prueba</h2>
           <form class="flex flex-col gap-3" (submit)="submitPrueba($event)" novalidate>
             <px-campo etiqueta="Nombre" #p1="pxCampo">
               <input
@@ -186,7 +184,7 @@ type Accion = 'dueno' | 'prueba' | null;
       }
 
       <px-tarjeta>
-        <h2 class="mb-2 text-xl font-bold">Eventos</h2>
+        <h2 class="mb-2 text-seccion font-bold">Eventos</h2>
         <div class="flex flex-col divide-y">
           @for (e of org.eventos; track e.id) {
             <div
@@ -194,7 +192,9 @@ type Accion = 'dueno' | 'prueba' | null;
             >
               <div class="flex flex-col">
                 <b>{{ e.nombre }}</b>
-                <span class="text-muted text-sm">{{ e.inicioAt | date: 'dd/MM/yyyy' }}</span>
+                <span class="text-muted text-secundario">{{
+                  e.inicioAt | date: 'dd/MM/yyyy'
+                }}</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
                 <px-chip [variante]="e.tipo === 'prueba' ? 'violeta' : 'atenuado'">{{

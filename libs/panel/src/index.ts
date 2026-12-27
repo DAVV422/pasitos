@@ -11,7 +11,6 @@ export * from './lib/archivos/subida-imagen.component';
 export * from './lib/patrones/avisos';
 export * from './lib/patrones/pestanas.component';
 export * from './lib/patrones/menu-acciones.component';
-export * from './lib/patrones/encabezado-pagina.component';
 export * from './lib/patrones/panel-lateral.component';
 export * from './lib/patrones/filtros.component';
 export * from './lib/patrones/dialogo.component';

@@ -12,8 +12,8 @@ import { BotonDirective, IconoComponent } from '@pasitos/ui';
   template: `
     <div class="px-estado py-12">
       <px-icono nombre="search" [tamano]="48" />
-      <h1 class="text-text text-3xl font-extrabold sm:text-4xl">Página no encontrada</h1>
-      <p class="text-lg">La dirección no existe o cambió.</p>
+      <h1 class="text-text text-titulo font-extrabold">Página no encontrada</h1>
+      <p class="text-destacado">La dirección no existe o cambió.</p>
       <div class="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <a pxBoton href="/eventos">Ver eventos</a>
         <a pxBoton="secundario" href="/">Ir al inicio</a>

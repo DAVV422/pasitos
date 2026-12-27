@@ -8,7 +8,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getMensajeError } from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, EstadoComponent, QrComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+  QrComponent,
+} from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type EnlaceInvitacion } from './eventos-api.service';
 
@@ -19,17 +25,21 @@ import { EventosApi, type EnlaceInvitacion } from './eventos-api.service';
 @Component({
   selector: 'adm-imprimir-invitaciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, AvisoComponent, BotonDirective, EstadoComponent, QrComponent],
+  imports: [
+    EncabezadoPaginaComponent,
+    RouterLink,
+    AvisoComponent,
+    BotonDirective,
+    EstadoComponent,
+    QrComponent,
+  ],
   template: `
-    <header class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-      <h1 class="font-display text-3xl font-extrabold">Tarjetas de invitación</h1>
-      <span class="flex gap-2">
-        <button type="button" pxBoton [deshabilitado]="enlaces().length === 0" (click)="print()">
-          Imprimir
-        </button>
-        <a pxBoton="secundario" [routerLink]="['/eventos', eventoId(), 'invitados']">Volver</a>
-      </span>
-    </header>
+    <px-encabezado-pagina titulo="Tarjetas de invitación" class="print:hidden">
+      <button type="button" pxBoton [deshabilitado]="enlaces().length === 0" (click)="print()">
+        Imprimir
+      </button>
+      <a pxBoton="secundario" [routerLink]="['/eventos', eventoId(), 'invitados']">Volver</a>
+    </px-encabezado-pagina>
     @if (error(); as texto) {
       <px-aviso variante="peligro">{{ texto }}</px-aviso>
     }
@@ -46,10 +56,10 @@ import { EventosApi, type EnlaceInvitacion } from './eventos-api.service';
             <article
               class="border-line flex flex-col items-center gap-2 rounded-lg border p-4 text-center"
             >
-              <p class="text-xl font-bold">{{ e.nombre }}</p>
+              <p class="text-seccion font-bold">{{ e.nombre }}</p>
               <p class="text-muted">{{ e.codigo }}</p>
               <px-qr [texto]="e.enlace" [tamano]="200" [descripcion]="'QR de ' + e.nombre" />
-              <p class="text-sm">Ábrelo con la cámara de tu celular</p>
+              <p class="text-secundario">Ábrelo con la cámara de tu celular</p>
             </article>
           }
         </section>

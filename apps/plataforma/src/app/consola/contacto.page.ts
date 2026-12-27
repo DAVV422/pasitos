@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -30,6 +31,7 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
   selector: 'plt-contacto-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     DatePipe,
     RouterLink,
     AvisoComponent,
@@ -48,13 +50,14 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
       <px-aviso variante="peligro">{{ e }}</px-aviso>
     }
     @if (contacto(); as c) {
-      <h1 class="font-display text-3xl font-extrabold">{{ c.organizacion ?? c.nombre }}</h1>
-      <p class="text-muted flex items-center gap-2">
-        {{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}
-        <px-chip [variante]="c.estado === 'nuevo' ? 'rosa' : 'atenuado'">{{
-          textoEstado[c.estado]
-        }}</px-chip>
-      </p>
+      <px-encabezado-pagina [titulo]="c.organizacion ?? c.nombre">
+        <p pxDetalle class="text-muted flex items-center gap-2">
+          {{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          <px-chip [variante]="c.estado === 'nuevo' ? 'rosa' : 'atenuado'">{{
+            textoEstado[c.estado]
+          }}</px-chip>
+        </p>
+      </px-encabezado-pagina>
       <px-tarjeta>
         <dl class="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
           <dt class="text-muted">Nombre</dt>
@@ -71,7 +74,9 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
           <dd>{{ textoAsistentes(c.asistentesAprox) }}</dd>
         </dl>
         <p class="mt-4 whitespace-pre-line" data-testid="mensaje">{{ c.mensaje }}</p>
-        <p class="text-muted mt-3 text-sm">Se borra el {{ c.borrarAt | date: 'dd/MM/yyyy' }}.</p>
+        <p class="text-muted mt-3 text-secundario">
+          Se borra el {{ c.borrarAt | date: 'dd/MM/yyyy' }}.
+        </p>
       </px-tarjeta>
       @if (permisos.puedeEscribir()) {
         <px-tarjeta>

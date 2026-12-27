@@ -124,6 +124,21 @@
   --font-body: 'Inter', 'Inter respaldo', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', consolas, monospace;
 
+  /* Escala de texto (T-M306): siete tamaños. En rem, para que crezca con *Texto más grande*. */
+  --texto-display: 3rem;
+  --texto-titulo: 1.625rem;
+  --texto-seccion: 1.375rem;
+  --texto-destacado: 1.125rem;
+  --texto-lectura: 1rem;
+  --texto-secundario: 0.875rem;
+  --texto-etiqueta: 0.75rem;
+
+  /* Lo que se lee a distancia: la pantalla de sala y el comprobante de la mesa. */
+  --lejos-dato: 4.5rem;
+  --lejos-titulo: 2.25rem;
+  --lejos-subtitulo: 1.875rem;
+  --lejos-texto: 1.5rem;
+
   /* Forma */
   --radio-chico: 12px;
   --radio-medio: 14px;
@@ -142,9 +157,9 @@
   --borde-control: 1.5px;
   --boton-ancho: 100%;
   --boton-alinear: auto;
-  --boton-texto: 1.0625rem;
-  --boton-chico-texto: 0.9375rem;
-  --control-texto: 1rem;
+  --boton-texto: var(--texto-lectura);
+  --boton-chico-texto: var(--texto-secundario);
+  --control-texto: var(--texto-lectura);
   --tarjeta-espacio: 14px;
 }
 
@@ -165,9 +180,9 @@
 
   /* En una columna (los formularios), el botón no se estira: queda de su tamaño. */
   --boton-alinear: flex-start;
-  --boton-texto: 0.9375rem;
-  --boton-chico-texto: 0.875rem;
-  --control-texto: 0.9375rem;
+  --boton-texto: var(--texto-secundario);
+  --boton-chico-texto: var(--texto-secundario);
+  --control-texto: var(--texto-secundario);
   --tarjeta-espacio: 20px;
 }
 
@@ -176,7 +191,20 @@
     --alto-control: 44px;
     --alto-boton: 44px;
     --alto-boton-chico: 36px;
-    --control-texto: 1rem;
+    --control-texto: var(--texto-lectura);
     --tarjeta-espacio: 16px;
+  }
+}
+
+@media (width >= 768px) {
+  :root {
+    --texto-titulo: 2rem;
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    --lejos-titulo: 3rem;
+    --lejos-subtitulo: 2.25rem;
   }
 }

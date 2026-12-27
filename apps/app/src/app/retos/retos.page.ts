@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EstadoComponent } from '@pasitos/ui';
+import { EncabezadoPaginaComponent, EstadoComponent } from '@pasitos/ui';
 import { getRetosVista, groupRetos } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 import { RetoTarjetaComponent } from './reto-tarjeta.component';
@@ -12,9 +12,9 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
 @Component({
   selector: 'app-retos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EstadoComponent, RetoTarjetaComponent, RouterLink],
+  imports: [EncabezadoPaginaComponent, EstadoComponent, RetoTarjetaComponent, RouterLink],
   template: `
-    <h1 class="text-2xl font-extrabold">Retos</h1>
+    <px-encabezado-pagina titulo="Retos" />
     @if (sesion.errorEvento()) {
       <px-estado tipo="error" titulo="No pudimos cargar los retos. Revisa tu conexión." />
     } @else if (!sesion.evento() || !sesion.estado()) {
@@ -28,14 +28,14 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
         <!-- HU-M117: llega desde un premio que pide un reto de este sponsor. -->
         <p class="flex flex-wrap items-center gap-2" data-testid="filtro-sponsor">
           Retos de <b>{{ sponsor }}</b>
-          <a routerLink="/retos" class="text-sm underline">Ver todos</a>
+          <a routerLink="/retos" class="text-secundario underline">Ver todos</a>
         </p>
       }
       <p class="text-muted">{{ g.completados.length }} de {{ retos().length }} completados</p>
       @for (grupo of secciones(); track grupo.titulo) {
         @if (grupo.retos.length > 0) {
           <section class="flex flex-col gap-3" [attr.aria-label]="grupo.titulo">
-            <h2 class="text-muted mt-2 text-sm font-bold uppercase">{{ grupo.titulo }}</h2>
+            <h2 class="text-muted mt-2 text-secundario font-bold uppercase">{{ grupo.titulo }}</h2>
             @for (reto of grupo.retos; track reto.id) {
               <app-reto-tarjeta [reto]="reto" [zona]="zona" [accion]="puedeActuar()" />
             }

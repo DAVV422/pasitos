@@ -18,7 +18,6 @@ import {
 import {
   AvisosService,
   DialogoComponent,
-  EncabezadoPaginaComponent,
   FiltrosComponent,
   getErrorCampo,
   getMensajeError,
@@ -29,6 +28,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -76,8 +76,8 @@ interface Candidato {
     PanelLateralComponent,
   ],
   template: `
-    <pnl-encabezado-pagina titulo="Invitados">
-      <p pnlDetalle class="pnl-pagina__descripcion" aria-live="polite">
+    <px-encabezado-pagina titulo="Invitados">
+      <p pxDetalle class="px-pagina__descripcion" aria-live="polite">
         @if (contadores(); as c) {
           {{ c.total }} en la lista · {{ c.presentes }} presentes.
         }
@@ -100,7 +100,7 @@ interface Candidato {
         <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
         <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
       </pnl-menu-acciones>
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
 
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -118,8 +118,12 @@ interface Candidato {
       @if (enlaceVisto(); as visto) {
         <div class="flex flex-col items-center gap-3 text-center">
           <px-qr [texto]="visto.enlace" [tamano]="240" descripcion="QR del enlace de invitación" />
-          <code class="bg-track rounded px-2 py-1 text-sm break-all">{{ visto.enlace }}</code>
-          <p class="text-muted text-sm">El enlace es personal. Verlo queda en la bitácora.</p>
+          <code class="bg-track rounded px-2 py-1 text-secundario break-all">{{
+            visto.enlace
+          }}</code>
+          <p class="text-muted text-secundario">
+            El enlace es personal. Verlo queda en la bitácora.
+          </p>
         </div>
       }
       <button pnlPie type="button" pxBoton="secundario" (click)="enlaceVisto.set(null)">
@@ -296,7 +300,7 @@ interface Candidato {
                 <span class="block truncate">
                   <span class="text-muted">{{ a.codigo }}</span> · <b>{{ a.nombre }}</b>
                 </span>
-                <span class="text-muted block truncate text-sm">
+                <span class="text-muted block truncate text-secundario">
                   {{ a.email ?? 'Sin correo'
                   }}{{ a.celular ? ' · ' + mostrarCelular(a.celular) : ''
                   }}{{ a.codigoExterno ? ' · ' + a.codigoExterno : '' }}{{ describeOrigen(a) }}

@@ -1,7 +1,13 @@
 import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
-import { EncabezadoPaginaComponent, valorDe } from '@pasitos/panel';
-import { CampoComponent, EstadoComponent, FilaDatoComponent, TarjetaComponent } from '@pasitos/ui';
+import { valorDe } from '@pasitos/panel';
+import {
+  EncabezadoPaginaComponent,
+  CampoComponent,
+  EstadoComponent,
+  FilaDatoComponent,
+  TarjetaComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { PlataformaApi, type CostoRed } from './plataforma-api.service';
 
@@ -18,7 +24,7 @@ import { PlataformaApi, type CostoRed } from './plataforma-api.service';
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Costo de red"
       descripcion="Comisiones consumidas en Stellar por mes y por tipo de operación."
     />
@@ -40,7 +46,7 @@ import { PlataformaApi, type CostoRed } from './plataforma-api.service';
         <px-fila-dato etiqueta="Transacciones">{{ c.transacciones }}</px-fila-dato>
       </px-tarjeta>
       <px-tarjeta>
-        <h2 class="mb-2 text-xl font-bold">Por operación</h2>
+        <h2 class="mb-2 text-seccion font-bold">Por operación</h2>
         @for (op of c.porOperacion | keyvalue; track op.key) {
           <px-fila-dato [etiqueta]="op.key"
             >{{ op.value.cantidad }} · {{ op.value.comisionXlm }} XLM</px-fila-dato

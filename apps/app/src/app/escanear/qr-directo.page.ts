@@ -28,7 +28,9 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
       }
       @case ('sin_entrada') {
         <section class="flex flex-col gap-4">
-          <h1 class="text-2xl font-extrabold">Abre Pasitos en el navegador donde te registraste</h1>
+          <h1 class="text-titulo font-extrabold">
+            Abre Pasitos en el navegador donde te registraste
+          </h1>
           <p>
             Este navegador no tiene tu entrada. Abre Pasitos en el mismo navegador donde la
             activaste y escanea el QR desde ahí.
@@ -36,7 +38,7 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
         </section>
       }
       @case ('ajeno') {
-        <p class="text-lg">Este código no es de Pasitos.</p>
+        <p class="text-destacado">Este código no es de Pasitos.</p>
       }
       @default {
         <app-resultado-reclamo (otro)="scanOtro()" />

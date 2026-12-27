@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { getMensajeError, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -49,6 +50,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
     style: '--alto-control: 48px; --alto-boton: 52px; --radio-control: 12px',
   },
   imports: [
+    EncabezadoPaginaComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -58,7 +60,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
   ],
   template: `
     <section class="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 class="text-2xl font-extrabold">Dar un reto</h1>
+      <px-encabezado-pagina titulo="Dar un reto" />
       @switch (estado()) {
         @case ('cargando') {
           <px-estado tipo="cargando" />
@@ -84,7 +86,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
                 [disabled]="!r.activo"
                 (click)="select(r)"
               >
-                <b class="text-lg">{{ r.nombre }}</b>
+                <b class="text-destacado">{{ r.nombre }}</b>
                 <span class="text-muted">
                   +{{ r.puntos }} {{ nombrePuntos() }} · {{ r.entregados }} de {{ r.topeTotal }}
                   entregados
@@ -99,7 +101,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
               <div class="border-line bg-surface flex items-center gap-3 rounded-xl border p-3">
                 <div class="flex flex-1 flex-col">
                   <b data-testid="reto">{{ r.nombre }}</b>
-                  <span class="text-muted text-sm"
+                  <span class="text-muted text-secundario"
                     >+{{ r.puntos }} {{ nombrePuntos() }} · {{ r.entregados }} de
                     {{ r.topeTotal }}</span
                   >
@@ -159,10 +161,10 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
               @case ('ficha') {
                 @if (persona(); as p) {
                   <article class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-5">
-                    <p class="text-3xl font-extrabold" data-testid="nombre">{{ p.nombre }}</p>
+                    <p class="text-titulo font-extrabold" data-testid="nombre">{{ p.nombre }}</p>
                     <p class="text-muted">{{ p.codigo }}</p>
                     @if (yaLoTiene()) {
-                      <p class="text-success flex items-center gap-2 text-lg font-bold">
+                      <p class="text-success flex items-center gap-2 text-destacado font-bold">
                         <px-icono nombre="check" [tamano]="22" />Ya tiene este reto
                       </p>
                     } @else if (p.cancelado) {
@@ -191,7 +193,7 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
                     <button
                       type="button"
                       pxBoton
-                      class="min-h-14 text-lg"
+                      class="min-h-14 text-destacado"
                       data-testid="dar"
                       [cargando]="cargando()"
                       (click)="grant(p)"
@@ -206,18 +208,13 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
               }
               @default {
                 <div class="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    pxBoton
-                    class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
-                    (click)="modo.set('escanear')"
-                  >
+                  <button type="button" pxBoton [grande]="true" (click)="modo.set('escanear')">
                     <px-icono nombre="scan" [tamano]="28" />Escanear Mi entrada
                   </button>
                   <button
                     type="button"
                     pxBoton="secundario"
-                    class="min-h-28 flex-col px-2 text-lg text-balance whitespace-normal"
+                    [grande]="true"
                     (click)="modo.set('buscar')"
                   >
                     <px-icono nombre="search" [tamano]="28" />Buscar

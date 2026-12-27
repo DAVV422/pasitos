@@ -40,7 +40,7 @@ import { valorDe } from './comun';
           ></span>
         }
       </div>
-      <p class="text-muted mt-1 text-sm" [id]="idFuerza" aria-live="polite">
+      <p class="text-muted mt-1 text-secundario" [id]="idFuerza" aria-live="polite">
         {{
           texto() ||
             'Usa al menos 8 caracteres. Una frase de varias palabras es fácil de recordar y difícil de adivinar.'

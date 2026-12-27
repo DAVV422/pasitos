@@ -14,7 +14,6 @@ import {
 } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   PestanasComponent,
@@ -22,6 +21,7 @@ import {
   valorDe,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -83,7 +83,7 @@ function toIso(local: string): string {
     PestanasComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Configuración"
       descripcion="Los datos del evento, cómo se ve y las reglas de la puerta."
     />
@@ -221,7 +221,7 @@ function toIso(local: string): string {
                   [valor]="e.imagenes.planoArchivoId"
                   (valorChange)="saveImagen('planoArchivoId', $event)"
                 />
-                <p class="text-muted text-sm">
+                <p class="text-muted text-secundario">
                   En el plano, dibuja los números de cada lugar; en <b>Lugares</b> pones a cada uno
                   su número del plano.
                 </p>
@@ -251,7 +251,7 @@ function toIso(local: string): string {
                 </px-campo>
                 <!-- Elegir el punto en el mapa; la latitud y la longitud se llenan solas. -->
                 <adm-selector-mapa [punto]="puntoMapa()" (cambio)="setPunto($event)" />
-                <p class="text-muted text-sm">
+                <p class="text-muted text-secundario">
                   O escribe la latitud y la longitud (en Google Maps: clic derecho sobre el lugar).
                 </p>
                 <div class="grid gap-4 md:grid-cols-2">

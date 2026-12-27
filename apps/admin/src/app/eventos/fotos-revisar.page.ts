@@ -8,7 +8,12 @@ import {
   signal,
 } from '@angular/core';
 import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, EstadoComponent } from '@pasitos/ui';
+import {
+  EncabezadoPaginaComponent,
+  AvisoComponent,
+  BotonDirective,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventoActualService } from './evento.layout';
 import {
@@ -34,16 +39,15 @@ const MOTIVOS: readonly { readonly valor: MotivoRechazo; readonly texto: string 
 @Component({
   selector: 'adm-fotos-revisar-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective, EstadoComponent],
+  imports: [EncabezadoPaginaComponent, AvisoComponent, BotonDirective, EstadoComponent],
   host: { '(document:keydown)': 'onTecla($event)' },
   template: `
     <section class="mx-auto flex w-full max-w-xl flex-col gap-4 pb-28">
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-extrabold">Fotos por revisar</h1>
-        <p class="text-muted" aria-live="polite" data-testid="pendientes">
+      <px-encabezado-pagina titulo="Fotos por revisar">
+        <p pxDetalle class="text-muted" aria-live="polite" data-testid="pendientes">
           {{ totalTexto() }}
         </p>
-      </header>
+      </px-encabezado-pagina>
       @if (retos().length > 1) {
         <select aria-label="Reto" (change)="chooseReto(valorDe($event))">
           <option value="">Todos mis retos</option>
@@ -68,7 +72,7 @@ const MOTIVOS: readonly { readonly valor: MotivoRechazo; readonly texto: string 
         }
         @default {
           @if (foto(); as f) {
-            <p class="text-muted text-sm">{{ f.envio.reto }} · +{{ f.puntos }}</p>
+            <p class="text-muted text-secundario">{{ f.envio.reto }} · +{{ f.puntos }}</p>
             <a [href]="f.foto.url1200" target="_blank" rel="noopener" class="block">
               <img
                 [src]="f.foto.url1200"
@@ -77,18 +81,18 @@ const MOTIVOS: readonly { readonly valor: MotivoRechazo; readonly texto: string 
               />
             </a>
             <div class="flex flex-col gap-1">
-              <p class="text-lg">
+              <p class="text-destacado">
                 <b data-testid="nombre">{{ f.asistente.nombre }}</b>
                 <span class="text-muted"> · {{ f.asistente.codigo }}</span>
               </p>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 {{ hace(f.enviadaAt) }} · {{ f.origen === 'camara' ? '📷 Cámara' : '🖼 Galería' }}
                 @if (f.autorizaUso) {
                   · Autoriza el uso ✓
                 }
               </p>
               @if (f.intento > 1) {
-                <p class="text-sm">
+                <p class="text-secundario">
                   {{ f.intento }}.º intento
                   @for (a of f.intentosAnteriores; track $index) {
                     · el {{ $index + 1 }}.º: {{ a.motivo ?? 'rechazada' }}
@@ -137,7 +141,7 @@ const MOTIVOS: readonly { readonly valor: MotivoRechazo; readonly texto: string 
         <button
           type="button"
           pxBoton="peligro-contorno"
-          class="min-h-14 text-lg"
+          class="min-h-14 text-destacado"
           [disabled]="decidiendo()"
           (click)="rechazando.set(!rechazando())"
         >
@@ -146,7 +150,7 @@ const MOTIVOS: readonly { readonly valor: MotivoRechazo; readonly texto: string 
         <button
           type="button"
           pxBoton
-          class="min-h-14 text-lg"
+          class="min-h-14 text-destacado"
           [cargando]="decidiendo()"
           (click)="approve()"
         >

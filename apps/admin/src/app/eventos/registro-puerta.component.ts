@@ -31,9 +31,9 @@ interface Candidato {
   imports: [AvisoComponent, BotonDirective, CampoComponent, ChipComponent],
   template: `
     <section class="border-line bg-surface flex flex-col gap-4 rounded-xl border p-5">
-      <h2 class="text-xl font-bold">Registrar a alguien nuevo</h2>
+      <h2 class="text-seccion font-bold">Registrar a alguien nuevo</h2>
       @if (restantes() !== null) {
-        <p class="text-muted text-sm" data-testid="restantes">
+        <p class="text-muted text-secundario" data-testid="restantes">
           Te quedan {{ restantes() }} {{ restantes() === 1 ? 'registro' : 'registros' }}.
         </p>
       }
@@ -48,7 +48,7 @@ interface Candidato {
             >
               <span class="flex flex-col">
                 <b>{{ c.nombre }}</b>
-                <span class="text-muted text-sm"
+                <span class="text-muted text-secundario"
                   >{{ c.codigo }}{{ c.email ? ' · ' + c.email : '' }}</span
                 >
               </span>

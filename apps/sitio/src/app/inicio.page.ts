@@ -40,11 +40,11 @@ const BENEFICIOS_PILOTO = [
     <section class="grid items-center gap-10 md:grid-cols-[1.15fr_auto]" aria-labelledby="portada">
       <div class="flex flex-col items-start gap-5">
         <px-chip variante="puntos">Sin descargar apps · Reportes en Stellar</px-chip>
-        <h1 id="portada" class="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+        <h1 id="portada" class="text-display font-extrabold tracking-tight">
           {{ t.portada.slogan }}
         </h1>
-        <p class="text-points text-xl font-bold sm:text-2xl">{{ t.portada.apoyo }}</p>
-        <p class="text-muted max-w-xl text-lg leading-relaxed">{{ t.portada.bajada }}</p>
+        <p class="text-points text-seccion font-bold">{{ t.portada.apoyo }}</p>
+        <p class="text-muted max-w-xl text-destacado leading-relaxed">{{ t.portada.bajada }}</p>
         <div class="flex w-full flex-wrap gap-3 pt-1 sm:w-auto">
           <a pxBoton class="w-full sm:w-auto" href="/#contacto">{{ t.portada.principal }}</a>
           <a pxBoton="secundario" class="w-full sm:w-auto" href="/eventos">{{
@@ -59,23 +59,23 @@ const BENEFICIOS_PILOTO = [
       >
         <div class="bg-surface2 mx-auto h-1.5 w-14 rounded-full"></div>
         <div class="flex items-center justify-between px-1">
-          <span class="text-xs font-extrabold">Pasitos</span>
+          <span class="text-etiqueta font-extrabold">Pasitos</span>
           <px-chip variante="vivo">En curso</px-chip>
         </div>
         <div class="border-points bg-pts-bg/35 flex flex-col gap-1.5 rounded-2xl border p-3.5">
-          <div class="text-muted flex items-center justify-between text-xs">
+          <div class="text-muted flex items-center justify-between text-etiqueta">
             <span class="font-semibold">Tu saldo</span>
             <span>Vence al cierre</span>
           </div>
-          <p class="text-points text-3xl font-extrabold tabular-nums">120 pasos</p>
+          <p class="text-points text-titulo font-extrabold tabular-nums">120 pasos</p>
           <div class="bg-track mt-1 h-1.5 overflow-hidden rounded-full">
             <div class="bg-points-fill h-full w-2/3 rounded-full"></div>
           </div>
-          <p class="text-muted text-xs">2 de 3 retos completados</p>
+          <p class="text-muted text-etiqueta">2 de 3 retos completados</p>
         </div>
         @for (r of retosMock; track r.titulo) {
           <div
-            class="border-line flex items-center justify-between rounded-xl border p-3 text-sm font-bold"
+            class="border-line flex items-center justify-between rounded-xl border p-3 text-secundario font-bold"
           >
             <span class="flex items-center gap-2.5">
               <span
@@ -90,7 +90,7 @@ const BENEFICIOS_PILOTO = [
           </div>
         }
         <div
-          class="border-line bg-surface2 mt-1 grid grid-cols-3 items-center gap-1 rounded-xl border p-1.5 text-center text-xs font-semibold"
+          class="border-line bg-surface2 mt-1 grid grid-cols-3 items-center gap-1 rounded-xl border p-1.5 text-center text-etiqueta font-semibold"
         >
           <span class="text-points py-1">Inicio</span>
           <span class="bg-points-fill text-on-points rounded-lg py-1.5 font-bold">Escanear</span>
@@ -100,7 +100,7 @@ const BENEFICIOS_PILOTO = [
     </section>
 
     <section class="flex flex-col gap-5" aria-labelledby="problema">
-      <h2 id="problema" class="text-2xl font-extrabold sm:text-3xl">{{ t.problema.titulo }}</h2>
+      <h2 id="problema" class="text-titulo font-extrabold">{{ t.problema.titulo }}</h2>
       <ul class="grid gap-4 sm:grid-cols-3">
         @for (item of t.problema.items; track item; let i = $index) {
           <li class="border-line bg-surface flex items-start gap-3.5 rounded-2xl border p-5">
@@ -120,7 +120,7 @@ const BENEFICIOS_PILOTO = [
       class="flex scroll-mt-14 flex-col gap-6"
       aria-labelledby="titulo-como"
     >
-      <h2 id="titulo-como" class="text-2xl font-extrabold sm:text-3xl">
+      <h2 id="titulo-como" class="text-titulo font-extrabold">
         {{ t.comoFunciona.titulo }}
       </h2>
       <ol class="grid gap-4 sm:grid-cols-3">
@@ -128,7 +128,7 @@ const BENEFICIOS_PILOTO = [
           <li class="border-line bg-surface flex flex-col gap-3 rounded-2xl border p-5">
             <div class="flex items-center justify-between">
               <span
-                class="bg-points-fill text-on-points flex h-8 w-8 items-center justify-center rounded-lg text-sm font-extrabold"
+                class="bg-points-fill text-on-points flex h-8 w-8 items-center justify-center rounded-lg text-secundario font-extrabold"
               >
                 {{ i + 1 }}
               </span>
@@ -138,8 +138,8 @@ const BENEFICIOS_PILOTO = [
                 <px-icono [nombre]="iconosPasos[i] ?? 'info'" [tamano]="20" />
               </span>
             </div>
-            <b class="text-lg">{{ paso.titulo }}</b>
-            <p class="text-muted text-sm leading-relaxed">{{ paso.texto }}</p>
+            <b class="text-destacado">{{ paso.titulo }}</b>
+            <p class="text-muted text-secundario leading-relaxed">{{ paso.texto }}</p>
           </li>
         }
       </ol>
@@ -149,8 +149,8 @@ const BENEFICIOS_PILOTO = [
             class="border-line bg-surface2/70 flex flex-col items-start gap-2.5 rounded-2xl border p-5"
           >
             <px-chip variante="violeta">{{ rol.para }}</px-chip>
-            <h3 class="text-xl font-bold">{{ rol.titulo }}</h3>
-            <p class="text-muted text-sm leading-relaxed">{{ rol.texto }}</p>
+            <h3 class="text-seccion font-bold">{{ rol.titulo }}</h3>
+            <p class="text-muted text-secundario leading-relaxed">{{ rol.texto }}</p>
           </article>
         }
       </div>
@@ -162,11 +162,11 @@ const BENEFICIOS_PILOTO = [
     >
       <div class="flex flex-col items-start gap-3">
         <px-chip variante="ok">Auditoría pública en Stellar</px-chip>
-        <h2 id="verificable" class="text-2xl font-extrabold sm:text-3xl">
+        <h2 id="verificable" class="text-titulo font-extrabold">
           {{ t.verificable.titulo }}
         </h2>
-        <p class="text-lg leading-relaxed">{{ t.verificable.texto }}</p>
-        <p class="text-muted text-sm">{{ t.verificable.nota }}</p>
+        <p class="text-destacado leading-relaxed">{{ t.verificable.texto }}</p>
+        <p class="text-muted text-secundario">{{ t.verificable.nota }}</p>
         <!-- UI/UX §2.2: los eventos pasados enlazan su reporte público. -->
         <a pxBoton="secundario" href="/eventos?momento=pasados" data-testid="ver-reportes"
           >Ver eventos pasados y sus reportes</a
@@ -177,19 +177,19 @@ const BENEFICIOS_PILOTO = [
         class="border-line bg-surface2 flex flex-col gap-3 rounded-xl border p-4"
         aria-hidden="true"
       >
-        <div class="flex items-center justify-between text-sm">
+        <div class="flex items-center justify-between text-secundario">
           <b>Vista previa del reporte</b>
           <px-chip variante="ok">Sellado</px-chip>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
           @for (k of kpisMock; track k.etiqueta) {
             <div class="border-line bg-surface rounded-lg border p-2.5">
-              <p class="text-xl font-extrabold tabular-nums">{{ k.valor }}</p>
-              <p class="text-muted text-xs">{{ k.etiqueta }}</p>
+              <p class="text-seccion font-extrabold tabular-nums">{{ k.valor }}</p>
+              <p class="text-muted text-etiqueta">{{ k.etiqueta }}</p>
             </div>
           }
         </div>
-        <div class="flex flex-col gap-1 text-xs">
+        <div class="flex flex-col gap-1 text-etiqueta">
           <div class="flex justify-between font-semibold">
             <span>Stand principal del sponsor</span>
             <span class="tabular-nums">142 visitas</span>
@@ -198,7 +198,7 @@ const BENEFICIOS_PILOTO = [
             <div class="bg-points-fill h-full w-4/5 rounded-full"></div>
           </div>
         </div>
-        <code class="px-codigo bg-code-bg text-muted block rounded-lg p-2 text-xs break-all">
+        <code class="px-codigo bg-code-bg text-muted block rounded-lg p-2 text-etiqueta break-all">
           stellar.expert · huella 7f8c9a…4e2b1d · 6 lotes anclados
         </code>
       </div>
@@ -209,7 +209,7 @@ const BENEFICIOS_PILOTO = [
       class="flex scroll-mt-14 flex-col gap-3"
       aria-labelledby="titulo-preguntas"
     >
-      <h2 id="titulo-preguntas" class="text-2xl font-extrabold sm:text-3xl">
+      <h2 id="titulo-preguntas" class="text-titulo font-extrabold">
         {{ t.preguntas.titulo }}
       </h2>
       @for (item of t.preguntas.items; track item.pregunta) {
@@ -221,14 +221,14 @@ const BENEFICIOS_PILOTO = [
           >
             <span>{{ item.pregunta }}</span>
             <span
-              class="text-points text-lg font-extrabold transition-transform group-open:rotate-45"
+              class="text-points text-destacado font-extrabold transition-transform group-open:rotate-45"
               >+</span
             >
           </summary>
           <p class="text-muted mt-2.5 leading-relaxed">{{ item.respuesta }}</p>
         </details>
       }
-      <p class="text-muted pt-1 text-sm">
+      <p class="text-muted pt-1 text-secundario">
         Más detalle en los <a href="/terminos" class="text-text underline">términos</a> y la
         <a href="/privacidad" class="text-text underline">política de privacidad</a>.
       </p>
@@ -240,11 +240,11 @@ const BENEFICIOS_PILOTO = [
       aria-labelledby="titulo-contacto"
     >
       <div class="flex flex-col items-start gap-4">
-        <h2 id="titulo-contacto" class="text-2xl font-extrabold sm:text-3xl">
+        <h2 id="titulo-contacto" class="text-titulo font-extrabold">
           {{ t.contacto.titulo }}
         </h2>
-        <p class="text-muted text-lg leading-relaxed">{{ t.contacto.bajada }}</p>
-        <ul class="flex flex-col gap-2.5 pt-1 text-sm">
+        <p class="text-muted text-destacado leading-relaxed">{{ t.contacto.bajada }}</p>
+        <ul class="flex flex-col gap-2.5 pt-1 text-secundario">
           @for (b of beneficios; track b) {
             <li class="flex items-center gap-2.5">
               <span
@@ -257,7 +257,7 @@ const BENEFICIOS_PILOTO = [
           }
         </ul>
         @if (correo) {
-          <p class="text-muted pt-2 text-sm">
+          <p class="text-muted pt-2 text-secundario">
             También puedes escribirnos a
             <a class="text-text font-semibold underline" [attr.href]="'mailto:' + correo">{{
               correo

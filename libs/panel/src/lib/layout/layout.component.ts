@@ -81,7 +81,7 @@ const MAX_SIN_PLEGAR = 12;
         <span>Menú</span>
         @if (pendientes() > 0) {
           <span
-            class="bg-danger text-surface rounded-full px-1.5 text-xs font-bold"
+            class="bg-danger text-surface rounded-full px-1.5 text-etiqueta font-bold"
             [attr.aria-label]="pendientes() + ' sin revisar'"
             >{{ pendientes() }}</span
           >
@@ -120,7 +120,7 @@ const MAX_SIN_PLEGAR = 12;
                 {{ item.texto }}
                 @if (item.contador) {
                   <span
-                    class="bg-danger text-surface rounded-full px-2 text-xs font-bold"
+                    class="bg-danger text-surface rounded-full px-2 text-etiqueta font-bold"
                     [attr.aria-label]="item.contador + ' sin revisar'"
                     >{{ item.contador }}</span
                   >
@@ -162,7 +162,7 @@ const MAX_SIN_PLEGAR = 12;
                   }
                   @if (!isAbierto(grupo) && grupo.pendientes > 0) {
                     <span
-                      class="bg-danger text-surface rounded-full px-2 text-xs font-bold"
+                      class="bg-danger text-surface rounded-full px-2 text-etiqueta font-bold"
                       [attr.aria-label]="grupo.pendientes + ' sin revisar'"
                       >{{ grupo.pendientes }}</span
                     >
@@ -186,7 +186,7 @@ const MAX_SIN_PLEGAR = 12;
                     {{ item.texto }}
                     @if (item.contador) {
                       <span
-                        class="bg-danger text-surface ml-2 rounded-full px-2 text-xs font-bold"
+                        class="bg-danger text-surface ml-2 rounded-full px-2 text-etiqueta font-bold"
                         [attr.aria-label]="item.contador + ' sin revisar'"
                         >{{ item.contador }}</span
                       >
@@ -198,7 +198,7 @@ const MAX_SIN_PLEGAR = 12;
           </div>
         }
         <div class="pnl-menu__persona">
-          <p class="text-muted text-sm">{{ sesion.usuario()?.nombre }}</p>
+          <p class="text-muted text-secundario">{{ sesion.usuario()?.nombre }}</p>
           <a
             pxBoton="secundario"
             [chico]="true"

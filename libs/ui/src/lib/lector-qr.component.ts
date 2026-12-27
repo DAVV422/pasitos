@@ -61,7 +61,7 @@ const REPETIDO_MS = 2_500;
             @case ('sin_permiso') {
               <px-icono nombre="camoff" [tamano]="40" />
               <p class="font-bold">Necesitamos la cámara para escanear</p>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Toca el candado junto a la dirección, activa Cámara y vuelve a intentar.
               </p>
             }

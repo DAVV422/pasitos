@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  EncabezadoPaginaComponent,
   BotonDirective,
   ChipComponent,
   EstadoComponent,
@@ -43,6 +44,7 @@ const MARCA_VISOR = 'pxVisorFoto';
   selector: 'app-mis-fotos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     BotonDirective,
     ChipComponent,
     EstadoComponent,
@@ -53,13 +55,15 @@ const MARCA_VISOR = 'pxVisorFoto';
   ],
   host: { '(window:popstate)': 'onAtras()' },
   template: `
-    <a
-      routerLink="/cuenta"
-      class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
-    >
-      <px-icono nombre="back" [tamano]="18" />Perfil
-    </a>
-    <h1 class="text-2xl font-extrabold">Mis fotos</h1>
+    <px-encabezado-pagina titulo="Mis fotos">
+      <a
+        pxVolver
+        routerLink="/cuenta"
+        class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
+      >
+        <px-icono nombre="back" [tamano]="18" />Perfil
+      </a>
+    </px-encabezado-pagina>
     @switch (estado()) {
       @case ('cargando') {
         <px-estado tipo="cargando" titulo="Cargando tus fotos…" />
@@ -85,7 +89,7 @@ const MARCA_VISOR = 'pxVisorFoto';
           @for (opcion of filtros(); track opcion.valor) {
             <button
               type="button"
-              class="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
+              class="border-line min-h-11 shrink-0 rounded-full border px-4 text-secundario font-semibold whitespace-nowrap"
               [class.bg-points-fill]="filtro() === opcion.valor"
               [class.text-on-points]="filtro() === opcion.valor"
               [attr.aria-pressed]="filtro() === opcion.valor"
@@ -120,7 +124,7 @@ const MARCA_VISOR = 'pxVisorFoto';
                     />
                   } @else {
                     <span
-                      class="bg-surface2 text-muted flex aspect-square w-full flex-col items-center justify-center gap-1 p-2 text-center text-xs font-semibold"
+                      class="bg-surface2 text-muted flex aspect-square w-full flex-col items-center justify-center gap-1 p-2 text-center text-etiqueta font-semibold"
                       data-testid="sin-imagen"
                     >
                       <px-icono nombre="image" [tamano]="28" />
@@ -129,7 +133,7 @@ const MARCA_VISOR = 'pxVisorFoto';
                   }
                   <span class="flex min-w-0 flex-col items-start gap-1 p-2">
                     <px-chip [variante]="variante(f)">{{ textoEstado(f) }}</px-chip>
-                    <span class="w-full truncate text-sm font-bold">{{ f.reto }}</span>
+                    <span class="w-full truncate text-secundario font-bold">{{ f.reto }}</span>
                   </span>
                 </button>
               </li>
@@ -160,7 +164,7 @@ const MARCA_VISOR = 'pxVisorFoto';
       (cerrada)="aRetirar.set(null)"
     >
       <div class="flex flex-col gap-4 p-5" data-testid="hoja-retirar">
-        <h2 class="text-xl font-extrabold">¿Retirar la autorización?</h2>
+        <h2 class="text-seccion font-extrabold">¿Retirar la autorización?</h2>
         <p>
           Ya no se va a usar en redes. Tus puntos no cambian. Si ya se descargó, avisamos al
           organizador para que no la publique.

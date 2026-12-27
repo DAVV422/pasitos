@@ -10,7 +10,6 @@ import { RouterLink } from '@angular/router';
 import { esquemaCrearOrganizacion } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   FiltrosComponent,
   getErrorCampo,
   getMensajeError,
@@ -18,6 +17,7 @@ import {
   valorDe,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -44,14 +44,14 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
     PanelLateralComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Organizaciones"
       descripcion="Las que organizan eventos con Pasitos y quién es su dueño."
     >
       @if (permisos.puedeEscribir()) {
         <button type="button" pxBoton (click)="creando.set(true)">Nueva organización</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
 
     <pnl-panel-lateral
       titulo="Nueva organización"
@@ -166,7 +166,7 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
                     @if (org.dueno; as d) {
                       {{ d.nombre ?? d.email }}
                       @if (d.estado === 'invitado') {
-                        <span class="text-muted text-sm">(invitación pendiente)</span>
+                        <span class="text-muted text-secundario">(invitación pendiente)</span>
                       }
                     } @else {
                       <span class="text-muted">Sin dueño</span>

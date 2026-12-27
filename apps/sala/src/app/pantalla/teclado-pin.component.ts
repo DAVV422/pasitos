@@ -12,8 +12,8 @@ const DIGITOS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'] as
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BotonDirective],
   template: `
-    <h2 class="text-center text-2xl font-extrabold">PIN de los controles</h2>
-    <p class="font-display text-center text-4xl tracking-[0.5em]" aria-live="polite">
+    <h2 class="text-center text-lejos-texto font-extrabold">PIN de los controles</h2>
+    <p class="font-display text-center text-lejos-titulo tracking-[0.5em]" aria-live="polite">
       {{ puntos() }}
     </p>
     <div class="grid grid-cols-3 gap-3">
@@ -24,7 +24,7 @@ const DIGITOS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'] as
           <button
             pxBoton="secundario"
             type="button"
-            class="h-16 text-2xl"
+            class="h-16 text-lejos-texto"
             [attr.aria-label]="d === '⌫' ? 'Borrar' : d"
             (click)="press(d)"
           >

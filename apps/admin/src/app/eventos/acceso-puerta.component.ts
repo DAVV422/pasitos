@@ -55,7 +55,7 @@ const SONDEO_MS = 3_000;
   ],
   template: `
     <section class="border-line bg-surface flex flex-col items-center gap-4 rounded-xl border p-5">
-      <h2 class="text-xl font-bold">QR de asistente · {{ ficha().nombre }}</h2>
+      <h2 class="text-seccion font-bold">QR de asistente · {{ ficha().nombre }}</h2>
       @switch (paso()) {
         @case ('generando') {
           <p class="text-muted">Generando…</p>
@@ -99,15 +99,17 @@ const SONDEO_MS = 3_000;
           @if (acceso(); as a) {
             <px-qr [texto]="a.qr" [tamano]="280" descripcion="QR de asistente" />
             <p class="text-center">Pídele que lo escanee con la cámara del celular.</p>
-            <p class="text-muted text-sm">O que escriba en el navegador:</p>
+            <p class="text-muted text-secundario">O que escriba en el navegador:</p>
             <p
-              class="font-display text-center text-2xl font-extrabold break-all"
+              class="font-display text-center text-seccion font-extrabold break-all"
               data-testid="enlace-corto"
             >
               {{ sinProtocolo(a.enlaceCorto) }}
             </p>
             <px-cuenta-regresiva [hasta]="expira(a)" (vencio)="paso.set('vencido')" />
-            <p class="text-muted text-sm">Sube el brillo de esta pantalla para que se lea mejor.</p>
+            <p class="text-muted text-secundario">
+              Sube el brillo de esta pantalla para que se lea mejor.
+            </p>
           }
         }
         @case ('vencido') {
@@ -118,10 +120,13 @@ const SONDEO_MS = 3_000;
         }
         @case ('vinculado') {
           @if (vinculado(); as v) {
-            <p class="text-success flex items-center gap-2 text-2xl font-extrabold" role="status">
+            <p
+              class="text-success flex items-center gap-2 text-seccion font-extrabold"
+              role="status"
+            >
               <px-icono nombre="check" [tamano]="28" />Vinculado ✓
             </p>
-            <p class="text-lg">{{ v.modelo }} · {{ v.hora }}</p>
+            <p class="text-destacado">{{ v.modelo }} · {{ v.hora }}</p>
             <px-aviso variante="info"
               >Compara: su celular debe decir <b>«Hola, {{ primerNombre() }}»</b>.</px-aviso
             >

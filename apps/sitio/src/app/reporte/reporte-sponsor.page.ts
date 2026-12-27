@@ -60,8 +60,8 @@ interface BarraSponsor {
             />
           }
           <div class="flex flex-col gap-1">
-            <p class="text-muted text-sm font-bold">Reporte del sponsor</p>
-            <h1 class="text-4xl font-extrabold tracking-tight">
+            <p class="text-muted text-secundario font-bold">Reporte del sponsor</p>
+            <h1 class="text-titulo font-extrabold tracking-tight">
               {{ r.datos.sponsor.nombre }} en {{ r.datos.evento.nombre }}
             </h1>
             <p class="text-muted">{{ subtitulo() }}</p>
@@ -79,36 +79,36 @@ interface BarraSponsor {
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Los números del sponsor">
           <div class="border-line bg-surface rounded-2xl border p-4">
-            <p class="text-3xl font-extrabold tabular-nums">
+            <p class="text-titulo font-extrabold tabular-nums">
               {{ r.datos.resumen.personas !== null ? miles(r.datos.resumen.personas) : '—' }}
             </p>
-            <p class="text-muted text-sm">Personas alcanzadas</p>
+            <p class="text-muted text-secundario">Personas alcanzadas</p>
           </div>
           <div class="border-line bg-surface rounded-2xl border p-4">
-            <p class="text-3xl font-extrabold tabular-nums">
+            <p class="text-titulo font-extrabold tabular-nums">
               {{
                 r.datos.resumen.alcancePorcentaje !== null
                   ? r.datos.resumen.alcancePorcentaje + ' %'
                   : '—'
               }}
             </p>
-            <p class="text-muted text-sm">De los presentes</p>
+            <p class="text-muted text-secundario">De los presentes</p>
           </div>
           <div class="border-line bg-surface rounded-2xl border p-4">
-            <p class="text-3xl font-extrabold tabular-nums">
+            <p class="text-titulo font-extrabold tabular-nums">
               {{ miles(r.datos.resumen.participaciones) }}
             </p>
-            <p class="text-muted text-sm">Participaciones</p>
+            <p class="text-muted text-secundario">Participaciones</p>
           </div>
         </section>
 
         <section class="flex flex-col gap-3" aria-labelledby="retos-sponsor">
-          <h2 id="retos-sponsor" class="text-2xl font-extrabold">Sus retos</h2>
+          <h2 id="retos-sponsor" class="text-seccion font-extrabold">Sus retos</h2>
           @if (porReto().length > 0) {
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of porReto(); track b.nombre) {
                 <li
-                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
                 >
                   <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
                   <span
@@ -124,7 +124,7 @@ interface BarraSponsor {
                     <span>{{ b.valorTexto }}</span>
                     @if (b.sello) {
                       <span
-                        class="border-line text-muted rounded-full border px-2 py-0.5 text-xs font-semibold"
+                        class="border-line text-muted rounded-full border px-2 py-0.5 text-etiqueta font-semibold"
                         >{{ b.sello }}</span
                       >
                     }
@@ -133,17 +133,19 @@ interface BarraSponsor {
               }
             </ul>
           } @else {
-            <p class="text-muted text-sm">Este sponsor no tuvo retos en el evento.</p>
+            <p class="text-muted text-secundario">Este sponsor no tuvo retos en el evento.</p>
           }
         </section>
 
         @if (franjas().length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="horas-sponsor">
-            <h2 id="horas-sponsor" class="text-2xl font-extrabold">Sus participaciones por hora</h2>
+            <h2 id="horas-sponsor" class="text-seccion font-extrabold">
+              Sus participaciones por hora
+            </h2>
             <ul class="flex flex-col gap-2">
               @for (f of franjas(); track f.hora) {
                 <li
-                  class="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm"
+                  class="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-secundario"
                   [class.font-bold]="f.pico"
                 >
                   <span>{{ f.rango }}</span>
@@ -162,7 +164,7 @@ interface BarraSponsor {
                 </li>
               }
             </ul>
-            <p class="text-muted text-xs">
+            <p class="text-muted text-etiqueta">
               Las horas con menos de 5 personas se muestran como «menos de 5» por privacidad.
             </p>
           </section>
@@ -170,9 +172,9 @@ interface BarraSponsor {
 
         @if (comparacion(); as comp) {
           <section class="border-line rounded-2xl border p-4">
-            <h2 class="mb-1 text-xl font-extrabold">Frente a los demás sponsors</h2>
-            <p class="text-lg font-bold">{{ comp.puesto }}</p>
-            <p class="text-muted text-sm">{{ comp.promedio }}</p>
+            <h2 class="mb-1 text-seccion font-extrabold">Frente a los demás sponsors</h2>
+            <p class="text-destacado font-bold">{{ comp.puesto }}</p>
+            <p class="text-muted text-secundario">{{ comp.promedio }}</p>
           </section>
         }
 
@@ -180,8 +182,8 @@ interface BarraSponsor {
           <section class="grid gap-4 md:grid-cols-2">
             @if (r.datos.premios.length > 0) {
               <div class="border-line rounded-2xl border p-4">
-                <h2 class="mb-2 text-xl font-extrabold">Sus premios</h2>
-                <ul class="flex flex-col gap-1 text-sm">
+                <h2 class="mb-2 text-seccion font-extrabold">Sus premios</h2>
+                <ul class="flex flex-col gap-1 text-secundario">
                   @for (p of r.datos.premios; track p.nombre) {
                     <li>
                       <b>{{ p.nombre }}</b>:
@@ -200,8 +202,8 @@ interface BarraSponsor {
             }
             @if (r.datos.fotos; as fotos) {
               <div class="border-line rounded-2xl border p-4">
-                <h2 class="mb-2 text-xl font-extrabold">Sus fotos</h2>
-                <p class="text-sm">
+                <h2 class="mb-2 text-seccion font-extrabold">Sus fotos</h2>
+                <p class="text-secundario">
                   {{ miles(fotos.enviadas) }} enviadas · {{ miles(fotos.aprobadas) }} aprobadas ·
                   {{ miles(fotos.conAutorizacion) }} con autorización de uso
                 </p>
@@ -215,7 +217,7 @@ interface BarraSponsor {
           aria-labelledby="stellar"
           data-testid="stellar"
         >
-          <h2 id="stellar" class="text-2xl font-extrabold">Reporte verificable</h2>
+          <h2 id="stellar" class="text-seccion font-extrabold">Reporte verificable</h2>
           @if (r.stellar.estado === 'registrado') {
             <p>
               Los números salen del evento sellado en
@@ -237,8 +239,10 @@ interface BarraSponsor {
           }
         </section>
       } @else {
-        <h1 class="text-4xl font-extrabold tracking-tight">Este reporte no está disponible</h1>
-        <p class="text-muted text-lg">El enlace no existe o el organizador dejó de compartirlo.</p>
+        <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
+        <p class="text-muted text-destacado">
+          El enlace no existe o el organizador dejó de compartirlo.
+        </p>
         <div><a pxBoton="secundario" href="/eventos">Ver eventos</a></div>
       }
     } @else {

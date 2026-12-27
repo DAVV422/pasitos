@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AvisosService } from './avisos';
 import { DialogoComponent } from './dialogo.component';
-import { EncabezadoPaginaComponent } from './encabezado-pagina.component';
+import { EncabezadoPaginaComponent } from '@pasitos/ui';
 import { FiltrosComponent } from './filtros.component';
 import { MenuAccionesComponent } from './menu-acciones.component';
 import { PanelLateralComponent, SeccionComponent } from './panel-lateral.component';
@@ -49,13 +49,13 @@ class PanelDePrueba {
 @Component({
   imports: [EncabezadoPaginaComponent, MenuAccionesComponent],
   template: `
-    <pnl-encabezado-pagina titulo="Invitados" descripcion="Quién viene al evento.">
+    <px-encabezado-pagina titulo="Invitados" descripcion="Quién viene al evento.">
       <button type="button">Agregar invitado</button>
       <pnl-menu-acciones texto="Más">
         <button type="button" (click)="elegido.set('importar')">Importar CSV</button>
         <button type="button" (click)="elegido.set('exportar')">Exportar</button>
       </pnl-menu-acciones>
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     <pnl-menu-acciones etiqueta="Acciones de Taza Pasitos">
       <button type="button">Editar</button>
     </pnl-menu-acciones>
@@ -179,7 +179,7 @@ describe('patrones de página del panel (Fase 3 de UI)', () => {
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
     expect(html.querySelector('h1')?.textContent).toBe('Invitados');
-    expect(html.querySelector('.pnl-pagina__descripcion')?.textContent).toBe(
+    expect(html.querySelector('.px-pagina__descripcion')?.textContent).toBe(
       'Quién viene al evento.',
     );
     const [mas, puntos] = [...html.querySelectorAll<HTMLButtonElement>('[popovertarget]')];

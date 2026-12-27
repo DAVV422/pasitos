@@ -7,52 +7,6 @@
 
 /* ---------- Patrones de página del panel (Fase 3 de UI) ---------- */
 
-/* Encabezado de página: título y descripción; acciones a la derecha (abajo en el celular). */
-.pnl-pagina {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-
-.pnl-pagina__texto {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 280px;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pnl-pagina__titulo {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.pnl-pagina__descripcion {
-  margin: 0;
-  color: var(--muted);
-}
-
-.pnl-pagina__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.pnl-pagina__acciones:empty {
-  display: none;
-}
-
-@media (width < 768px) {
-  .pnl-pagina__titulo {
-    font-size: 1.5rem;
-  }
-}
-
 /* Menú de acciones (Más ▾ y ⋯) */
 .pnl-acciones {
   display: inline-flex;
@@ -102,7 +56,7 @@
   border-radius: calc(var(--radio-control) - 2px);
   background: none;
   color: var(--text);
-  font: 500 0.9375rem var(--font-body);
+  font: 500 var(--texto-secundario) var(--font-body);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -155,7 +109,7 @@ pnl-pestanas {
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
-  font: 600 0.9375rem var(--font-body);
+  font: 600 var(--texto-secundario) var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -270,7 +224,7 @@ pnl-dialogo {
 }
 
 .pnl-panel__titulo {
-  font-size: 1.1875rem;
+  font-size: var(--texto-destacado);
   font-weight: 800;
 }
 
@@ -332,7 +286,7 @@ pnl-dialogo {
 .pnl-seccion__titulo {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: var(--texto-secundario);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -404,7 +358,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
   border: 1px solid var(--line);
   border-radius: var(--radio-tarjeta);
   background: var(--surface);
-  font-size: 0.9375rem;
+  font-size: var(--texto-secundario);
 }
 
 .pnl-tabla :is(th, td) {
@@ -415,7 +369,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
 }
 
 .pnl-tabla th {
-  font-size: 0.8125rem;
+  font-size: var(--texto-secundario);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -518,7 +472,7 @@ details.pnl-seccion[open] > .pnl-seccion__cuerpo {
   border-radius: 6px;
   background: none;
   color: inherit;
-  font-size: 1.25rem;
+  font-size: var(--texto-seccion);
   line-height: 1;
   cursor: pointer;
 }
@@ -588,7 +542,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-interruptor__ayuda {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
 }
 
 /* Chips que filtran una lista (Invitados: Todos, Invitados, Registrados…). */
@@ -614,7 +568,7 @@ input[type='checkbox'][role='switch']:disabled {
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font: 600 0.875rem var(--font-body);
+  font: 600 var(--texto-secundario) var(--font-body);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -697,7 +651,7 @@ input[type='checkbox'][role='switch']:disabled {
 }
 
 .pnl-numero__valor {
-  font-size: 1.625rem;
+  font-size: var(--texto-titulo);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -705,7 +659,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-numero__texto {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
 }
 
 /* Lista de chequeo con progreso (Resumen). */
@@ -767,7 +721,7 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-chequeo__detalle {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
 }
 
 /* Elegir entre pocas opciones como tarjetas compactas (el modo de QR de un reto). */
@@ -824,6 +778,6 @@ input[type='checkbox'][role='switch']:disabled {
 
 .pnl-opcion__detalle {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--texto-secundario);
   line-height: 1.35;
 }

@@ -42,7 +42,7 @@ const DESLIZAR_PX = 50;
       @if (foto(); as f) {
         <div class="flex h-full flex-col">
           <header class="flex items-center justify-between gap-2 px-2 pt-2">
-            <p class="text-muted px-2 text-sm font-semibold">{{ posicion() }}</p>
+            <p class="text-muted px-2 text-secundario font-semibold">{{ posicion() }}</p>
             <button
               type="button"
               class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full"
@@ -69,7 +69,7 @@ const DESLIZAR_PX = 50;
                 class="border-line bg-surface2 text-muted flex aspect-square w-full max-w-sm flex-col items-center justify-center gap-2 rounded-xl border"
               >
                 <px-icono nombre="image" [tamano]="40" />
-                <p class="text-sm font-semibold">{{ sinImagen(f) }}</p>
+                <p class="text-secundario font-semibold">{{ sinImagen(f) }}</p>
               </div>
             }
             @if (hayAnterior()) {
@@ -100,9 +100,9 @@ const DESLIZAR_PX = 50;
               <p class="min-w-0 font-bold">{{ f.reto }}</p>
             </div>
             @if (f.motivo && f.estado !== 'aprobada') {
-              <p class="text-muted text-sm">{{ f.motivo }}</p>
+              <p class="text-muted text-secundario">{{ f.motivo }}</p>
             }
-            <p class="text-muted text-sm">Enviada {{ enviada() }}</p>
+            <p class="text-muted text-secundario">Enviada {{ enviada() }}</p>
             @if (mensaje(); as m) {
               <px-aviso [variante]="m.variante">{{ m.texto }}</px-aviso>
             }
@@ -131,7 +131,7 @@ const DESLIZAR_PX = 50;
               }
             </div>
             @if (f.autorizaUso) {
-              <p class="text-muted text-sm">Autorizaste que la usen en redes.</p>
+              <p class="text-muted text-secundario">Autorizaste que la usen en redes.</p>
             }
           </section>
         </div>

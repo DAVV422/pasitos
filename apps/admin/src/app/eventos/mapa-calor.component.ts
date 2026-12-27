@@ -13,8 +13,8 @@ import { TarjetaComponent } from '@pasitos/ui';
   imports: [RouterLink, TarjetaComponent],
   template: `
     <px-tarjeta data-testid="mapa-calor">
-      <h2 class="mb-1 text-lg font-bold">Mapa de calor</h2>
-      <p class="text-muted mb-3 text-sm">Participaciones por lugar</p>
+      <h2 class="mb-1 text-destacado font-bold">Mapa de calor</h2>
+      <p class="text-muted mb-3 text-secundario">Participaciones por lugar</p>
 
       <div
         class="border-line relative overflow-hidden rounded-xl border"
@@ -30,7 +30,7 @@ import { TarjetaComponent } from '@pasitos/ui';
         @for (p of mapa().marcados; track p.id) {
           <button
             type="button"
-            class="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-bold tabular-nums"
+            class="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-etiqueta font-bold tabular-nums"
             [class.bg-points-fill]="p.participaciones > 0"
             [class.text-on-primary]="p.participaciones > 0"
             [class.border-line]="p.participaciones === 0"
@@ -53,10 +53,12 @@ import { TarjetaComponent } from '@pasitos/ui';
       </div>
 
       @if (seleccionado(); as sel) {
-        <p class="mt-2 text-sm font-semibold" data-testid="mapa-seleccionado">{{ sel.titulo }}</p>
+        <p class="mt-2 text-secundario font-semibold" data-testid="mapa-seleccionado">
+          {{ sel.titulo }}
+        </p>
       }
 
-      <ul class="mt-3 flex flex-col gap-1 text-sm">
+      <ul class="mt-3 flex flex-col gap-1 text-secundario">
         @for (p of mapa().marcados; track p.id) {
           <li class="flex items-baseline justify-between gap-2">
             <span>
@@ -71,7 +73,7 @@ import { TarjetaComponent } from '@pasitos/ui';
       </ul>
 
       @if (mapa().participacionesSinLugar > 0) {
-        <p class="text-muted mt-2 text-xs">
+        <p class="text-muted mt-2 text-etiqueta">
           {{ miles(mapa().participacionesSinLugar) }}
           {{
             mapa().participacionesSinLugar === 1
@@ -82,7 +84,7 @@ import { TarjetaComponent } from '@pasitos/ui';
       }
 
       @if (mapa().sinMarca.length > 0) {
-        <p class="text-muted mt-1 text-xs">
+        <p class="text-muted mt-1 text-etiqueta">
           {{ mapa().sinMarca.length }}
           {{
             mapa().sinMarca.length === 1

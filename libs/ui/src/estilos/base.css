@@ -97,6 +97,18 @@ h3 {
     transform 0.12s;
 }
 
+/* Se toca de pie, con fila (Puerta, Dar un reto, Verificar carnet). */
+.px-boton--grande {
+  flex-direction: column;
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 8px;
+  font-size: var(--texto-destacado);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
 .px-boton:active:not(:disabled, [aria-disabled='true']) {
   transform: scale(0.98);
 }
@@ -201,7 +213,7 @@ h3 {
   min-height: 26px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--texto-etiqueta);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -264,6 +276,164 @@ h3 {
   color: var(--turquesa-fg);
 }
 
+/* ---------- Encabezado de página: título y descripción; acciones a la derecha ---------- */
+.px-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.px-pagina__texto {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.px-pagina > [pxVolver] {
+  display: inline-flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: -8px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.px-pagina__titulo {
+  font-size: var(--texto-titulo);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.px-pagina__descripcion {
+  margin: 0;
+  color: var(--muted);
+}
+
+.px-pagina__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.px-pagina__acciones:empty {
+  display: none;
+}
+
+/* ---------- Filas: una lista simple, con una línea entre filas en vez de una tarjeta por cada una ---------- */
+.px-filas {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radio-tarjeta);
+  background: var(--surface);
+  list-style: none;
+}
+
+.px-fila {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.px-filas > * + * {
+  border-top: 1px solid var(--line);
+}
+
+:is(a, button).px-fila {
+  cursor: pointer;
+}
+
+:is(a, button).px-fila:hover {
+  background: var(--surface2);
+}
+
+/* El contenedor recorta: el foco va por dentro para que se vea entero. */
+:is(a, button).px-fila:focus-visible {
+  outline-offset: -3px;
+}
+
+.px-fila__icono {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.px-fila__texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.px-fila__titulo {
+  font-family: var(--font-body);
+  font-size: var(--texto-lectura);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.px-fila__titulo--tachado {
+  text-decoration: line-through;
+}
+
+.px-fila__detalle {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--texto-secundario);
+}
+
+/* Los enlaces de una fila (sus retos, su página): separados para tocarlos con el dedo. */
+.px-fila__texto > a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+}
+
+/* ---------- Destacado: lo único que conviene hacer ahora (uno por pantalla) ---------- */
+.px-destacado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--points-fill);
+  border-radius: var(--radio-tarjeta);
+  background: var(--surface);
+}
+
+.px-destacado__cabeza {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.px-destacado__titulo {
+  margin: 0;
+  font-size: var(--texto-destacado);
+  font-weight: 700;
+}
+
 /* ---------- Tono: el fondo de un ícono (tipo de reto, sección, premio sin foto) ---------- */
 .px-tono--ambar {
   background: var(--pts-bg);
@@ -303,7 +473,7 @@ h3 {
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: var(--radio-control);
-  font-size: 0.9375rem;
+  font-size: var(--texto-lectura);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -347,7 +517,7 @@ h3 {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  font-size: 1rem;
+  font-size: var(--texto-lectura);
   border-top: 1px solid var(--line);
 }
 
@@ -369,7 +539,7 @@ h3 {
 }
 
 .px-campo__etiqueta {
-  font-size: 0.9375rem;
+  font-size: var(--texto-lectura);
   font-weight: 600;
 }
 
@@ -379,12 +549,12 @@ h3 {
 }
 
 .px-campo__ayuda {
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
   color: var(--muted);
 }
 
 .px-campo__error {
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
   font-weight: 600;
   color: var(--danger);
 }
@@ -510,7 +680,7 @@ textarea::placeholder {
 
 .px-opcion__detalle {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
   color: var(--muted);
 }
 
@@ -641,7 +811,7 @@ textarea::placeholder {
 
 .px-estado__titulo {
   color: var(--text);
-  font-size: 1.25rem;
+  font-size: var(--texto-seccion);
 }
 
 .px-esqueleto {
@@ -682,7 +852,7 @@ textarea::placeholder {
 .px-encabezado__marca b {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.3125rem;
+  font-size: var(--texto-seccion);
   letter-spacing: -0.02em;
 }
 
@@ -694,7 +864,7 @@ textarea::placeholder {
   background: none;
   border: 0;
   padding: 0;
-  font: 600 1rem var(--font-body);
+  font: 600 var(--texto-lectura) var(--font-body);
   color: var(--text);
   cursor: pointer;
 }
@@ -708,7 +878,7 @@ textarea::placeholder {
  * Lo que está dentro de cada pantalla queda en columna con la misma separación (antes las
  * tarjetas quedaban pegadas). La pantalla es el hijo de <main class="pnl-contenido">.
  */
-.pnl-contenido > :not(router-outlet) {
+.pnl-contenido > :not(router-outlet, .px-pagina) {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -745,7 +915,7 @@ textarea::placeholder {
   border-radius: var(--radio-control);
   background: var(--surface);
   color: var(--text);
-  font: 600 0.9375rem var(--font-body);
+  font: 600 var(--texto-lectura) var(--font-body);
   cursor: pointer;
 }
 
@@ -763,7 +933,7 @@ textarea::placeholder {
 }
 
 .pnl-barra__contexto {
-  font-size: 0.8125rem;
+  font-size: var(--texto-secundario);
   color: var(--muted);
 }
 
@@ -816,7 +986,7 @@ textarea::placeholder {
 
 .pnl-menu__volver {
   padding: 4px 12px;
-  font-size: 0.875rem;
+  font-size: var(--texto-secundario);
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
@@ -830,7 +1000,7 @@ textarea::placeholder {
   margin: 0;
   padding: 0 12px;
   font-family: var(--font-display);
-  font-size: 1.0625rem;
+  font-size: var(--texto-lectura);
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -839,7 +1009,7 @@ textarea::placeholder {
 .pnl-menu__titulo {
   margin: 0 0 4px;
   padding: 0 12px;
-  font-size: 0.75rem;
+  font-size: var(--texto-etiqueta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

@@ -17,7 +17,6 @@ import {
   AvisosService,
   DialogoComponent,
   SesionService,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   MenuAccionesComponent,
@@ -26,6 +25,7 @@ import {
   valorDe,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -120,14 +120,14 @@ const CAMPOS = [
     TarjetaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="QR de registro"
       descripcion="Con estos QR la gente crea su cuenta del evento en segundos, sin estar en la lista."
     >
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">Nuevo QR</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as texto) {
       <px-aviso variante="peligro">{{ texto }}</px-aviso>
     }
@@ -173,7 +173,7 @@ const CAMPOS = [
                 />
                 <span
                   ><b>Rotativo</b>
-                  <span class="text-muted block text-sm"
+                  <span class="text-muted block text-secundario"
                     >Cambia cada 30 s. Lo muestra alguien del equipo o una tablet.</span
                   ></span
                 >
@@ -187,7 +187,7 @@ const CAMPOS = [
                 />
                 <span
                   ><b>Fijo</b>
-                  <span class="text-muted block text-sm">Se imprime. No cambia.</span></span
+                  <span class="text-muted block text-secundario">Se imprime. No cambia.</span></span
                 >
               </label>
             </fieldset>
@@ -198,7 +198,7 @@ const CAMPOS = [
           @if (editando() === 'nuevo') {
             <px-aviso variante="advertencia">
               <p class="font-bold">Un QR fijo se puede fotografiar y compartir.</p>
-              <ul class="mt-1 list-disc pl-5 text-sm">
+              <ul class="mt-1 list-disc pl-5 text-secundario">
                 <li>
                   Cualquiera que reciba la foto, por WhatsApp o redes, puede crear una cuenta sin
                   estar en el evento.
@@ -212,13 +212,13 @@ const CAMPOS = [
                   los puntos de bienvenida.
                 </li>
               </ul>
-              <p class="mt-2 text-sm">
+              <p class="mt-2 text-secundario">
                 Recomendaciones: pon los puntos de bienvenida en 0, usa un tope para este QR e
                 invalídalo si ves registros raros. Para activar cuentas en persona, usa uno
                 rotativo.
               </p>
               @if (puntosBienvenida() > 0) {
-                <p class="mt-2 text-sm font-semibold">
+                <p class="mt-2 text-secundario font-semibold">
                   Hoy das {{ puntosBienvenida() }} puntos de bienvenida: con un QR fijo, conviene
                   ponerlos en 0.
                 </p>
@@ -233,7 +233,7 @@ const CAMPOS = [
               Entiendo los riesgos
             </label>
             @if (errores()['riesgo']; as error) {
-              <p class="text-danger text-sm" role="alert">{{ error }}</p>
+              <p class="text-danger text-secundario" role="alert">{{ error }}</p>
             }
           }
         } @else {
@@ -433,8 +433,8 @@ const CAMPOS = [
             <div class="flex flex-wrap items-start justify-between gap-2">
               <span>
                 <b>{{ qr.nombre }}</b>
-                <span class="text-muted block text-sm">{{ describeDonde(qr) }}</span>
-                <span class="block text-sm">
+                <span class="text-muted block text-secundario">{{ describeDonde(qr) }}</span>
+                <span class="block text-secundario">
                   {{ qr.registros }} {{ qr.registros === 1 ? 'cuenta' : 'cuentas' }}
                   @if (qr.tope) {
                     de {{ qr.tope }}
@@ -444,7 +444,9 @@ const CAMPOS = [
                   }
                 </span>
                 @if (qr.motivoInvalidacion) {
-                  <span class="text-muted block text-sm">Motivo: {{ qr.motivoInvalidacion }}</span>
+                  <span class="text-muted block text-secundario"
+                    >Motivo: {{ qr.motivoInvalidacion }}</span
+                  >
                 }
               </span>
               <span class="flex flex-wrap gap-2">

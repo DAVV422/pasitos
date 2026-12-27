@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ChipComponent, EstadoComponent } from '@pasitos/ui';
+import { EncabezadoPaginaComponent, ChipComponent, EstadoComponent } from '@pasitos/ui';
 import { MesaApi, type CanjeDelDia } from '../mesa-api.service';
 
 const ESTADOS: Readonly<Record<string, string>> = {
@@ -15,12 +15,11 @@ const ESTADOS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'mesa-historial-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChipComponent, EstadoComponent, RouterLink],
+  imports: [EncabezadoPaginaComponent, ChipComponent, EstadoComponent, RouterLink],
   template: `
-    <header class="flex items-center justify-between gap-3">
-      <h1 class="text-3xl font-extrabold">Canjes de hoy</h1>
+    <px-encabezado-pagina titulo="Canjes de hoy">
       <a routerLink="/canje" class="text-points font-semibold underline">Nuevo canje</a>
-    </header>
+    </px-encabezado-pagina>
     @if (canjes(); as lista) {
       @if (lista.length === 0) {
         <px-estado tipo="vacio" titulo="Todavía no hay canjes hoy." />
@@ -29,18 +28,18 @@ const ESTADOS: Readonly<Record<string, string>> = {
           @for (c of lista; track c.id) {
             <li class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-3">
               <p class="flex items-center justify-between gap-2">
-                <b class="font-display text-xl">{{ c.comprobante }}</b>
+                <b class="font-display text-seccion">{{ c.comprobante }}</b>
                 <px-chip [variante]="c.estado === 'confirmado' ? 'ok' : 'atenuado'">{{
                   estadoDe(c.estado)
                 }}</px-chip>
               </p>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 {{ hora(c.at) }}
                 @if (c.asistente; as a) {
                   · {{ a.nombre }} · {{ a.codigo }}
                 }
               </p>
-              <p class="text-sm">
+              <p class="text-secundario">
                 @for (i of c.items; track i.premioId; let ultimo = $last) {
                   {{ i.cantidad }} × {{ i.nombre }}{{ ultimo ? '' : ', ' }}
                 }

@@ -25,7 +25,6 @@ import {
 import {
   AvisosService,
   DialogoComponent,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   getUrlArchivo,
@@ -36,6 +35,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -141,14 +141,14 @@ function toIso(local: string): string | null {
     SeccionComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Retos"
       descripcion="Lo que la gente hace para ganar puntos: escanear un QR o recibirlos del equipo."
     >
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">Nuevo reto</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
@@ -177,7 +177,7 @@ function toIso(local: string): string | null {
         data-testid="vista-al-lado"
       >
         @if (editando() !== null) {
-          <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+          <p class="text-muted text-secundario font-bold uppercase">Así lo ve un asistente</p>
           <adm-reto-vista-previa [reto]="vistaFormulario()" [zona]="zona()" />
         }
       </div>
@@ -215,7 +215,10 @@ function toIso(local: string): string | null {
             </select>
           </px-campo>
           @if (sugerencia(); as sugerido) {
-            <p class="flex flex-wrap items-center gap-2 text-sm" data-testid="sugerencia-sponsor">
+            <p
+              class="flex flex-wrap items-center gap-2 text-secundario"
+              data-testid="sugerencia-sponsor"
+            >
               ¿Es de {{ sugerido.nombre }}?
               <button
                 type="button"
@@ -259,7 +262,7 @@ function toIso(local: string): string | null {
                 </button>
               }
             </div>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               Para ir directo a una publicación o perfil de Facebook, Instagram, TikTok, X u otra
               página.
             </p>
@@ -311,7 +314,7 @@ function toIso(local: string): string | null {
               </div>
             }
             @if (errores()['enlaces']; as errEnlace) {
-              <p class="text-danger text-sm" role="alert">{{ errEnlace }}</p>
+              <p class="text-danger text-secundario" role="alert">{{ errEnlace }}</p>
             }
           </fieldset>
           <fieldset class="flex flex-col gap-2">
@@ -419,7 +422,7 @@ function toIso(local: string): string | null {
             </px-campo>
             <fieldset class="flex flex-col gap-2">
               <legend class="mb-1 font-semibold">Quiénes revisan</legend>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Además del dueño y los coorganizadores. Ven solo las fotos de este reto.
               </p>
               @for (m of revisores(); track m.id) {
@@ -432,10 +435,10 @@ function toIso(local: string): string | null {
                   {{ m.nombre }}
                 </label>
               } @empty {
-                <p class="text-muted text-sm">Invita a alguien en Equipo para asignarlo.</p>
+                <p class="text-muted text-secundario">Invita a alguien en Equipo para asignarlo.</p>
               }
               @if (errores()['responsables']; as e) {
-                <p class="text-danger text-sm" role="alert">{{ e }}</p>
+                <p class="text-danger text-secundario" role="alert">{{ e }}</p>
               }
             </fieldset>
           </pnl-seccion>
@@ -445,7 +448,7 @@ function toIso(local: string): string | null {
           <pnl-seccion titulo="Quiénes lo dan">
             <fieldset class="flex flex-col gap-2">
               <legend class="sr-only">Quiénes lo dan</legend>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Además del dueño y los coorganizadores. Lo dan desde su celular en
                 <b>Dar un reto</b>, escaneando Mi entrada de la persona. Ven solo este reto.
               </p>
@@ -459,13 +462,13 @@ function toIso(local: string): string | null {
                   {{ m.nombre }}
                 </label>
               } @empty {
-                <p class="text-muted text-sm">
+                <p class="text-muted text-secundario">
                   Invita en Equipo a quien atiende el stand (por ejemplo, como Operador de stand)
                   para asignarlo.
                 </p>
               }
               @if (errores()['responsables']; as e) {
-                <p class="text-danger text-sm" role="alert">{{ e }}</p>
+                <p class="text-danger text-secundario" role="alert">{{ e }}</p>
               }
             </fieldset>
           </pnl-seccion>
@@ -670,11 +673,11 @@ function toIso(local: string): string | null {
                   <px-chip variante="puntos">{{ g }}</px-chip>
                 }
                 @if (nombreSponsor(reto.sponsorId); as sponsor) {
-                  <span class="text-muted block text-sm" data-testid="sponsor-reto">{{
+                  <span class="text-muted block text-secundario" data-testid="sponsor-reto">{{
                     sponsor
                   }}</span>
                 }
-                <span class="text-muted block text-sm">
+                <span class="text-muted block text-secundario">
                   {{
                     reto.tipo === 'qr'
                       ? (reto.lugar?.nombre ?? 'Sin lugar')
@@ -744,7 +747,7 @@ function toIso(local: string): string | null {
               </div>
               @if (reto.entregados >= reto.topeTotal) {
                 <!-- HU-M209: agotado, con el atajo para subir el tope. -->
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-secundario">
                   <span>{{ textoTope(reto) }}</span>
                   @if (puedeEditar()) {
                     <button
@@ -757,7 +760,7 @@ function toIso(local: string): string | null {
                   }
                 </p>
               } @else {
-                <p class="text-muted mt-1 text-sm">
+                <p class="text-muted mt-1 text-secundario">
                   {{ reto.entregados }} de {{ reto.topeTotal }} participaciones
                 </p>
               }
@@ -789,7 +792,7 @@ function toIso(local: string): string | null {
       (cerrado)="vistaPrevia.set(null)"
     >
       @if (vistaPrevia(); as previa) {
-        <p class="text-muted mb-3 text-sm">
+        <p class="text-muted mb-3 text-secundario">
           Como sale en la app cuando el reto está disponible.
           @if (editando() !== null) {
             Con lo que escribiste, aunque todavía no lo guardes.
@@ -813,7 +816,7 @@ function toIso(local: string): string | null {
       (cerrado)="revisando.set(false)"
     >
       <div class="flex flex-col gap-3" data-testid="dialogo-sponsors">
-        <p class="text-muted text-sm">
+        <p class="text-muted text-secundario">
           Marca los que son de ese sponsor. El nombre no cambia: solo se asigna el sponsor.
         </p>
         @for (item of revision(); track item.reto.id) {
@@ -825,7 +828,7 @@ function toIso(local: string): string | null {
             />
             <span>
               {{ item.reto.nombre }}
-              <span class="text-muted block text-sm">→ {{ item.sponsor.nombre }}</span>
+              <span class="text-muted block text-secundario">→ {{ item.sponsor.nombre }}</span>
             </span>
           </label>
         }

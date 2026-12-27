@@ -11,13 +11,9 @@ import {
 } from '@angular/core';
 import { canDo } from '@pasitos/dominio';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
+import { getMensajeError, ConfirmacionService, type PedidoConfirmacion } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
-  getMensajeError,
-  ConfirmacionService,
-  type PedidoConfirmacion,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   ChipComponent,
@@ -80,8 +76,8 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
   ],
   template: `
     @if (actual.evento(); as evento) {
-      <pnl-encabezado-pagina [titulo]="evento.nombre">
-        <p pnlDetalle class="pnl-pagina__descripcion flex flex-wrap items-center gap-2">
+      <px-encabezado-pagina [titulo]="evento.nombre">
+        <p pxDetalle class="px-pagina__descripcion flex flex-wrap items-center gap-2">
           <span>
             {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} –
             {{ evento.finAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -104,7 +100,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
             {{ b.texto }}
           </button>
         }
-      </pnl-encabezado-pagina>
+      </px-encabezado-pagina>
 
       @if (mensaje(); as aviso) {
         <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -115,8 +111,8 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
           @if (lista(); as l) {
             <div class="mb-3 flex flex-col gap-2">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-xl font-bold">Para publicar</h2>
-                <span class="text-muted text-sm" aria-live="polite">
+                <h2 class="text-seccion font-bold">Para publicar</h2>
+                <span class="text-muted text-secundario" aria-live="polite">
                   {{ listos() }} de {{ l.items.length }} listos
                 </span>
               </div>
@@ -173,7 +169,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
       }
 
       <section class="flex flex-col gap-3" aria-labelledby="resumen-numeros">
-        <h2 id="resumen-numeros" class="text-xl font-bold">En números</h2>
+        <h2 id="resumen-numeros" class="text-seccion font-bold">En números</h2>
         <div class="pnl-numeros">
           <div class="pnl-numero">
             <span class="pnl-numero__valor">{{ evento.contadores.retos }}</span>
@@ -207,7 +203,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
       @if (cierre(); as c) {
         <!-- HU-401 §5.1: cómo va el cierre. -->
         <px-tarjeta data-testid="tarjeta-cierre">
-          <h2 class="mb-2 text-xl font-bold">Cierre</h2>
+          <h2 class="mb-2 text-seccion font-bold">Cierre</h2>
           <p>
             Cerrado el {{ c.cerradoAt | date: 'dd/MM/yyyy' }} a las
             {{ c.cerradoAt | date: 'HH:mm' }}
@@ -251,7 +247,7 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
       }
 
       <px-tarjeta>
-        <h2 class="mb-2 text-xl font-bold">Stellar</h2>
+        <h2 class="mb-2 text-seccion font-bold">Stellar</h2>
         @if (evento.stellar.contratoId) {
           <p class="text-success">Registrado en Stellar ✓</p>
           @if (evento.stellar.enlace; as enlace) {
@@ -259,7 +255,9 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
               >Ver el contrato en stellar.expert</a
             >
           } @else {
-            <p class="text-muted text-sm break-all">{{ evento.stellar.contratoId }} (red local)</p>
+            <p class="text-muted text-secundario break-all">
+              {{ evento.stellar.contratoId }} (red local)
+            </p>
           }
         } @else if (evento.estado === 'borrador') {
           <p class="text-muted">Al publicar, el evento y sus retos se registran en Stellar.</p>

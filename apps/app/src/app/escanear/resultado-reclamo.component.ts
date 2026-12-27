@@ -22,10 +22,10 @@ import { ReclamoService } from './reclamo.service';
             >
               <px-icono nombre="check" [tamano]="48" />
             </span>
-            <p class="text-points font-display text-6xl font-extrabold" data-testid="ganados">
+            <p class="text-points font-display text-display font-extrabold" data-testid="ganados">
               +{{ g.puntos }}
             </p>
-            <p class="text-xl font-bold">{{ g.reto.nombre }}</p>
+            <p class="text-seccion font-bold">{{ g.reto.nombre }}</p>
             <p class="text-muted">
               Ahora tienes <b class="text-text">{{ g.saldo }}</b>
               {{ sesion.estado()?.evento?.nombrePuntos ?? 'puntos' }}.

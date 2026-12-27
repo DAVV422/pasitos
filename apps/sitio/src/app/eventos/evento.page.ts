@@ -60,7 +60,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
               <img [src]="e.logo" alt="" width="64" height="64" class="h-16 w-16 rounded-xl" />
             }
             <div class="flex flex-col gap-1">
-              <h1 class="text-4xl font-extrabold tracking-tight">{{ e.nombre }}</h1>
+              <h1 class="text-titulo font-extrabold tracking-tight">{{ e.nombre }}</h1>
               <p class="text-muted">Organiza {{ e.organizacion }}</p>
             </div>
           </div>
@@ -83,7 +83,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                   <px-chip variante="vivo" data-testid="en-curso">En curso</px-chip>
                 }
                 @if (e.fecha; as f) {
-                  <p class="text-lg font-semibold" data-testid="fecha">
+                  <p class="text-destacado font-semibold" data-testid="fecha">
                     {{ fecha(f.inicioAt, f.finAt, e.zonaHoraria) }}
                   </p>
                 }
@@ -110,14 +110,14 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                 aria-labelledby="como-entrar"
               >
                 @if (vinculado()) {
-                  <h2 id="como-entrar" class="text-2xl font-extrabold">Ya tienes tu entrada</h2>
+                  <h2 id="como-entrar" class="text-seccion font-extrabold">Ya tienes tu entrada</h2>
                   <div>
                     <a pxBoton class="w-full" href="/app/" data-testid="ir-a-mi-entrada"
                       >Ir a mi entrada</a
                     >
                   </div>
                 } @else {
-                  <h2 id="como-entrar" class="text-2xl font-extrabold">Cómo entrar</h2>
+                  <h2 id="como-entrar" class="text-seccion font-extrabold">Cómo entrar</h2>
                   <p>¿Te invitaron? Abre el enlace de tu correo en el celular.</p>
                   @if (e.comoEntrar.qrRegistro) {
                     <p>En la entrada vas a encontrar un QR para registrarte con tu celular.</p>
@@ -144,14 +144,14 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
           <div class="flex min-w-0 flex-col gap-8 lg:order-1">
             @if (e.descripcion) {
               <section class="flex flex-col gap-2" aria-label="Descripción">
-                <p class="text-lg whitespace-pre-line">{{ e.descripcion }}</p>
+                <p class="text-destacado whitespace-pre-line">{{ e.descripcion }}</p>
               </section>
             }
 
             @if (e.lugar; as l) {
               @if (l.mapa) {
                 <section class="flex flex-col gap-2" aria-labelledby="titulo-lugar">
-                  <h2 id="titulo-lugar" class="text-2xl font-extrabold">Dónde</h2>
+                  <h2 id="titulo-lugar" class="text-seccion font-extrabold">Dónde</h2>
                   <img
                     [src]="l.mapa"
                     [alt]="'Mapa de ' + (l.nombre ?? 'el lugar')"
@@ -171,23 +171,23 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.agenda.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-agenda">
-                <h2 id="titulo-agenda" class="text-2xl font-extrabold">Agenda</h2>
+                <h2 id="titulo-agenda" class="text-seccion font-extrabold">Agenda</h2>
                 <ul class="flex flex-col gap-2">
                   @for (a of e.agenda; track $index) {
                     <li class="border-line bg-surface flex flex-col rounded-xl border p-4">
-                      <span class="text-muted text-sm"
+                      <span class="text-muted text-secundario"
                         >{{ hora(a.inicioAt, e.zonaHoraria)
                         }}{{ a.finAt ? ' a ' + horaFin(a.finAt, e.zonaHoraria) : '' }}</span
                       >
                       <b>{{ a.titulo }}</b>
                       @if (a.expositor || a.lugar) {
-                        <span class="text-muted text-sm"
+                        <span class="text-muted text-secundario"
                           >{{ a.expositor }}{{ a.expositor && a.lugar ? ' · ' : ''
                           }}{{ a.lugar }}</span
                         >
                       }
                       @if (a.descripcion) {
-                        <p class="mt-1 text-sm break-words whitespace-pre-line">
+                        <p class="mt-1 text-secundario break-words whitespace-pre-line">
                           {{ a.descripcion }}
                         </p>
                       }
@@ -199,7 +199,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.retos.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-retos">
-                <h2 id="titulo-retos" class="text-2xl font-extrabold">Retos</h2>
+                <h2 id="titulo-retos" class="text-seccion font-extrabold">Retos</h2>
                 <ul class="grid gap-3 sm:grid-cols-2">
                   @for (r of e.retos; track $index) {
                     <li class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-4">
@@ -208,7 +208,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                         ><span class="text-points font-bold">+{{ r.puntos }}</span></span
                       >
                       @if (r.descripcion) {
-                        <span class="text-muted text-sm">{{ r.descripcion }}</span>
+                        <span class="text-muted text-secundario">{{ r.descripcion }}</span>
                       }
                     </li>
                   }
@@ -218,7 +218,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.catalogo.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-premios">
-                <h2 id="titulo-premios" class="text-2xl font-extrabold">Premios</h2>
+                <h2 id="titulo-premios" class="text-seccion font-extrabold">Premios</h2>
                 <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   @for (p of e.catalogo; track $index) {
                     <li class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-3">
@@ -233,9 +233,11 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                         />
                       }
                       <b>{{ p.nombre }}</b>
-                      <span class="text-points text-sm font-bold">{{ p.puntos }} puntos</span>
+                      <span class="text-points text-secundario font-bold"
+                        >{{ p.puntos }} puntos</span
+                      >
                       @if (p.estado !== 'disponible') {
-                        <span class="text-muted text-sm">{{
+                        <span class="text-muted text-secundario">{{
                           p.estado === 'agotado' ? 'Agotado' : 'Quedan pocos'
                         }}</span>
                       }
@@ -247,7 +249,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.sponsors.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-sponsors">
-                <h2 id="titulo-sponsors" class="text-2xl font-extrabold">Sponsors</h2>
+                <h2 id="titulo-sponsors" class="text-seccion font-extrabold">Sponsors</h2>
                 <ul class="grid gap-3 sm:grid-cols-2">
                   @for (s of e.sponsors; track $index) {
                     <li class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
@@ -273,7 +275,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                         <b>{{ s.nombre }}</b>
                       }
                       @if (s.descripcion) {
-                        <span class="text-muted text-sm">{{ s.descripcion }}</span>
+                        <span class="text-muted text-secundario">{{ s.descripcion }}</span>
                       }
                     </li>
                   }
@@ -283,7 +285,7 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.preguntas.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-preguntas-evento">
-                <h2 id="titulo-preguntas-evento" class="text-2xl font-extrabold">
+                <h2 id="titulo-preguntas-evento" class="text-seccion font-extrabold">
                   Preguntas frecuentes
                 </h2>
                 @for (p of e.preguntas; track $index) {
@@ -297,19 +299,19 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.contacto) {
               <section class="flex flex-col gap-2" aria-labelledby="titulo-contacto-evento">
-                <h2 id="titulo-contacto-evento" class="text-2xl font-extrabold">Contacto</h2>
+                <h2 id="titulo-contacto-evento" class="text-seccion font-extrabold">Contacto</h2>
                 <p class="whitespace-pre-line">{{ e.contacto }}</p>
               </section>
             }
           </div>
         </div>
       } @else if (s.error) {
-        <h1 class="text-4xl font-extrabold">No pudimos cargar el evento</h1>
-        <p class="text-muted text-lg">Intenta de nuevo en un momento.</p>
+        <h1 class="text-titulo font-extrabold">No pudimos cargar el evento</h1>
+        <p class="text-muted text-destacado">Intenta de nuevo en un momento.</p>
       } @else {
         <!-- P7 -->
-        <h1 class="text-4xl font-extrabold">Este evento no tiene página pública</h1>
-        <p class="text-muted text-lg">
+        <h1 class="text-titulo font-extrabold">Este evento no tiene página pública</h1>
+        <p class="text-muted text-destacado">
           Si te invitaron, abre el enlace de tu correo en el celular.
         </p>
         <div><a pxBoton="secundario" href="/eventos">Ver eventos</a></div>

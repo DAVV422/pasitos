@@ -10,6 +10,7 @@ import {
 import { formatCelular, getEnlaceWhatsapp } from '@pasitos/dominio';
 import { ContextoEventoService, DialogoComponent, getMensajeError } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -51,6 +52,7 @@ const ESPERA_BUSQUEDA_MS = 250;
     style: '--alto-control: 48px; --alto-boton: 52px; --radio-control: 12px',
   },
   imports: [
+    EncabezadoPaginaComponent,
     AccesoPuertaComponent,
     FotosAsistenteComponent,
     RegistroPuertaComponent,
@@ -67,15 +69,14 @@ const ESPERA_BUSQUEDA_MS = 250;
   ],
   template: `
     <section class="mx-auto flex w-full max-w-md flex-col gap-4">
-      <header class="flex items-center justify-between gap-3">
-        <h1 class="text-2xl font-extrabold">Puerta</h1>
+      <px-encabezado-pagina titulo="Puerta">
         @if (resumen(); as r) {
-          <p class="text-muted text-sm" aria-live="polite" data-testid="contador">
-            <b class="text-text text-lg">{{ r.presentes }}</b>
+          <p class="text-muted text-secundario" aria-live="polite" data-testid="contador">
+            <b class="text-text text-destacado">{{ r.presentes }}</b>
             {{ r.presentes === 1 ? 'presente' : 'presentes' }} de {{ r.total }}
           </p>
         }
-      </header>
+      </px-encabezado-pagina>
       @if (verificaCi()) {
         <a pxBoton="secundario" routerLink="../carnets">Verificar carnet</a>
       }
@@ -91,7 +92,7 @@ const ESPERA_BUSQUEDA_MS = 250;
           <h2 id="avisos-no-fui-yo" class="text-danger font-bold">Avisos «No fui yo»</h2>
           @for (a of alertas(); track a.id) {
             <div class="flex flex-wrap items-center justify-between gap-2" data-testid="aviso">
-              <p class="text-sm">
+              <p class="text-secundario">
                 <b>{{ a.asistente?.nombre }} · {{ a.asistente?.codigo }}</b> ·
                 {{ a.queNoReconoce ?? 'No reconoce algo' }} · {{ hora(a.at) }}
                 @if (a.prioridad === 'alta') {
@@ -102,7 +103,9 @@ const ESPERA_BUSQUEDA_MS = 250;
                 }
               </p>
               @if (a.estado === 'atendiendo' && a.atendidaPor && a.id !== alertaActual()?.id) {
-                <span class="text-muted text-sm">Lo está atendiendo {{ a.atendidaPor }}</span>
+                <span class="text-muted text-secundario"
+                  >Lo está atendiendo {{ a.atendidaPor }}</span
+                >
               } @else if (a.estado !== 'derivada' || puedeDeshacer()) {
                 <button pxBoton [chico]="true" type="button" (click)="attend(a)">Atender</button>
               }
@@ -111,7 +114,7 @@ const ESPERA_BUSQUEDA_MS = 250;
         </section>
       }
       @if (resumen()?.registrosRestantes !== null && resumen()?.registrosRestantes !== undefined) {
-        <p class="text-muted text-sm">
+        <p class="text-muted text-secundario">
           Te quedan {{ resumen()?.registrosRestantes }} registros en la puerta.
         </p>
       }
@@ -141,8 +144,11 @@ const ESPERA_BUSQUEDA_MS = 250;
           @if (ficha(); as f) {
             <article class="border-line bg-surface flex flex-col gap-4 rounded-xl border p-5">
               <div>
-                <p class="text-muted text-sm">{{ f.codigo }}</p>
-                <h2 class="font-display text-4xl leading-tight font-extrabold" data-testid="nombre">
+                <p class="text-muted text-secundario">{{ f.codigo }}</p>
+                <h2
+                  class="font-display text-titulo leading-tight font-extrabold"
+                  data-testid="nombre"
+                >
                   {{ f.nombre }}
                 </h2>
                 @if (f.email) {
@@ -181,7 +187,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                 }
               </div>
               @if (f.dispositivo; as d) {
-                <p class="text-sm" data-testid="dispositivo">
+                <p class="text-secundario" data-testid="dispositivo">
                   <b>Dispositivo actual:</b> {{ d.modelo }} · desde el {{ fecha(d.desde) }} ·
                   {{ describeMetodo(d.metodo) }}
                 </p>
@@ -196,7 +202,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                     {{ alerta.queNoReconoce ?? 'No reconoce algo' }}
                     {{ alerta.desde === 'anulado' ? '(desde el celular anulado)' : '' }}
                   </p>
-                  <p class="text-sm">Compara el nombre con la persona antes de decidir.</p>
+                  <p class="text-secundario">Compara el nombre con la persona antes de decidir.</p>
                   <div class="flex flex-wrap gap-2">
                     <button pxBoton [chico]="true" type="button" (click)="revincular(alerta)">
                       Revincular
@@ -223,7 +229,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                 </div>
               }
               @if (f.historial.length > 0) {
-                <details class="text-sm" [open]="alertaActual() !== null">
+                <details class="text-secundario" [open]="alertaActual() !== null">
                   <summary class="cursor-pointer font-semibold">
                     Historial de vinculaciones ({{ f.historial.length }})
                   </summary>
@@ -271,7 +277,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                     Volver a admitir
                   </button>
                 } @else {
-                  <p class="text-muted text-sm">
+                  <p class="text-muted text-secundario">
                     Fue sacada del evento. Pide a un coorganizador que la vuelva a admitir.
                   </p>
                 }
@@ -281,7 +287,7 @@ const ESPERA_BUSQUEDA_MS = 250;
                 <button
                   pxBoton
                   type="button"
-                  class="min-h-16 text-xl"
+                  class="min-h-16 text-seccion"
                   [cargando]="marcando()"
                   (click)="register(f)"
                 >
@@ -320,7 +326,10 @@ const ESPERA_BUSQUEDA_MS = 250;
               }
               @if (loQueSeHizo().length > 0) {
                 <!-- HU-M204 §6: lo que el equipo hizo con ella, del más nuevo al más viejo. -->
-                <section class="flex flex-col gap-2 text-sm" aria-labelledby="lo-que-se-hizo">
+                <section
+                  class="flex flex-col gap-2 text-secundario"
+                  aria-labelledby="lo-que-se-hizo"
+                >
                   <h3 id="lo-que-se-hizo" class="font-semibold">Lo que se hizo</h3>
                   <ul class="flex flex-col gap-2" data-testid="lo-que-se-hizo">
                     @for (h of loQueSeHizo(); track $index) {
@@ -361,18 +370,13 @@ const ESPERA_BUSQUEDA_MS = 250;
         @default {
           @if (modo() === 'inicio') {
             <div class="grid grid-cols-2 gap-3">
-              <button
-                pxBoton
-                type="button"
-                class="min-h-28 flex-col text-lg"
-                (click)="setModo('escanear')"
-              >
+              <button pxBoton type="button" [grande]="true" (click)="setModo('escanear')">
                 <px-icono nombre="scan" [tamano]="32" />Escanear entrada
               </button>
               <button
                 pxBoton="secundario"
                 type="button"
-                class="min-h-28 flex-col text-lg"
+                [grande]="true"
                 (click)="setModo('buscar')"
               >
                 <px-icono nombre="search" [tamano]="32" />Buscar
@@ -420,8 +424,8 @@ const ESPERA_BUSQUEDA_MS = 250;
                     (click)="open(r.id)"
                   >
                     <span class="flex flex-col">
-                      <b class="text-lg">{{ r.nombre }}</b>
-                      <span class="text-muted text-sm"
+                      <b class="text-destacado">{{ r.nombre }}</b>
+                      <span class="text-muted text-secundario"
                         >{{ r.codigo }}{{ r.email ? ' · ' + r.email : '' }}</span
                       >
                     </span>

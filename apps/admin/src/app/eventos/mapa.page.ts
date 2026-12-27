@@ -10,13 +10,14 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { canDo, DISTANCIA_ENCIMADOS, findLugaresCercanos, ZOOMS_MAPA } from '@pasitos/dominio';
+import { AvisosService, getMensajeError, getUrlArchivo } from '@pasitos/panel';
 import {
-  AvisosService,
   EncabezadoPaginaComponent,
-  getMensajeError,
-  getUrlArchivo,
-} from '@pasitos/panel';
-import { AvisoComponent, BotonDirective, ChipComponent, EstadoComponent } from '@pasitos/ui';
+  AvisoComponent,
+  BotonDirective,
+  ChipComponent,
+  EstadoComponent,
+} from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type FilaContenido } from './eventos-api.service';
 
@@ -74,7 +75,7 @@ function redondear(n: number): number {
     RouterLink,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Mapa del evento"
       descripcion="Marca en el plano dónde está cada lugar. La gente lo ve en la app para encontrar los stands."
     />
@@ -132,7 +133,7 @@ function redondear(n: number): number {
                   <!-- El centro del número es el punto exacto: se arrastra o se mueve con las flechas. -->
                   <button
                     type="button"
-                    class="border-surface absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-2 px-1 text-xs font-bold shadow-md"
+                    class="border-surface absolute flex h-7 min-w-7 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-2 px-1 text-etiqueta font-bold shadow-md"
                     [class.bg-points-fill]="l.id !== elegidoId() && !encimados().has(l.id)"
                     [class.text-on-points]="l.id !== elegidoId() && !encimados().has(l.id)"
                     [class.text-surface]="l.id === elegidoId() || encimados().has(l.id)"
@@ -157,7 +158,7 @@ function redondear(n: number): number {
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 {{ marcados().length }} de {{ lista.length }} lugares en el plano. Arrastra un
                 número para ajustarlo (o tócalo y usa las flechas).
               </p>
@@ -192,9 +193,9 @@ function redondear(n: number): number {
               >
                 <span class="min-w-0">
                   <b class="block truncate">{{ etiqueta(l) }} · {{ l.nombre }}</b>
-                  <span class="text-muted text-sm">{{ nombreTipo(l.tipo) }}</span>
+                  <span class="text-muted text-secundario">{{ nombreTipo(l.tipo) }}</span>
                   @if (encimados().get(l.id); as vecinos) {
-                    <span class="text-danger block text-xs font-semibold">
+                    <span class="text-danger block text-etiqueta font-semibold">
                       Encimado con {{ etiquetas(vecinos) }}
                     </span>
                   }

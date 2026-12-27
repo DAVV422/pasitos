@@ -27,6 +27,8 @@ export class BotonDirective {
   readonly chico = input(false);
   /** De punta a punta (Entrar, Confirmar). En el panel, por defecto el botón mide su texto. */
   readonly bloque = input(false);
+  /** Se toca de pie: 112 px de alto, el ícono arriba y el texto en varias líneas (T-M307). */
+  readonly grande = input(false);
   readonly cargando = input(false);
   /**
    * Deshabilitado (por ejemplo, un formulario incompleto). Va por aquí y no con `[disabled]`: la
@@ -41,6 +43,7 @@ export class BotonDirective {
       `px-boton--${variante}`,
       this.chico() ? 'px-boton--chico' : '',
       this.bloque() ? 'px-boton--bloque' : '',
+      this.grande() ? 'px-boton--grande' : '',
     ]
       .filter(Boolean)
       .join(' ');

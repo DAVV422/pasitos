@@ -1,12 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AvisosService, DialogoComponent, getMensajeError } from '@pasitos/panel';
 import {
-  AvisosService,
-  DialogoComponent,
   EncabezadoPaginaComponent,
-  getMensajeError,
-} from '@pasitos/panel';
-import {
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -64,7 +60,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
     RouterLink,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Alertas"
       descripcion="Señales de posible trampa. Solo avisan: nadie queda bloqueado."
     />
@@ -122,11 +118,11 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
               @if (a.estado === 'derivada') {
                 <px-chip variante="violeta">Derivada</px-chip>
               }
-              <span class="text-muted text-sm">{{ hora(a.at) }}</span>
+              <span class="text-muted text-secundario">{{ hora(a.at) }}</span>
             </p>
             <p class="font-semibold">{{ a.frase }}</p>
             @if (a.atendidaPor) {
-              <p class="text-muted text-sm">Atendida por {{ a.atendidaPor }}</p>
+              <p class="text-muted text-secundario">Atendida por {{ a.atendidaPor }}</p>
             }
             @if (a.estado !== 'resuelta' && a.estado !== 'descartada') {
               <div class="flex flex-wrap items-center gap-2">
@@ -155,7 +151,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
                 }
               </div>
               @if ($first && ayuda()) {
-                <p class="text-muted text-sm" data-testid="ayuda-botones">
+                <p class="text-muted text-secundario" data-testid="ayuda-botones">
                   Ninguna opción bloquea a la persona. «Era trampa» te deja anular sus retos.
                 </p>
               }

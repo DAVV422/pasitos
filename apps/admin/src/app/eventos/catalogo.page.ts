@@ -21,7 +21,6 @@ import {
 import { isPocosDisponibles } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   getUrlArchivo,
@@ -34,6 +33,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -138,14 +138,14 @@ const CAMPOS = [
     PremioVistaPreviaComponent,
   ],
   template: `
-    <pnl-encabezado-pagina
+    <px-encabezado-pagina
       titulo="Catálogo"
       descripcion="Los premios que la gente canjea con sus puntos en las mesas de canje."
     >
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">Nuevo premio</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
@@ -180,7 +180,7 @@ const CAMPOS = [
         data-testid="premio-al-lado"
       >
         @if (editando() !== null) {
-          <p class="text-muted text-sm font-bold uppercase">Así lo ve un asistente</p>
+          <p class="text-muted text-secundario font-bold uppercase">Así lo ve un asistente</p>
           <adm-premio-vista-previa
             [premio]="vistaPremio()"
             [pideReto]="pideRetoFormulario()"
@@ -340,7 +340,7 @@ const CAMPOS = [
           </fieldset>
           @if (form().requisito === 'reto_del_sponsor') {
             @if (retosDelSponsor().length > 0) {
-              <p class="text-muted text-sm" data-testid="retos-del-sponsor">
+              <p class="text-muted text-secundario" data-testid="retos-del-sponsor">
                 Vale cualquiera de
                 {{
                   retosDelSponsor().length === 1
@@ -368,16 +368,18 @@ const CAMPOS = [
                   />
                   {{ r.nombre }}
                   @if (nombreSponsor(r.sponsorId); as sponsor) {
-                    <span class="text-muted text-sm">· {{ sponsor }}</span>
+                    <span class="text-muted text-secundario">· {{ sponsor }}</span>
                   }
                 </label>
               } @empty {
-                <p class="text-muted text-sm">Todavía no hay retos. Créalos en Retos.</p>
+                <p class="text-muted text-secundario">Todavía no hay retos. Créalos en Retos.</p>
               }
             </fieldset>
           }
           @if (errorRequisito(); as e) {
-            <p class="text-danger text-sm" role="alert" data-testid="error-requisito">{{ e }}</p>
+            <p class="text-danger text-secundario" role="alert" data-testid="error-requisito">
+              {{ e }}
+            </p>
           }
           @for (aviso of avisosRequisito(); track aviso) {
             <px-aviso variante="advertencia">{{ aviso }}</px-aviso>
@@ -458,7 +460,7 @@ const CAMPOS = [
       (cerrado)="viendoPremio.set(false)"
     >
       @if (viendoPremio()) {
-        <p class="text-muted mb-3 text-sm">
+        <p class="text-muted mb-3 text-secundario">
           Para alguien al que le alcanzan los puntos, con lo que escribiste aunque no lo guardes.
         </p>
         <adm-premio-vista-previa
@@ -538,7 +540,7 @@ const CAMPOS = [
                     {{ premio.nombre }}
                     @if (nombreSponsor(premio.sponsorId); as sponsor) {
                       <span
-                        class="text-muted block text-sm font-normal"
+                        class="text-muted block text-secundario font-normal"
                         data-testid="sponsor-premio"
                       >
                         {{ sponsor }}
@@ -591,22 +593,24 @@ const CAMPOS = [
                     <px-chip variante="puntos">{{ nombreGrupo(premio.grupoId) }}</px-chip>
                   }
                 </p>
-                <p class="text-muted text-sm">
+                <p class="text-muted text-secundario">
                   Disponible: {{ premio.disponible }} de {{ premio.stockTotal }}
                   @if (premio.maxPorPersona) {
                     · máximo {{ premio.maxPorPersona }} por persona
                   }
                 </p>
                 @if (pideReto(premio); as pide) {
-                  <p class="text-muted text-sm" data-testid="requisito-premio">{{ pide }}</p>
+                  <p class="text-muted text-secundario" data-testid="requisito-premio">
+                    {{ pide }}
+                  </p>
                 }
                 @if (premio.disponibleDesde || premio.disponibleHasta) {
-                  <p class="text-muted text-sm" data-testid="horario-premio">
+                  <p class="text-muted text-secundario" data-testid="horario-premio">
                     {{ describeHorario(premio) }}
                   </p>
                 }
                 @if (premio.stockReservado + premio.stockEntregado > 0) {
-                  <p class="text-muted text-sm">
+                  <p class="text-muted text-secundario">
                     Reservados: {{ premio.stockReservado }} · Entregados:
                     {{ premio.stockEntregado }}
                   </p>

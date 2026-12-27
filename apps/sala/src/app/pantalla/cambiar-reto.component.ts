@@ -32,7 +32,11 @@ export const MARCA_PESTANA = '#pestana';
       <button
         [pxBoton]="destacado() ? 'primario' : 'secundario'"
         type="button"
-        [class]="destacado() ? 'h-16 px-6 text-xl shadow-md' : 'h-12 px-5 text-lg shadow-sm'"
+        [class]="
+          destacado()
+            ? 'h-16 px-6 text-lejos-texto shadow-md'
+            : 'h-12 px-5 text-destacado shadow-sm'
+        "
         data-testid="cambiar-reto"
         (click)="open()"
       >
@@ -49,14 +53,14 @@ export const MARCA_PESTANA = '#pestana';
           @if (pidePin() && pin() === null) {
             <sala-teclado-pin (pin)="pin.set($event)" (tecla)="error.set(null)" />
           } @else {
-            <h2 class="text-center text-2xl font-extrabold">Cambiar reto</h2>
+            <h2 class="text-center text-lejos-texto font-extrabold">Cambiar reto</h2>
             <ul class="flex flex-col gap-3">
               @for (o of opciones(); track o.id) {
                 <li class="grid grid-cols-[1fr_auto] gap-2">
                   <button
                     pxBoton="secundario"
                     type="button"
-                    class="min-h-14 w-full text-lg"
+                    class="min-h-14 w-full text-destacado"
                     [class.border-brand]="o.id === retoActual()"
                     [attr.aria-current]="o.id === retoActual() ? 'true' : null"
                     [attr.aria-label]="'Mostrar ' + o.nombre + etiqueta(o)"
@@ -65,7 +69,7 @@ export const MARCA_PESTANA = '#pestana';
                   >
                     <span>{{ o.nombre }}</span>
                     @if (etiqueta(o); as e) {
-                      <span class="text-muted text-sm font-normal">{{ e.slice(3) }}</span>
+                      <span class="text-muted text-secundario font-normal">{{ e.slice(3) }}</span>
                     }
                   </button>
                   @if (!o.agotado && o.id !== retoActual()) {
@@ -86,7 +90,7 @@ export const MARCA_PESTANA = '#pestana';
             <button
               pxBoton="secundario"
               type="button"
-              class="min-h-14 text-lg"
+              class="min-h-14 text-destacado"
               [attr.aria-current]="!fijado() ? 'true' : null"
               [deshabilitado]="enviando()"
               (click)="choose(null)"

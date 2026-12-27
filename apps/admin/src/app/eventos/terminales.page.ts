@@ -14,7 +14,6 @@ import { NOMBRES_ESTADO_CONEXION, type EstadoConexion } from '@pasitos/dominio/e
 import {
   AvisosService,
   DialogoComponent,
-  EncabezadoPaginaComponent,
   getErrorCampo,
   getMensajeError,
   MenuAccionesComponent,
@@ -23,6 +22,7 @@ import {
   ConfirmacionService,
 } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -91,11 +91,11 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
     PanelLateralComponent,
   ],
   template: `
-    <pnl-encabezado-pagina [titulo]="textos().titulo" [descripcion]="textos().detalle">
+    <px-encabezado-pagina [titulo]="textos().titulo" [descripcion]="textos().detalle">
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">{{ textos().nuevo }}</button>
       }
-    </pnl-encabezado-pagina>
+    </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
@@ -202,7 +202,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
                 descripcion="QR para conectar la tablet"
               />
               <px-cuenta-regresiva [hasta]="venceQr()" />
-              <p class="text-muted text-sm">Escanéalo con la cámara de la tablet.</p>
+              <p class="text-muted text-secundario">Escanéalo con la cámara de la tablet.</p>
             } @else {
               <p class="font-bold">El QR venció.</p>
               <button type="button" pxBoton (click)="generate(null)">Generar otro</button>
@@ -210,9 +210,11 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
           </div>
           <div class="border-line flex flex-col gap-2 border-t pt-4">
             <p class="font-bold">O con un enlace</p>
-            <p class="text-muted text-sm">Vale 24 horas y sirve una vez. Ábrelo en la tablet.</p>
+            <p class="text-muted text-secundario">
+              Vale 24 horas y sirve una vez. Ábrelo en la tablet.
+            </p>
             <div class="flex flex-wrap items-center gap-2">
-              <code class="bg-track min-w-0 flex-1 rounded px-2 py-1 text-sm break-all">{{
+              <code class="bg-track min-w-0 flex-1 rounded px-2 py-1 text-secundario break-all">{{
                 conexion.enlace
               }}</code>
               <button type="button" pxBoton="secundario" [chico]="true" (click)="copy(conexion)">
@@ -266,7 +268,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
                     · pestaña de «{{ nombreDe(terminal.pantallaMadreId) }}»</span
                   >
                 }
-                <span class="text-muted block text-sm">
+                <span class="text-muted block text-secundario">
                   {{ terminal.lugar?.nombre ?? 'Sin lugar' }}
                   @if (terminal.conectadaPor && terminal.conectadaAt) {
                     · conectó {{ terminal.conectadaPor.nombre }} el
@@ -274,7 +276,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
                   }
                 </span>
                 @if (terminal.operadores.length > 0) {
-                  <span class="text-muted block text-sm">
+                  <span class="text-muted block text-secundario">
                     Operadores: {{ terminal.operadores.join(', ') }}
                   </span>
                 }
@@ -294,7 +296,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
               </px-aviso>
             }
             @if (terminal.motivoReemplazo) {
-              <p class="mt-2 text-sm">
+              <p class="mt-2 text-secundario">
                 Reemplaza a «{{ nombreDe(terminal.reemplazaA) }}». Motivo:
                 {{ terminal.motivoReemplazo }}
               </p>

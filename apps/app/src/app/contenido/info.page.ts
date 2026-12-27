@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EstadoComponent, IconoComponent } from '@pasitos/ui';
+import { EncabezadoPaginaComponent, EstadoComponent, IconoComponent } from '@pasitos/ui';
 import { formatDiaYHora, formatHora } from '../formato';
 import { SesionAsistente } from '../sesion-asistente';
 
@@ -11,7 +11,7 @@ import { SesionAsistente } from '../sesion-asistente';
 @Component({
   selector: 'app-info-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EstadoComponent, IconoComponent, RouterLink],
+  imports: [EncabezadoPaginaComponent, EstadoComponent, IconoComponent, RouterLink],
   template: `
     <a
       routerLink="/cuenta"
@@ -20,7 +20,7 @@ import { SesionAsistente } from '../sesion-asistente';
       <px-icono nombre="back" [tamano]="18" />Perfil
     </a>
     @if (sesion.errorEvento()) {
-      <h1 class="text-2xl font-extrabold">Información</h1>
+      <px-encabezado-pagina titulo="Información" />
       <px-estado tipo="error" titulo="No pudimos cargar la información. Revisa tu conexión." />
     } @else if (sesion.evento(); as evento) {
       @if (evento.info.portadaUrl; as portada) {
@@ -31,7 +31,7 @@ import { SesionAsistente } from '../sesion-asistente';
           class="border-line aspect-video w-full rounded-xl border object-cover"
         />
       }
-      <h1 class="text-2xl font-extrabold">{{ evento.nombre }}</h1>
+      <px-encabezado-pagina [titulo]="evento.nombre" />
       @if (evento.info; as info) {
         <section class="flex flex-col gap-3">
           <p class="flex items-start gap-3">
@@ -60,13 +60,13 @@ import { SesionAsistente } from '../sesion-asistente';
           <section class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
             @if (info.wifi) {
               <div>
-                <h2 class="text-muted text-sm font-bold uppercase">Wifi</h2>
+                <h2 class="text-muted text-secundario font-bold uppercase">Wifi</h2>
                 <p class="font-semibold whitespace-pre-line select-all">{{ info.wifi }}</p>
               </div>
             }
             @if (info.contacto) {
               <div>
-                <h2 class="text-muted text-sm font-bold uppercase">Contacto</h2>
+                <h2 class="text-muted text-secundario font-bold uppercase">Contacto</h2>
                 <p class="whitespace-pre-line">{{ info.contacto }}</p>
               </div>
             }
@@ -74,7 +74,7 @@ import { SesionAsistente } from '../sesion-asistente';
         }
 
         <section class="flex flex-col gap-2" aria-labelledby="como-puntos">
-          <h2 id="como-puntos" class="text-xl font-bold">
+          <h2 id="como-puntos" class="text-seccion font-bold">
             Cómo funcionan los {{ info.nombrePuntos }}
           </h2>
           <ul class="flex list-disc flex-col gap-1 pl-5">
@@ -91,7 +91,7 @@ import { SesionAsistente } from '../sesion-asistente';
 
       @if (evento.preguntas.length) {
         <section class="flex flex-col gap-2" aria-labelledby="preguntas">
-          <h2 id="preguntas" class="text-xl font-bold">Preguntas frecuentes</h2>
+          <h2 id="preguntas" class="text-seccion font-bold">Preguntas frecuentes</h2>
           @for (p of evento.preguntas; track $index) {
             <details class="border-line bg-surface rounded-xl border p-4">
               <summary class="min-h-6 cursor-pointer font-semibold">{{ p.pregunta }}</summary>
@@ -101,7 +101,7 @@ import { SesionAsistente } from '../sesion-asistente';
         </section>
       }
     } @else {
-      <h1 class="text-2xl font-extrabold">Información</h1>
+      <px-encabezado-pagina titulo="Información" />
       <px-estado tipo="cargando" titulo="Cargando la información…" />
     }
   `,

@@ -31,7 +31,7 @@ type Paso = 'elegir' | 'passkey' | 'totp';
               <button type="button" pxBoton (click)="openPasskey()">
                 Usar una passkey (recomendado)
               </button>
-              <p class="text-muted text-sm">
+              <p class="text-muted text-secundario">
                 Entras con la huella, la cara o el PIN de este equipo o de tu celular. Nada que
                 copiar.
               </p>
@@ -44,7 +44,7 @@ type Paso = 'elegir' | 'passkey' | 'totp';
             >
               Usar una app de códigos
             </button>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               Google Authenticator, Microsoft Authenticator o similar: te da un código nuevo cada 30
               segundos.
             </p>
@@ -98,7 +98,7 @@ type Paso = 'elegir' | 'passkey' | 'totp';
                     descripcion="Código QR para la app de códigos"
                   />
                 </div>
-                <p class="text-muted mt-2 text-sm">
+                <p class="text-muted mt-2 text-secundario">
                   ¿No puedes escanear? Escribe esta clave en la app:
                   <code class="px-codigo break-all">{{ datos.secreto }}</code>
                 </p>

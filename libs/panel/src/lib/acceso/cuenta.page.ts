@@ -47,7 +47,7 @@ type Carga<T> =
       <a class="pnl-menu__volver -mt-2 self-start px-0" routerLink="/">← Volver al panel</a>
       <!-- Contraseña -->
       <px-tarjeta>
-        <h2 class="mb-3 text-xl font-bold">Contraseña</h2>
+        <h2 class="mb-3 text-seccion font-bold">Contraseña</h2>
         <form class="flex flex-col gap-4" (submit)="submitPassword($event)" novalidate>
           <px-campo etiqueta="Contraseña actual" #campoActual="pxCampo">
             <input
@@ -77,8 +77,8 @@ type Carga<T> =
 
       <!-- Segundo factor -->
       <px-tarjeta>
-        <h2 class="mb-1 text-xl font-bold">Segundo factor</h2>
-        <p class="text-muted mb-3 text-sm">
+        <h2 class="mb-1 text-seccion font-bold">Segundo factor</h2>
+        <p class="text-muted mb-3 text-secundario">
           @if (sesion.yo()?.segundoFactor?.apagado) {
             Por ahora no se pide: entras solo con tu contraseña. Lo que configures aquí se va a usar
             cuando se active.
@@ -101,7 +101,7 @@ type Carga<T> =
                 <li class="flex items-center justify-between gap-3">
                   <span>
                     <b>{{ passkey.nombre }}</b>
-                    <span class="text-muted block text-sm">
+                    <span class="text-muted block text-secundario">
                       Creada el {{ passkey.createdAt | date: 'dd/MM/yyyy' }}
                       @if (passkey.ultimoUsoAt) {
                         · usada el {{ passkey.ultimoUsoAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -123,7 +123,7 @@ type Carga<T> =
               <li class="flex items-center justify-between gap-3">
                 <span>
                   <b>App de códigos</b>
-                  <span class="text-muted block text-sm">{{
+                  <span class="text-muted block text-secundario">{{
                     tieneTotp() ? 'Configurada' : 'Sin configurar'
                   }}</span>
                 </span>
@@ -156,7 +156,7 @@ type Carga<T> =
 
       <!-- Sesiones -->
       <px-tarjeta>
-        <h2 class="mb-3 text-xl font-bold">Sesiones abiertas</h2>
+        <h2 class="mb-3 text-seccion font-bold">Sesiones abiertas</h2>
         @switch (sesiones().estado) {
           @case ('cargando') {
             <px-estado tipo="cargando" />
@@ -173,7 +173,7 @@ type Carga<T> =
                     @if (abierta.actual) {
                       <span class="text-success"> · esta</span>
                     }
-                    <span class="text-muted block text-sm">
+                    <span class="text-muted block text-secundario">
                       Último uso: {{ abierta.ultimoUsoAt | date: 'dd/MM/yyyy HH:mm' }}
                     </span>
                   </span>

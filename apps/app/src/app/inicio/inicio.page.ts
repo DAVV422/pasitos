@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { getAhoraYSiguiente } from '@pasitos/dominio';
 import {
+  DestacadoComponent,
   AvisoComponent,
   BotonDirective,
   ChipComponent,
@@ -29,6 +30,7 @@ import { SesionAsistente } from '../sesion-asistente';
   selector: 'app-inicio-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DestacadoComponent,
     AvisoComponent,
     BotonDirective,
     ChipComponent,
@@ -52,8 +54,8 @@ import { SesionAsistente } from '../sesion-asistente';
         @if (e.evento.estado === 'publicado') {
           <!-- A19: el evento todavía no empezó -->
           <div class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-5">
-            <h1 class="text-3xl font-extrabold">¡Hola, {{ primerNombre() }}!</h1>
-            <p class="flex items-start gap-3 text-lg">
+            <h1 class="text-titulo font-extrabold">¡Hola, {{ primerNombre() }}!</h1>
+            <p class="flex items-start gap-3 text-destacado">
               <px-icono nombre="cal" [tamano]="22" />
               <span
                 ><b>{{ e.evento.nombre }}</b> empieza el
@@ -90,7 +92,7 @@ import { SesionAsistente } from '../sesion-asistente';
             <div>
               <p class="font-semibold">Tus {{ e.evento.nombrePuntos }}</p>
               <p
-                class="font-display text-6xl font-extrabold tabular-nums transition-transform duration-500"
+                class="font-display text-display font-extrabold tabular-nums transition-transform duration-500"
                 [class.scale-110]="cambio()"
                 [class.text-muted]="e.evento.estado === 'cerrado'"
                 data-testid="saldo"
@@ -137,7 +139,7 @@ import { SesionAsistente } from '../sesion-asistente';
               ></div>
             </div>
           }
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-secundario">
             <p class="font-semibold">
               {{ grupos().completados.length }} de {{ retos().length }} retos
             </p>
@@ -153,7 +155,7 @@ import { SesionAsistente } from '../sesion-asistente';
 
         @if (e.evento.estado === 'cerrado') {
           @if (grupos().completados.length > 0) {
-            <h2 class="text-xl font-bold">Tus retos completados</h2>
+            <h2 class="text-seccion font-bold">Tus retos completados</h2>
             @for (reto of grupos().completados; track reto.id) {
               <app-reto-tarjeta [reto]="reto" [zona]="zona" [accion]="false" />
             }
@@ -170,12 +172,15 @@ import { SesionAsistente } from '../sesion-asistente';
             </px-aviso>
           }
           @if (e.evento.requiereCheckIn && e.asistente.estado !== 'presente') {
-            <div class="border-points bg-pts-bg/25 flex flex-col gap-3 rounded-xl border-2 p-4">
-              <p class="font-semibold">Pasa por la puerta para empezar a ganar puntos.</p>
+            <px-destacado
+              titulo="Pasa por la puerta para empezar a ganar puntos."
+              detalle="Muestra tu entrada y listo."
+              icono="ticket"
+            >
               <a pxBoton routerLink="/cuenta">
                 <px-icono nombre="ticket" [tamano]="20" />Mi entrada
               </a>
-            </div>
+            </px-destacado>
           }
 
           @if (sesion.aviso(); as aviso) {
@@ -191,18 +196,18 @@ import { SesionAsistente } from '../sesion-asistente';
               </div>
               @for (fila of filasAgenda(); track fila.actividad.id) {
                 <div class="border-line bg-surface flex flex-col gap-1 rounded-xl border p-4">
-                  <p class="text-muted flex items-center gap-2 text-sm font-semibold">
+                  <p class="text-muted flex items-center gap-2 text-secundario font-semibold">
                     <px-chip [variante]="fila.enVivo ? 'vivo' : 'violeta'">{{
                       fila.etiqueta
                     }}</px-chip>
                     {{ hora(fila.actividad.inicioAt, zona) }}
                   </p>
-                  <p class="text-lg font-bold">{{ fila.actividad.titulo }}</p>
+                  <p class="text-destacado font-bold">{{ fila.actividad.titulo }}</p>
                   @if (fila.actividad.lugar) {
-                    <p class="text-muted text-sm">{{ fila.actividad.lugar }}</p>
+                    <p class="text-muted text-secundario">{{ fila.actividad.lugar }}</p>
                   }
                   @if (fila.puntos) {
-                    <p class="text-points text-sm font-semibold">
+                    <p class="text-points text-secundario font-semibold">
                       Esta charla da +{{ fila.puntos }}
                     </p>
                   }
@@ -213,7 +218,7 @@ import { SesionAsistente } from '../sesion-asistente';
 
           <section class="flex flex-col gap-3" aria-labelledby="retos-titulo">
             <div class="flex items-center justify-between">
-              <h2 id="retos-titulo" class="text-xl font-bold">Retos</h2>
+              <h2 id="retos-titulo" class="text-seccion font-bold">Retos</h2>
               <a routerLink="/retos" class="text-points font-semibold underline">Ver todos</a>
             </div>
             @if (!sesion.evento()) {

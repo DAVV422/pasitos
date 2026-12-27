@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -20,6 +21,7 @@ import { SesionAsistente } from '../sesion-asistente';
   selector: 'app-mis-datos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -28,13 +30,15 @@ import { SesionAsistente } from '../sesion-asistente';
     RouterLink,
   ],
   template: `
-    <a
-      routerLink="/cuenta"
-      class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
-    >
-      <px-icono nombre="back" [tamano]="18" />Perfil
-    </a>
-    <h1 class="text-2xl font-extrabold">Mis datos</h1>
+    <px-encabezado-pagina titulo="Mis datos">
+      <a
+        pxVolver
+        routerLink="/cuenta"
+        class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold"
+      >
+        <px-icono nombre="back" [tamano]="18" />Perfil
+      </a>
+    </px-encabezado-pagina>
     @switch (estado()) {
       @case ('cargando') {
         <px-estado tipo="cargando" titulo="Cargando tus datos…" />
@@ -72,7 +76,7 @@ import { SesionAsistente } from '../sesion-asistente';
           </px-campo>
           @if (datos()?.ciVerificado) {
             <div class="border-line bg-surface rounded-xl border p-4">
-              <p class="text-muted text-sm">Carnet de identidad</p>
+              <p class="text-muted text-secundario">Carnet de identidad</p>
               <p class="flex items-center gap-2 font-bold">
                 {{ datos()?.ci }}
                 <span class="text-success inline-flex items-center gap-1">

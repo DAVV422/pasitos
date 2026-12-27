@@ -67,7 +67,7 @@ const MARGEN_MS = 300;
               </label>
             }
             @if (franja(); as f) {
-              <h1 class="text-2xl font-extrabold">{{ f.nombre }}</h1>
+              <h1 class="text-titulo font-extrabold">{{ f.nombre }}</h1>
               @if (f.url) {
                 <px-qr
                   [texto]="f.url"
@@ -75,14 +75,14 @@ const MARGEN_MS = 300;
                   descripcion="QR para crear tu cuenta"
                 />
                 <p class="text-muted">Escanéalo con la cámara para entrar al evento.</p>
-                <p class="text-lg font-bold" data-testid="activadas">
+                <p class="text-destacado font-bold" data-testid="activadas">
                   Activaste {{ f.registros }}
                   @if (f.tope !== null) {
                     · te quedan {{ quedan() }}
                   }
                 </p>
                 @if (f.ultimas.length > 0) {
-                  <ul class="text-muted text-sm" aria-label="Últimas cuentas">
+                  <ul class="text-muted text-secundario" aria-label="Últimas cuentas">
                     @for (u of f.ultimas; track u.at) {
                       <li>{{ u.nombre }} · {{ hace(u.at) }}</li>
                     }

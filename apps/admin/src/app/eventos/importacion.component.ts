@@ -29,12 +29,12 @@ const PLANTILLA = '\uFEFFnombre,correo,codigo\r\nValeria Quispe,valeria@example.
   template: `
     <px-tarjeta>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-xl font-bold">Importar un CSV</h2>
+        <h2 class="text-seccion font-bold">Importar un CSV</h2>
         <button type="button" pxBoton="secundario" [chico]="true" (click)="downloadPlantilla()">
           Descargar la plantilla
         </button>
       </div>
-      <p class="text-muted mt-1 text-sm">
+      <p class="text-muted mt-1 text-secundario">
         Columnas: nombre (o nombres y apellidos), correo y código. Separado por comas o punto y
         coma, hasta 5 000 filas.
       </p>
@@ -47,7 +47,7 @@ const PLANTILLA = '\uFEFFnombre,correo,codigo\r\nValeria Quispe,valeria@example.
             class="border-line hover:bg-surface2 mt-3 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors"
           >
             <span class="px-boton px-boton--secundario px-boton--chico">Elegir archivo .csv</span>
-            <span class="text-muted text-sm">Separado por comas o punto y coma</span>
+            <span class="text-muted text-secundario">Separado por comas o punto y coma</span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -67,7 +67,7 @@ const PLANTILLA = '\uFEFFnombre,correo,codigo\r\nValeria Quispe,valeria@example.
         @case ('vista') {
           @if (vista(); as v) {
             @if (v.columnas.ignoradas.length > 0) {
-              <p class="text-muted mt-3 text-sm">
+              <p class="text-muted mt-3 text-secundario">
                 Columnas que no usamos: {{ v.columnas.ignoradas.join(', ') }}.
               </p>
             }
@@ -87,7 +87,7 @@ const PLANTILLA = '\uFEFFnombre,correo,codigo\r\nValeria Quispe,valeria@example.
             </div>
             <ul class="mt-3 flex max-h-80 flex-col gap-1 overflow-y-auto">
               @for (f of filasPestana(); track f.fila) {
-                <li class="flex flex-wrap items-center gap-2 text-sm">
+                <li class="flex flex-wrap items-center gap-2 text-secundario">
                   @if (pestana() === 'revisar') {
                     <input
                       type="checkbox"
@@ -111,10 +111,10 @@ const PLANTILLA = '\uFEFFnombre,correo,codigo\r\nValeria Quispe,valeria@example.
                   }
                 </li>
               } @empty {
-                <li class="text-muted text-sm">Nada en esta pestaña.</li>
+                <li class="text-muted text-secundario">Nada en esta pestaña.</li>
               }
               @if (pestana() === 'validas' && v.totales.validas > v.validas.length) {
-                <li class="text-muted text-sm">
+                <li class="text-muted text-secundario">
                   … y {{ v.totales.validas - v.validas.length }} más.
                 </li>
               }

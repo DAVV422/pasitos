@@ -61,7 +61,7 @@ export interface PremioTarjeta {
       }
       <p class="leading-snug font-bold">
         @if (p.sponsor; as sponsor) {
-          <span class="text-muted block text-xs font-semibold" data-testid="sponsor-premio"
+          <span class="text-muted block text-etiqueta font-semibold" data-testid="sponsor-premio"
             >De {{ sponsor }}</span
           >
         }
@@ -70,7 +70,7 @@ export interface PremioTarjeta {
     </div>
 
     <div class="flex flex-col items-start gap-1.5">
-      <p class="text-points font-display text-lg font-extrabold tabular-nums">
+      <p class="text-points font-display text-destacado font-extrabold tabular-nums">
         @if (p.puntos === 0) {
           Gratis
         } @else {
@@ -78,7 +78,7 @@ export interface PremioTarjeta {
         }
       </p>
       @if (!p.agotado && p.falta > 0) {
-        <p class="text-muted text-xs">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
+        <p class="text-muted text-etiqueta">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
       }
       <ng-content select="[pxPideReto]" />
       @if (p.grupo || p.agotado || p.pocos || p.horario) {
@@ -96,10 +96,10 @@ export interface PremioTarjeta {
         </div>
       }
       @if (p.maxPorPersona) {
-        <p class="text-muted text-xs">Hasta {{ p.maxPorPersona }} por persona</p>
+        <p class="text-muted text-etiqueta">Hasta {{ p.maxPorPersona }} por persona</p>
       }
       @if (p.requiereCi) {
-        <p class="text-muted text-xs">Lleva tu carnet</p>
+        <p class="text-muted text-etiqueta">Lleva tu carnet</p>
       }
     </div>
   `,

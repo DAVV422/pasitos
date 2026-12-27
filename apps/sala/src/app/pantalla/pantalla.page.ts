@@ -66,25 +66,25 @@ function newNonce(): string {
                   <header
                     class="flex flex-wrap items-baseline justify-between gap-4 lg:flex-col lg:items-start"
                   >
-                    <p class="text-muted text-lg font-semibold">{{ e.evento.nombre }}</p>
+                    <p class="text-muted text-destacado font-semibold">{{ e.evento.nombre }}</p>
                     <div>
-                      <h1 class="font-display text-4xl font-extrabold lg:text-5xl">
+                      <h1 class="font-display text-lejos-titulo font-extrabold">
                         {{ r.nombre }}
                       </h1>
                       @if (numeroDeReto(); as n) {
                         <!-- HU-M206: cuántos retos tiene el lugar. -->
-                        <p class="text-muted text-base" data-testid="reto-de">
+                        <p class="text-muted text-lectura" data-testid="reto-de">
                           Reto {{ n.i }} de {{ n.de }}
                         </p>
                       }
                     </div>
                     <p
-                      class="text-points font-display text-4xl font-extrabold whitespace-nowrap lg:text-5xl"
+                      class="text-points font-display text-lejos-titulo font-extrabold whitespace-nowrap"
                     >
                       +{{ r.puntos }} puntos
                     </p>
                   </header>
-                  <p class="text-muted text-xl">
+                  <p class="text-muted text-lejos-texto">
                     Escanea el código QR con Pasitos para sumar tus puntos.
                   </p>
                   <div class="hidden flex-col gap-4 lg:flex">
@@ -96,10 +96,10 @@ function newNonce(): string {
                             [style.width.%]="avance()"
                           ></div>
                         </div>
-                        <p class="text-muted text-sm">Cambia en {{ restantes() }} s</p>
+                        <p class="text-muted text-secundario">Cambia en {{ restantes() }} s</p>
                       </div>
                     } @else {
-                      <p class="text-muted text-lg">Un solo uso: cambia al escanearlo</p>
+                      <p class="text-muted text-destacado">Un solo uso: cambia al escanearlo</p>
                     }
                   </div>
                 </div>
@@ -119,13 +119,15 @@ function newNonce(): string {
                           [style.width.%]="avance()"
                         ></div>
                       </div>
-                      <p class="text-muted text-sm">Cambia en {{ restantes() }} s</p>
+                      <p class="text-muted text-secundario">Cambia en {{ restantes() }} s</p>
                     </div>
                   } @else {
-                    <p class="text-muted text-lg lg:hidden">Un solo uso: cambia al escanearlo</p>
+                    <p class="text-muted text-destacado lg:hidden">
+                      Un solo uso: cambia al escanearlo
+                    </p>
                   }
                   <p
-                    class="font-display text-3xl font-extrabold tabular-nums transition-transform duration-300 lg:text-4xl"
+                    class="font-display text-lejos-subtitulo font-extrabold tabular-nums transition-transform duration-300"
                     [class.scale-125]="destello()"
                     [class.text-success]="destello()"
                     aria-live="polite"
@@ -141,14 +143,14 @@ function newNonce(): string {
         @case ('espera') {
           <section class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
             <px-icono nombre="clock" [tamano]="80" />
-            <h1 class="font-display text-5xl font-extrabold">En espera</h1>
+            <h1 class="font-display text-lejos-titulo font-extrabold">En espera</h1>
             @if (e.proximo; as p) {
-              <p class="text-2xl">
+              <p class="text-lejos-texto">
                 El próximo reto empieza a las {{ hora(p.desde) }}: {{ p.nombre }}
               </p>
             } @else {
               <!-- Para el equipo: la pantalla solo muestra retos con QR de su lugar. -->
-              <p class="text-muted max-w-xl text-lg" data-testid="sin-reto">
+              <p class="text-muted max-w-xl text-destacado" data-testid="sin-reto">
                 No hay un reto con QR activo para este lugar. Revisa en el panel que el reto sea
                 «Con QR», tenga este lugar y esté en horario.
               </p>
@@ -157,8 +159,8 @@ function newNonce(): string {
         }
         @case ('pausada') {
           <section class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <h1 class="font-display text-5xl font-extrabold">En pausa</h1>
-            <p class="text-2xl">Volvemos en un momento.</p>
+            <h1 class="font-display text-lejos-titulo font-extrabold">En pausa</h1>
+            <p class="text-lejos-texto">Volvemos en un momento.</p>
           </section>
         }
         @case ('agotado') {
@@ -167,15 +169,17 @@ function newNonce(): string {
             class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
             data-testid="reto-agotado"
           >
-            <p class="font-display text-3xl font-bold">{{ e.reto?.nombre }}</p>
-            <h1 class="font-display text-5xl font-extrabold">{{ textosAgotado.titulo }}</h1>
-            <p class="text-2xl">{{ textosAgotado.explicacion }}</p>
+            <p class="font-display text-lejos-subtitulo font-bold">{{ e.reto?.nombre }}</p>
+            <h1 class="font-display text-lejos-titulo font-extrabold">
+              {{ textosAgotado.titulo }}
+            </h1>
+            <p class="text-lejos-texto">{{ textosAgotado.explicacion }}</p>
           </section>
         }
         @default {
           <section class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <h1 class="font-display text-4xl font-extrabold">{{ e.pantalla.nombre }}</h1>
-            <p class="text-2xl">
+            <h1 class="font-display text-lejos-titulo font-extrabold">{{ e.pantalla.nombre }}</h1>
+            <p class="text-lejos-texto">
               {{
                 e.evento.estado === 'pausado'
                   ? 'Pausamos un momento.'
@@ -187,7 +191,7 @@ function newNonce(): string {
       }
     } @else {
       <section class="flex flex-1 items-center justify-center">
-        <p class="text-2xl">Cargando…</p>
+        <p class="text-lejos-texto">Cargando…</p>
       </section>
     }
     @if (estado(); as e) {

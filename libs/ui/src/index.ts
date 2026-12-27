@@ -18,3 +18,6 @@ export * from './lib/premio-tarjeta.component';
 export * from './lib/reto-tarjeta.component';
 export * from './lib/contenido-tarjetas.component';
 export * from './lib/tono';
+export * from './lib/encabezado-pagina.component';
+export * from './lib/fila.component';
+export * from './lib/destacado.component';

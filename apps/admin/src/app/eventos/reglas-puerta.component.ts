@@ -57,7 +57,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
     }
     <px-tarjeta>
       <form class="flex flex-col gap-4" (submit)="save($event)" novalidate>
-        <h2 class="text-xl font-bold">Registro en la puerta</h2>
+        <h2 class="text-seccion font-bold">Registro en la puerta</h2>
         <label class="pnl-interruptor">
           <span class="pnl-interruptor__texto">
             Registro de personas nuevas en la puerta
@@ -87,7 +87,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
             (change)="set('autoregistroActivo', !form().autoregistroActivo)"
           />
         </label>
-        <h2 class="mt-2 text-xl font-bold">Celular de los asistentes</h2>
+        <h2 class="mt-2 text-seccion font-bold">Celular de los asistentes</h2>
         <!-- HU-411. -->
         <px-campo
           etiqueta="Pedir el celular al registrarse"
@@ -107,7 +107,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
             }
           </select>
         </px-campo>
-        <h2 class="mt-2 text-xl font-bold">Carnet de identidad</h2>
+        <h2 class="mt-2 text-seccion font-bold">Carnet de identidad</h2>
         <px-campo etiqueta="Pedir el carnet al registrarse" #cci="pxCampo">
           <select [id]="cci.idControl" (change)="set('pedirCi', $any(valorDe($event)))">
             <option value="no" [selected]="form().pedirCi === 'no'">No</option>
@@ -147,7 +147,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
             />
           </px-campo>
         }
-        <h2 class="mt-2 text-xl font-bold">Puerta</h2>
+        <h2 class="mt-2 text-seccion font-bold">Puerta</h2>
         <px-campo
           etiqueta="Tope de registros del evento"
           [opcional]="true"
@@ -166,13 +166,13 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
           />
         </px-campo>
         @if (registrosPuerta() > 0) {
-          <p class="text-muted text-sm">
+          <p class="text-muted text-secundario">
             Ya hay {{ registrosPuerta() }} registros en la puerta. Un tope menor solo frena los
             siguientes.
           </p>
         }
 
-        <h2 class="mt-2 text-xl font-bold">Puntos</h2>
+        <h2 class="mt-2 text-seccion font-bold">Puntos</h2>
         <px-campo
           etiqueta="Puntos de bienvenida"
           ayuda="Se suman cuando la persona pasa por la puerta. De 0 a 1000."
@@ -239,7 +239,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
           </px-campo>
         </div>
         <!-- T-M202. -->
-        <h2 class="mt-2 text-xl font-bold">Pantallas</h2>
+        <h2 class="mt-2 text-seccion font-bold">Pantallas</h2>
         <label class="pnl-interruptor">
           <span class="pnl-interruptor__texto">
             Pedir el PIN para cambiar de reto en las pantallas
@@ -262,14 +262,14 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
     </px-tarjeta>
 
     <px-tarjeta>
-      <h2 class="mb-2 text-xl font-bold">Tope por registrador</h2>
-      <p class="text-muted mb-3 text-sm">
+      <h2 class="mb-2 text-seccion font-bold">Tope por registrador</h2>
+      <p class="text-muted mb-3 text-secundario">
         Vacío: solo cuenta el del evento. Si hay los dos, frena el primero que se alcance.
       </p>
       @for (r of registradores(); track r.id) {
         <div class="flex flex-wrap items-end gap-3 py-2">
           <span class="min-w-40 grow">{{ r.nombre ?? r.email }}</span>
-          <label class="flex flex-col text-sm">
+          <label class="flex flex-col text-secundario">
             Tope
             <input
               type="number"
@@ -283,7 +283,7 @@ const toNumero = (t: string) => (t.trim() === '' ? null : Number(t));
           </label>
         </div>
       } @empty {
-        <p class="text-muted text-sm">Todavía no hay registradores en el equipo.</p>
+        <p class="text-muted text-secundario">Todavía no hay registradores en el equipo.</p>
       }
     </px-tarjeta>
   `,

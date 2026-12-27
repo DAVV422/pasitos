@@ -12,6 +12,7 @@ import { canDo, NOMBRES_ROL } from '@pasitos/dominio';
 import { esquemaCrearEvento, NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getErrorCampo, getMensajeError, LayoutComponent, valorDe } from '@pasitos/panel';
 import {
+  EncabezadoPaginaComponent,
   AvisoComponent,
   BotonDirective,
   CampoComponent,
@@ -29,6 +30,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
   selector: 'adm-mis-eventos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EncabezadoPaginaComponent,
     DatePipe,
     RouterLink,
     LayoutComponent,
@@ -42,29 +44,26 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
   ],
   template: `
     <pnl-layout contexto="Panel" [menu]="[{ ruta: '/eventos', texto: 'Mis eventos' }]">
-      <header class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="font-display text-3xl font-extrabold">Mis eventos</h1>
-        <div class="flex flex-wrap gap-2">
-          @if (puedeComparar() && !creando()) {
-            <button
-              type="button"
-              pxBoton="secundario"
-              data-testid="modo-comparar"
-              (click)="toggleComparar()"
-            >
-              {{ comparando() ? 'Cancelar comparación' : 'Comparar' }}
-            </button>
-          }
-          @if (organizaciones().length > 0 && !creando() && !comparando()) {
-            <button type="button" pxBoton (click)="creando.set(true)">Crear evento</button>
-          }
-        </div>
-      </header>
+      <px-encabezado-pagina titulo="Mis eventos">
+        @if (puedeComparar() && !creando()) {
+          <button
+            type="button"
+            pxBoton="secundario"
+            data-testid="modo-comparar"
+            (click)="toggleComparar()"
+          >
+            {{ comparando() ? 'Cancelar comparación' : 'Comparar' }}
+          </button>
+        }
+        @if (organizaciones().length > 0 && !creando() && !comparando()) {
+          <button type="button" pxBoton (click)="creando.set(true)">Crear evento</button>
+        }
+      </px-encabezado-pagina>
 
       @if (comparando()) {
         <px-tarjeta>
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm">
+            <p class="text-secundario">
               Marca entre 2 y 4 eventos cerrados de la misma organización ({{
                 seleccionados().length
               }}/4).
@@ -85,7 +84,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
 
       @if (creando()) {
         <px-tarjeta>
-          <h2 class="mb-3 text-xl font-bold">Nuevo evento</h2>
+          <h2 class="mb-3 text-seccion font-bold">Nuevo evento</h2>
           <form class="flex flex-col gap-4" (submit)="submit($event)" novalidate>
             @if (organizaciones().length > 1) {
               <px-campo etiqueta="Organización" #co="pxCampo">
@@ -134,7 +133,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                 (fechaHora)="fin.set($event)"
               />
             </px-campo>
-            <p class="text-muted text-sm">
+            <p class="text-muted text-secundario">
               Hora de Bolivia. Queda en borrador y privado: nadie lo ve hasta que lo publiques.
             </p>
             @if (errorCrear(); as mensaje) {
@@ -191,7 +190,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                       }}</px-chip>
                     </span>
                   </div>
-                  <p class="text-muted text-sm">
+                  <p class="text-muted text-secundario">
                     {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
                     {{ evento.organizacion.nombre }} ·
                     {{ nombreRol(evento.miRol) }}
@@ -214,7 +213,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                       }}</px-chip>
                     </span>
                   </div>
-                  <p class="text-muted text-sm">
+                  <p class="text-muted text-secundario">
                     {{ evento.inicioAt | date: 'dd/MM/yyyy HH:mm' }} ·
                     {{ evento.organizacion.nombre }} ·
                     {{ nombreRol(evento.miRol) }}

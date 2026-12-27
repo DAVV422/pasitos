@@ -72,7 +72,7 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
   ],
   template: `
     @let r = reto();
-    <label class="mb-3 flex flex-col gap-1 text-sm font-semibold">
+    <label class="mb-3 flex flex-col gap-1 text-secundario font-semibold">
       Para alguien que…
       <select
         [value]="estado()"
@@ -88,7 +88,7 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
       @let pantalla = pantallaActiva();
       <adm-marco-celular class="pt-3" [attr.data-testid]="'vista-previa-' + pantalla">
         @if (pantalla === 'lista') {
-          <h2 class="text-muted text-sm font-bold uppercase">{{ grupo() }}</h2>
+          <h2 class="text-muted text-secundario font-bold uppercase">{{ grupo() }}</h2>
         } @else {
           <span class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold">
             <px-icono nombre="back" [tamano]="18" />Retos
@@ -99,14 +99,14 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
           @if (r.tipo === 'foto') {
             <span
               pxRetoAccion
-              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
             >
               <px-icono nombre="image" [tamano]="18" />Sacar foto
             </span>
           } @else if (r.tipo === 'qr') {
             <span
               pxRetoAccion
-              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-sm font-bold"
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
             >
               <px-icono nombre="scan" [tamano]="18" />Escanear
             </span>
@@ -116,12 +116,12 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
           <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces" />
           <dl class="border-line bg-surface flex flex-col gap-3 rounded-xl border p-4">
             <div>
-              <dt class="text-muted text-sm font-bold uppercase">Cómo se completa</dt>
+              <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>
               <dd>{{ como() }}</dd>
             </div>
             @if (r.lugar) {
               <div>
-                <dt class="text-muted text-sm font-bold uppercase">Dónde</dt>
+                <dt class="text-muted text-secundario font-bold uppercase">Dónde</dt>
                 <dd>
                   {{ r.lugar }} ·
                   <span class="text-points font-semibold underline">Ver en el mapa</span>
@@ -130,13 +130,13 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             }
             @if (horario(); as h) {
               <div>
-                <dt class="text-muted text-sm font-bold uppercase">Cuándo</dt>
+                <dt class="text-muted text-secundario font-bold uppercase">Cuándo</dt>
                 <dd>{{ h }}</dd>
               </div>
             }
             @if (r.sponsor; as s) {
               <div>
-                <dt class="text-muted text-sm font-bold uppercase">Sponsor</dt>
+                <dt class="text-muted text-secundario font-bold uppercase">Sponsor</dt>
                 <dd>
                   <span class="font-semibold underline">{{ s.nombre }}</span>
                 </dd>

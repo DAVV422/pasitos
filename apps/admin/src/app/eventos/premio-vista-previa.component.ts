@@ -13,7 +13,7 @@ import { MarcoCelularComponent } from './marco-celular.component';
   imports: [ChipComponent, MarcoCelularComponent, PremioTarjetaComponent],
   template: `
     <adm-marco-celular data-testid="vista-previa-premio">
-      <h2 class="text-2xl font-extrabold">Canjear</h2>
+      <h2 class="text-seccion font-extrabold">Canjear</h2>
       <ul class="grid grid-cols-2 gap-3.5">
         <li>
           <px-premio-tarjeta [premio]="premio()" [nombrePuntos]="nombrePuntos()">
