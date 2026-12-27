@@ -68,6 +68,20 @@ describe('componentes base', () => {
     expect(caja?.style.width).toBe('280px');
   });
 
+  it('el QR deja un margen de 4 módulos, y nunca menos de 16 px', async () => {
+    const fixture = TestBed.createComponent(QrComponent);
+    // 7 letras con corrección M: versión 1, de 21 módulos.
+    fixture.componentRef.setInput('texto', 'pasitos');
+    fixture.componentRef.setInput('tamano', 210);
+    await fixture.whenStable();
+    const elemento: HTMLElement = fixture.nativeElement;
+    expect(elemento.style.padding).toBe('40px');
+
+    fixture.componentRef.setInput('tamano', 42);
+    await fixture.whenStable();
+    expect(elemento.style.padding).toBe('16px');
+  });
+
   it('el estado de error muestra el código de soporte con 8 caracteres', async () => {
     const fixture = TestBed.createComponent(EstadoComponent);
     fixture.componentRef.setInput('tipo', 'error');

@@ -472,9 +472,12 @@ textarea::placeholder {
   max-width: 100%;
   box-sizing: border-box;
   line-height: 0;
-  padding: 14px;
   border-radius: var(--radio-grande);
   background: var(--qr-fondo);
+
+  /* Que el modo oscuro forzado del navegador no oscurezca el blanco: el QR dejaría de leerse.
+     Con `light` no alcanza; tiene que ser `only light`. El margen lo calcula el componente. */
+  color-scheme: only light;
   border: 1px solid var(--line);
 }
 
