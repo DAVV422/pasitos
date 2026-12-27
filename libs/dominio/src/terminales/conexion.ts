@@ -42,7 +42,7 @@ export const NOMBRES_ESTADO_CONEXION: Readonly<Record<EstadoConexion, string>> =
 export const MENSAJES_CONEXION: Readonly<Record<string, string>> = {
   ENLACE_YA_USADO: 'Este enlace ya se usó. Pide uno nuevo al organizador.',
   ENLACE_VENCIDO: 'Este enlace venció. Pide uno nuevo al organizador.',
-  TERMINAL_DESCONECTADA: 'Esta pantalla se desconectó. Pide que la conecten de nuevo.',
+  TERMINAL_DESCONECTADA: 'Se desconectó desde el panel. Pide que la conecten de nuevo.',
 };
 
 /** *Tablet Sala A* → *Tablet Sala A (2)* → *Tablet Sala A (3)*. */

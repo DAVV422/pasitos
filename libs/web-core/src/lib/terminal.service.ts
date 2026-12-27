@@ -47,6 +47,8 @@ export class TerminalService {
   readonly estado = signal<EstadoTerminal>('revisando');
   readonly terminal = signal<TerminalConectada | null>(null);
   readonly mensaje = signal<string | null>(null);
+  /** Con `error`: el enlace puede servir todavía (no había red o falló el servidor). */
+  readonly reintentable = signal(false);
   /** Con `eligiendo`: las terminales de este navegador que puede abrir la pestaña. */
   readonly opciones = signal<readonly TerminalConectada[]>([]);
 
@@ -65,6 +67,7 @@ export class TerminalService {
   ): Promise<ResultadoConexion | null> {
     this.estado.set('conectando');
     this.mensaje.set(null);
+    this.reintentable.set(false);
     try {
       let revisada: string | null = null;
       let llavePublica: LlavePublicaTerminal | undefined;
@@ -98,6 +101,7 @@ export class TerminalService {
    */
   async check(tipo: TipoTerminal): Promise<void> {
     this.estado.set('revisando');
+    this.reintentable.set(false);
     try {
       if (this.actual.id()) {
         try {
@@ -159,6 +163,8 @@ export class TerminalService {
   private setError(error: unknown): void {
     const code = error instanceof ErrorApi ? error.code : 'DESCONOCIDO';
     this.estado.set('error');
+    const status = error instanceof ErrorApi ? error.status : 0;
+    this.reintentable.set(status === 0 || status === 429 || status >= 500);
     this.mensaje.set(
       MENSAJES_CONEXION[code] ??
         (error instanceof ErrorApi ? error.detail : 'No pudimos conectar. Intenta de nuevo.'),

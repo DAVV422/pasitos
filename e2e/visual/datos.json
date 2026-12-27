@@ -1228,6 +1228,7 @@
     }
   },
   "sala": {
+    "GET /api/v1/terminales/conectadas": { "items": [] },
     "POST /api/v1/terminales/revisar": {
       "tipo": "pantalla",
       "id": "01a2b5bb-cf4c-75e9-8043-7559400b16b8",
@@ -1300,6 +1301,7 @@
     }
   },
   "mesa": {
+    "GET /api/v1/terminales/conectadas": { "items": [] },
     "POST /api/v1/terminales/conectar": {
       "tipo": "mesa",
       "id": "01a2b5bb-cf54-760a-b1d7-512bb92c8b56",

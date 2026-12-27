@@ -180,3 +180,41 @@ test('mesa: el catálogo', async ({ page }) => {
   await expect(page.getByText('Café de cortesía')).toBeVisible();
   await compare(page, '/mesa/canje', 'mesa-catalogo');
 });
+
+/** HU-M309: sin conectar, los tres pasos; en la sala se leen a 3 metros y nada se sale. */
+for (const [aplicacion, titulo] of [
+  ['sala', 'Pantalla de sala'],
+  ['mesa', 'Mesa de canje'],
+] as const) {
+  test(`${aplicacion}: sin conectar`, async ({ page }, info) => {
+    await prepare(page, aplicacion);
+    if (info.project.name === 'escritorio') {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+    }
+    await page.goto(`/${aplicacion}/`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
+    const pasos = page.getByTestId('pasos-conexion').getByRole('listitem');
+    await expect(pasos).toHaveCount(3);
+    if (aplicacion === 'sala' && info.project.name === 'escritorio') {
+      const letra = await pasos.first().evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
+      expect(letra).toBeGreaterThanOrEqual(32);
+    }
+    await compare(page, `/${aplicacion}/`, `${aplicacion}-sin-conectar`);
+    if (info.project.name === 'celular') {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const sobra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sobra).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test('sala: conectada', async ({ page }) => {
+  await prepare(page, 'sala');
+  await page.goto('/sala/conectar/enlace-de-prueba');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    'Tablet Auditorio · Auditorio principal',
+  );
+  await compare(page, '/sala/', 'sala-conectada');
+});

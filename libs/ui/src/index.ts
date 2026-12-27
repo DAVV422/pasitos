@@ -21,3 +21,4 @@ export * from './lib/tono';
 export * from './lib/encabezado-pagina.component';
 export * from './lib/fila.component';
 export * from './lib/destacado.component';
+export * from './lib/conexion.component';

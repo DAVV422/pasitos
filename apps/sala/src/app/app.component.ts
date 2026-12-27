@@ -9,7 +9,7 @@ import { EncabezadoComponent } from '@pasitos/ui';
   imports: [RouterOutlet, EncabezadoComponent],
   template: `
     <px-encabezado />
-    <main class="mx-auto flex max-w-xl flex-col gap-4 px-5 pt-6">
+    <main class="mx-auto flex max-w-xl lg:max-w-5xl flex-col gap-4 px-5 pt-6">
       <router-outlet />
     </main>
   `,

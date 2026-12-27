@@ -118,4 +118,22 @@ describe('varias terminales en el mismo navegador', () => {
     expect(await conexion).toEqual({ revisada: PANTALLA_A.id, conectada: PANTALLA_A });
     expect(llaveDe).toHaveBeenCalledWith(PANTALLA_A.id, 'registrada');
   });
+
+  it('sin red se puede reintentar con el mismo enlace; si ya se usó, no', async () => {
+    const terminal = TestBed.inject(TerminalService);
+    const sinRed = terminal.connect(ENLACE);
+    servidor.expectOne('/api/v1/terminales/conectar').error(new ProgressEvent('error'));
+    await sinRed;
+    expect(terminal.estado()).toBe('error');
+    expect(terminal.reintentable()).toBe(true);
+
+    const usado = terminal.connect(ENLACE);
+    expect(terminal.reintentable()).toBe(false);
+    servidor
+      .expectOne('/api/v1/terminales/conectar')
+      .flush({ code: 'ENLACE_YA_USADO' }, { status: 409, statusText: 'Conflict' });
+    await usado;
+    expect(terminal.mensaje()).toContain('Pide uno nuevo');
+    expect(terminal.reintentable()).toBe(false);
+  });
 });
