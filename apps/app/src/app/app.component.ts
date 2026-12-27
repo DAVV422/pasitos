@@ -6,10 +6,14 @@ import { filter, map } from 'rxjs';
 import { formatHace, formatHora } from './formato';
 import { NavegacionComponent } from './navegacion.component';
 import { PreferenciasService } from './preferencias';
+import { getMotivoSinAccion } from './retos-vista';
 import { SesionAsistente } from './sesion-asistente';
 
 /** Las pantallas sin barra: antes de tener la entrada o al perderla. */
 const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
+
+/** Las que se ordenan en columnas desde 768 px (HU-M304). */
+const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
 
 /**
  * Raíz de la app del asistente (Aplicaciones web §2, HU-308 §3 y §4): el encabezado, las franjas
@@ -20,7 +24,7 @@ const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AvisoComponent, EncabezadoComponent, NavegacionComponent, RouterOutlet],
   template: `
-    <px-encabezado />
+    <px-encabezado class="max-w-4xl" />
     @if (conBarra()) {
       @if (
         sacado() ||
@@ -28,7 +32,10 @@ const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
         cierreProximo() ||
         sesion.sinConexion()
       ) {
-        <div class="bg-bg/95 sticky top-0 z-10 mx-auto flex max-w-xl flex-col gap-2 px-5 pt-2">
+        <div
+          class="bg-bg/95 sticky top-0 z-10 mx-auto flex flex-col gap-2 px-5 pt-2"
+          [class]="ancho()"
+        >
           @if (sacado()) {
             <!-- HU-M204 §3: la sesión sigue; solo ve su historial y su saldo. -->
             <px-aviso variante="peligro" data-testid="franja-sacado"
@@ -55,7 +62,8 @@ const SIN_BARRA = /^\/(acceso|sin-acceso|anulado|sin-conexion)(\/|$)/;
       }
     }
     <main
-      class="mx-auto flex max-w-xl flex-col gap-4 px-5 pt-6"
+      class="mx-auto flex flex-col gap-4 px-5 pt-3 [&>router-outlet]:hidden"
+      [class]="ancho()"
       [class.pb-28]="conBarra()"
       [class.pb-10]="!conBarra()"
     >
@@ -88,14 +96,14 @@ export class AppComponent {
   protected readonly sacado = computed(() => this.sesion.estado()?.sacado === true);
 
   /** Por qué no se puede escanear ni canjear ahora; `null` si se puede. */
-  protected readonly motivo = computed(() => {
-    const estado = this.sesion.estado()?.evento.estado;
-    if (this.sacado()) return 'Ya no participas en este evento';
-    if (this.sesion.sinConexion()) return 'Necesitas conexión';
-    if (estado === 'pausado') return 'El evento está en pausa';
-    if (estado === 'cerrado') return 'El evento terminó';
-    if (estado !== 'en_curso') return 'El evento todavía no empezó';
-    return null;
+  protected readonly motivo = computed(() =>
+    getMotivoSinAccion(this.sesion.estado(), this.sesion.sinConexion()),
+  );
+
+  /** HU-M304: en tablet, las pantallas con tarjetas usan todo el ancho; las de leer, menos. */
+  protected readonly ancho = computed(() => {
+    if (!this.conBarra()) return 'max-w-xl';
+    return CON_COLUMNAS.test(this.ruta()) ? 'max-w-xl md:max-w-4xl' : 'max-w-xl md:max-w-2xl';
   });
 
   /**

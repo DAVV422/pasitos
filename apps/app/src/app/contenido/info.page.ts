@@ -61,13 +61,15 @@ import { SesionAsistente } from '../sesion-asistente';
             @if (info.wifi) {
               <div>
                 <h2 class="text-muted text-secundario font-bold uppercase">Wifi</h2>
-                <p class="font-semibold whitespace-pre-line select-all">{{ info.wifi }}</p>
+                <p class="font-semibold wrap-anywhere whitespace-pre-line select-all">
+                  {{ info.wifi }}
+                </p>
               </div>
             }
             @if (info.contacto) {
               <div>
                 <h2 class="text-muted text-secundario font-bold uppercase">Contacto</h2>
-                <p class="whitespace-pre-line">{{ info.contacto }}</p>
+                <p class="whitespace-pre-line wrap-anywhere">{{ info.contacto }}</p>
               </div>
             }
           </section>

@@ -18,11 +18,12 @@ interface Pestana {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconoComponent, RouterLink, RouterLinkActive],
   template: `
+    <!-- Las cinco etiquetas entran siempre en una línea: con el texto muy grande, crecen hasta donde cabe. -->
     <nav
       aria-label="Principal"
       class="border-line bg-surface fixed inset-x-0 bottom-0 z-10 border-t pb-[env(safe-area-inset-bottom)]"
     >
-      <ul class="mx-auto grid max-w-xl grid-cols-5 items-end">
+      <ul class="mx-auto grid max-w-xl grid-cols-5 md:max-w-4xl items-end">
         @for (pestana of pestanas; track pestana.ruta) {
           <li class="flex justify-center">
             @if (pestana.ruta === '/escanear') {
@@ -32,7 +33,7 @@ interface Pestana {
                 routerLinkActive="text-points font-bold"
                 #activo="routerLinkActive"
                 [attr.aria-current]="activo.isActive ? 'page' : null"
-                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-etiqueta"
+                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-[length:min(var(--texto-etiqueta),4.2vw)]"
                 [attr.aria-label]="
                   activas() ? 'Escanear código QR' : 'Escanear no disponible: ' + motivo()
                 "
@@ -57,7 +58,7 @@ interface Pestana {
                 routerLinkActive="text-points font-bold"
                 #activo="routerLinkActive"
                 [attr.aria-current]="activo.isActive ? 'page' : null"
-                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-etiqueta"
+                class="text-muted flex min-h-14 w-full flex-col items-center justify-end gap-1 pb-1.5 text-[length:min(var(--texto-etiqueta),4.2vw)]"
               >
                 <px-icono [nombre]="pestana.icono" [tamano]="22" />
                 <span>{{ pestana.texto }}</span>

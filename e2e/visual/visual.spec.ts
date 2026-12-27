@@ -66,6 +66,8 @@ const PANTALLAS_APP = [
   ['inicio', 'inicio-oscuro', 'oscuro'],
   ['retos', 'retos', 'claro'],
   ['canjear', 'canjear', 'claro'],
+  // El detalle de un reto con QR, con su botón.
+  ['retos/01a2b5bb-cf2c-7b6a-8e24-2455d54b6666', 'reto-qr', 'claro'],
   ['cuenta', 'perfil', 'claro'],
   ['cuenta', 'perfil-oscuro', 'oscuro'],
 ] as const;
@@ -76,6 +78,29 @@ for (const [ruta, nombre, tema] of PANTALLAS_APP) {
     await page.goto(`/app/${ruta}`);
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
     await compare(page, `/app/${ruta}`, `app-${nombre}`, [page.locator('px-qr')]);
+  });
+}
+
+const rutas = new Set([
+  ...PANTALLAS_APP.map(([ruta]) => ruta),
+  ...['agenda', 'historial', 'sponsors', 'info', 'mapa'],
+]);
+
+/** HU-M304: con el texto al doble, nada se sale de la pantalla. Basta en un navegador. */
+for (const ancho of [320, 768, 1024]) {
+  test(`app: sin desborde a ${ancho} px con el texto al 200 %`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'escritorio');
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await prepare(page, 'app');
+    for (const ruta of rutas) {
+      await page.goto(`/app/${ruta}`);
+      await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible();
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const sobra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sobra, `${ruta} se sale ${sobra} px`).toBeLessThanOrEqual(0);
+    }
   });
 }
 

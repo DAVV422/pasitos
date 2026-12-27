@@ -53,7 +53,7 @@ import { getEnlaceRequisito } from './enlace-requisito';
       </p>
     </div>
 
-    <a pxBoton routerLink="/escanear" class="min-h-14 text-destacado">
+    <a pxBoton routerLink="/escanear" class="min-h-14 text-destacado whitespace-normal">
       <px-icono nombre="scan" [tamano]="22" />Escanear el cobro
     </a>
 
@@ -61,7 +61,9 @@ import { getEnlaceRequisito } from './enlace-requisito';
       @if (lista.length === 0) {
         <px-estado tipo="vacio" titulo="Todavía no hay premios." />
       } @else {
-        <ul class="grid grid-cols-2 gap-3.5 sm:gap-4">
+        <ul
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-3.5 sm:gap-4 md:grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))]"
+        >
           @for (p of lista; track p.id) {
             <li>
               <!-- La misma pieza que *Ver como asistente* en el catálogo del panel. -->

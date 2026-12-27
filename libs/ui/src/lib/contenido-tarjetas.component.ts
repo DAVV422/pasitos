@@ -28,7 +28,7 @@ export interface ActividadTarjeta {
   template: `
     @let a = actividad();
     <article
-      class="flex gap-4 rounded-xl border p-4"
+      class="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border p-4"
       [class]="
         a.ahora
           ? 'border-points-fill bg-surface border-2'
@@ -38,7 +38,7 @@ export interface ActividadTarjeta {
       "
     >
       <p class="w-14 shrink-0 font-bold">{{ a.inicio }}</p>
-      <div class="flex min-w-0 flex-col gap-1">
+      <div class="flex min-w-0 flex-[1_1_9rem] flex-col gap-1">
         @if (a.ahora) {
           <px-chip variante="vivo" class="self-start">Ahora</px-chip>
         }

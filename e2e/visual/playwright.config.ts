@@ -32,6 +32,12 @@ export default defineConfig({
     // `deviceScaleFactor: 1`: las referencias pesan menos y se comparan igual de bien.
     { name: 'celular', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
     { name: 'escritorio', use: { ...devices['Desktop Chrome'] } },
+    // HU-M304: solo las pantallas del asistente, que en tablet se ordenan en columnas.
+    {
+      name: 'tablet',
+      grep: /app: /,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 }, hasTouch: true },
+    },
   ],
   webServer: {
     command: 'node ../../tools/servidor-local.mjs',
