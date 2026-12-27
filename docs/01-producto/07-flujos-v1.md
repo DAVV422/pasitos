@@ -398,6 +398,8 @@ El botón **Escanear código QR** está siempre a mano. Cómo se organiza la nav
 |---|---|
 | Ya completó el reto | *"Ya completaste este reto a las 10:31"* |
 | El QR cambió o se pausó | *"El código cambió. Escanéalo de nuevo"* |
+| Pasaron los 60 segundos de un QR bajo demanda | *"Se acabó el tiempo de este código. Pide que te muestren uno nuevo"* |
+| El operador reemplazó o anuló un QR bajo demanda | *"Este código fue cancelado. Pide que te muestren uno nuevo"* |
 | El QR de un solo uso ya lo usó otra persona | *"Este código ya fue usado"* |
 | Fuera de horario | *"Este reto se habilita a las 17:00"* |
 | El reto agotó sus premios | *"Este reto ya entregó todos sus premios"* |

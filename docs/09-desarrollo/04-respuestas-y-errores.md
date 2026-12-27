@@ -193,12 +193,17 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `ARCHIVO_CORRUPTO` | 422 | No pudimos abrir el archivo. Puede estar dañado. |
 | `ARCHIVO_INVALIDO` | 400 | El archivo no cumple los requisitos. |
 | **Retos y puntos** | | |
-| `QR_VENCIDO` | 422 | Este QR ya venció. Escanea el que se ve ahora en la pantalla. |
+| `QR_VENCIDO` | 422 | Este QR ya venció. Escanea el que se ve ahora en la pantalla. Bajo demanda (`meta.bajoDemanda`): Se acabó el tiempo de este código. Pide que te muestren uno nuevo. |
+| `QR_ANULADO` | 422 | Este código fue cancelado. Pide que te muestren uno nuevo. |
 | `QR_INVALIDO` | 422 | Este QR no es de Pasitos o no es de este evento. |
 | `RETO_YA_COMPLETADO` | 409 | Ya completaste este reto. |
 | `QR_YA_USADO` | 409 | Este código ya fue usado. |
 | `RETO_NO_DISPONIBLE` | 422 | Este reto no está activo ahora. |
 | `TOPE_ALCANZADO` | 422 | Este reto ya entregó todos sus premios. |
+| `RETO_EN_PREPARACION` | 409 | Este reto se está preparando. Intenta de nuevo en un momento. |
+| `CUPO_DE_TANDA_LLENO` | 409 | Ya entraron los primeros. ¡Más suerte en la próxima! |
+| `CODIGO_CORTO_INVALIDO` | 422 | Ese código no es correcto. Revisa el que se ve ahora en la pantalla. |
+| `CODIGO_CORTO_REPETIDO` | 409 | Escríbelo de nuevo cuando cambie. |
 | `RETO_CON_PARTICIPACIONES` | 409 | Este reto ya tiene participaciones. Puedes desactivarlo. |
 | `TOPE_NO_BAJA` | 422 | Una vez publicado, el tope de un reto solo puede subir. |
 | `TOPE_PUNTOS_PERSONA` | 422 | Llegaste al máximo de puntos de este evento. |

@@ -134,6 +134,14 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 |---|---|---|
 | **Por tiempo** (recomendado) | El QR cambia cada 15, 30 o 60 segundos. Mucha gente puede escanear el mismo mientras está vigente. Una foto del QR deja de servir enseguida | Charlas, todo un público |
 | **De un solo uso** | Gana el primero que lo escanea; la pantalla muestra uno nuevo al instante | Un stand con fila, una demo uno a uno |
+| **Bajo demanda** | La pantalla no muestra ningún QR hasta que el operador toca **Mostrar QR**. Vale para una persona y dura 60 segundos | Quien ganó una trivia en voz alta o terminó un taller |
+| **Para los primeros en llegar** | El QR cambia como el *por tiempo* y deja de valer cuando entran los primeros de la tanda (de 1 a 1000) | *"Los primeros 10 de cada taller"* |
+
+**Para los primeros en llegar:** una **tanda** nueva empieza cuando el operador toca **Generar otro** o reanuda la pantalla. No es lo mismo que el tope: el tope es el total del reto en todo el evento. Si el reto se usa una sola vez, alcanza con el tope. Si el lugar tiene varias pantallas, **cada una lleva su propia cuenta**: con 2 pantallas entran hasta el doble.
+
+**Código para escribir** (en *Avanzado*, solo en el modo *por tiempo*): **Mostrar un código para escribir** agrega debajo del QR un código de 6 letras y números que cambia junto con él, para quien no puede usar la cámara. Viene apagado: un código se comparte por mensaje más fácil que una foto. Úsalo solo si hace falta.
+
+> **Un reto nuevo con el evento ya publicado** tarda un momento en quedar registrado en Stellar. Mientras tanto no da puntos: la pantalla y la app dicen *"Este reto se está preparando"*, y el QR aparece solo cuando termina.
 
 **Retos con foto**, además:
 - **Qué foto pedir:** la instrucción que ve la persona.
