@@ -7,7 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { describeHorarioPremio, describeRequisito, getRequisitoPendiente } from '@pasitos/dominio';
+import {
+  describeHorarioPremio,
+  describeRequisito,
+  getHorarioPremio,
+  getRequisitoPendiente,
+} from '@pasitos/dominio';
 import {
   EncabezadoPaginaComponent,
   BotonDirective,
@@ -105,6 +110,7 @@ export class CanjearPage {
     const evento = this.sesion.evento();
     if (!evento) return null;
     const saldo = this.saldo();
+    const cerrado = this.sesion.estado()?.evento.estado === 'cerrado';
     const zona = this.sesion.estado()?.evento.zonaHoraria ?? 'America/La_Paz';
     const stock = new Map((this.sesion.estado()?.premios ?? []).map((p) => [p.id, p]));
     // HU-M117: los retos que la persona ya cumplió (el servidor lo vuelve a mirar al confirmar).
@@ -114,7 +120,10 @@ export class CanjearPage {
     const sponsors = new Map(evento.sponsors.map((s) => [s.id, s.nombre]));
     return evento.premios.map((p) => {
       const s = stock.get(p.id);
-      const falta = saldo !== null && p.puntos > saldo ? p.puntos - saldo : 0;
+      // Con el evento cerrado o el premio vencido ya no sirve decir cuánto falta.
+      const vencido = getHorarioPremio(p, this.ahora()) === 'ya_no';
+      const suSaldo = cerrado || vencido ? null : saldo;
+      const falta = suSaldo !== null ? Math.max(p.puntos - suSaldo, 0) : 0;
       const pendiente = getRequisitoPendiente(
         p.requisito ?? { tipo: 'ninguno' },
         cumplidos,
@@ -128,6 +137,7 @@ export class CanjearPage {
         agotado: s ? s.disponible === 0 : false,
         pocos: s?.pocos ?? false,
         falta,
+        saldo: suSaldo,
         horario: describeHorarioPremio(p, this.ahora(), zona),
         sponsor: sponsorDelPremio,
         pideReto: pendiente

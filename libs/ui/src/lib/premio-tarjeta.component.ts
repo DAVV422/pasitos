@@ -13,6 +13,11 @@ export interface PremioTarjeta {
   /** Cuántos puntos le faltan a la persona (0 si le alcanza). */
   readonly falta: number;
   /**
+   * Los puntos que tiene la persona, para la barra y *Ya te alcanza*. Sin saldo (el catálogo del
+   * panel) o si el premio ya no se puede canjear, no salen.
+   */
+  readonly saldo?: number | null;
+  /**
    * HU-M117: si pide un reto que la persona todavía no cumplió (atenúa la tarjeta). El chip con lo
    * que pide va proyectado en `[pxPideReto]`.
    */
@@ -78,11 +83,32 @@ export interface PremioTarjeta {
         }
       </p>
       @if (!p.agotado && p.falta > 0) {
-        <p class="text-muted text-etiqueta">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
+        @if (p.saldo !== undefined && p.saldo !== null) {
+          <!-- El texto de abajo dice lo mismo que la barra. -->
+          <div
+            class="bg-track h-2 w-full overflow-hidden rounded-full"
+            aria-hidden="true"
+            data-testid="barra-premio"
+          >
+            <div
+              class="bg-points-fill h-full rounded-full"
+              [style.width.%]="(p.saldo * 100) / p.puntos"
+            ></div>
+          </div>
+          <p class="text-muted text-etiqueta tabular-nums">
+            {{ p.saldo }} de {{ p.puntos }} · {{ p.falta === 1 ? 'Te falta' : 'Te faltan' }}
+            {{ p.falta }}
+          </p>
+        } @else {
+          <p class="text-muted text-etiqueta">Te faltan {{ p.falta }} {{ nombrePuntos() }}</p>
+        }
       }
       <ng-content select="[pxPideReto]" />
-      @if (p.grupo || p.agotado || p.pocos || p.horario) {
+      @if (alcanza() || p.grupo || p.agotado || p.pocos || p.horario) {
         <div class="flex flex-wrap gap-1.5 pt-0.5">
+          @if (alcanza()) {
+            <px-chip variante="ok">Ya te alcanza</px-chip>
+          }
           @if (p.grupo; as grupo) {
             <px-chip [variante]="varianteGrupo(grupo.color)">{{ grupo.nombre }}</px-chip>
           }
@@ -109,6 +135,19 @@ export class PremioTarjetaComponent {
   readonly nombrePuntos = input('puntos');
 
   protected readonly tono = computed(() => getTonoDeTexto(this.premio().nombre));
+
+  /** Solo si de verdad lo puede pedir ahora: con stock, en su horario y sin un reto pendiente. */
+  protected readonly alcanza = computed(() => {
+    const p = this.premio();
+    return (
+      typeof p.saldo === 'number' &&
+      p.puntos > 0 &&
+      p.falta === 0 &&
+      !p.agotado &&
+      !p.horario &&
+      !p.pideReto
+    );
+  });
 
   /** El color del grupo es una variante de chip (lo valida el servidor). */
   protected varianteGrupo(color: string): VarianteChip {

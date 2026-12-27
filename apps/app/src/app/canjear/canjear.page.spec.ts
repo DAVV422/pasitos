@@ -71,6 +71,7 @@ describe('Canjear: premio que pide un reto (HU-M117)', () => {
 
   beforeEach(async () => {
     sesion.estado.set(buildEstado(0));
+    sesion.evento.set(EVENTO);
     await TestBed.configureTestingModule({
       imports: [CanjearPage],
       providers: [provideRouter([]), { provide: SesionAsistente, useValue: sesion }],
@@ -99,5 +100,53 @@ describe('Canjear: premio que pide un reto (HU-M117)', () => {
     await fixture.whenStable();
     expect(html.querySelector('[data-testid="premio-p1"]')?.classList).not.toContain('px-apagado');
     expect(html.querySelector('[data-testid="premio-p1"] [data-testid="pide-reto"]')).toBeNull();
+  });
+
+  /** La tarjeta de la gorra (20 puntos) y la de la botella, que además pide un reto. */
+  async function renderCon(estado: EstadoApp, evento = EVENTO) {
+    sesion.estado.set(estado);
+    sesion.evento.set(evento);
+    const fixture = TestBed.createComponent(CanjearPage);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const tarjeta = (id: string) => html.querySelector<HTMLElement>(`[data-testid="premio-${id}"]`);
+    const barra = (id: string) =>
+      tarjeta(id)?.querySelector<HTMLElement>('[data-testid="barra-premio"] > div') ?? null;
+    return { gorra: tarjeta('p2'), botella: tarjeta('p1'), barra };
+  }
+
+  it('sin puntos suficientes: la barra y cuánto falta', async () => {
+    const { gorra, barra } = await renderCon({ ...buildEstado(0), saldo: 5 });
+    expect(barra('p2')?.style.width).toBe('25%');
+    expect(gorra?.textContent).toMatch(/5 de 20 · Te faltan\s+15/);
+    expect(gorra?.textContent).not.toContain('Ya te alcanza');
+  });
+
+  it('justo con los puntos: «Ya te alcanza», sin barra; si además pide un reto, no lo dice', async () => {
+    const { gorra, botella, barra } = await renderCon({ ...buildEstado(0), saldo: 20 });
+    expect(gorra?.textContent).toContain('Ya te alcanza');
+    expect(barra('p2')).toBeNull();
+    expect(botella?.textContent).not.toContain('Ya te alcanza');
+  });
+
+  it('agotado, vencido o con el evento cerrado: ni barra ni «Ya te alcanza»', async () => {
+    const base = buildEstado(0);
+    const agotado = { ...base, premios: [{ id: 'p2', disponible: 0, pocos: false }] };
+    const cerrado = { ...base, evento: { ...base.evento, estado: 'cerrado' } };
+    const vencido = {
+      ...EVENTO,
+      premios: EVENTO.premios.map((p) => ({ ...p, disponibleHasta: '2020-01-01T00:00:00.000Z' })),
+    };
+    for (const saldo of [5, 100]) {
+      for (const [estado, evento] of [
+        [agotado, EVENTO],
+        [cerrado, EVENTO],
+        [base, vencido],
+      ] as [EstadoApp, EventoApp][]) {
+        const { gorra, barra } = await renderCon({ ...estado, saldo }, evento);
+        expect(barra('p2')).toBeNull();
+        expect(gorra?.textContent).not.toMatch(/Ya te alcanza|Te falta/);
+      }
+    }
   });
 });
