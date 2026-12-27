@@ -66,6 +66,9 @@ function servirApp(app, rutaRelativa, respuesta) {
 }
 
 async function reenviar(destino, pedido, respuesta) {
+  // Al cerrar el navegador se corta también el pedido al API (los avisos en vivo no terminan solos).
+  const corte = new AbortController();
+  respuesta.on('close', () => corte.abort());
   try {
     const cuerpo = ['GET', 'HEAD'].includes(pedido.method ?? 'GET') ? undefined : pedido;
     const resultado = await fetch(`${destino}${pedido.url}`, {
@@ -74,13 +77,24 @@ async function reenviar(destino, pedido, respuesta) {
       body: cuerpo,
       duplex: 'half',
       redirect: 'manual',
+      signal: corte.signal,
     });
     const headers = Object.fromEntries(resultado.headers.entries());
     delete headers['content-encoding'];
     delete headers['content-length'];
     respuesta.writeHead(resultado.status, headers);
+    // Los avisos en vivo (SSE) se pasan a medida que llegan, como hace Caddy.
+    if (headers['content-type']?.startsWith('text/event-stream') && resultado.body) {
+      for await (const parte of resultado.body) respuesta.write(parte);
+      respuesta.end();
+      return;
+    }
     respuesta.end(Buffer.from(await resultado.arrayBuffer()));
   } catch {
+    if (respuesta.headersSent || respuesta.destroyed) {
+      respuesta.end();
+      return;
+    }
     respuesta.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
     respuesta.end(`No responde ${destino}.`);
   }
