@@ -211,9 +211,8 @@ assets/brand/            Logo y recursos de marca
 docs/
 ├── 01-producto/         Visión, cómo funciona, casos de uso, roadmap
 ├── 04-tecnico/          Arquitectura, libro y anclaje, rendimiento, stack, costos
-├── 05-seguridad-legal/  Amenazas, pruebas, cumplimiento, términos y privacidad
+├── 05-seguridad-legal/  Términos y privacidad
 ├── 06-diseno/           Marca, design system, pantallas y mockups
-├── 07-hackathon/        Material del hackathon (histórico)
 ├── 09-desarrollo/       Reglas de desarrollo: nomenclatura, backend, frontend, errores del API
 ├── decisiones.md        Registro de decisiones
 └── glosario.md          Términos explicados

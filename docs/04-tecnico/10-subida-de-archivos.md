@@ -2,7 +2,7 @@
 
 > **Estado:** ✅ vigente (D48, D54) · **Última revisión:** 2026-11-13
 > Cómo se reciben, validan, guardan y sirven los archivos que sube el equipo: logos, portadas, el plano del lugar, logos de sponsors, imágenes de premios y la lista de invitados en CSV. Los archivos se guardan **en el VPS**.
-> Relacionados: [Stack tecnológico](09-stack-tecnologico.md) · [Amenazas y pruebas](../05-seguridad-legal/01-amenazas-y-pruebas.md) · [Backend](../09-desarrollo/02-backend.md)
+> Relacionados: [Stack tecnológico](09-stack-tecnologico.md) · Amenazas y pruebas *(interno)* · [Backend](../09-desarrollo/02-backend.md)
 
 ## 1. Qué se puede subir
 

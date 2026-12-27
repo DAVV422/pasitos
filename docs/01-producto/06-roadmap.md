@@ -6,7 +6,7 @@
 
 | Etapa | Cuándo | Qué hacer | Objetivo | Estado |
 |---|---|---|---|---|
-| **0. Hackathon** | Octubre de 2026 | MVP en testnet, pitch, video de demo, primeras entrevistas | Probar la tesis | ✅ Hecho ([histórico](../07-hackathon/README.md)) |
+| **0. Hackathon** | Octubre de 2026 | MVP en testnet, pitch, video de demo, primeras entrevistas | Probar la tesis | ✅ Hecho |
 | **1. Pilotos comunitarios** | Primeros 3 meses después del hackathon | 3–5 eventos gratis (GDG, meetups, clubes) con los contactos del equipo | Casos reales y reportes que mostrar | En curso |
 | **2. Primeros ingresos** | Hacia el mes 6 | Vender el plan Programa a fundaciones, ecosistemas, universidades y cooperación. Postular al SCF | Primeros clientes pagos | Pendiente |
 | **3. Ferias** | Después | Saldo en dólares y cobro por transacción en ferias comerciales | Escala | Pendiente |
@@ -33,4 +33,4 @@
 
 ## 4. Antes de mainnet
 
-Checklist en [Legal y cumplimiento §3](../05-seguridad-legal/02-legal-y-cumplimiento.md#3-antes-de-mainnet).
+Checklist en Legal y cumplimiento §3 *(interno)*.

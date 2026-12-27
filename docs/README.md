@@ -12,7 +12,7 @@ Pasitos convierte la participación en un evento en **puntos que solo valen dent
 | Si eres… | Lee |
 |---|---|
 | **Nuevo en el equipo** (cualquier rol) | [Visión](01-producto/01-vision.md) → [Cómo funciona](01-producto/02-como-funciona.md) → [Flujos de la v1](01-producto/07-flujos-v1.md) → [Blockchain explicado fácil](01-producto/04-blockchain-explicado-facil.md) → [Decisiones](decisiones.md) |
-| **Desarrollador de contratos** | [Libro y anclaje](04-tecnico/07-libro-y-anclaje.md) → [Arquitectura](04-tecnico/01-arquitectura.md) → [Datos on-chain](04-tecnico/03-datos-on-chain.md) → [Amenazas y pruebas](05-seguridad-legal/01-amenazas-y-pruebas.md) |
+| **Desarrollador de contratos** | [Libro y anclaje](04-tecnico/07-libro-y-anclaje.md) → [Arquitectura](04-tecnico/01-arquitectura.md) → [Datos on-chain](04-tecnico/03-datos-on-chain.md) → Amenazas y pruebas *(interno)* |
 | **Desarrollador de backend** | [Flujos de la v1](01-producto/07-flujos-v1.md) → [Stack tecnológico](04-tecnico/09-stack-tecnologico.md) → [Reglas de desarrollo](09-desarrollo/README.md) → [Arquitectura](04-tecnico/01-arquitectura.md) → [Libro y anclaje](04-tecnico/07-libro-y-anclaje.md) → [Rendimiento](04-tecnico/08-rendimiento.md) |
 | **Desarrollador de frontend / diseño** | [Flujos de la v1](01-producto/07-flujos-v1.md) → [Reglas de desarrollo](09-desarrollo/README.md) → [Rendimiento](04-tecnico/08-rendimiento.md) → [UX y pantallas](06-diseno/03-ux-y-pantallas.md) → [Design system](06-diseno/02-design-system.md) → [Marca](06-diseno/01-marca.md) → [Brief de mockups](06-diseno/04-brief-mockups-ia.md) |
 
@@ -52,8 +52,6 @@ Pasitos convierte la participación en un evento en **puntos que solo valen dent
 ### 05 · Seguridad y legal
 | Documento | Para qué sirve | Estado |
 |---|---|---|
-| [Amenazas y pruebas](05-seguridad-legal/01-amenazas-y-pruebas.md) | Modelo de amenazas y pruebas de la v1 | Vigente (v1) |
-| [Legal y cumplimiento](05-seguridad-legal/02-legal-y-cumplimiento.md) | Checklist legal, datos, antes de mainnet | Revisión legal 🔍 |
 | [Términos y condiciones](05-seguridad-legal/03-terminos-y-condiciones.md) | Reglas de uso para asistentes y equipo, y textos cortos para la app | 📝 Borrador · revisión legal 🔍 |
 | [Política de privacidad](05-seguridad-legal/04-politica-de-privacidad.md) | Qué datos se usan, para qué, cuánto tiempo y los derechos de cada persona | 📝 Borrador · revisión legal 🔍 |
 
@@ -78,20 +76,16 @@ Pasitos convierte la participación en un evento en **puntos que solo valen dent
 | [Frontend](09-desarrollo/03-frontend.md) | Estructura Angular, componentes, estado, manejo de errores, accesibilidad | 📝 Propuesta |
 | [Respuestas y errores del API](09-desarrollo/04-respuestas-y-errores.md) | Formato de éxito y error, catálogo de códigos, idempotencia (D40) | Vigente (D40) |
 
-### 07 · Hackathon (histórico)
-| Documento | Para qué sirve | Estado |
-|---|---|---|
-| [Resumen del hackathon](07-hackathon/README.md) | Qué cambió desde el hackathon y qué falta cargar | Histórico |
-| [Plan MVP 36 horas](07-hackathon/01-plan-mvp-36h.md) | Cómo se organizó la construcción del MVP | Histórico |
-| [Pitch y video de demo](07-hackathon/02-pitch-y-demo.md) | Guion del pitch y del video | Histórico |
-
 ### Documentación interna
 
 Estos documentos **no se publican en GitHub** (están en `.gitignore`). El equipo los tiene en su copia local, con su índice en `docs/INTERNO.md`:
 - **02 · Negocio:** mercado y competencia, clientes y segmentos, modelo de ingresos y precios, plan Comunidad y economía unitaria.
 - **03 · Validación:** guía de entrevistas, hipótesis y resultados (incluye datos de personas entrevistadas).
 - **Versión piloto:** alcance, acceso del asistente y plan de implementación.
+- **05 · Seguridad y legal:** amenazas y pruebas, legal y cumplimiento (los términos y la política de privacidad sí se publican).
+- **07 · Hackathon:** material del hackathon.
 - **08 · Financiamiento:** postulaciones a fondos (Instawards, SCF).
+- **10 · Retos:** los tipos de reto, actuales y propuestos.
 
 En los documentos públicos, las referencias a estos documentos aparecen como texto marcado *(interno)*.
 

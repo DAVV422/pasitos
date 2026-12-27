@@ -41,5 +41,5 @@
 | ¿Quién guarda las cuentas de los asistentes? | En el MVP, nuestro servidor, y solo en la red de pruebas. En la versión real, cada asistente firma con su huella o Face ID. |
 | ¿Se pueden robar o revender puntos? | No hay forma de enviar puntos a otra persona: solo se canjean en el evento. |
 | ¿Los puntos son dinero? | No. No se compran, no se convierten en dinero y vencen al cierre del evento. |
-| ¿Es legal en Bolivia? | Los puntos no son dinero electrónico. El saldo en dólares (solo en ferias) se opera a través de un proveedor autorizado. Ver [legal](../05-seguridad-legal/02-legal-y-cumplimiento.md). |
+| ¿Es legal en Bolivia? | Los puntos no son dinero electrónico. El saldo en dólares (solo en ferias) se opera a través de un proveedor autorizado. Ver Legal y cumplimiento *(interno)*. |
 | ¿Y si no hay internet en el evento? | Está previsto para la versión real (vouchers firmados offline). No está en el MVP. |

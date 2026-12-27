@@ -226,7 +226,7 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
   - **los sorteos (1.4, HU-M210):** si un sorteo con premios en un evento es un *juego promocional* que necesita autorización de la Autoridad de Fiscalización del Juego (Ley 060 de Juegos de Lotería y de Azar). Por ahora los Términos §4 dejan los permisos a cargo del organizador; conviene decírselo también en el acuerdo con él;
   - si darle al organizador el **carnet completo** en las listas para sorteos necesita un consentimiento aparte, o alcanza con esta política. Lo que lo justifica: entregar el premio a la persona correcta y que el carnet ya se pedía para eso.
 
-  Ver [Legal y cumplimiento](02-legal-y-cumplimiento.md).
+  Ver Legal y cumplimiento *(interno)*.
 - **La sección 3 sale de** Acceso del asistente §6 *(interno)*. Si cambia lo que se registra, hay que actualizar esta política.
 - **El borrado a los 30 días** tiene que ser un proceso automático, verificado en las pruebas (V21).
 - **Aviso de la 1.3 (§12):** conservar las fotos más tiempo es un cambio importante. Hay que avisarlo a los asistentes de los eventos abiertos, en la app o por correo. Todavía no hay un aviso automático en la app.

@@ -7,8 +7,8 @@
 fallo=0
 
 # 1. Rutas que nunca se suben (aunque se agreguen con git add -f)
-bloqueadas='^(docs/INTERNO\.md|docs/02-negocio/|docs/03-validacion/|docs/version-piloto/|docs/08-financiamiento/|secrets/|\.stellar/|\.soroban/)|(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|\.dec\.'
-permitidas='(^|/)\.env\.example$'
+bloqueadas='^(docs/INTERNO\.md|docs/02-negocio/|docs/03-validacion/|docs/version-piloto/|docs/08-financiamiento/|docs/07-hackathon/|docs/10-retos/|docs/05-seguridad-legal/|secrets/|\.stellar/|\.soroban/)|(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|\.dec\.'
+permitidas='(^|/)\.env\.example$|^docs/05-seguridad-legal/(03-terminos-y-condiciones|04-politica-de-privacidad)\.md$'
 
 rutas=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "$bloqueadas" | grep -v -E "$permitidas")
 if [ -n "$rutas" ]; then
