@@ -27,9 +27,15 @@ async function entrarComoDuena(page: Page, email: string, password: string): Pro
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.getByRole('button', { name: 'Usar una passkey (recomendado)' }).click();
-  await page.getByRole('button', { name: 'Crear la passkey' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis eventos');
+  // Con el segundo factor activo (CI) pide crear la passkey; si no, entra directo.
+  const passkey = page.getByRole('button', { name: 'Usar una passkey (recomendado)' });
+  const misEventos = page.getByRole('heading', { level: 1, name: 'Mis eventos' });
+  await expect(passkey.or(misEventos)).toBeVisible();
+  if (await passkey.isVisible()) {
+    await passkey.click();
+    await page.getByRole('button', { name: 'Crear la passkey' }).click();
+  }
+  await expect(misEventos).toBeVisible();
 }
 
 test('dar por cumplido un reto de foto y canjear un premio a mano', async ({ page }) => {
