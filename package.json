@@ -28,6 +28,7 @@
     "stellar:cuentas": "node tools/stellar.mjs cuentas",
     "stellar:trabajo": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/stellar-trabajo.ts",
     "stellar:medir": "tsx --tsconfig tsconfig.base.json apps/trabajador/src/cli/medir-costos.ts",
+    "pasitos-verificar": "tsx --tsconfig tsconfig.base.json tools/pasitos-verificar/index.ts",
     "stellar:verificar": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/verificar.ts",
     "plataforma": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/api/src/cli/plataforma.ts",
     "sellador:rearmar": "tsx --env-file=.env --tsconfig tsconfig.base.json apps/trabajador/src/cli/rearmar-lote.ts",

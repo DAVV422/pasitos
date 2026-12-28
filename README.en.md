@@ -224,7 +224,7 @@ See [all the changes](https://github.com/DAVV422/pasitos/compare/34603ab...main)
 ## Current limits
 
 - It runs on testnet only. The worker refuses to start on mainnet.
-- `stellar:verificar` needs access to the event's database. Public verification from the browser is not available yet.
+- `stellar:verificar` needs access to the event's database. Without it, anyone can check a shared report with `pnpm pasitos-verificar <report link>`, once its sealed data is published.
 - The new challenge types have automated tests, but have not been used at a live event yet.
 
 ## Documentation

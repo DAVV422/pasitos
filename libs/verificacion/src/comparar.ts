@@ -5,6 +5,8 @@ export interface RetoAComparar {
   readonly nombre: string;
   /** Las que muestra el reporte: ya sin las anuladas. */
   readonly participaciones: number;
+  /** Personas distintas. Solo se comprueban con el detalle de los lotes. */
+  readonly personas?: number;
 }
 
 export interface ReporteAComparar {

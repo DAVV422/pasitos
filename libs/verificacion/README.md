@@ -1,10 +1,23 @@
 # @pasitos/verificacion
 
-Lee de Stellar el cierre de un evento y lo compara con su reporte (T-M411). Corre en el navegador de quien mira el reporte y en Node, **directo contra la red**: no pasa por el servidor de Pasitos.
+Comprueba un reporte contra Stellar (HU-403). Corre en el navegador de quien mira el reporte y en Node, **directo contra la red** y sin la base de Pasitos.
 
-- **Sin dependencias.** El SDK de Stellar pesa cientos de KB: `xdr.ts` lee solo los tipos que usa el contrato, y las pruebas lo comparan con el SDK.
-- **No responder no es no coincidir.** Si la red falla, el resultado es `sin_respuesta`.
+| Función | Qué hace |
+|---|---|
+| `readCierre` y `compareConCierre` | Leen el cierre del contrato y comparan los totales (T-M411) |
+| `verifyReporte` | Los siete pasos, con los lotes públicos (T-M413) |
+
+`verifyReporte` recibe de dónde leer:
+
+- **Los archivos** (`FuenteArchivos`): `createFuenteHttp` (el API) o `createFuenteArchivos` (una carpeta).
+- **El contrato** (`FuenteContrato`): `createFuenteRed` (RPC y Horizon).
+
+La usan el botón del reporte (`libs/ui`, en un Web Worker), `pnpm stellar:verificar` y [`pasitos-verificar`](../../tools/pasitos-verificar/README.md).
+
+- **Sin el SDK de Stellar,** que pesa cientos de KB: `xdr.ts` lee solo los tipos que usa el contrato, y las pruebas lo comparan con el SDK.
+- **No responder no es no coincidir.** Si la red falla, el paso queda en `sin_respuesta`. `no_disponible` es lo que no se publica para proteger a las personas.
 - **Las anuladas:** el contrato cuenta todas las participaciones y el reporte descuenta las anuladas. `selladas = reporte + anuladas`.
+- **Los textos** de cada paso se muestran tal cual. Un reto ajeno va solo con su número.
 - Al instalar una versión nueva del contrato, su hash se suma a `CODIGOS_CONOCIDOS`. Los anteriores no se quitan (D61).
 
 ## Comandos

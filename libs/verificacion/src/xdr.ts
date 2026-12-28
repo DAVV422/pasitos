@@ -186,15 +186,19 @@ export function decodeValor(base64: string): ValorContrato {
   return valor;
 }
 
-/** La entrada de la instancia que devuelve `getLedgerEntries` (`LedgerEntryData` en base64). */
-export function decodeInstancia(base64: string): InstanciaContrato {
+/** Una entrada de datos del contrato, como la devuelve `getLedgerEntries` (`LedgerEntryData`). */
+export function decodeEntrada(base64: string): { clave: ValorContrato; valor: ValorContrato } {
   const lector = new Lector(fromBase64(base64));
   if (lector.u32() !== ENTRADA_DATOS_CONTRATO) throw new Error('No son datos de un contrato');
   lector.u32(); // Extensión: siempre 0.
   readDireccion(lector);
-  readValor(lector); // La clave.
+  const clave = readValor(lector);
   lector.u32(); // La duración.
-  const valor = readValor(lector);
+  return { clave, valor: readValor(lector) };
+}
+
+export function decodeInstancia(base64: string): InstanciaContrato {
+  const { valor } = decodeEntrada(base64);
   if (!(valor instanceof InstanciaContrato)) throw new Error('No es la instancia del contrato');
   return valor;
 }
@@ -221,14 +225,35 @@ export function decodeContratoId(contratoId: string): Uint8Array {
 
 /** La clave (`LedgerKey` en base64) para pedir la instancia de un contrato. */
 export function encodeClaveInstancia(contratoId: string): string {
-  const clave = new Uint8Array(48);
-  const vista = new DataView(clave.buffer);
+  return encodeClave(contratoId, [TIPO.claveInstancia]);
+}
+
+/** La clave de `Clave::Reto(n)` o `Clave::Pantalla(n)`. */
+export function encodeClaveNumerada(
+  contratoId: string,
+  nombre: 'Reto' | 'Pantalla',
+  numero: number,
+): string {
+  const letras = new Uint8Array(Math.ceil(nombre.length / 4) * 4);
+  letras.set(new TextEncoder().encode(nombre));
+  const vista = new DataView(letras.buffer);
+  const palabras = Array.from({ length: letras.length / 4 }, (_, i) => vista.getUint32(i * 4));
+  return encodeClave(contratoId, [
+    ...[TIPO.lista, 1, 2],
+    ...[TIPO.simbolo, nombre.length, ...palabras],
+    ...[TIPO.u32, numero],
+  ]);
+}
+
+/** `LedgerKey` de un dato persistente del contrato. `clave` va en palabras de 32 bits. */
+function encodeClave(contratoId: string, clave: readonly number[]): string {
+  const bytes = new Uint8Array(40 + clave.length * 4 + 4);
+  const vista = new DataView(bytes.buffer);
   vista.setUint32(0, ENTRADA_DATOS_CONTRATO);
   vista.setUint32(4, DIRECCION_CONTRATO);
-  clave.set(decodeContratoId(contratoId), 8);
-  vista.setUint32(40, TIPO.claveInstancia);
-  vista.setUint32(44, DURACION_PERSISTENTE);
-  return toBase64(clave);
+  bytes.set(decodeContratoId(contratoId), 8);
+  [...clave, DURACION_PERSISTENTE].forEach((palabra, i) => vista.setUint32(40 + i * 4, palabra));
+  return toBase64(bytes);
 }
 
 export { toHex };

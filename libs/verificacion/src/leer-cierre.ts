@@ -1,4 +1,6 @@
+import { requestJson, SinRespuesta, type OpcionesPedido } from './pedidos';
 import {
+  decodeContratoId,
   decodeInstancia,
   decodeValor,
   encodeClaveInstancia,
@@ -42,45 +44,24 @@ export type LecturaCierre =
       readonly fuente: 'contrato' | 'historial';
       /** `null` si se leyó del historial: ahí no está el código. */
       readonly codigoConocido: boolean | null;
+      /** SHA-256 del código del contrato, para compilarlo y compararlo. */
+      readonly wasmHash?: string | null;
     }
   | { readonly estado: 'sin_cerrar' | 'no_encontrado' | 'sin_respuesta' };
 
-export interface OpcionesLectura {
+export interface OpcionesRed extends OpcionesPedido {
+  /** Otros servicios de la red, para no depender de los de siempre. */
+  readonly rpcUrl?: string;
+  readonly horizonUrl?: string;
+}
+
+export interface OpcionesLectura extends OpcionesRed {
   readonly contratoId: string;
   /** El `txHash` del cierre, para leerlo del historial si la red ya archivó el contrato. */
   readonly txCierre?: string | null;
-  readonly fetch?: typeof fetch;
-  readonly esperaMs?: number;
 }
 
-const ESPERA_MS = 10_000;
-const INTENTOS = 2;
-
-/** La red no contestó, o contestó algo que no se entiende: no dice nada sobre el reporte. */
-class SinRespuesta extends Error {}
-
-async function requestJson(
-  opciones: OpcionesLectura,
-  url: string,
-  init?: RequestInit,
-): Promise<{ status: number; cuerpo: unknown }> {
-  const pedir = opciones.fetch ?? fetch;
-  for (let intento = 1; ; intento++) {
-    try {
-      const respuesta = await pedir(url, {
-        ...init,
-        signal: AbortSignal.timeout(opciones.esperaMs ?? ESPERA_MS),
-      });
-      if (respuesta.status === 404) return { status: 404, cuerpo: null };
-      if (!respuesta.ok) throw new SinRespuesta(`HTTP ${respuesta.status}`);
-      return { status: respuesta.status, cuerpo: await respuesta.json() };
-    } catch (error) {
-      if (intento >= INTENTOS) throw new SinRespuesta(String(error));
-    }
-  }
-}
-
-const toNumero = (valor: ValorContrato | undefined): number => {
+export const toNumero = (valor: ValorContrato | undefined): number => {
   if (typeof valor !== 'number' && typeof valor !== 'bigint') {
     throw new Error('Falta un número en el cierre');
   }
@@ -89,12 +70,12 @@ const toNumero = (valor: ValorContrato | undefined): number => {
   return numero;
 };
 
-function toMapa(valor: ValorContrato | undefined): MapaContrato {
+export function toMapa(valor: ValorContrato | undefined): MapaContrato {
   if (!(valor instanceof MapaContrato)) throw new Error('El cierre no tiene la forma esperada');
   return valor;
 }
 
-function toHuella(valor: ValorContrato | undefined): string {
+export function toHuella(valor: ValorContrato | undefined): string {
   if (!(valor instanceof Uint8Array)) throw new Error('Falta la huella final');
   return toHex(valor);
 }
@@ -121,22 +102,31 @@ function readTotales(
   };
 }
 
-async function readDelContrato(opciones: OpcionesLectura): Promise<LecturaCierre | null> {
-  const { cuerpo } = await requestJson(opciones, RPC_TESTNET, {
+/** `getLedgerEntries`: las que no están (o se archivaron) no vienen. */
+export async function requestEntradas(
+  opciones: OpcionesRed,
+  claves: readonly string[],
+): Promise<readonly string[]> {
+  const cuerpo = await requestJson(opciones, opciones.rpcUrl ?? RPC_TESTNET, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       jsonrpc: '2.0',
       id: 1,
       method: 'getLedgerEntries',
-      params: { keys: [encodeClaveInstancia(opciones.contratoId)] },
+      params: { keys: claves },
     }),
   });
-  const { result } = cuerpo as { result?: { entries?: readonly { xdr: string }[] | null } };
+  const result = (cuerpo as { result?: { entries?: readonly { xdr: string }[] | null } } | null)
+    ?.result;
   if (!result) throw new SinRespuesta('El RPC respondió con un error');
-  const entrada = result.entries?.[0];
+  return (result.entries ?? []).map((entrada) => entrada.xdr);
+}
+
+async function readDelContrato(opciones: OpcionesLectura): Promise<LecturaCierre | null> {
+  const [entrada] = await requestEntradas(opciones, [encodeClaveInstancia(opciones.contratoId)]);
   if (!entrada) return null;
-  const instancia = decodeInstancia(entrada.xdr);
+  const instancia = decodeInstancia(entrada);
   const info = instancia.datos.get('Cierre');
   if (info === undefined || info === null) return { estado: 'sin_cerrar' };
   const cierre = toMapa(info);
@@ -144,6 +134,7 @@ async function readDelContrato(opciones: OpcionesLectura): Promise<LecturaCierre
     estado: 'leido',
     fuente: 'contrato',
     codigoConocido: instancia.wasmHash !== null && CODIGOS_CONOCIDOS.includes(instancia.wasmHash),
+    wasmHash: instancia.wasmHash,
     cierre: {
       cerradoAt: new Date(toNumero(cierre.get('cerrado_at')) * 1000).toISOString(),
       lotes: toNumero(cierre.get('n_final')),
@@ -159,35 +150,44 @@ interface OperacionHorizon {
   readonly parameters?: readonly { readonly value: string }[];
 }
 
+/**
+ * Con qué se llamó al contrato en una transacción, según Horizon. `null`: no existe, no entró o llamó a
+ * otro contrato o a otra función.
+ */
+export async function readInvocacion(
+  opciones: OpcionesLectura,
+  txHash: string,
+  funcion: string,
+): Promise<{ argumentos: readonly ValorContrato[]; fecha: string } | null> {
+  const horizon = opciones.horizonUrl ?? HORIZON_TESTNET;
+  const cuerpo = await requestJson(opciones, `${horizon}/transactions/${txHash}/operations`);
+  const operacion = (cuerpo as { _embedded?: { records?: readonly OperacionHorizon[] } } | null)
+    ?._embedded?.records?.[0];
+  if (!operacion?.transaction_successful || !operacion.created_at) return null;
+  const [contrato, llamada, ...argumentos] = (operacion.parameters ?? []).map((p) =>
+    decodeValor(p.value),
+  );
+  // Tiene que ser ESTE contrato, no el de otro evento.
+  const esEste =
+    contrato instanceof Uint8Array &&
+    toHex(contrato) === toHex(decodeContratoId(opciones.contratoId));
+  return esEste && llamada === funcion ? { argumentos, fecha: operacion.created_at } : null;
+}
+
 /** La transacción de `close`: sus argumentos son la huella final y los totales. */
 async function readDelHistorial(
   opciones: OpcionesLectura,
   txCierre: string,
 ): Promise<LecturaCierre> {
-  const { status, cuerpo } = await requestJson(
-    opciones,
-    `${HORIZON_TESTNET}/transactions/${txCierre}/operations`,
-  );
-  if (status === 404) return { estado: 'no_encontrado' };
-  const operacion = (cuerpo as { _embedded?: { records?: readonly OperacionHorizon[] } })._embedded
-    ?.records?.[0];
-  if (!operacion?.transaction_successful || !operacion.created_at) {
-    return { estado: 'no_encontrado' };
-  }
-  const [contrato, funcion, nFinal, huellaFinal, totales] = (operacion.parameters ?? []).map((p) =>
-    decodeValor(p.value),
-  );
-  // Tiene que ser el cierre de ESTE contrato, no el de otro evento.
-  const esperado = encodeClaveInstancia(opciones.contratoId);
-  const esEste =
-    contrato instanceof Uint8Array && atob(esperado).includes(String.fromCharCode(...contrato));
-  if (!esEste || funcion !== 'close') return { estado: 'no_encontrado' };
+  const invocacion = await readInvocacion(opciones, txCierre, 'close');
+  if (!invocacion) return { estado: 'no_encontrado' };
+  const [nFinal, huellaFinal, totales] = invocacion.argumentos;
   return {
     estado: 'leido',
     fuente: 'historial',
     codigoConocido: null,
     cierre: {
-      cerradoAt: new Date(operacion.created_at).toISOString(),
+      cerradoAt: new Date(invocacion.fecha).toISOString(),
       lotes: toNumero(nFinal),
       huellaFinal: toHuella(huellaFinal),
       ...readTotales(totales),
