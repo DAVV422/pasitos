@@ -264,6 +264,7 @@ interface BarraSponsor {
             [retos]="r.datos.porReto"
             [noSellado]="noSellado()"
             [zona]="r.datos.evento.zonaHoraria"
+            [base]="base"
           />
           @if (r.stellar.enlaceContrato; as enlace) {
             <div>
@@ -293,6 +294,8 @@ export class ReporteSponsorPage {
   private readonly titulo = inject(Title);
   private readonly meta = inject(Meta);
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
+  /** De aquí se descargan los datos sellados (HU-M430). */
+  protected readonly base = `/api/v1/publico/reportes-sponsor/${this.token}`;
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<EstadoSponsor | null>(null);

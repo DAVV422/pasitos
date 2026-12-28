@@ -1,0 +1,137 @@
+import { TestBed } from '@angular/core/testing';
+import type { EstadoPaso, ResultadoVerificacion } from '@pasitos/verificacion';
+import { VerificarDetalleComponent } from './verificar-detalle.component';
+import {
+  VERIFICAR_REPORTE,
+  type FinVerificacion,
+  type VerificarReporte,
+} from './verificar-reporte';
+
+const REPORTE = { retos: [], anuladas: new Map(), puntos: null, huellaFinal: null };
+
+function createResultado(
+  malos: Partial<Record<number, EstadoPaso>> = {},
+  cambio: Partial<ResultadoVerificacion> = {},
+): ResultadoVerificacion {
+  return {
+    estado: 'coincide',
+    pequeno: false,
+    fuente: 'contrato',
+    contrato: 'C',
+    wasmHash: null,
+    lotes: 56,
+    pasos: ([1, 2, 3, 4, 5, 6, 7] as const).map((numero) => ({
+      numero,
+      estado: malos[numero] ?? 'coincide',
+      detalle: `Detalle ${numero}`,
+    })),
+    retos: [
+      { numero: 7, participaciones: 46, conFirma: 46 },
+      { numero: 9, participaciones: 30, conFirma: 28 },
+    ],
+    ...cambio,
+  };
+}
+
+function render() {
+  const llamadas: { args: Parameters<VerificarReporte>; end: (fin: FinVerificacion) => void }[] =
+    [];
+  const verificar: VerificarReporte = (...args) =>
+    new Promise((end) => llamadas.push({ args, end }));
+  TestBed.configureTestingModule({
+    providers: [{ provide: VERIFICAR_REPORTE, useValue: verificar }],
+  });
+  const fixture = TestBed.createComponent(VerificarDetalleComponent);
+  fixture.componentRef.setInput('base', '/api/v1/publico/reportes/x');
+  fixture.componentRef.setInput('reporte', REPORTE);
+  fixture.detectChanges();
+  const html = fixture.nativeElement as HTMLElement;
+  const get = (id: string) => html.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const end = async (fin: FinVerificacion) => {
+    llamadas.at(-1)?.end(fin);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(get('detener')).toBeNull();
+    });
+  };
+  const getTexto = () => (html.textContent ?? '').replace(/\s+/g, ' ');
+  return { fixture, html, get, end, llamadas, getTexto };
+}
+
+describe('La revisión completa (HU-M430)', () => {
+  it('empieza sola, muestra el avance y termina en verde con las cuatro preguntas', async () => {
+    const { fixture, html, get, end, llamadas, getTexto } = render();
+    expect(llamadas[0]?.args[0]).toEqual({ base: '/api/v1/publico/reportes/x', reporte: REPORTE });
+    llamadas[0]?.args[1]({ fase: 'lotes', hechos: 12, total: 56 });
+    fixture.detectChanges();
+    expect(getTexto()).toContain('Revisando el sello 12 de 56');
+    await end(createResultado());
+    expect(html.querySelector('.px-aviso--ok')?.textContent).toContain('Todo coincide');
+    expect(getTexto()).toContain('Los 56 sellos de este evento son los mismos');
+    expect(html.querySelectorAll('[data-testid="preguntas"] li')).toHaveLength(4);
+    expect(get('resumen-retos')?.textContent).toBe(
+      'Los 2 retos del reporte: 76 participaciones, todas selladas. 74 con la firma de una pantalla del evento y 2 sin QR (a mano, con foto, clave o código).',
+    );
+    expect(html.querySelectorAll('[data-testid="pasos"] li')).toHaveLength(7);
+    expect(html.querySelector('details')?.open).toBe(false);
+  });
+
+  it('un evento pequeño: en verde, con su explicación, y sin nada en ámbar ni en rojo', async () => {
+    const { html, end, getTexto } = render();
+    await end(createResultado({ 5: 'no_disponible' }, { pequeno: true, retos: [] }));
+    expect(html.querySelector('.px-aviso--ok')).not.toBeNull();
+    expect(
+      html.querySelector('.px-aviso--advertencia, .px-aviso--peligro, .text-danger'),
+    ).toBeNull();
+    expect(getTexto()).toContain('menos de 30 personas, no publicamos el detalle');
+    expect(getTexto()).toContain('No se publica');
+  });
+
+  it('no coincide: en rojo, solo lo que falló, y cómo escribirnos', async () => {
+    const { html, get, end } = render();
+    await end(createResultado({ 2: 'no_coincide', 3: 'sin_respuesta' }, { estado: 'no_coincide' }));
+    const aviso = html.querySelector('.px-aviso--peligro')?.textContent ?? '';
+    expect(aviso).toContain('Detalle 2.');
+    expect(aviso).not.toContain('Detalle 3');
+    expect(html.querySelector('a[href="/#contacto"]')).not.toBeNull();
+    expect(get('preguntas')?.querySelector('li')?.textContent).toMatch(/✗\s*No/);
+    expect(get('resumen-retos')).toBeNull();
+  });
+
+  it('incompleta: en ámbar, dice si usó la copia, y se puede repetir', async () => {
+    const { html, get, end, llamadas, getTexto } = render();
+    await end(createResultado({ 1: 'sin_respuesta' }, { estado: 'parcial', fuente: 'copia' }));
+    expect(html.querySelector('.px-aviso--advertencia')).not.toBeNull();
+    expect(getTexto()).toContain('No es una comprobación independiente');
+    get('revisar')?.click();
+    expect(llamadas).toHaveLength(2);
+    await end(createResultado({ 1: 'sin_respuesta' }, { estado: 'parcial', fuente: null }));
+    // No se leyó nada de Stellar: no se dice que algo coincide.
+    expect(html.querySelector('.px-aviso')?.textContent).not.toMatch(/coincide/i);
+    get('revisar')?.click();
+    await end('sin_respuesta');
+    expect(getTexto()).toContain('no dice nada malo del reporte');
+    expect(html.querySelector('.px-aviso--peligro')).toBeNull();
+  });
+
+  it('se puede detener y seguir después; lo que llega tarde se descarta', async () => {
+    const { fixture, html, get, llamadas } = render();
+    get('detener')?.click();
+    expect(llamadas[0]?.args[2].aborted).toBe(true);
+    llamadas[0]?.end('sin_respuesta');
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(html.querySelector('.px-aviso')).toBeNull();
+    expect(get('revisar')?.textContent).toContain('Seguir con la revisión completa');
+    get('revisar')?.click();
+    expect(llamadas).toHaveLength(2);
+    fixture.destroy();
+    expect(llamadas[1]?.args[2].aborted).toBe(true);
+  });
+
+  it('sin los datos publicados no muestra nada', async () => {
+    const { end, getTexto } = render();
+    await end('sin_detalle');
+    expect(getTexto().trim()).toBe('');
+  });
+});

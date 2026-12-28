@@ -163,6 +163,7 @@ import { ReportesApi } from './reportes-api.service';
               [puntos]="r.datos.puntos"
               [noSellado]="noSellado()"
               [zona]="r.datos.evento.zonaHoraria"
+              [base]="'/api/v1/eventos/' + eventoId() + '/reporte'"
             />
             <adm-reporte-descargas
               [sinQr]="!r.publico && r.compartible"

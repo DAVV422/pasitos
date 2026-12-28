@@ -542,6 +542,15 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 
 El botón aparece cuando el cierre ya está en Stellar.
 
+**La revisión completa:** si los datos sellados del evento están publicados, sigue sola después de los totales. Descarga los movimientos **sin nombres** y comprueba que son los que se sellaron, que los QR los firmaron las pantallas del evento, que se respetaron los límites y que los números del reporte salen de ahí. Tarda unos segundos y se puede **Detener**.
+
+- **Todo coincide:** nadie agregó, borró ni cambió una participación después de su sello.
+- **Menos de 30 personas:** también sale en verde, sin el detalle. Con tan poca gente, un horario alcanzaría para reconocer a alguien.
+- **Verificación incompleta:** la red no respondió por una parte. Toca **Revisar de nuevo**.
+- **Sin QR:** las participaciones dadas a mano, con foto, clave o código están selladas, pero no llevan la firma de una pantalla. No es un error.
+
+**Si una organización te pregunta qué prueba:** que los datos no cambiaron después de sellarse, cada pocos minutos durante el evento. No prueba lo que pasó antes de cada sello ni los nombres de los retos. Si quiere comprobarlo sin usar nuestra página, puede correr el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md).
+
 ## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
 
 Para sortear un premio, descarga en Excel la lista de quienes pueden participar, con su **nombre, correo, carnet completo y celular**. Se puede en cualquier momento, también con el evento cerrado. Lo pueden hacer tú y tu coorganizador.

@@ -251,6 +251,7 @@ interface BarraSimple {
           [retos]="r.datos.porReto"
           [noSellado]="noSellado()"
           [zona]="r.datos.evento.zonaHoraria"
+          [base]="'/api/v1/eventos/' + eventoId() + '/reporte/sponsors/' + sponsorId"
         />
       </div>
 
@@ -315,7 +316,7 @@ export class ReporteSponsorPage implements OnInit {
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
-  private readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
+  protected readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
 
   protected readonly umbralPequeno = UMBRAL_EVENTO_PEQUENO;
   protected readonly reporte = signal<ReporteSponsorPanel | null>(null);

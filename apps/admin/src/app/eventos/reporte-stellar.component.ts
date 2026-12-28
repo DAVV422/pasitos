@@ -34,6 +34,7 @@ import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } fr
         [puntos]="puntos()"
         [noSellado]="noSellado()"
         [zona]="zona()"
+        [base]="base()"
       />
       @if (stellar().enlaceContrato; as enlace) {
         <a class="underline" [href]="enlace" target="_blank" rel="noopener"
@@ -57,4 +58,6 @@ export class ReporteStellarComponent {
   readonly puntos = input<DatosReporte['puntos'] | null>(null);
   readonly noSellado = input.required<readonly string[]>();
   readonly zona = input.required<string>();
+  /** La ruta del reporte en el API, para revisar los datos sellados (HU-M430). */
+  readonly base = input.required<string>();
 }

@@ -80,11 +80,20 @@ AL CIERRE
 
 ## 5. Cómo se verifica
 
-La página **Verificar este reporte** (y un script abierto que hace lo mismo) sigue estos pasos:
-1. Lee del contrato las huellas, los topes y las llaves públicas de las pantallas.
-2. Descarga los lotes públicos y **recalcula cada huella**. Tienen que coincidir con las de Stellar.
-3. Revisa la **firma de la pantalla** en cada movimiento con QR.
-4. Comprueba que **ningún ID anónimo repita un reto** más veces de las permitidas, y que **las sumas den los totales del reporte**.
+El botón **Comprobar en Stellar** del reporte (y el programa abierto [`pasitos-verificar`](../../tools/pasitos-verificar/README.md), que usa el mismo código, `libs/verificacion`) sigue estos pasos, sin la base de Pasitos:
+1. Lee el contrato: que esté cerrado y que su código sea uno de los publicados.
+2. Descarga los lotes públicos y **recalcula la raíz** de cada uno.
+3. Encadena las huellas desde la génesis hasta la **huella final** del contrato.
+4. Compara cada lote con lo que recibió **su transacción** en Stellar, según Horizon.
+5. Revisa la **firma de la pantalla** en cada movimiento con QR, con las llaves del contrato.
+6. Comprueba los topes, las **veces por persona** (salvo en los retos de conexión) y el check-in.
+7. Comprueba que **las sumas den los totales** del cierre y los del reporte más las anuladas.
+
+Cada paso *coincide*, *no coincide*, *no se publica* o *no se pudo revisar*. Solo *no coincide* es una falla.
+
+**Los lotes se publican al cerrar** (T-M412), en `publicos/<organización>/<evento>/lotes/`. Los entrega el API a quien tiene el enlace del reporte, mientras se comparta y con `LOTES_PUBLICOS=si`. Los de eventos ya cerrados se escriben con `pnpm lotes:publicar`, que se puede repetir. Un lote que no da su raíz, o con un motivo de ajuste fuera de la lista, no se publica y avisa (`LOTE_NO_PUBLICABLE`).
+
+**La copia de Pasitos** (`evidencia-stellar.json`) se usa solo si la red ya no tiene el contrato. El resultado queda incompleto y lo dice: no es una comprobación independiente.
 
 **Prueba de inclusión:** el celular de cada asistente guarda una prueba corta (unos 10 hashes) de que su movimiento está en un lote sellado. Con ella, la app muestra *"Tu participación está en el reporte ✓"*.
 

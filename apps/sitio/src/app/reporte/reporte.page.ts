@@ -361,6 +361,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             [puntos]="r.datos.puntos"
             [noSellado]="noSellado()"
             [zona]="r.datos.evento.zonaHoraria"
+            [base]="base"
           />
           @if (r.stellar.huellaFinal; as huella) {
             <div class="text-muted flex flex-col gap-1 text-secundario">
@@ -419,6 +420,8 @@ export class ReportePage {
   private readonly titulo = inject(Title);
   private readonly meta = inject(Meta);
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
+  /** De aquí se descargan los datos sellados (HU-M430). */
+  protected readonly base = `/api/v1/publico/reportes/${this.token}`;
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<Estado | null>(null);

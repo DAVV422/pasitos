@@ -8,9 +8,15 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { formatMiles, type StellarReporte } from '@pasitos/dominio';
-import type { LecturaCierre, PuntosSellados, RetoAComparar } from '@pasitos/verificacion';
+import type {
+  LecturaCierre,
+  PuntosSellados,
+  ReporteAComparar,
+  RetoAComparar,
+} from '@pasitos/verificacion';
 import { AvisoComponent } from './aviso.component';
 import { BotonDirective } from './boton.directive';
+import { VerificarDetalleComponent } from './verificar-detalle.component';
 
 /** La librería que lee Stellar. Se descarga al tocar el botón, no antes (HU-M427 §1). */
 export const CARGAR_VERIFICACION = new InjectionToken<
@@ -35,7 +41,7 @@ interface Lectura {
 @Component({
   selector: 'px-comprobar-stellar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, BotonDirective],
+  imports: [AvisoComponent, BotonDirective, VerificarDetalleComponent],
   host: { class: 'block', 'data-testid': 'comprobar-stellar' },
   template: `
     @if (disponible()) {
@@ -80,6 +86,11 @@ interface Lectura {
           }}</px-aviso>
         }
       </div>
+      @if (base(); as ruta) {
+        @if (lectura() && lectura()?.resultado?.estado !== 'sin_cerrar') {
+          <px-verificar-detalle [base]="ruta" [reporte]="reporte()" />
+        }
+      }
       @if (comparacion()) {
         <table class="mt-3 w-full text-left text-secundario max-sm:block" role="table">
           <caption class="px-sr-only">
@@ -145,6 +156,8 @@ export class ComprobarStellarComponent {
   readonly puntos = input<PuntosSellados | null>(null);
   readonly noSellado = input<readonly string[]>([]);
   readonly zona = input.required<string>();
+  /** HU-M430: la ruta del reporte en el API. Con ella, después de los totales revisa los datos sellados. */
+  readonly base = input<string | null>(null);
 
   private readonly cargar = inject(CARGAR_VERIFICACION);
   /** Se descartan si el componente pasa a mostrar otro contrato. */
@@ -165,16 +178,26 @@ export class ComprobarStellarComponent {
     );
   });
 
-  protected readonly comparacion = computed(() => {
-    const lectura = this.lectura();
-    if (lectura?.resultado.estado !== 'leido' || !lectura.comparar) return null;
+  protected readonly reporte = computed<ReporteAComparar>(() => {
     const { anuladas = [], huellaFinal } = this.stellar();
-    return lectura.comparar(lectura.resultado.cierre, {
-      retos: this.retos(),
+    return {
+      // Solo lo que se compara: el resto del reporte no hace falta en el Web Worker.
+      retos: this.retos().map(({ numero, nombre, participaciones, personas }) => ({
+        numero,
+        nombre,
+        participaciones,
+        ...(personas === undefined ? {} : { personas }),
+      })),
       anuladas: new Map(anuladas.map((a) => [a.numero, a.total])),
       puntos: this.puntos(),
       huellaFinal,
-    });
+    };
+  });
+
+  protected readonly comparacion = computed(() => {
+    const lectura = this.lectura();
+    if (lectura?.resultado.estado !== 'leido' || !lectura.comparar) return null;
+    return lectura.comparar(lectura.resultado.cierre, this.reporte());
   });
 
   protected readonly filas = computed(() => {
