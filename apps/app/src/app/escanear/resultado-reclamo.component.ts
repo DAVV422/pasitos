@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AvisoComponent, BotonDirective, EstadoComponent, IconoComponent } from '@pasitos/ui';
 import { SesionAsistente } from '../sesion-asistente';
 import { ReclamoService } from './reclamo.service';
@@ -37,6 +37,29 @@ import { ReclamoService } from './reclamo.service';
           </section>
         }
       }
+      @case ('fuera_de_orden') {
+        @if (fueraDeOrden(); as f) {
+          <!-- T-M403 §6 -->
+          <section class="flex flex-col gap-4 pt-6" data-testid="fuera-de-orden" role="alert">
+            <h1 class="text-titulo font-extrabold">¿Sigues la ruta?</h1>
+            <px-aviso variante="advertencia">{{ f.mensaje }}</px-aviso>
+            <button pxBoton type="button" class="min-h-14 whitespace-normal" (click)="follow()">
+              Seguir la ruta
+            </button>
+            <button
+              pxBoton="secundario"
+              type="button"
+              class="min-h-14 whitespace-normal"
+              (click)="reclamos.claimFueraDeOrden(f.prueba)"
+            >
+              Aceptar los puntos y perder la ruta
+            </button>
+            <p class="text-muted text-secundario">
+              Si sigues la ruta, no pierdes nada: vuelve a este reto cuando te toque.
+            </p>
+          </section>
+        }
+      }
       @case ('error') {
         @if (error(); as e) {
           <section class="flex flex-col gap-4 pt-6" data-testid="error-reclamo">
@@ -56,11 +79,22 @@ import { ReclamoService } from './reclamo.service';
 export class ResultadoReclamoComponent {
   protected readonly reclamos = inject(ReclamoService);
   protected readonly sesion = inject(SesionAsistente);
+  private readonly router = inject(Router);
   readonly otro = output<void>();
 
   protected ganado() {
     const r = this.reclamos.resultado();
     return r?.tipo === 'ganado' ? r.reclamo : null;
+  }
+
+  protected fueraDeOrden() {
+    const r = this.reclamos.resultado();
+    return r?.tipo === 'fuera_de_orden' ? r : null;
+  }
+
+  protected follow(): void {
+    this.reclamos.reset();
+    void this.router.navigate(['/retos']);
   }
 
   protected error() {

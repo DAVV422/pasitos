@@ -1,4 +1,5 @@
 import {
+  formatRutaSponsor,
   formatComparacionSponsor,
   getComparacionSponsor,
   toReporteSponsorPublico,
@@ -152,5 +153,17 @@ describe('reporte por sponsor (HU-M113, HU-M114)', () => {
     ).toEqual([{ nombre: 'VIP', presentes: 6 }]);
     expect(toGruposSponsor(porGrupo, [reto])).toEqual([]);
     expect(toGruposSponsor(null, [{ ...reto, grupo: 'VIP' }])).toBeNull();
+  });
+
+  it('formatRutaSponsor (HU-M406)', () => {
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 0 })).toBe(
+      'Nadie completó «Ruta» todavía.',
+    );
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 1 })).toBe(
+      '1 persona completó «Ruta».',
+    );
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 62 })).toBe(
+      '62 personas completaron «Ruta».',
+    );
   });
 });

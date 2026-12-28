@@ -220,6 +220,8 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
           }
         : null;
 
+    // T-M403: ganó una ruta sin escanear nada: la app se lo muestra en cualquier pantalla.
+    case 'ruta.completada':
     case 'foto.revisada':
       return suscriptor.tipo === 'asistente' &&
         suscriptor.asistenteId === texto(payload, 'asistenteId')

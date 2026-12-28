@@ -29,6 +29,7 @@ export * from './retos/codigo-corto';
 export * from './retos/sponsor-en-nombre';
 export * from './retos/agotado';
 export * from './retos/orden';
+export * from './retos/ruta';
 export * from './grupos/grupos';
 export * from './puntos/motivos-ajuste';
 export * from './alertas/reglas';

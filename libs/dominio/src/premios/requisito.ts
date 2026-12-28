@@ -20,7 +20,12 @@ export interface RetoRequisito {
   readonly id: string;
   readonly nombre: string;
   readonly sponsorId: string | null;
+  /** HU-M404: un reto que la persona todavía no descubrió. Su nombre no sale en ningún texto. */
+  readonly oculto?: boolean;
 }
+
+/** El nombre de un reto que la persona todavía no descubrió. */
+export const NOMBRE_RETO_OCULTO = 'un reto que todavía no descubriste';
 
 /** Lo que le falta a la persona: los retos de entre los que puede elegir, o los que debe todos. */
 export interface RequisitoPendiente {
@@ -57,9 +62,14 @@ export function getRequisitoPendiente(
   if (requisito.tipo === 'reto_del_sponsor') {
     const delSponsor = retosDelEvento.filter((r) => r.sponsorId === requisito.sponsorId);
     if (delSponsor.some((r) => retosCumplidos.has(r.id))) return null;
-    return { tipo: requisito.tipo, faltan: delSponsor.map(({ id, nombre }) => ({ id, nombre })) };
+    return {
+      tipo: requisito.tipo,
+      faltan: delSponsor.filter((r) => !r.oculto).map(({ id, nombre }) => ({ id, nombre })),
+    };
   }
-  const nombres = new Map(retosDelEvento.map((r) => [r.id, r.nombre]));
+  const nombres = new Map(
+    retosDelEvento.map((r) => [r.id, r.oculto ? NOMBRE_RETO_OCULTO : r.nombre]),
+  );
   const faltan = requisito.retoIds
     .filter((id) => !retosCumplidos.has(id))
     .map((id) => ({ id, nombre: nombres.get(id) ?? 'un reto' }));
@@ -68,7 +78,7 @@ export function getRequisitoPendiente(
 
 /** `«A»`, `«A» y «B»`, `«A», «B» y «C»`. */
 function joinNombres(nombres: readonly string[]): string {
-  const citados = nombres.map((n) => `«${n}»`);
+  const citados = nombres.map((n) => (n === NOMBRE_RETO_OCULTO ? n : `«${n}»`));
   return citados.length <= 1
     ? (citados[0] ?? '')
     : `${citados.slice(0, -1).join(', ')} y ${citados[citados.length - 1]}`;

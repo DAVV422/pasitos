@@ -1,7 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
   actividades,
   eventos,
+  grupos,
   lugares,
   preguntasFrecuentes,
   premios,
@@ -18,6 +19,27 @@ import { mapGruposDelEvento, whereParaLaPersona } from '../grupos/grupos-de';
 export interface GrupoApp {
   readonly nombre: string;
   readonly color: string;
+}
+
+/** La definición de un reto: la app la junta con su estado de `GET /app/estado`. */
+export interface RetoApp {
+  readonly id: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly enlaces: readonly EnlaceReto[];
+  readonly puntos: number;
+  readonly tipo: string;
+  readonly lugar: string | null;
+  readonly lugarId: string | null;
+  readonly sponsorId: string | null;
+  readonly grupo: GrupoApp | null;
+  /** HU-322: en los retos con foto. */
+  readonly instruccionFoto: string | null;
+  readonly permiteGaleria: boolean;
+  readonly autorizacionUso: string;
+  readonly intentosMax: number;
+  readonly disponibleDesde: string | null;
+  readonly disponibleHasta: string | null;
 }
 
 /**
@@ -62,25 +84,7 @@ export interface EventoApp {
     readonly lugarId: string | null;
   }[];
   readonly preguntas: readonly { readonly pregunta: string; readonly respuesta: string }[];
-  readonly retos: readonly {
-    readonly id: string;
-    readonly nombre: string;
-    readonly descripcion: string | null;
-    readonly enlaces: readonly EnlaceReto[];
-    readonly puntos: number;
-    readonly tipo: string;
-    readonly lugar: string | null;
-    readonly lugarId: string | null;
-    readonly sponsorId: string | null;
-    readonly grupo: GrupoApp | null;
-    /** HU-322: en los retos con foto. */
-    readonly instruccionFoto: string | null;
-    readonly permiteGaleria: boolean;
-    readonly autorizacionUso: string;
-    readonly intentosMax: number;
-    readonly disponibleDesde: string | null;
-    readonly disponibleHasta: string | null;
-  }[];
+  readonly retos: readonly RetoApp[];
   readonly premios: readonly {
     readonly id: string;
     readonly nombre: string;
@@ -108,6 +112,49 @@ export interface EventoApp {
     readonly retoId: string | null;
     readonly descripcion: string | null;
   }[];
+}
+
+/**
+ * HU-M404 §4: un reto que nunca se activó no llega a ningún celular. Uno que se desactivó después,
+ * sí: la app lo muestra como no disponible.
+ */
+export const seActivoAlgunaVez = sql`(${retos.estado} = 'activo' or ${retos.entregados} > 0 or ${retos.topeEnStellar} is not null)`;
+
+/** La definición de los retos del evento que cumplen `filtro`. */
+export async function listRetosApp(
+  tx: Tx,
+  eventoId: string,
+  filtro: SQL | undefined,
+): Promise<RetoApp[]> {
+  const filas = await tx
+    .select({
+      id: retos.id,
+      nombre: retos.nombre,
+      descripcion: retos.descripcion,
+      enlaces: retos.enlaces,
+      puntos: retos.puntos,
+      tipo: retos.tipo,
+      lugar: lugares.nombre,
+      lugarId: retos.lugarId,
+      sponsorId: retos.sponsorId,
+      grupo: { nombre: grupos.nombre, color: grupos.color },
+      instruccionFoto: retos.instruccionFoto,
+      permiteGaleria: retos.permiteGaleria,
+      autorizacionUso: retos.autorizacionUso,
+      intentosMax: retos.intentosMax,
+      disponibleDesde: retos.disponibleDesde,
+      disponibleHasta: retos.disponibleHasta,
+    })
+    .from(retos)
+    .leftJoin(lugares, eq(lugares.id, retos.lugarId))
+    .leftJoin(grupos, eq(grupos.id, retos.grupoId))
+    .where(and(eq(retos.eventoId, eventoId), seActivoAlgunaVez, filtro))
+    .orderBy(retos.numero);
+  return filas.map((reto) => ({
+    ...reto,
+    disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
+    disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
+  }));
 }
 
 /**
@@ -142,29 +189,12 @@ export async function getEventoApp(
   }
   const [filasRetos, filasPremios, filasAgenda, filasLugares, filasSponsors, filasPreguntas] =
     await Promise.all([
-      tx
-        .select({
-          id: retos.id,
-          nombre: retos.nombre,
-          descripcion: retos.descripcion,
-          enlaces: retos.enlaces,
-          puntos: retos.puntos,
-          tipo: retos.tipo,
-          lugar: lugares.nombre,
-          lugarId: retos.lugarId,
-          sponsorId: retos.sponsorId,
-          grupoId: retos.grupoId,
-          instruccionFoto: retos.instruccionFoto,
-          permiteGaleria: retos.permiteGaleria,
-          autorizacionUso: retos.autorizacionUso,
-          intentosMax: retos.intentosMax,
-          disponibleDesde: retos.disponibleDesde,
-          disponibleHasta: retos.disponibleHasta,
-        })
-        .from(retos)
-        .leftJoin(lugares, eq(lugares.id, retos.lugarId))
-        .where(and(eq(retos.eventoId, eventoId), whereParaLaPersona(retos.grupoId, grupoIds)))
-        .orderBy(retos.numero),
+      // HU-M404: los ocultos van por persona, en `GET /app/estado`; esta respuesta es de todos.
+      listRetosApp(
+        tx,
+        eventoId,
+        and(whereParaLaPersona(retos.grupoId, grupoIds), eq(retos.oculto, false)),
+      ),
       tx
         .select({
           id: premios.id,
@@ -197,10 +227,14 @@ export async function getEventoApp(
           finAt: actividades.finAt,
           lugar: lugares.nombre,
           expositor: actividades.expositor,
-          retoId: actividades.retoId,
+          // El reto de una actividad, si se puede ver.
+          retoId: sql<
+            string | null
+          >`case when not coalesce(${retos.oculto}, false) then ${actividades.retoId} end`,
           descripcion: actividades.descripcion,
         })
         .from(actividades)
+        .leftJoin(retos, eq(retos.id, actividades.retoId))
         .leftJoin(lugares, eq(lugares.id, actividades.lugarId))
         .where(eq(actividades.eventoId, eventoId))
         .orderBy(actividades.inicioAt, actividades.id),
@@ -270,12 +304,7 @@ export async function getEventoApp(
       logoUrl: logoArchivoId ? getUrlArchivo(logoArchivoId, '400') : null,
     })),
     preguntas: filasPreguntas,
-    retos: filasRetos.map(({ grupoId, ...reto }) => ({
-      ...reto,
-      grupo: toGrupo(grupoId),
-      disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
-      disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
-    })),
+    retos: filasRetos,
     premios: filasPremios.map(({ imagenArchivoId, grupoId, ...premio }) => ({
       ...premio,
       requisito: requisitos.get(premio.id) ?? { tipo: 'ninguno' },

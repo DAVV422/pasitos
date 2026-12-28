@@ -1,5 +1,7 @@
 export * from './libro.repository';
 export * from './libro.service';
+export * from './rutas.repository';
+export * from './rutas.service';
 export * from './semillas/movimientos-prueba';
 export * from './cierre';
 export * from './reporte';

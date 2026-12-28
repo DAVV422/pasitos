@@ -13,6 +13,7 @@ import {
 } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
 import type { DatosGrupo } from '@pasitos/dominio/esquemas';
+import { notifyRutaCambiada } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -184,6 +185,10 @@ export class GruposService {
         await this.record(tx, contexto, 'grupo.agregar', { id, nombre: grupo.nombre }, undefined, {
           asistentes: agregados,
         });
+        // T-M403 §5: con el grupo pueden contar otros retos en sus rutas.
+        for (const asistenteId of nuevos) {
+          await notifyRutaCambiada(tx, contexto.eventoId, { asistenteId });
+        }
         await this.notify(tx, contexto.eventoId);
       }
       return resultado;
@@ -213,6 +218,7 @@ export class GruposService {
           asistente: persona?.codigo ?? null,
         },
       );
+      await notifyRutaCambiada(tx, contexto.eventoId, { asistenteId });
       await this.notify(tx, contexto.eventoId);
     });
   }

@@ -56,6 +56,22 @@ describe('Ciclo de vida del evento (HU-205)', () => {
     expect(lista.items.find((i) => i.clave === 'retos')?.ok).toBe(false);
   });
 
+  it('HU-M404: los retos inactivos avisan y no frenan la publicación', () => {
+    const lista = buildListaChequeo({
+      ...BASE,
+      retos: [
+        ...BASE.retos,
+        { nombre: 'Trivia', tipo: 'qr', activo: false, tienePantalla: false, enHorario: true },
+      ],
+    });
+    expect(lista.completa).toBe(true);
+    expect(lista.items.find((i) => i.clave === 'retos_inactivos')).toMatchObject({
+      ok: true,
+      aviso: true,
+    });
+    expect(buildListaChequeo(BASE).items.some((i) => i.clave === 'retos_inactivos')).toBe(false);
+  });
+
   it('crear: fechas en orden, hasta 7 días y zona horaria conocida', () => {
     const bien = {
       nombre: 'Meetup',

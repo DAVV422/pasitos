@@ -7,6 +7,7 @@ import {
   mesas,
   organizaciones,
   retos,
+  rutaRetos,
   withOrganizacion,
   type Db,
 } from '@pasitos/db';
@@ -81,6 +82,42 @@ export async function createReto(
     throw new Error('No se creó el reto');
   }
   return fila;
+}
+
+/** Una ruta de esos retos, en ese orden. */
+export async function createRuta(
+  app: Db,
+  organizacionId: string,
+  eventoId: string,
+  retoIds: readonly string[],
+  datos: Partial<typeof retos.$inferInsert> & { obligatorios?: readonly string[] } = {},
+): Promise<string> {
+  const { obligatorios = [], ...columnas } = datos;
+  const id = uuidv7();
+  await withOrganizacion(app, organizacionId, async (tx) => {
+    await tx.insert(retos).values({
+      nombre: 'Ruta de prueba',
+      puntos: 50,
+      topeTotal: 100,
+      reglaRuta: 'seleccion',
+      ...columnas,
+      tipo: 'ruta',
+      id,
+      organizacionId,
+      eventoId,
+    });
+    if (retoIds.length === 0) return;
+    await tx.insert(rutaRetos).values(
+      retoIds.map((retoId, orden) => ({
+        organizacionId,
+        rutaId: id,
+        retoId,
+        orden,
+        obligatorio: obligatorios.includes(retoId),
+      })),
+    );
+  });
+  return id;
 }
 
 export async function createAsistente(

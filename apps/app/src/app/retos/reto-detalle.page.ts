@@ -12,6 +12,7 @@ import { getComoSeCompleta, getMotivoSinAccion, getRetosVista } from '../retos-v
 import { SesionAsistente } from '../sesion-asistente';
 import { FotoRetoComponent } from './foto-reto.component';
 import { RetoTarjetaComponent } from './reto-tarjeta.component';
+import { RutaPasaporteComponent } from './ruta-pasaporte.component';
 
 /**
  * El detalle de un reto (`/retos/:id`, HU-309 §2): su estado, cómo se completa, dónde, cuándo y de
@@ -28,6 +29,7 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
     RetoDescripcionComponent,
     RetoTarjetaComponent,
     RouterLink,
+    RutaPasaporteComponent,
   ],
   template: `
     <a routerLink="/retos" class="text-muted inline-flex min-h-11 items-center gap-1 font-semibold">
@@ -42,6 +44,15 @@ import { RetoTarjetaComponent } from './reto-tarjeta.component';
       <app-reto-tarjeta [reto]="r" [zona]="zona" [accion]="false" [enlace]="false" />
       <!-- La misma pieza que *Ver como asistente* en el panel. -->
       <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces ?? []" />
+      @if (r.estadoPersona.ruta) {
+        <section
+          class="border-line bg-surface rounded-xl border p-4"
+          aria-label="Tu pasaporte"
+          data-testid="pasaporte"
+        >
+          <app-ruta-pasaporte [reto]="r" />
+        </section>
+      }
       <!-- HU-M303: una sola acción, y solo si todavía se puede hacer. -->
       @if (r.estadoPersona.estado === 'disponible') {
         @if (hasQr(r)) {

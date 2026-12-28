@@ -41,6 +41,8 @@ export interface ResultadoOtorgamiento {
     | 'tope_reto'
     | 'tope_persona'
     | 'sin_check_in'
+    | 'fuera_de_orden'
+    | 'sacado'
     | 'cancelado'
     | 'no_encontrado'
     | 'en_preparacion'
@@ -74,11 +76,12 @@ export class AjustesApi {
     retoId: string,
     asistentes: readonly string[],
     motivo?: string,
+    aceptaPerderRuta = false,
   ): Promise<{ resultados: ResultadoOtorgamiento[] }> {
     return firstValueFrom(
       this.http.post<{ resultados: ResultadoOtorgamiento[] }>(
         `${BASE}/retos/${retoId}/otorgamientos`,
-        { asistentes, ...(motivo ? { motivo } : {}) },
+        { asistentes, aceptaPerderRuta, ...(motivo ? { motivo } : {}) },
         conClave(),
       ),
     );

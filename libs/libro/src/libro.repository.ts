@@ -35,6 +35,7 @@ export class LibroRepository {
     const [fila] = await tx
       .select({
         eventoId: retos.eventoId,
+        tipo: retos.tipo,
         puntos: retos.puntos,
         topeTotal: retos.topeTotal,
         entregados: retos.entregados,
@@ -42,6 +43,9 @@ export class LibroRepository {
         estado: retos.estado,
         topeEnStellar: retos.topeEnStellar,
         contratoId: eventos.contratoId,
+        // T-M403: sin rutas activas no se escribe ningún aviso.
+        conRutas: sql<boolean>`exists (select 1 from retos r where r.evento_id = ${retos.eventoId}
+          and r.tipo = 'ruta' and r.estado = 'activo')`,
       })
       .from(retos)
       .innerJoin(eventos, eq(eventos.id, retos.eventoId))

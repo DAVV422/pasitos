@@ -30,6 +30,8 @@ export interface RetoDado {
   readonly puntos: number;
   readonly saldo: number | null;
   readonly persona: PersonaParaReto;
+  /** T-M403 §6: con `fuera_de_orden`, las rutas que perdería. */
+  readonly rutas?: readonly { readonly nombre: string; readonly puntos: number }[];
 }
 
 /** El API de *Dar un reto* (HU-415): ningún componente usa HttpClient directo. */
@@ -59,11 +61,16 @@ export class RetosOtorgadosApi {
     ).items;
   }
 
-  grant(retoId: string, asistenteId: string, nota?: string): Promise<RetoDado> {
+  grant(
+    retoId: string,
+    asistenteId: string,
+    nota?: string,
+    aceptaPerderRuta = false,
+  ): Promise<RetoDado> {
     return firstValueFrom(
       this.http.post<RetoDado>(
         `${BASE}/retos/${retoId}/dar`,
-        { asistenteId, ...(nota ? { nota } : {}) },
+        { asistenteId, aceptaPerderRuta, ...(nota ? { nota } : {}) },
         { headers: new HttpHeaders({ 'Idempotency-Key': crypto.randomUUID() }) },
       ),
     );

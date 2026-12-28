@@ -80,6 +80,24 @@ export interface DatosSponsor {
    * Nada más del evento: ni los otros grupos ni sus participaciones (`toGruposSponsor`).
    */
   readonly porGrupo: readonly GrupoSponsorReporte[] | null;
+  /**
+   * HU-M406 §1: cuántas personas completaron cada ruta de este sponsor. Falta en los reportes de
+   * antes y en un evento pequeño.
+   */
+  readonly rutas?: readonly RutaSponsorReporte[];
+}
+
+export interface RutaSponsorReporte {
+  readonly nombre: string;
+  readonly completaron: number;
+}
+
+/** *"62 personas completaron «Ruta de Marca Uno»."* */
+export function formatRutaSponsor({ nombre, completaron }: RutaSponsorReporte): string {
+  if (completaron === 0) return `Nadie completó «${nombre}» todavía.`;
+  return completaron === 1
+    ? `1 persona completó «${nombre}».`
+    : `${formatMiles(completaron)} personas completaron «${nombre}».`;
 }
 
 export interface GrupoSponsorReporte {

@@ -7,6 +7,16 @@ export interface RetoVista extends DefinicionReto {
   readonly sponsor?: { readonly nombre: string; readonly logoUrl: string | null } | null;
 }
 
+/** Los retos del evento y los ocultos que la persona ya descubrió (HU-M405). */
+export function listDefiniciones(
+  estado: EstadoApp | null,
+  evento: EventoApp | null,
+): readonly DefinicionReto[] {
+  const retos = evento?.retos ?? [];
+  const ids = new Set(retos.map((r) => r.id));
+  return [...retos, ...(estado?.retosDescubiertos ?? []).filter((r) => !ids.has(r.id))];
+}
+
 /**
  * Los retos visibles con su estado, en el orden del evento. Solo los que vienen en el estado: el
  * servidor ya filtra los de otros grupos (HU-325).
@@ -15,7 +25,7 @@ export function getRetosVista(estado: EstadoApp | null, evento: EventoApp | null
   if (!estado || !evento) return [];
   const porId = new Map(estado.retos.map((reto) => [reto.id, reto]));
   const sponsors = new Map(evento.sponsors.map((s) => [s.id, s]));
-  return evento.retos.flatMap((definicion) => {
+  return listDefiniciones(estado, evento).flatMap((definicion) => {
     const estadoPersona = porId.get(definicion.id);
     const sponsor = definicion.sponsorId ? sponsors.get(definicion.sponsorId) : undefined;
     return estadoPersona
@@ -36,16 +46,24 @@ export function isFotoEnRevision(reto: RetoVista): boolean {
   return estado === 'disponible' && (foto?.estado === 'recibida' || foto?.estado === 'en_revision');
 }
 
+/** En orden: aceptó un reto antes de su turno y ya no la puede completar. */
+function isRutaPerdida(reto: RetoVista): boolean {
+  return reto.estadoPersona.estado === 'disponible' && reto.estadoPersona.ruta?.perdida === true;
+}
+
 /** Los grupos de la pantalla *Retos* (mockup A2). */
 export function groupRetos(retos: readonly RetoVista[]) {
   return {
-    porHacer: retos.filter((r) => r.estadoPersona.estado === 'disponible' && !isFotoEnRevision(r)),
+    porHacer: retos.filter(
+      (r) => r.estadoPersona.estado === 'disponible' && !isFotoEnRevision(r) && !isRutaPerdida(r),
+    ),
     enRevision: retos.filter(isFotoEnRevision),
     masTarde: retos.filter((r) => r.estadoPersona.estado === 'desde'),
     completados: retos.filter((r) => r.estadoPersona.estado === 'completado'),
     // HU-M203: un reto anulado no vuelve a *Por hacer*: va con los cerrados.
     cerrados: retos.filter(
       (r) =>
+        isRutaPerdida(r) ||
         r.estadoPersona.estado === 'agotado' ||
         r.estadoPersona.estado === 'desactivado' ||
         r.estadoPersona.estado === 'anulado',

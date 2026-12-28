@@ -78,6 +78,17 @@ function toLocalBolivia(iso: string): string {
                 }}.
               </li>
             }
+            @if (v.fotosSinRevisar > 0) {
+              <li data-testid="fotos-sin-revisar">
+                {{
+                  v.fotosSinRevisar === 1
+                    ? 'Queda 1 foto sin revisar: si cierras ahora, no dará puntos.'
+                    : 'Quedan ' +
+                      v.fotosSinRevisar +
+                      ' fotos sin revisar: si cierras ahora, no darán puntos.'
+                }}
+              </li>
+            }
             <li>Nadie va a poder ganar ni canjear {{ nombrePuntos() }}.</li>
             <li>Se registra el cierre en Stellar y después se genera el reporte.</li>
             <li><b>No se puede deshacer.</b></li>

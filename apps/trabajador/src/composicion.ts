@@ -16,6 +16,7 @@ import { CostoRedService } from './costo/costo-red.service';
 import { PurgaArchivosService } from './archivos/purga.service';
 import { AperturaEventosService } from './eventos/outbox.service';
 import { CierresEventosService } from './eventos/cierres.service';
+import { EvaluarRutasService } from './eventos/rutas.service';
 import { InvitacionesCorreoGancho } from './invitados/invitaciones-correo';
 import { OperacionesTrabajoService } from './invitados/operaciones.service';
 import { ProcesarFotosService } from './fotos/procesar-fotos.service';
@@ -37,6 +38,7 @@ export interface Composicion {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly rutas: EvaluarRutasService;
   readonly purga: PurgaArchivosService;
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
@@ -153,6 +155,7 @@ export function buildComposicion(
       { topeDiario: config.CORREO_TOPE_DIARIO, reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD },
       config.PUBLIC_URL,
     ),
+    rutas: new EvaluarRutasService(conexion.db, reloj),
     borrado: new BorradoDispositivosService(conexion.db, reloj),
     alertasDiferidas: new AlertasDiferidasService(conexion.db, reloj),
     vencerCobros: new VencerCobrosService(conexion.db, reloj),

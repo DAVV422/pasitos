@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { eventos, movimientos, outbox, retos, type Tx } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
-import type { LibroService, MovimientoCreado } from '@pasitos/libro';
+import { notifyRutaCambiada, type LibroService, type MovimientoCreado } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
 
@@ -134,8 +134,10 @@ export class AnulacionesService {
         ...(publicado ? { registradoEnStellarAt: null } : {}),
       })
       .where(eq(retos.id, retoId))
-      .returning({ nombre: retos.nombre, topeTotal: retos.topeTotal });
+      .returning({ nombre: retos.nombre, topeTotal: retos.topeTotal, tipo: retos.tipo });
     if (!reto) return;
+    // T-M403 §5: el cupo de una ruta agotada es para quien ya la había completado.
+    if (reto.tipo === 'ruta') await notifyRutaCambiada(tx, eventoId, { rutaId: retoId });
     if (publicado) {
       await tx.insert(outbox).values({
         id: uuidv7(),

@@ -759,3 +759,36 @@ export function updateRetoPrueba(
     );
   });
 }
+
+/** Una ruta en orden con esos retos del evento (T-M403). Devuelve su id. */
+export function seedRuta(
+  eventoId: string,
+  nombre: string,
+  retos: readonly string[],
+): Promise<string> {
+  return withCliente(async (cliente) => {
+    const rutaId = uuidv7();
+    await cliente.query(
+      `insert into retos (id, organizacion_id, evento_id, numero, nombre, tipo, puntos, tope_total,
+                          regla_ruta, en_orden)
+       select $1, organizacion_id, id, 50, $3, 'ruta', 100, 100, 'seleccion', true
+         from eventos where id = $2`,
+      [rutaId, eventoId, nombre],
+    );
+    await cliente.query(
+      `insert into ruta_retos (organizacion_id, ruta_id, reto_id, orden)
+       select r.organizacion_id, $1, r.id, array_position($3::text[], r.nombre::text)
+         from retos r where r.evento_id = $2 and r.nombre = any($3::text[])`,
+      [rutaId, eventoId, retos],
+    );
+    return rutaId;
+  });
+}
+
+/** Acredita una vez las rutas completadas, como el trabajador (que en estas pruebas no corre). */
+export function processRutas(): void {
+  execSync(
+    'npx tsx --env-file=../.env --tsconfig ../tsconfig.base.json ../apps/trabajador/src/cli/evaluar-rutas.ts',
+    { cwd: resolve(__dirname, '../..'), stdio: 'pipe' },
+  );
+}

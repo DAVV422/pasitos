@@ -156,4 +156,32 @@ describe('EraTrampaComponent (HU-M203)', () => {
     fixture.detectChanges();
     expect(html.querySelector('textarea')?.value).toBe('Se anuló 1 reto (10 pts).');
   });
+
+  it('HU-M406: si ganó una ruta con ese reto, la casilla sin marcar anula también la ruta', async () => {
+    const { fixture, html, api } = await render({
+      retos: async () => [reto(1, { rutas: ['Ruta sponsor'] })],
+    });
+    const abrir = [...html.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Anular',
+    );
+    abrir?.click();
+    fixture.detectChanges();
+    expect(html.querySelector('[data-testid="rutas-dependientes"]')?.textContent).toContain(
+      'Ana ganó «Ruta sponsor» con este reto.',
+    );
+    const casilla = html.querySelector<HTMLInputElement>('[data-testid="anular-ruta"]');
+    expect(casilla?.checked).toBe(false);
+    casilla?.click();
+    fixture.detectChanges();
+    const dialogo = html.querySelector('pnl-dialogo[titulo="Anular el reto"]');
+    [...(dialogo?.querySelectorAll('button') ?? [])]
+      .find((b) => b.textContent?.trim() === 'Anular')
+      ?.click();
+    await flush();
+    expect(api.cancelReto).toHaveBeenCalledWith(
+      'mov-1',
+      expect.objectContaining({ anularRuta: true }),
+      expect.any(String),
+    );
+  });
 });

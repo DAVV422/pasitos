@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, count, desc, eq, max, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import {
   enviosFoto,
   asistentes,
@@ -20,7 +20,10 @@ import {
   type EstadoRetoAsistente,
 } from '@pasitos/dominio';
 import { isPocosDisponibles } from '@pasitos/dominio/esquemas';
+import { RutasService } from '@pasitos/libro';
 import { listGruposDe, whereParaLaPersona } from '../grupos/grupos-de';
+import { listRetosApp, seActivoAlgunaVez, type RetoApp } from './evento-app';
+import { getRutasApp, type ProgresoRutaApp } from './rutas-app';
 
 /**
  * Lo que la app pide al abrir (`GET /app/estado`, HU-308 §1, API §5.2): una sola llamada de 2 a
@@ -64,6 +67,11 @@ export interface EstadoApp {
     readonly cierreProgramadoAt: string | null;
   };
   readonly retos: readonly EstadoRetoApp[];
+  /**
+   * HU-M404: los retos ocultos que esta persona ya descubrió. No están en `GET /app/evento`, que es
+   * igual para todos.
+   */
+  readonly retosDescubiertos: readonly RetoApp[];
   readonly premios: readonly StockPremioApp[];
   readonly ultimosMovimientos: readonly MovimientoApp[];
 }
@@ -80,6 +88,8 @@ export interface EstadoRetoApp {
     readonly motivo: string | null;
     readonly intentosRestantes: number;
   } | null;
+  /** HU-M405: en las rutas, los sellos y lo que falta. */
+  readonly ruta?: ProgresoRutaApp;
 }
 
 export interface StockPremioApp {
@@ -98,6 +108,7 @@ export interface MovimientoApp {
 }
 
 const ULTIMOS = 5;
+const rutas = new RutasService();
 
 /** Lo que dice cada movimiento en la app, sin el motivo interno del equipo. */
 export function getDetalleMovimiento(tipo: string, reto: string | null): string {
@@ -190,13 +201,20 @@ export async function getEstadoApp(
         intentosMax: retos.intentosMax,
         disponibleDesde: retos.disponibleDesde,
         disponibleHasta: retos.disponibleHasta,
+        oculto: retos.oculto,
         completadas: deLaPersona.completadas,
         ultimaAt: deLaPersona.ultimaAt,
         anuladas: deLaPersona.anuladas,
       })
       .from(retos)
       .leftJoin(deLaPersona, eq(deLaPersona.retoId, retos.id))
-      .where(and(eq(retos.eventoId, fila.eventoId), whereParaLaPersona(retos.grupoId, grupoIds)))
+      .where(
+        and(
+          eq(retos.eventoId, fila.eventoId),
+          seActivoAlgunaVez,
+          whereParaLaPersona(retos.grupoId, grupoIds),
+        ),
+      )
       .orderBy(retos.numero),
     tx
       .select({
@@ -250,6 +268,18 @@ export async function getEstadoApp(
     if (f.estado === 'rechazada') rechazos.set(f.retoId, (rechazos.get(f.retoId) ?? 0) + 1);
   }
 
+  // T-M403: sin rutas ni retos ocultos no se consulta nada más.
+  const conRutas = filasRetos.some((r) => r.tipo === 'ruta' || r.oculto);
+  const { progreso, ocultos } = conRutas
+    ? await getRutasApp(tx, rutas, {
+        eventoId: fila.eventoId,
+        asistenteId,
+        hechos: new Set(filasRetos.filter((r) => Number(r.completadas) > 0).map((r) => r.id)),
+      })
+    : { progreso: new Map<string, ProgresoRutaApp>(), ocultos: new Set<string>() };
+  const visibles = filasRetos.filter((r) => !ocultos.has(r.id));
+  const descubiertos = visibles.filter((r) => r.oculto).map((r) => r.id);
+
   const evento = { estado: fila.eventoEstado, inicioAt: fila.inicioAt };
   return {
     asistente: {
@@ -276,7 +306,12 @@ export async function getEstadoApp(
       zonaHoraria: fila.zonaHoraria,
       cierreProgramadoAt: fila.cierreProgramadoAt?.toISOString() ?? null,
     },
-    retos: filasRetos.map((reto) => {
+    retosDescubiertos:
+      descubiertos.length > 0
+        ? await listRetosApp(tx, fila.eventoId, inArray(retos.id, descubiertos))
+        : [],
+    retos: visibles.map((reto) => {
+      const ruta = progreso.get(reto.id);
       const calculado = getEstadoReto(
         reto,
         {
@@ -307,6 +342,7 @@ export async function getEstadoApp(
                 : null,
             }
           : {}),
+        ...(ruta ? { ruta } : {}),
       };
     }),
     premios: filasPremios.map((premio) => {

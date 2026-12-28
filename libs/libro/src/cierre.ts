@@ -21,6 +21,7 @@ import { AppError } from '@pasitos/dominio';
 import { canTransicion } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import { LibroService } from './libro.service';
+import { RutasService } from './rutas.service';
 
 /** Los datos técnicos y las sesiones de los asistentes viven 30 días después del cierre (D43). */
 const DIAS_DESPUES_DEL_CIERRE = 30;
@@ -66,6 +67,9 @@ export async function closeEvento(
   if (evento.estado === 'publicado' && !evento.contratoId) {
     throw new AppError('EVENTO_SIN_CONTRATO');
   }
+
+  // 1b. T-M403 §5: las rutas ya completadas que esperaban su turno, antes de vencer los saldos.
+  await new RutasService(libro).grantPendientes(tx, eventoId, ahora);
 
   // 2. El estado. Desde aquí, el guard responde EVENTO_CERRADO a lo que escribe.
   await tx

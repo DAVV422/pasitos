@@ -1,5 +1,6 @@
 import {
   formatComparacionSponsor,
+  formatRutaSponsor,
   formatMiles,
   formatPorcentaje,
   getAlcance,
@@ -396,6 +397,28 @@ function buildBloqueHorasSponsor(datos: DatosSponsor): Bloque {
   };
 }
 
+/** HU-M406 §1: cuántas personas completaron sus rutas. */
+function buildBloqueRutasSponsor(datos: DatosSponsor): Bloque | null {
+  const rutas = datos.rutas ?? [];
+  if (rutas.length === 0) return null;
+  return {
+    clave: 'rutas',
+    filas: { total: rutas.length, minimo: 1 },
+    alto: (filas) => 22 + filas * 14,
+    dibujar(lienzo, yInicial, filas) {
+      return [
+        lienzo.gris(0),
+        lienzo.texto(lienzo.margen, yInicial, 12, 'Sus rutas', true),
+        ...rutas
+          .slice(0, filas)
+          .map((ruta, i) =>
+            lienzo.texto(lienzo.margen, yInicial - 16 - i * 14, 10, formatRutaSponsor(ruta)),
+          ),
+      ];
+    },
+  };
+}
+
 function buildBloqueComparacionSponsor(datos: DatosSponsor): Bloque | null {
   if (!datos.comparacion) return null;
   const textos = formatComparacionSponsor(datos.comparacion);
@@ -566,6 +589,8 @@ export function renderPdfSponsor(
   }
   const comp = buildBloqueComparacionSponsor(datos);
   if (comp) bloques.push(comp);
+  const rutas = buildBloqueRutasSponsor(datos);
+  if (rutas) bloques.push(rutas);
   const premiosFotos = buildBloquePremiosYFotosSponsor(datos);
   if (premiosFotos) bloques.push(premiosFotos);
 

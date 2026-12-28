@@ -61,8 +61,15 @@ export const NOMBRES_ESTADO_EVENTO: Readonly<Record<EstadoEvento, string>> = {
 /** Una fila de la lista de chequeo para publicar (HU-205 §2). */
 export interface ItemChequeo {
   readonly clave:
-    'fechas' | 'retos' | 'retos_con_pantalla' | 'catalogo_con_mesa' | 'retos_en_horario';
+    | 'fechas'
+    | 'retos'
+    | 'retos_con_pantalla'
+    | 'catalogo_con_mesa'
+    | 'retos_en_horario'
+    | 'retos_inactivos';
   readonly ok: boolean;
+  /** Solo avisa: no frena la publicación (HU-M404 §4). */
+  readonly aviso?: true;
   readonly texto: string;
   /** Pantalla del panel que lo resuelve, relativa al evento. */
   readonly enlace: 'configuracion' | 'retos' | 'pantallas' | 'mesas';
@@ -90,6 +97,7 @@ export function buildListaChequeo(datos: DatosChequeo): {
   items: ItemChequeo[];
 } {
   const activos = datos.retos.filter((r) => r.activo);
+  const inactivos = datos.retos.length - activos.length;
   const items: ItemChequeo[] = [
     {
       clave: 'fechas',
@@ -129,6 +137,20 @@ export function buildListaChequeo(datos: DatosChequeo): {
         texto: `El horario del reto «${r.nombre}» queda fuera del evento`,
         enlace: 'retos',
       })),
+    ...(inactivos > 0
+      ? [
+          {
+            clave: 'retos_inactivos',
+            ok: true,
+            aviso: true,
+            texto:
+              inactivos === 1
+                ? 'Tienes 1 reto inactivo: los asistentes no lo verán'
+                : `Tienes ${String(inactivos)} retos inactivos: los asistentes no los verán`,
+            enlace: 'retos',
+          } satisfies ItemChequeo,
+        ]
+      : []),
   ];
   return { completa: items.every((i) => i.ok), items };
 }

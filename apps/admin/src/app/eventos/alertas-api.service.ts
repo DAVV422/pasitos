@@ -28,9 +28,11 @@ export interface RetoCumplido {
   readonly reto: { readonly id: string; readonly nombre: string };
   readonly lugar: string | null;
   readonly at: string;
-  readonly como: 'qr' | 'foto' | 'otorgado';
+  readonly como: 'qr' | 'foto' | 'otorgado' | 'ruta';
   readonly puntos: number;
   readonly enAlerta: boolean;
+  /** HU-M406 §2: las rutas que ganó con este reto y que sin él no cumpliría. */
+  readonly rutas?: readonly string[];
   readonly anulado: {
     readonly at: string;
     readonly por: string | null;
@@ -52,6 +54,7 @@ export interface RetoAnulado {
   readonly descontados: number;
   readonly faltaron: number;
   readonly saldo: number;
+  readonly rutasAnuladas?: readonly string[];
 }
 
 /** El API de las alertas (HU-318): ningún componente usa HttpClient directo. */
@@ -110,7 +113,7 @@ export class AlertasApi {
    */
   cancelReto(
     movimientoId: string,
-    datos: { motivo: string; alertaId: string },
+    datos: { motivo: string; alertaId: string; anularRuta?: boolean },
     clave: string,
   ): Promise<RetoAnulado> {
     return firstValueFrom(

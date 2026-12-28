@@ -133,7 +133,15 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
     ? await sistema
         .select({ nombre: retos.nombre, descripcion: retos.descripcion, puntos: retos.puntos })
         .from(retos)
-        .where(and(eq(retos.eventoId, id), eq(retos.estado, 'activo'), isNull(retos.grupoId)))
+        .where(
+          and(
+            eq(retos.eventoId, id),
+            eq(retos.estado, 'activo'),
+            isNull(retos.grupoId),
+            // HU-M404: las pistas de una búsqueda del tesoro.
+            eq(retos.oculto, false),
+          ),
+        )
         .orderBy(desc(retos.puntos), retos.numero)
         .limit(6)
     : [];

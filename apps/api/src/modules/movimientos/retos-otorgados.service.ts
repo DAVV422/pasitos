@@ -11,7 +11,7 @@ import {
   type Tx,
 } from '@pasitos/db';
 import { AppError, canDo } from '@pasitos/dominio';
-import type { LibroService } from '@pasitos/libro';
+import { RutasService, type LibroService } from '@pasitos/libro';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { FirmaVerificada } from '../../common/sesion/asistente';
 import { verifyQrEntrada } from '../acceso/entrada';
@@ -50,6 +50,8 @@ export interface RetoDado {
   readonly puntos: number;
   readonly saldo: number | null;
   readonly persona: PersonaParaReto;
+  /** T-M403 §6: con `fuera_de_orden`, las rutas que perdería si se lo dan ahora. */
+  readonly rutas?: readonly { readonly nombre: string; readonly puntos: number }[];
 }
 
 /**
@@ -60,6 +62,7 @@ export interface RetoDado {
  */
 export class RetosOtorgadosService {
   private readonly bitacora = new BitacoraService();
+  private readonly rutas = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -129,7 +132,7 @@ export class RetosOtorgadosService {
   grant(
     contexto: ContextoEvento,
     retoId: string,
-    datos: { asistenteId: string; nota?: string | undefined },
+    datos: { asistenteId: string; nota?: string | undefined; aceptaPerderRuta: boolean },
     pedido: Pedido,
   ): Promise<RetoDado> {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
@@ -161,6 +164,12 @@ export class RetosOtorgadosService {
           let dado: { puntos: number; saldo: number };
           try {
             dado = await tx.transaction(async (punto) => {
+              await this.rutas.checkOrden(punto, {
+                eventoId: contexto.eventoId,
+                asistenteId: persona.id,
+                retoId,
+                acepta: datos.aceptaPerderRuta,
+              });
               const { movimiento, saldo } = await this.libro.addMovimiento(punto, {
                 eventoId: contexto.eventoId,
                 asistenteId: persona.id,
@@ -181,7 +190,12 @@ export class RetosOtorgadosService {
             });
           } catch (error) {
             if (!(error instanceof AppError)) throw error;
-            return sinDar(toResultadoOtorgamiento(error.code));
+            return {
+              ...sinDar(toResultadoOtorgamiento(error.code)),
+              ...(error.code === 'RETO_FUERA_DE_ORDEN'
+                ? { rutas: error.meta?.['rutas'] as { nombre: string; puntos: number }[] }
+                : {}),
+            };
           }
           await this.bitacora.record(tx, {
             actor: toActor(contexto),

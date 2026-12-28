@@ -59,6 +59,8 @@ export interface EstadoApp {
     readonly cierreProgramadoAt: string | null;
   };
   readonly retos: readonly EstadoRetoApp[];
+  /** HU-M405: los retos ocultos que esta persona ya descubrió (no vienen en `/app/evento`). */
+  readonly retosDescubiertos?: readonly DefinicionReto[];
   readonly premios: readonly {
     readonly id: string;
     readonly disponible: number;
@@ -86,6 +88,27 @@ export interface EstadoRetoApp {
     readonly motivo: string | null;
     readonly intentosRestantes: number;
   } | null;
+  /** HU-M405: el progreso, si es una ruta. */
+  readonly ruta?: ProgresoRuta | null;
+}
+
+export interface ProgresoRuta {
+  readonly regla: string;
+  readonly enOrden: boolean;
+  /** *"Se cumple con estos 6 retos."* */
+  readonly frase: string;
+  readonly cumplidos: number;
+  readonly necesarios: number;
+  readonly obligatoriosPendientes: number;
+  readonly cumplida: boolean;
+  /** En orden: aceptó un reto antes de su turno. */
+  readonly perdida: boolean;
+  readonly sellos: readonly {
+    /** `null`: la persona todavía no lo descubrió. */
+    readonly retoId: string | null;
+    readonly obligatorio: boolean;
+    readonly estado: 'cumplido' | 'pendiente' | 'anulado';
+  }[];
 }
 
 /** `GET /app/evento`: lo que casi no cambia (la base de HU-309). */
@@ -447,6 +470,17 @@ export class AsistenteApi {
       this.http.post<ReclamoAceptado>(
         `${BASE}/app/reclamos/codigo`,
         { codigo },
+        { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
+      ),
+    );
+  }
+
+  /** T-M403 §6: acepta los puntos y pierde la ruta. `prueba` es la que mandó el servidor. */
+  claimFueraDeOrden(prueba: string, clave: string): Promise<ReclamoAceptado> {
+    return firstValueFrom(
+      this.http.post<ReclamoAceptado>(
+        `${BASE}/app/reclamos/fuera-de-orden`,
+        { prueba },
         { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
       ),
     );

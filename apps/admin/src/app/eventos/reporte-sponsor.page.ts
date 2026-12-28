@@ -10,6 +10,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   canDo,
   formatComparacionSponsor,
+  formatRutaSponsor,
   formatMiles,
   formatPorcentaje,
   getAlcance,
@@ -148,6 +149,15 @@ interface BarraSimple {
             <h2 class="mb-2 text-destacado font-bold">Frente a los demás sponsors</h2>
             <p class="text-destacado font-bold">{{ comp.puesto }}</p>
             <p class="text-muted text-secundario">{{ comp.promedio }}</p>
+          </px-tarjeta>
+        }
+
+        @if (r.datos.rutas; as rutas) {
+          <px-tarjeta data-testid="rutas-sponsor">
+            <h2 class="mb-2 text-destacado font-bold">Sus rutas</h2>
+            @for (ruta of rutas; track ruta.nombre) {
+              <p>{{ formatRuta(ruta) }}</p>
+            }
           </px-tarjeta>
         }
 
@@ -309,6 +319,8 @@ export class ReporteSponsorPage implements OnInit {
       : null;
     return [d.evento.organizacion, fecha, stand].filter(Boolean).join(' · ');
   });
+
+  protected readonly formatRuta = formatRutaSponsor;
 
   protected readonly comparacionTexto = computed(() => {
     const comp = this.reporte()?.datos.comparacion;

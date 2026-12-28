@@ -10,6 +10,7 @@ import { VENCER_COBROS_CADA_MS, type VencerCobrosService } from '../canjes/vence
 import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.service';
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
+import type { EvaluarRutasService } from '../eventos/rutas.service';
 import type { CostoRedService } from '../costo/costo-red.service';
 import type { OperacionesTrabajoService } from '../invitados/operaciones.service';
 import type { SelladorService } from '../sellador/sellador.service';
@@ -109,6 +110,7 @@ export interface DependenciasColas {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly rutas: EvaluarRutasService;
   readonly purga: PurgaArchivosService;
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
@@ -128,6 +130,7 @@ export async function startColas({
   envios,
   apertura,
   cierres,
+  rutas,
   purga,
   borrado,
   alertasDiferidas,
@@ -226,6 +229,26 @@ export async function startColas({
       )
       .finally(() => {
         ocupado = false;
+      });
+  }, OUTBOX_CADA_MS);
+
+  // T-M403 §3: evaluar-rutas, cada 5 s y de a un proceso (candado).
+  let evaluando = false;
+  const intervaloRutas = setInterval(() => {
+    if (evaluando) return;
+    evaluando = true;
+    void withCandado(pool, 'evaluar-rutas', () => rutas.processPendientes())
+      .then((vuelta) => {
+        if (vuelta && vuelta.dadas > 0) logger.log(vuelta, 'Rutas acreditadas');
+      })
+      .catch((error: unknown) =>
+        logger.error(
+          { err: error instanceof Error ? error.message : String(error) },
+          'Error en evaluar-rutas',
+        ),
+      )
+      .finally(() => {
+        evaluando = false;
       });
   }, OUTBOX_CADA_MS);
 
@@ -334,6 +357,7 @@ export async function startColas({
   );
   return () => {
     clearInterval(intervalo);
+    clearInterval(intervaloRutas);
     clearInterval(intervaloOperaciones);
     clearInterval(intervaloCobros);
     clearInterval(intervaloFotos);

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { EnlaceReto } from '@pasitos/dominio';
+import type { EnlaceReto, FiltroRuta, TipoReglaRuta } from '@pasitos/dominio';
 import {
   bigint,
   boolean,
@@ -164,6 +164,13 @@ export const retos = pgTable(
     intentosMax: integer('intentos_max').notNull().default(3),
     // HU-325: solo lo ven y lo usan las personas de este grupo.
     grupoId: uuid('grupo_id').references((): AnyPgColumn => grupos.id),
+    // T-M403: la regla de una ruta; sus retos, en `ruta_retos`.
+    reglaRuta: text('regla_ruta').$type<TipoReglaRuta>(),
+    minimoRuta: integer('minimo_ruta'),
+    enOrden: boolean('en_orden').notNull().default(false),
+    filtroRuta: jsonb('filtro_ruta').$type<FiltroRuta>(),
+    // HU-M404: solo se ve cuando la persona lo descubre en su ruta.
+    oculto: boolean('oculto').notNull().default(false),
     createdBy: uuid('created_by'),
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
@@ -172,7 +179,7 @@ export const retos = pgTable(
     unique('retos_numero').on(t.eventoId, t.numero),
     check(
       'retos_tipo',
-      sql`${t.tipo} in ('qr', 'otorgado', 'encuesta', 'verificacion_ci', 'foto')`,
+      sql`${t.tipo} in ('qr', 'otorgado', 'encuesta', 'verificacion_ci', 'foto', 'ruta')`,
     ),
     check('retos_autorizacion_uso', sql`${t.autorizacionUso} in ('opcional', 'requerida')`),
     check('retos_intentos_max', sql`${t.intentosMax} between 1 and 10`),
@@ -201,6 +208,43 @@ export const retos = pgTable(
       sql`${t.disponibleDesde} is null or ${t.disponibleHasta} is null or ${t.disponibleDesde} < ${t.disponibleHasta}`,
     ),
     check('retos_enlaces', sql`jsonb_typeof(${t.enlaces}) = 'array'`),
+    check(
+      'retos_regla_ruta',
+      sql`(${t.tipo} = 'ruta') = (${t.reglaRuta} is not null) and (${t.reglaRuta} is null or ${t.reglaRuta} in ('seleccion', 'todos', 'cualquiera'))`,
+    ),
+    check('retos_minimo_ruta', sql`${t.minimoRuta} is null or ${t.minimoRuta} between 1 and 50`),
+    check(
+      'retos_en_orden',
+      sql`not ${t.enOrden} or (${t.reglaRuta} = 'seleccion' and ${t.minimoRuta} is null)`,
+    ),
+    check('retos_oculto', sql`not ${t.oculto} or ${t.tipo} <> 'ruta'`),
+    index('retos_rutas_activas')
+      .on(t.eventoId)
+      .where(sql`${t.tipo} = 'ruta' and ${t.estado} = 'activo'`),
+  ],
+);
+
+/**
+ * T-M403: los retos de una ruta. En *Estos retos*, la lista en su orden; en las otras reglas, solo
+ * los obligatorios. Un reto que usa una ruta no se borra (`RETO_EN_USO`).
+ */
+export const rutaRetos = pgTable(
+  'ruta_retos',
+  {
+    organizacionId: organizacion(),
+    rutaId: uuid('ruta_id')
+      .notNull()
+      .references(() => retos.id, { onDelete: 'cascade' }),
+    retoId: uuid('reto_id')
+      .notNull()
+      .references(() => retos.id),
+    obligatorio: boolean('obligatorio').notNull().default(false),
+    orden: integer('orden').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.rutaId, t.retoId] }),
+    index('ruta_retos_reto').on(t.retoId),
+    check('ruta_retos_otra', sql`${t.rutaId} <> ${t.retoId}`),
   ],
 );
 
@@ -298,7 +342,7 @@ export const movimientos = pgTable(
     check(
       'movimientos_signo',
       sql`(${t.tipo} = 'checkin' and ${t.puntos} >= 0)
-        or (${t.tipo} = 'reto' and ${t.puntos} > 0)
+        or (${t.tipo} = 'reto' and ${t.puntos} >= 0)
         or (${t.tipo} = 'canje' and ${t.puntos} <= 0)
         or (${t.tipo} = 'vencimiento' and ${t.puntos} < 0)
         or (${t.tipo} = 'ajuste' and ${t.puntos} <> 0)

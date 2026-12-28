@@ -6,7 +6,7 @@ import { filter, map } from 'rxjs';
 import { formatHace, formatHora } from './formato';
 import { NavegacionComponent } from './navegacion.component';
 import { PreferenciasService } from './preferencias';
-import { getMotivoSinAccion } from './retos-vista';
+import { getMotivoSinAccion, listDefiniciones } from './retos-vista';
 import { SesionAsistente } from './sesion-asistente';
 
 /** Las pantallas sin barra: antes de tener la entrada o al perderla. */
@@ -30,6 +30,7 @@ const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
         sacado() ||
         sesion.estado()?.evento?.estado === 'pausado' ||
         cierreProximo() ||
+        rutaCompletada() ||
         sesion.sinConexion()
       ) {
         <div
@@ -52,6 +53,22 @@ const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
               >Los {{ sesion.estado()?.evento?.nombrePuntos }} vencen a las {{ hora }}.
               ¡Canjéalos!</px-aviso
             >
+          }
+          @if (rutaCompletada(); as r) {
+            <!-- HU-M405: en cualquier pantalla, hasta que la cierre. -->
+            <px-aviso variante="ok" role="status" data-testid="ruta-completada">
+              ¡Completaste «{{ r.nombre }}»!
+              @if (r.puntos) {
+                +{{ r.puntos }} {{ sesion.estado()?.evento?.nombrePuntos }}.
+              }
+              <button
+                type="button"
+                class="ml-1 min-h-11 font-semibold underline"
+                (click)="sesion.closeRutaCompletada()"
+              >
+                Entendido
+              </button>
+            </px-aviso>
           }
           @if (sesion.sinConexion()) {
             <px-aviso variante="advertencia"
@@ -116,6 +133,16 @@ export class AppComponent {
     if (!evento || !at || !['en_curso', 'pausado'].includes(evento.estado)) return null;
     const falta = Date.parse(at) - this.ahora();
     return falta <= 30 * 60_000 && falta > -60_000 ? formatHora(at, evento.zonaHoraria) : null;
+  });
+
+  /** La primera de las que completó y no cerró. */
+  protected readonly rutaCompletada = computed(() => {
+    const primera = this.sesion.rutasCompletadas()[0];
+    if (!primera) return null;
+    const reto = listDefiniciones(this.sesion.estado(), this.sesion.evento()).find(
+      (r) => r.id === primera.id,
+    );
+    return { nombre: reto?.nombre ?? 'una ruta', puntos: primera.puntos };
   });
 
   protected readonly hace = computed(() => {

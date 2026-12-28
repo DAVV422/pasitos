@@ -44,8 +44,9 @@ export function isSignoValido(tipo: TipoMovimiento, puntos: number): boolean {
   switch (tipo) {
     case 'checkin':
       return puntos >= 0;
+    // HU-M406: 0 en una ruta dada por cumplida a mano.
     case 'reto':
-      return puntos > 0;
+      return puntos >= 0;
     // HU-325: un souvenir de 0 puntos deja un canje de 0 en el libro.
     case 'canje':
       return puntos <= 0;

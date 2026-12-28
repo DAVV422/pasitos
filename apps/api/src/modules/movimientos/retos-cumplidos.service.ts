@@ -17,6 +17,7 @@ import {
   type Tx,
 } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
+import { RutasService } from '@pasitos/libro';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import { runIdempotente } from '../acceso/idempotencia';
 import { toActor } from '../bitacora/actores';
@@ -27,7 +28,7 @@ import type { AnulacionesService } from './anulaciones.service';
 type Pedido = Parameters<typeof runIdempotente>[2];
 
 /** Cómo cumplió el reto: escaneando el QR, con una foto o porque el equipo se lo dio. */
-export type ComoCumplio = 'qr' | 'foto' | 'otorgado';
+export type ComoCumplio = 'qr' | 'foto' | 'otorgado' | 'ruta';
 
 export interface RetoCumplido {
   readonly movimientoId: string;
@@ -38,6 +39,8 @@ export interface RetoCumplido {
   readonly puntos: number;
   /** Si es uno de los escaneos de la alerta (chip *En la alerta*). */
   readonly enAlerta: boolean;
+  /** HU-M406 §2: las rutas que ganó con este reto y que sin él no cumpliría. */
+  readonly rutas: readonly string[];
   readonly anulado: {
     readonly at: string;
     readonly por: string | null;
@@ -57,6 +60,29 @@ export interface CanjeDeLaPersona {
 
 const LIMITE = 200;
 
+interface DatosAnulacion {
+  readonly motivo: string;
+  readonly alertaId?: string | undefined;
+  /** HU-M406 §2: también las rutas que dependen de este reto. */
+  readonly anularRuta?: boolean;
+}
+
+export interface RetoAnulado {
+  readonly movimientoId: string;
+  readonly anulacionId: string;
+  /** Con las rutas anuladas, la suma. */
+  readonly descontados: number;
+  readonly faltaron: number;
+  readonly saldo: number;
+  readonly rutasAnuladas: readonly string[];
+}
+
+function getComo(origen: string, tipoReto: string): ComoCumplio {
+  if (origen === 'equipo') return 'otorgado';
+  if (tipoReto === 'ruta') return 'ruta';
+  return tipoReto === 'foto' ? 'foto' : 'qr';
+}
+
 /**
  * *Era trampa* (HU-M203): los retos que cumplió una persona, sus canjes y anular un reto. Anular
  * pasa por `AnulacionesService` (HU-317): libera el cupo (T-M201) y, si la persona ya gastó los
@@ -64,6 +90,7 @@ const LIMITE = 200;
  */
 export class RetosCumplidosService {
   private readonly bitacora = new BitacoraService();
+  private readonly rutas = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -107,15 +134,17 @@ export class RetosCumplidosService {
       const enAlerta = filtros.alertaId
         ? await this.getMovimientosDeAlerta(tx, contexto, filtros.alertaId)
         : new Set<string>();
+      const dependientes = await this.rutas.mapDependientes(tx, contexto.eventoId, asistenteId);
       return {
         items: filas.map((f): RetoCumplido => ({
           movimientoId: f.movimientoId,
           reto: { id: f.retoId, nombre: f.reto },
           lugar: f.lugar,
           at: f.at.toISOString(),
-          como: f.origen === 'equipo' ? 'otorgado' : f.tipoReto === 'foto' ? 'foto' : 'qr',
+          como: getComo(f.origen, f.tipoReto),
           puntos: f.puntos,
           enAlerta: enAlerta.has(f.movimientoId),
+          rutas: (dependientes.get(f.movimientoId) ?? []).map((r) => r.nombre),
           anulado: f.anuladoAt
             ? {
                 at: f.anuladoAt.toISOString(),
@@ -190,12 +219,7 @@ export class RetosCumplidosService {
    * alcanza, descuenta hasta dejarlo en 0 (§4). El reto queda anulado igual: no se puede volver a
    * hacer y su cupo se libera.
    */
-  cancel(
-    contexto: ContextoEvento,
-    movimientoId: string,
-    datos: { motivo: string; alertaId?: string | undefined },
-    pedido: Pedido,
-  ) {
+  cancel(contexto: ContextoEvento, movimientoId: string, datos: DatosAnulacion, pedido: Pedido) {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       runIdempotente(
         tx,
@@ -215,8 +239,8 @@ export class RetosCumplidosService {
     tx: Tx,
     contexto: ContextoEvento,
     movimientoId: string,
-    datos: { motivo: string; alertaId?: string | undefined },
-  ) {
+    datos: DatosAnulacion,
+  ): Promise<RetoAnulado> {
     const [original] = await tx
       .select({
         tipo: movimientos.tipo,
@@ -230,6 +254,8 @@ export class RetosCumplidosService {
     if (original.tipo !== 'reto') {
       throw new AppError('VALIDACION', { detail: 'Aquí solo se anulan retos cumplidos.' });
     }
+    // HU-M406 §2: antes de anular, qué rutas dependen de este reto.
+    const conEl = datos.anularRuta ? await this.rutas.listDependientes(tx, movimientoId) : [];
     const anulacion = await this.anulaciones.cancelMovimiento(tx, {
       movimientoId,
       autorId: contexto.usuarioId,
@@ -263,12 +289,25 @@ export class RetosCumplidosService {
         ...(datos.alertaId ? { alertaId: datos.alertaId } : {}),
       },
     });
-    return {
-      movimientoId,
-      anulacionId: anulacion.movimiento.id,
+    const total = {
       descontados: anulacion.descontados,
       faltaron: anulacion.faltaron,
       saldo: anulacion.saldo,
+    };
+    for (const ruta of conEl) {
+      const otra = await this.cancelEnTx(tx, contexto, ruta.movimientoId, {
+        motivo: datos.motivo,
+        alertaId: datos.alertaId,
+      });
+      total.descontados += otra.descontados;
+      total.faltaron += otra.faltaron;
+      total.saldo = otra.saldo;
+    }
+    return {
+      movimientoId,
+      anulacionId: anulacion.movimiento.id,
+      ...total,
+      rutasAnuladas: conEl.map((r) => r.nombre),
     };
   }
 

@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { bitacora, eventos, idempotencia, outbox, type Db } from '@pasitos/db';
+import { AVISOS_RUTA } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { NombreTrabajoStellar, TrabajoStellar } from '../colas/colas';
 import type { AlertasOperacionPort } from '../comun/alertas-operacion';
@@ -33,15 +34,21 @@ export class OutboxService {
 
   /**
    * Los avisos que son solo de los canales en vivo (no los procesa este trabajador) se borran a las
-   * 24 h (T-301 §4). Los de Stellar quedan, con su `procesado_at`.
+   * 24 h (T-301 §4). Los de Stellar quedan, con su `procesado_at`. Los de las rutas (T-M403) son
+   * uno por reto cumplido: se borran a las 24 h, pero solo si ya se procesaron.
    */
   async purgeAvisos(): Promise<number> {
     const borrados = await this.db
       .delete(outbox)
       .where(
         and(
-          isNull(outbox.procesadoAt),
-          notInArray(outbox.tipo, Object.keys(TRABAJO_POR_OUTBOX)),
+          or(
+            and(
+              isNull(outbox.procesadoAt),
+              notInArray(outbox.tipo, [...Object.keys(TRABAJO_POR_OUTBOX), ...AVISOS_RUTA]),
+            ),
+            and(isNotNull(outbox.procesadoAt), inArray(outbox.tipo, [...AVISOS_RUTA])),
+          ),
           sql`${outbox.createdAt} < now() - interval '24 hours'`,
         ),
       )

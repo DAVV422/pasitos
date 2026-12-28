@@ -4,6 +4,7 @@ import {
   retoResponsables,
   grupos,
   actividades,
+  asistentes,
   eventos,
   lugares,
   outbox,
@@ -12,13 +13,23 @@ import {
   premioRetos,
   premios,
   retos,
+  rutaRetos,
   sponsors,
   withOrganizacion,
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError, hasQr, hasResponsables } from '@pasitos/dominio';
-import type { DatosReto } from '@pasitos/dominio/esquemas';
+import {
+  AppError,
+  getMotivoImposible,
+  hasQr,
+  hasResponsables,
+  resolveRuta,
+  UMBRAL_EVENTO_PEQUENO,
+  type ItemRuta,
+} from '@pasitos/dominio';
+import type { ConfigRuta, DatosCrearReto, DatosReto } from '@pasitos/dominio/esquemas';
+import { notifyRutaCambiada, RutasRepository, RutasService } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -32,6 +43,36 @@ const ESTADOS_PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
 
 function errorCampo(field: string, message: string): AppError {
   return new AppError('VALIDACION', { errors: [{ field, code: 'NO_VALIDO', message }] });
+}
+
+function errorOcultoSuelto(): AppError {
+  return new AppError('VALIDACION', {
+    detail: 'Este reto es oculto: agrégalo a una ruta para poder activarlo.',
+  });
+}
+
+function errorDeOtroGrupo(nombre: string): AppError {
+  return errorCampo(
+    'grupoId',
+    `«${nombre}» es solo para un grupo: la ruta tiene que ser del mismo grupo.`,
+  );
+}
+
+function errorFotoOculta(nombre: string): AppError {
+  return errorCampo(
+    'config.enOrden',
+    `«${nombre}» pide una foto y es oculto: la ruta tiene que ir en orden para que alguien lo vea.`,
+  );
+}
+
+/** En *Todos* y *Cualquiera*, los elegidos a mano son los obligatorios. */
+function getItems(datos: DatosReto): ItemRuta[] {
+  const { config } = datos;
+  if (!config) return [];
+  return config.retos.map((r) => ({
+    retoId: r.retoId,
+    obligatorio: config.regla !== 'seleccion' || r.obligatorio,
+  }));
 }
 
 const CAMPOS_PUBLICOS = [
@@ -56,16 +97,34 @@ const CAMPOS_PUBLICOS = [
   'permiteGaleria',
   'autorizacionUso',
   'intentosMax',
+  // T-M403 y HU-M404.
+  'oculto',
+  'config',
 ] as const;
+
+/** Lo que, al cambiar en un reto, puede cambiar qué rutas se cumplen (T-M403 §5). */
+const CAMPOS_DE_RUTAS = ['tipo', 'sponsorId', 'lugarId', 'grupoId'] as const;
+
+/** Si su tope ya está (o está por estar) en el contrato: desde ahí solo sube. */
+function isEnContrato(reto: Reto): boolean {
+  return (
+    reto.estado === 'activo' || reto.topeEnStellar !== null || reto.registradoEnStellarAt !== null
+  );
+}
 
 /**
  * Retos (HU-207). `numero` lo pone la base y no cambia. Con el evento publicado, crear un reto o
  * subir su tope escribe `reto.cambiado` en `outbox` → `sync-retos`, y hasta que entra en el
- * contrato el reto no acepta reclamos. El tope **solo sube** una vez publicado (el contrato no deja
- * bajarlo, ajuste 3). La fila del reto se bloquea, la misma que bloquea un reclamo.
+ * contrato el reto no acepta reclamos. El tope **solo sube** una vez publicado y activado (el
+ * contrato no deja bajarlo, ajuste 3). La fila del reto se bloquea, la misma que bloquea un reclamo.
+ *
+ * HU-M404: un reto nace **inactivo** y, mientras no se activó, se edita entero y se puede borrar.
+ * Activar una ruta activa también sus retos. Un reto oculto vive en una sola ruta.
  */
 export class RetosService {
   private readonly bitacora = new BitacoraService();
+  private readonly rutas = new RutasRepository();
+  private readonly progresos = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -85,42 +144,68 @@ export class RetosService {
         tx,
         filas.map((f) => f.reto.id),
       );
+      const items = await this.rutas.listItems(
+        tx,
+        filas.filter((f) => f.reto.tipo === 'ruta').map((f) => f.reto.id),
+      );
+      const nombres = new Map(filas.map((f) => [f.reto.id, f.reto.nombre]));
+      const enRutas = (retoId: string) =>
+        [...items].flatMap(([id, suyos]) =>
+          suyos.some((i) => i.retoId === retoId) ? [{ id, nombre: nombres.get(id) ?? '' }] : [],
+        );
       return filas.map(({ reto, lugar }) => ({
-        ...this.toReto(reto, responsables.get(reto.id)),
+        ...this.toReto(reto, responsables.get(reto.id), items.get(reto.id)),
+        rutas: enRutas(reto.id),
         lugar: lugar ? { id: reto.lugarId, nombre: lugar } : null,
         tienePantalla: !hasQr(reto) || conPantalla(reto.lugarId),
       }));
     });
   }
 
-  async create(contexto: ContextoEvento, datos: DatosReto) {
+  async create(contexto: ContextoEvento, { activo, ...datos }: DatosCrearReto) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const evento = await this.getEvento(tx, contexto.eventoId);
       await this.checkReglas(tx, contexto, evento, datos);
+      if (activo && datos.oculto) throw errorOcultoSuelto();
       const id = uuidv7();
+      const items = getItems(datos);
+      if (datos.config) {
+        await this.checkRuta(tx, contexto, id, { ...datos, config: datos.config }, activo, items);
+        await this.checkOrdenLibre(tx, datos.config, null);
+      }
       const publicado = ESTADOS_PUBLICADOS.has(evento.estado);
       await tx.insert(retos).values({
         id,
         organizacionId: contexto.organizacionId,
         eventoId: contexto.eventoId,
         ...this.toColumnas(datos),
+        estado: activo ? 'activo' : 'desactivado',
         createdBy: contexto.usuarioId,
       });
+      await this.setItems(tx, contexto, id, items);
       await this.setResponsables(
         tx,
         contexto,
         id,
         hasResponsables(datos.tipo) ? datos.responsables : [],
       );
-      if (publicado) {
+      if (activo) {
+        await this.activateItems(tx, contexto, publicado, items);
+        await this.notifyRutas(tx, contexto.eventoId, datos.tipo === 'ruta' ? id : undefined);
+      }
+      if (publicado && activo) {
         await this.notifyCambio(tx, contexto.eventoId, id);
       } else {
         await this.notifyContenido(tx, contexto.eventoId);
       }
-      await this.record(tx, contexto, 'reto.create', id, datos.nombre, undefined, datos);
+      await this.record(tx, contexto, 'reto.create', id, datos.nombre, undefined, {
+        ...datos,
+        activo,
+      });
       return this.toReto(
         await this.getReto(tx, contexto, id),
         hasResponsables(datos.tipo) ? datos.responsables : [],
+        items,
       );
     });
   }
@@ -130,13 +215,15 @@ export class RetosService {
       const evento = await this.getEvento(tx, contexto.eventoId);
       const actual = await this.getReto(tx, contexto, id, true);
       const publicado = ESTADOS_PUBLICADOS.has(evento.estado);
+      const itemsAntes = (await this.rutas.listItems(tx, [id])).get(id) ?? [];
       const antes: DatosReto = {
-        ...this.toDatos(actual),
+        ...this.toDatos(actual, itemsAntes),
         responsables: (await this.listResponsables(tx, [id])).get(id) ?? [],
       };
       const final: DatosReto = { ...antes, ...cambios };
       if (cambios.topeTotal !== undefined && cambios.topeTotal < actual.topeTotal) {
-        if (publicado) {
+        // Uno que nunca se activó no está en el contrato: todavía se corrige.
+        if (publicado && isEnContrato(actual)) {
           throw new AppError('TOPE_NO_BAJA', { meta: { tope: actual.topeTotal } });
         }
       }
@@ -146,7 +233,22 @@ export class RetosService {
           `Ya se entregó ${actual.entregados} veces: el tope no puede ser menor.`,
         );
       }
+      if ((actual.tipo === 'ruta') !== (final.tipo === 'ruta')) {
+        throw errorCampo('tipo', 'Una ruta no se convierte en otro tipo de reto, ni al revés.');
+      }
+      if (final.oculto && !antes.oculto && (isEnContrato(actual) || actual.entregados > 0)) {
+        throw errorCampo('oculto', 'Este reto ya se activó: no se puede ocultar. Crea uno nuevo.');
+      }
       await this.checkReglas(tx, contexto, evento, final);
+      const items = getItems(final);
+      const activo = actual.estado === 'activo';
+      const nuevos = items.filter((i) => !itemsAntes.some((a) => a.retoId === i.retoId));
+      if (final.config) {
+        await this.checkRuta(tx, contexto, id, { ...final, config: final.config }, activo, nuevos);
+        await this.checkOrdenLibre(tx, final.config, antes.config);
+      } else {
+        await this.checkSusRutas(tx, contexto, id, final);
+      }
       const subioElTope = final.topeTotal > actual.topeTotal;
       await tx
         .update(retos)
@@ -154,7 +256,9 @@ export class RetosService {
           ...this.toColumnas(final),
           updatedAt: this.reloj.now(),
           // Hasta que el tope nuevo entra en el contrato, el reto espera (fase 3 lo revisa).
-          ...(publicado && subioElTope ? { registradoEnStellarAt: null } : {}),
+          ...(publicado && subioElTope && isEnContrato(actual)
+            ? { registradoEnStellarAt: null }
+            : {}),
         })
         .where(eq(retos.id, id));
       if (cambios.responsables !== undefined || cambios.tipo !== undefined) {
@@ -166,7 +270,22 @@ export class RetosService {
         );
       }
       const recortado = diff(antes, final);
-      if (publicado && subioElTope) {
+      if (final.config && recortado.despues['config'] !== undefined) {
+        await this.setItems(tx, contexto, id, items);
+        await this.deactivateOcultos(
+          tx,
+          contexto,
+          itemsAntes.filter((a) => !items.some((i) => i.retoId === a.retoId)),
+        );
+        if (activo) await this.activateItems(tx, contexto, publicado, nuevos);
+      }
+      // T-M403 §5: con otra regla, otro tope u otro filtro puede haber gente que ya la cumple.
+      if (activo && final.tipo === 'ruta' && Object.keys(recortado.despues).length > 0) {
+        await this.notifyRutas(tx, contexto.eventoId, id);
+      } else if (CAMPOS_DE_RUTAS.some((c) => recortado.despues[c] !== undefined)) {
+        await this.notifyRutas(tx, contexto.eventoId);
+      }
+      if (publicado && subioElTope && isEnContrato(actual)) {
         await this.notifyCambio(tx, contexto.eventoId, id);
       } else if (Object.keys(recortado.despues).length > 0) {
         // La descripción, los enlaces o el horario: la app tiene que volver a pedir el contenido.
@@ -186,13 +305,15 @@ export class RetosService {
       return this.toReto(
         await this.getReto(tx, contexto, id),
         hasResponsables(final.tipo) ? final.responsables : [],
+        items,
       );
     });
   }
 
   /**
    * En borrador y sin participaciones, se borra. Con participaciones: `RETO_CON_PARTICIPACIONES`.
-   * Publicado y sin participaciones, se desactiva (su número ya está en el contrato).
+   * Publicado y sin participaciones, se desactiva (su número ya está en el contrato), salvo que
+   * nunca se haya activado: ese también se borra (HU-M404 §4).
    */
   async delete(contexto: ContextoEvento, id: string): Promise<{ desactivado: boolean }> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
@@ -205,7 +326,10 @@ export class RetosService {
       if (actual.entregados > 0 || (conParticipaciones?.total ?? 0) > 0) {
         throw new AppError('RETO_CON_PARTICIPACIONES');
       }
-      if (ESTADOS_PUBLICADOS.has(evento.estado) || actual.registradoEnStellarAt) {
+      if (
+        (ESTADOS_PUBLICADOS.has(evento.estado) && isEnContrato(actual)) ||
+        actual.registradoEnStellarAt
+      ) {
         await this.setEstado(tx, contexto, actual, 'desactivado');
         return { desactivado: true };
       }
@@ -231,6 +355,16 @@ export class RetosService {
           meta: { usadoPor: [{ tipo: 'premio', nombre: pedidoPor.nombre }] },
         });
       }
+      // HU-M404: ni uno que está en una ruta.
+      const [enRuta] = await this.listRutasDe(tx, id);
+      if (enRuta) {
+        throw new AppError('RETO_EN_USO', {
+          detail: `Este reto está en la ruta «${enRuta.nombre}». Quítalo de ahí antes de borrarlo.`,
+          meta: { usadoPor: [{ tipo: 'ruta', nombre: enRuta.nombre }] },
+        });
+      }
+      const items = (await this.rutas.listItems(tx, [id])).get(id) ?? [];
+      await this.deactivateOcultos(tx, contexto, items);
       await tx.delete(retos).where(eq(retos.id, id));
       await this.notifyContenido(tx, contexto.eventoId);
       await this.record(
@@ -239,7 +373,7 @@ export class RetosService {
         'reto.delete',
         id,
         actual.nombre,
-        this.toDatos(actual),
+        this.toDatos(actual, items),
         undefined,
       );
       return { desactivado: false };
@@ -250,12 +384,61 @@ export class RetosService {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const evento = await this.getEvento(tx, contexto.eventoId);
       const actual = await this.getReto(tx, contexto, id, true);
+      const publicado = ESTADOS_PUBLICADOS.has(evento.estado);
+      const items = (await this.rutas.listItems(tx, [id])).get(id) ?? [];
+      const datos = this.toDatos(actual, items);
+      if (activo && actual.oculto && (await this.listRutasDe(tx, id)).length === 0) {
+        throw errorOcultoSuelto();
+      }
+      if (activo && datos.config) {
+        await this.checkRuta(tx, contexto, id, { ...datos, config: datos.config }, true, items);
+      }
       await this.setEstado(tx, contexto, actual, activo ? 'activo' : 'desactivado');
-      // Reactivar uno que nunca entró en el contrato (desactivado antes de publicar) lo registra.
-      if (activo && ESTADOS_PUBLICADOS.has(evento.estado) && !actual.registradoEnStellarAt) {
+      if (activo) await this.activateItems(tx, contexto, publicado, items);
+      await this.notifyRutas(
+        tx,
+        contexto.eventoId,
+        activo && actual.tipo === 'ruta' ? id : undefined,
+      );
+      // Activar uno que nunca entró en el contrato lo registra.
+      if (activo && publicado && !actual.registradoEnStellarAt) {
         await this.notifyCambio(tx, contexto.eventoId, id);
       }
-      return this.toReto(await this.getReto(tx, contexto, id));
+      return this.toReto(
+        await this.getReto(tx, contexto, id),
+        (await this.listResponsables(tx, [id])).get(id),
+        items,
+      );
+    });
+  }
+
+  /**
+   * HU-M406 §1: el embudo de una ruta. Un sponsor ve solo las suyas y, en un evento chico, sin
+   * cantidades de personas: se podría saber quién es.
+   */
+  async getProgreso(contexto: ContextoEvento, id: string) {
+    return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      const reto = await this.getReto(tx, contexto, id);
+      const { sponsorAlcance } = contexto;
+      if (sponsorAlcance && reto.sponsorId !== sponsorAlcance) throw new AppError('NO_ENCONTRADO');
+      if (reto.tipo !== 'ruta') {
+        throw new AppError('VALIDACION', { detail: 'Solo las rutas tienen progreso.' });
+      }
+      const progreso = await this.progresos.getProgreso(tx, contexto.eventoId, id);
+      if (!progreso) throw new AppError('NO_ENCONTRADO');
+      if (!sponsorAlcance) return { ...progreso, reservado: false };
+      const presentes = await tx.$count(
+        asistentes,
+        and(eq(asistentes.eventoId, contexto.eventoId), eq(asistentes.estado, 'presente')),
+      );
+      if (presentes >= UMBRAL_EVENTO_PEQUENO) return { ...progreso, reservado: false };
+      return {
+        ruta: progreso.ruta,
+        reservado: true,
+        completaron: null,
+        embudo: [],
+        retos: progreso.retos.map((r) => ({ ...r, personas: null })),
+      };
     });
   }
 
@@ -267,6 +450,12 @@ export class RetosService {
     evento: { inicioAt: Date; finAt: Date },
     datos: DatosReto,
   ): Promise<void> {
+    if ((datos.tipo === 'ruta') !== (datos.config !== null)) {
+      throw errorCampo('config', 'Elige qué retos completan la ruta.');
+    }
+    if (datos.tipo === 'ruta' && datos.oculto) {
+      throw errorCampo('oculto', 'Se ocultan los retos de la ruta, no la ruta.');
+    }
     // HU-322: un reto con foto dice qué foto pedir.
     if (datos.tipo === 'foto') {
       const largo = datos.instruccionFoto?.length ?? 0;
@@ -329,6 +518,117 @@ export class RetosService {
     }
   }
 
+  /**
+   * HU-M404: los retos de la ruta son del evento, no son rutas y alguien la puede completar.
+   * `activando`, los que se van a activar con ella: ya cuentan como activos.
+   */
+  private async checkRuta(
+    tx: Tx,
+    contexto: ContextoEvento,
+    id: string,
+    datos: DatosReto & { config: ConfigRuta },
+    activa: boolean,
+    activando: readonly ItemRuta[],
+  ): Promise<void> {
+    const { config, grupoId } = datos;
+    const items = getItems(datos);
+    const seActivan = new Set(activa ? activando.map((i) => i.retoId) : []);
+    const delEvento = (await this.rutas.listRetos(tx, contexto.eventoId)).map((r) =>
+      seActivan.has(r.id) ? { ...r, estado: 'activo' } : r,
+    );
+    const porId = new Map(delEvento.map((r) => [r.id, r]));
+    const otras = (
+      await this.rutas.listRutas(tx, contexto.eventoId, { soloActivas: false })
+    ).filter((r) => r.id !== id);
+    for (const { retoId } of items) {
+      const reto = porId.get(retoId);
+      if (!reto) throw errorCampo('config.retos', 'Uno de esos retos no es de este evento.');
+      if (reto.tipo === 'ruta') {
+        throw errorCampo('config.retos', 'Una ruta no puede tener otra ruta adentro.');
+      }
+      if (reto.grupoId && reto.grupoId !== grupoId) throw errorDeOtroGrupo(reto.nombre);
+      if (!reto.oculto) continue;
+      if (config.regla !== 'seleccion') {
+        throw errorCampo('config.retos', `«${reto.nombre}» es oculto: va solo en «Estos retos».`);
+      }
+      if (otras.some((r) => r.items.some((i) => i.retoId === retoId))) {
+        throw errorCampo('config.retos', `«${reto.nombre}» es oculto y ya está en otra ruta.`);
+      }
+      // Sin orden solo se descubre al cumplirlo, y para mandar la foto hay que verlo antes.
+      if (reto.tipo === 'foto' && !config.enOrden) throw errorFotoOculta(reto.nombre);
+    }
+    const { sponsorId, lugarIds } = config.filtro;
+    if (config.regla !== 'seleccion') {
+      const propios = lugarIds.length
+        ? await tx
+            .select({ id: lugares.id })
+            .from(lugares)
+            .where(and(eq(lugares.eventoId, contexto.eventoId), inArray(lugares.id, lugarIds)))
+        : [];
+      if (propios.length !== new Set(lugarIds).size) {
+        throw errorCampo('config.filtro', 'Uno de esos lugares no es de este evento.');
+      }
+      if (sponsorId) {
+        const [propio] = await tx
+          .select({ id: sponsors.id })
+          .from(sponsors)
+          .where(and(eq(sponsors.eventoId, contexto.eventoId), eq(sponsors.id, sponsorId)));
+        if (!propio) throw errorCampo('config.filtro', 'Ese sponsor no es de este evento.');
+      }
+    }
+    // Lo posible para alguien que solo tiene el grupo de la ruta, si lo pide.
+    const regla = resolveRuta({ ...config, items }, delEvento, new Set(grupoId ? [grupoId] : []), {
+      inactivos: !activa,
+    });
+    const imposible = getMotivoImposible(config, regla);
+    if (imposible) {
+      throw errorCampo(config.regla === 'seleccion' ? 'config.retos' : 'config.minimo', imposible);
+    }
+  }
+
+  /** T-M403 §6: no se pone ni se cambia el orden si alguien ya cumplió uno de sus retos. */
+  private async checkOrdenLibre(
+    tx: Tx,
+    config: ConfigRuta,
+    antes: ConfigRuta | null,
+  ): Promise<void> {
+    if (!config.enOrden) return;
+    const ids = config.retos.map((r) => r.retoId);
+    if (antes?.enOrden && antes.retos.map((r) => r.retoId).join() === ids.join()) return;
+    const [hecho] = await tx
+      .select({ id: participaciones.id })
+      .from(participaciones)
+      .where(inArray(participaciones.retoId, ids))
+      .limit(1);
+    if (hecho) {
+      throw new AppError(
+        'RUTA_EN_USO',
+        antes ? {} : { detail: 'Ya hay personas que cumplieron esos retos: no puede ir en orden.' },
+      );
+    }
+  }
+
+  /** Un reto que está en rutas sigue sirviendo en ellas después de editarlo. */
+  private async checkSusRutas(
+    tx: Tx,
+    contexto: ContextoEvento,
+    id: string,
+    datos: DatosReto,
+  ): Promise<void> {
+    if (!datos.oculto && !datos.grupoId) return;
+    const suyas = (
+      await this.rutas.listRutas(tx, contexto.eventoId, { soloActivas: false })
+    ).filter((r) => r.items.some((i) => i.retoId === id));
+    for (const ruta of suyas) {
+      if (datos.grupoId && datos.grupoId !== ruta.grupoId) throw errorDeOtroGrupo(datos.nombre);
+      if (!datos.oculto) continue;
+      if (ruta.regla !== 'seleccion' || suyas.length > 1) {
+        throw errorCampo('oculto', 'Un reto oculto va en una sola ruta de «Estos retos».');
+      }
+      if (datos.tipo === 'foto' && !ruta.enOrden) throw errorFotoOculta(datos.nombre);
+    }
+  }
+
   /** ¿Ese lugar tiene pantalla? Las reemplazadas no cuentan (HU-209). */
   private async getLugaresConPantalla(
     tx: Tx,
@@ -343,6 +643,74 @@ export class RetosService {
   }
 
   // ── Ayudantes ──────────────────────────────────────────────────────────────
+
+  /** Las rutas que usan este reto. */
+  private listRutasDe(tx: Tx, retoId: string) {
+    return tx
+      .select({ id: retos.id, nombre: retos.nombre })
+      .from(rutaRetos)
+      .innerJoin(retos, eq(retos.id, rutaRetos.rutaId))
+      .where(eq(rutaRetos.retoId, retoId))
+      .orderBy(retos.numero);
+  }
+
+  private async setItems(
+    tx: Tx,
+    contexto: ContextoEvento,
+    rutaId: string,
+    items: readonly ItemRuta[],
+  ): Promise<void> {
+    await tx.delete(rutaRetos).where(eq(rutaRetos.rutaId, rutaId));
+    if (items.length === 0) return;
+    await tx.insert(rutaRetos).values(
+      items.map((item, orden) => ({
+        ...item,
+        rutaId,
+        orden,
+        organizacionId: contexto.organizacionId,
+      })),
+    );
+  }
+
+  /** HU-M404 §4: activar una ruta activa también los retos que estaban inactivos. */
+  private async activateItems(
+    tx: Tx,
+    contexto: ContextoEvento,
+    publicado: boolean,
+    items: readonly ItemRuta[],
+  ): Promise<void> {
+    for (const { retoId } of [...items].sort((a, b) => a.retoId.localeCompare(b.retoId))) {
+      const reto = await this.getReto(tx, contexto, retoId);
+      if (reto.estado === 'activo') continue;
+      await this.setEstado(tx, contexto, reto, 'activo');
+      if (publicado && !reto.registradoEnStellarAt) {
+        await this.notifyCambio(tx, contexto.eventoId, retoId);
+      }
+    }
+  }
+
+  /** Un reto oculto fuera de su ruta no se vería nunca: queda inactivo. */
+  private async deactivateOcultos(
+    tx: Tx,
+    contexto: ContextoEvento,
+    items: readonly ItemRuta[],
+  ): Promise<void> {
+    for (const { retoId } of items) {
+      const reto = await this.getReto(tx, contexto, retoId);
+      if (reto.oculto) await this.setEstado(tx, contexto, reto, 'desactivado');
+    }
+  }
+
+  /** Avisa al trabajador que revise las rutas. Sin rutas activas, no hay nada que revisar. */
+  private async notifyRutas(tx: Tx, eventoId: string, rutaId?: string): Promise<void> {
+    if (rutaId) return notifyRutaCambiada(tx, eventoId, { rutaId });
+    const [activa] = await tx
+      .select({ id: retos.id })
+      .from(retos)
+      .where(and(eq(retos.eventoId, eventoId), eq(retos.tipo, 'ruta'), eq(retos.estado, 'activo')))
+      .limit(1);
+    if (activa) await notifyRutaCambiada(tx, eventoId);
+  }
 
   private async setEstado(
     tx: Tx,
@@ -430,8 +798,9 @@ export class RetosService {
       codigoCorto: hasQr(datos) && datos.modoQr === 'por_tiempo' && datos.codigoCorto,
       puntos: datos.puntos,
       topeTotal: datos.topeTotal,
-      vecesPorPersona: datos.vecesPorPersona,
-      lugarId: datos.lugarId,
+      // T-M403: una ruta se gana una vez y no está en ningún lugar.
+      vecesPorPersona: datos.config ? 1 : datos.vecesPorPersona,
+      lugarId: datos.config ? null : datos.lugarId,
       disponibleDesde: datos.disponibleDesde ? new Date(datos.disponibleDesde) : null,
       disponibleHasta: datos.disponibleHasta ? new Date(datos.disponibleHasta) : null,
       sponsorId: datos.sponsorId,
@@ -440,10 +809,15 @@ export class RetosService {
       permiteGaleria: datos.permiteGaleria,
       autorizacionUso: datos.autorizacionUso,
       intentosMax: datos.intentosMax,
+      oculto: datos.oculto,
+      reglaRuta: datos.config?.regla ?? null,
+      minimoRuta: datos.config && datos.config.regla !== 'todos' ? datos.config.minimo : null,
+      enOrden: datos.config?.enOrden ?? false,
+      filtroRuta: datos.config && datos.config.regla !== 'seleccion' ? datos.config.filtro : null,
     };
   }
 
-  private toDatos(reto: Reto): DatosReto {
+  private toDatos(reto: Reto, items: readonly ItemRuta[] = []): DatosReto {
     return {
       nombre: reto.nombre,
       descripcion: reto.descripcion,
@@ -466,6 +840,20 @@ export class RetosService {
       autorizacionUso: reto.autorizacionUso as DatosReto['autorizacionUso'],
       intentosMax: reto.intentosMax,
       responsables: [],
+      oculto: reto.oculto,
+      config: reto.reglaRuta
+        ? {
+            regla: reto.reglaRuta,
+            retos: items.map(({ retoId, obligatorio }) => ({ retoId, obligatorio })),
+            filtro: {
+              sponsorId: reto.filtroRuta?.sponsorId ?? null,
+              lugarIds: [...(reto.filtroRuta?.lugarIds ?? [])],
+              tipos: [...(reto.filtroRuta?.tipos ?? [])],
+            },
+            minimo: reto.minimoRuta,
+            enOrden: reto.enOrden,
+          }
+        : null,
     };
   }
 
@@ -505,15 +893,22 @@ export class RetosService {
     );
   }
 
-  private toReto(reto: Reto, responsables: readonly string[] = []) {
+  private toReto(
+    reto: Reto,
+    responsables: readonly string[] = [],
+    items: readonly ItemRuta[] = [],
+  ) {
+    const datos = this.toDatos(reto, items);
     return {
       id: reto.id,
       numero: reto.numero,
-      ...Object.fromEntries(CAMPOS_PUBLICOS.map((c) => [c, this.toDatos(reto)[c]])),
+      ...Object.fromEntries(CAMPOS_PUBLICOS.map((c) => [c, datos[c]])),
       responsables,
       estado: reto.estado,
       entregados: reto.entregados,
       registradoEnStellar: reto.registradoEnStellarAt !== null,
+      // HU-M404 §4: nunca se activó. Todavía se corrige entero, también el tope hacia abajo.
+      nuncaActivado: !isEnContrato(reto) && reto.entregados === 0,
     };
   }
 

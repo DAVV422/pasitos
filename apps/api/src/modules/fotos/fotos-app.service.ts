@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { and, count, eq } from 'drizzle-orm';
 import { archivos, enviosFoto, eventos, retos, withOrganizacion, type Db } from '@pasitos/db';
 import { AppError, FOTOS_POR_HORA, type OrigenFoto } from '@pasitos/dominio';
+import { RutasService } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoAsistente, FirmaVerificada } from '../../common/sesion/asistente';
 import { runIdempotente } from '../acceso/idempotencia';
@@ -18,6 +19,8 @@ export interface FotoRecibida {
   readonly mime: string;
   readonly origen: OrigenFoto;
   readonly autorizaUso: boolean;
+  /** T-M403 §6: ya se le preguntó y prefiere los puntos. */
+  readonly aceptaPerderRuta: boolean;
 }
 
 export interface EnvioAceptado {
@@ -32,6 +35,7 @@ export interface EnvioAceptado {
 export class FotosAppService {
   /** 10 por hora por celular. */
   private readonly porDispositivo: Limitador;
+  private readonly rutas = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -115,6 +119,13 @@ export class FotosAppService {
               ],
             });
           }
+          // 10. T-M403 §6: antes de su turno en una ruta en orden, primero se le pregunta.
+          await this.rutas.checkOrden(tx, {
+            eventoId: asistente.eventoId,
+            asistenteId: asistente.asistenteId,
+            retoId,
+            acepta: foto.aceptaPerderRuta,
+          });
 
           // El archivo, en cuarentena: lo procesa el trabajador.
           const archivoId = uuidv7();

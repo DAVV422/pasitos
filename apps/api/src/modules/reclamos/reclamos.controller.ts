@@ -1,5 +1,9 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { esquemaReclamo, esquemaReclamoCodigo } from '@pasitos/dominio/esquemas';
+import {
+  esquemaReclamo,
+  esquemaReclamoCodigo,
+  esquemaReclamoFueraDeOrden,
+} from '@pasitos/dominio/esquemas';
 import {
   Asistente,
   AsistenteActual,
@@ -37,6 +41,22 @@ export class ReclamosController {
     return this.reclamos.claimConCodigo(
       asistente,
       esquemaReclamoCodigo.parse(cuerpo).codigo,
+      firma,
+    );
+  }
+
+  /** T-M403 §6: *Aceptar los puntos y perder la ruta*. */
+  @Post('reclamos/fuera-de-orden')
+  @Asistente({ firmado: true, momento: 'reclamo', participa: true })
+  @HttpCode(201)
+  claimFueraDeOrden(
+    @AsistenteActual() asistente: ContextoAsistente,
+    @Firma() firma: FirmaVerificada,
+    @Body() cuerpo: unknown,
+  ) {
+    return this.reclamos.claimFueraDeOrden(
+      asistente,
+      esquemaReclamoFueraDeOrden.parse(cuerpo).prueba,
       firma,
     );
   }

@@ -35,6 +35,8 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
   tope_persona: 'Llegó al máximo de puntos por persona del evento.',
   sin_check_in: 'Todavía no marcó su asistencia: que pase primero por la puerta.',
   cancelado: 'Su registro está cancelado. Consulta con el organizador.',
+  fuera_de_orden: 'Todavía no le toca este reto: pregúntale si prefiere seguir la ruta.',
+  sacado: 'Está fuera del evento. Consulta con el organizador.',
   no_encontrado: 'No encontramos a esta persona en el evento.',
   en_preparacion: 'Este reto se está preparando. Intenta de nuevo en un momento.',
   no_se_pudo: 'No se pudo dar el reto. Intenta de nuevo.',
@@ -176,7 +178,25 @@ const NO_SE_DIO: Readonly<Record<Exclude<RetoDado['resultado'], 'ok'>, string>> 
                       </p>
                     }
                   </article>
-                  @if (puedeDar()) {
+                  @if (pierdeRutas(); as rutas) {
+                    <!-- T-M403 §6: decide la persona; pregunta quien lo da. -->
+                    <px-aviso variante="advertencia" role="alert" data-testid="fuera-de-orden">
+                      Todavía no le toca este reto. Si se lo das ahora, pierde {{ rutas }}.
+                      Pregúntale qué prefiere.
+                    </px-aviso>
+                    <button
+                      type="button"
+                      pxBoton
+                      class="min-h-14"
+                      [cargando]="cargando()"
+                      (click)="grant(p, true)"
+                    >
+                      Prefiere los puntos
+                    </button>
+                    <button type="button" pxBoton="secundario" (click)="next()">
+                      Prefiere seguir la ruta
+                    </button>
+                  } @else if (puedeDar()) {
                     <px-campo
                       etiqueta="Nota"
                       [opcional]="true"
@@ -248,6 +268,8 @@ export class DarRetosPage {
   protected readonly resultado = signal<{ variante: 'ok' | 'advertencia'; texto: string } | null>(
     null,
   );
+  /** Las rutas en orden que perdería si se lo dan ahora. */
+  protected readonly pierdeRutas = signal<string | null>(null);
   protected readonly valorDe = valorDe;
 
   private readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
@@ -326,14 +348,26 @@ export class DarRetosPage {
     this.persona.set(persona);
     this.nota.set('');
     this.resultado.set(null);
+    this.pierdeRutas.set(null);
     this.modo.set('ficha');
   }
 
-  protected async grant(persona: PersonaParaReto): Promise<void> {
+  protected async grant(persona: PersonaParaReto, aceptaPerderRuta = false): Promise<void> {
     const reto = this.reto();
     if (!reto) return;
     await this.run(async () => {
-      const dado = await this.api.grant(reto.id, persona.id, this.nota().trim() || undefined);
+      const dado = await this.api.grant(
+        reto.id,
+        persona.id,
+        this.nota().trim() || undefined,
+        aceptaPerderRuta,
+      );
+      this.pierdeRutas.set(
+        dado.resultado === 'fuera_de_orden'
+          ? (dado.rutas ?? []).map((r) => `«${r.nombre}» (+${r.puntos})`).join(' y ') || 'la ruta'
+          : null,
+      );
+      if (this.pierdeRutas()) return;
       this.persona.set(dado.persona);
       if (dado.resultado === 'ok') {
         this.reto.set({ ...reto, entregados: reto.entregados + 1 });
@@ -357,6 +391,7 @@ export class DarRetosPage {
     this.q.set('');
     this.nota.set('');
     this.error.set(null);
+    this.pierdeRutas.set(null);
     this.modo.set(escanear ? 'escanear' : 'inicio');
   }
 

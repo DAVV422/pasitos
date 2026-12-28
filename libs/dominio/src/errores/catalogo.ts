@@ -458,7 +458,19 @@ export const CATALOGO_ERRORES = {
   RETO_EN_USO: {
     status: 409,
     title: 'Reto en uso',
-    mensaje: 'Este reto lo pide un premio. Quítalo del premio antes de borrarlo.',
+    mensaje: 'Este reto lo pide un premio o una ruta. Quítalo de ahí antes de borrarlo.',
+  },
+  // T-M403: falta un reto anterior de una ruta en orden; `detail` dice qué pierde si acepta.
+  RETO_FUERA_DE_ORDEN: {
+    status: 409,
+    title: 'Todavía no te toca',
+    mensaje: 'Todavía no te toca este reto. Si aceptas los puntos ahora, pierdes la ruta.',
+  },
+  RUTA_EN_USO: {
+    status: 409,
+    title: 'Ruta en uso',
+    mensaje:
+      'Ya hay personas que cumplieron retos de esta ruta: no se puede cambiar el orden. Crea otra ruta.',
   },
   TOPE_NO_BAJA: {
     status: 422,

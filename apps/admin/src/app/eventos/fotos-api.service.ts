@@ -139,11 +139,20 @@ export class FotosApi {
     );
   }
 
-  cancel(id: string, motivo: string): Promise<{ estado: 'anulada' }> {
+  /** HU-M406 §2: las rutas que la persona ganó con esta foto. */
+  async listRutasDependientes(id: string): Promise<readonly string[]> {
+    return (
+      await firstValueFrom(
+        this.http.get<{ rutas: string[] }>(`${BASE}/fotos/${id}/rutas-dependientes`),
+      )
+    ).rutas;
+  }
+
+  cancel(id: string, motivo: string, anularRuta = false): Promise<{ estado: 'anulada' }> {
     return firstValueFrom(
       this.http.post<{ estado: 'anulada' }>(
         `${BASE}/fotos/${id}/anular`,
-        { motivo },
+        { motivo, anularRuta },
         { headers: new HttpHeaders({ 'Idempotency-Key': crypto.randomUUID() }) },
       ),
     );

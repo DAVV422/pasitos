@@ -13,6 +13,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import {
   formatComparacionSponsor,
+  formatRutaSponsor,
   formatMiles,
   formatPorcentaje,
   getAlcance,
@@ -178,6 +179,15 @@ interface BarraSponsor {
           </section>
         }
 
+        @if (r.datos.rutas; as rutas) {
+          <section class="border-line rounded-2xl border p-4">
+            <h2 class="mb-1 text-seccion font-extrabold">Sus rutas</h2>
+            @for (ruta of rutas; track ruta.nombre) {
+              <p>{{ formatRuta(ruta) }}</p>
+            }
+          </section>
+        }
+
         @if (r.datos.premios.length > 0 || r.datos.fotos) {
           <section class="grid gap-4 md:grid-cols-2">
             @if (r.datos.premios.length > 0) {
@@ -278,6 +288,8 @@ export class ReporteSponsorPage {
       : null;
     return [d.evento.organizacion, fecha, stand ?? d.evento.lugar].filter(Boolean).join(' · ');
   });
+
+  protected readonly formatRuta = formatRutaSponsor;
 
   protected readonly comparacion = computed(() => {
     const comp = this.datos()?.comparacion;

@@ -115,7 +115,14 @@ describe('Inicio de la app (HU-308)', () => {
       disponibleDesde: new Date(api.reloj.now().getTime() + 3 * 3_600_000),
     });
     const agotado = await newReto({ nombre: 'Stand lleno', topeTotal: 1 });
-    const apagado = await newReto({ nombre: 'Reto apagado', estado: 'desactivado' });
+    // Se activó (entró en el contrato) y después se desactivó.
+    const apagado = await newReto({
+      nombre: 'Reto apagado',
+      estado: 'desactivado',
+      topeEnStellar: 100,
+    });
+    // HU-M404 §4: uno que nunca se activó no llega al celular.
+    const sinActivar = await newReto({ nombre: 'Reto a medio cargar', estado: 'desactivado' });
     const premioId = uuidv7();
     await base.sistema.db.insert(premios).values({
       id: premioId,
@@ -168,6 +175,7 @@ describe('Inicio de la app (HU-308)', () => {
     expect(porId.get(cierre)).toMatchObject({ estado: 'desde' });
     expect(porId.get(agotado)).toMatchObject({ estado: 'agotado' });
     expect(porId.get(apagado)).toMatchObject({ estado: 'desactivado' });
+    expect(porId.has(sinActivar)).toBe(false);
     expect(respuesta.body.length).toBeLessThan(4_096);
   });
 

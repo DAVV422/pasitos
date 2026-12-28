@@ -21,6 +21,7 @@ import {
   IconoComponent,
   PremioTarjetaComponent,
 } from '@pasitos/ui';
+import { listDefiniciones } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 import { getEnlaceRequisito } from './enlace-requisito';
 
@@ -118,6 +119,16 @@ export class CanjearPage {
       (this.sesion.estado()?.retos ?? []).filter((r) => r.completadas > 0).map((r) => r.id),
     );
     const sponsors = new Map(evento.sponsors.map((s) => [s.id, s.nombre]));
+    // HU-M404: los que pide un premio y la persona todavía no descubrió no vienen con nombre.
+    const conocidos = listDefiniciones(this.sesion.estado(), evento);
+    const ids = new Set(conocidos.map((r) => r.id));
+    const definiciones = [
+      ...conocidos,
+      ...evento.premios
+        .flatMap((p) => (p.requisito?.tipo === 'retos' ? p.requisito.retoIds : []))
+        .filter((id) => !ids.has(id))
+        .map((id) => ({ id, nombre: '', sponsorId: null, oculto: true })),
+    ];
     return evento.premios.map((p) => {
       const s = stock.get(p.id);
       // Con el evento cerrado o el premio vencido ya no sirve decir cuánto falta.
@@ -127,7 +138,7 @@ export class CanjearPage {
       const pendiente = getRequisitoPendiente(
         p.requisito ?? { tipo: 'ninguno' },
         cumplidos,
-        evento.retos,
+        definiciones,
       );
       const sponsorDelPremio = p.sponsorId ? (sponsors.get(p.sponsorId) ?? null) : null;
       const sponsorDelRequisito =
@@ -146,7 +157,10 @@ export class CanjearPage {
                 sponsor: sponsorDelRequisito ? (sponsors.get(sponsorDelRequisito) ?? null) : null,
                 chip: true,
               }),
-              enlace: getEnlaceRequisito(pendiente.faltan, sponsorDelRequisito),
+              enlace: getEnlaceRequisito(
+                pendiente.faltan.filter((r) => ids.has(r.id)),
+                sponsorDelRequisito,
+              ),
             }
           : null,
       };

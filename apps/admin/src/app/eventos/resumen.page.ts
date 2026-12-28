@@ -134,22 +134,27 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
             </div>
             <ul class="pnl-chequeo">
               @for (item of l.items; track item.clave) {
-                <li class="pnl-chequeo__paso" [class.pnl-chequeo__paso--listo]="item.ok">
+                <li
+                  class="pnl-chequeo__paso"
+                  [class.pnl-chequeo__paso--listo]="item.ok && !item.aviso"
+                >
                   <span class="pnl-chequeo__marca">
-                    @if (item.ok) {
+                    @if (item.ok && !item.aviso) {
                       <px-icono nombre="check" [tamano]="16" />
                     }
                   </span>
                   <span class="pnl-chequeo__texto">
                     <span class="pnl-chequeo__titulo">
-                      <span class="px-sr-only">{{ item.ok ? 'Listo: ' : 'Falta: ' }}</span>
+                      <span class="px-sr-only">{{
+                        item.aviso ? 'Aviso: ' : item.ok ? 'Listo: ' : 'Falta: '
+                      }}</span>
                       {{ textoOk(item.clave) }}
                     </span>
-                    @if (!item.ok) {
+                    @if (!item.ok || item.aviso) {
                       <span class="pnl-chequeo__detalle">{{ item.texto }}</span>
                     }
                   </span>
-                  @if (!item.ok) {
+                  @if (!item.ok || item.aviso) {
                     <a
                       pxBoton="secundario"
                       [chico]="true"
@@ -334,6 +339,7 @@ export class ResumenPage implements OnInit, OnDestroy {
       {
         fechas: 'Fechas del evento',
         retos: 'Al menos un reto',
+        retos_inactivos: 'Retos inactivos',
         retos_con_pantalla: 'Retos con pantalla',
         catalogo_con_mesa: 'Catálogo con mesa',
         retos_en_horario: 'Retos en horario',

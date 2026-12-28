@@ -1,5 +1,12 @@
 import * as z from 'zod';
 import { AUTORIZACIONES_USO } from './fotos';
+import {
+  MAXIMO_CUALQUIERA_RUTA,
+  MAXIMO_OBLIGATORIOS_RUTA,
+  MAXIMO_RETOS_RUTA,
+  MINIMO_RETOS_RUTA,
+  REGLAS_RUTA,
+} from './ruta';
 import { MODOS_QR, TIPOS_RETO_CREABLES } from './tipos';
 
 /** Retos (HU-207 §2). Los usan el API y el panel. */
@@ -45,6 +52,56 @@ export const esquemaEnlaceReto = z.object({
     .default(null),
 });
 
+/**
+ * T-M403 y HU-M404: lo propio de una ruta. `retos` son los de *Estos retos*, en su orden; en las
+ * otras reglas, solo los obligatorios. Lo que depende de la base (que sean del evento, que no sean
+ * rutas, que se pueda completar) lo revisa el servicio.
+ */
+export const esquemaConfigRuta = z
+  .object({
+    regla: z.enum(REGLAS_RUTA),
+    retos: z
+      .array(z.object({ retoId: z.uuid(), obligatorio: z.boolean().default(false) }))
+      .max(MAXIMO_RETOS_RUTA)
+      .default([]),
+    filtro: z
+      .object({
+        sponsorId: z.uuid().nullable().default(null),
+        lugarIds: z.array(z.uuid()).max(50).default([]),
+        tipos: z.array(z.string().max(30)).max(10).default([]),
+      })
+      .default({ sponsorId: null, lugarIds: [], tipos: [] }),
+    /** Vacío = todos. En *Cualquier reto*, obligatorio. */
+    minimo: z.number().int().min(1).max(MAXIMO_CUALQUIERA_RUTA).nullable().default(null),
+    enOrden: z.boolean().default(false),
+  })
+  .superRefine((ruta, contexto) => {
+    const falla = (path: string, message: string) =>
+      contexto.addIssue({ code: 'custom', path: [path], message });
+    const { regla, retos, minimo } = ruta;
+    if (new Set(retos.map((r) => r.retoId)).size !== retos.length) {
+      falla('retos', 'Cada reto va una sola vez.');
+    }
+    if (regla === 'seleccion' && retos.length < MINIMO_RETOS_RUTA) {
+      falla('retos', `Elige al menos ${String(MINIMO_RETOS_RUTA)} retos.`);
+    }
+    if (regla !== 'seleccion' && retos.length > MAXIMO_OBLIGATORIOS_RUTA) {
+      falla('retos', `Hasta ${String(MAXIMO_OBLIGATORIOS_RUTA)} obligatorios.`);
+    }
+    if (regla === 'cualquiera' && minimo === null) {
+      falla('minimo', 'Di cuántos retos hay que completar.');
+    }
+    const obligatorios =
+      regla === 'seleccion' ? retos.filter((r) => r.obligatorio).length : retos.length;
+    if (minimo !== null && regla !== 'todos' && minimo < obligatorios) {
+      falla('minimo', `Tiene que ser al menos ${String(obligatorios)}: los obligatorios cuentan.`);
+    }
+    if (ruta.enOrden && (regla !== 'seleccion' || minimo !== null)) {
+      falla('enOrden', 'En orden va solo cuando hay que completar todos los retos elegidos.');
+    }
+  });
+export type ConfigRuta = z.infer<typeof esquemaConfigRuta>;
+
 export const esquemaReto = z.object({
   nombre: z.string().trim().min(3).max(80),
   descripcion: z
@@ -84,9 +141,17 @@ export const esquemaReto = z.object({
   intentosMax: z.number().int().min(1).max(10).default(3),
   /** Los miembros del equipo que revisan las fotos o dan el reto (`miembros_evento.id`). */
   responsables: z.array(z.uuid()).max(50).default([]),
+  /** HU-M404: un reto de una búsqueda del tesoro. Solo se ve cuando la persona lo descubre. */
+  oculto: z.boolean().default(false),
+  /** Lo propio del tipo. Hoy, solo la ruta. */
+  config: esquemaConfigRuta.nullable().default(null),
 });
 
 export type DatosReto = z.infer<typeof esquemaReto>;
+
+/** HU-M404 §4: un reto nuevo nace inactivo; después se activa con su botón. */
+export const esquemaCrearReto = esquemaReto.extend({ activo: z.boolean().default(false) });
+export type DatosCrearReto = z.infer<typeof esquemaCrearReto>;
 
 /** HU-323: tomar la siguiente foto (de un reto, o de cualquiera de los míos). */
 export const esquemaSiguienteFoto = z.object({ retoId: z.uuid().optional() });
@@ -102,7 +167,11 @@ export const esquemaRechazarFoto = z
     path: ['nota'],
   });
 
-export const esquemaAnularFoto = z.object({ motivo: z.string().trim().min(5).max(300) });
+export const esquemaAnularFoto = z.object({
+  motivo: z.string().trim().min(5).max(300),
+  /** HU-M406 §2. */
+  anularRuta: z.boolean().default(false),
+});
 
 /** HU-324: la lista de fotos, con sus filtros. */
 /** *Descargar para redes* (HU-324): todas, o solo las de un reto. */

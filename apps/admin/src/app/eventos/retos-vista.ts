@@ -1,13 +1,18 @@
 import {
+  describeRuta,
   findSponsorEnNombre,
   hasQr,
   hasResponsables,
+  resolveRuta,
   type ModoQr,
+  type RetoConCupo,
   type RolEvento,
+  type RutaConfigurada,
   type TipoCreable,
+  type TipoReglaRuta,
 } from '@pasitos/dominio';
 import { getUrlArchivo } from '@pasitos/panel';
-import type { FilaContenido, RetoPanel } from './eventos-api.service';
+import type { ConfigRutaPanel, FilaContenido, RetoPanel } from './eventos-api.service';
 import type { GrupoPanel } from './grupos-api.service';
 import type { RetoVistaPrevia } from './reto-vista-previa.component';
 
@@ -32,6 +37,18 @@ export interface ContextoRetos {
   readonly grupos: readonly GrupoPanel[];
   /** HU-322: el equipo que puede revisar fotos (los miembros que aceptaron). */
   readonly revisores: readonly ResponsablePosible[];
+  /** HU-M404: los del evento, para armar una ruta. */
+  readonly retos: readonly RetoPanel[];
+}
+
+export interface FormularioRuta {
+  regla: TipoReglaRuta;
+  retos: readonly { readonly retoId: string; readonly obligatorio: boolean }[];
+  sponsorId: string;
+  lugarIds: readonly string[];
+  tipos: readonly string[];
+  minimo: string;
+  enOrden: boolean;
 }
 
 export interface EnlaceForm {
@@ -63,7 +80,22 @@ export interface FormularioReto {
   autorizacionUso: 'opcional' | 'requerida';
   intentosMax: string;
   responsables: readonly string[];
+  // HU-M404.
+  oculto: boolean;
+  /** Solo al crear: después se activa con su botón. */
+  activo: boolean;
+  ruta: FormularioRuta;
 }
+
+export const RUTA_VACIA: FormularioRuta = {
+  regla: 'seleccion',
+  retos: [],
+  sponsorId: '',
+  lugarIds: [],
+  tipos: [],
+  minimo: '',
+  enOrden: false,
+};
 
 export const VACIO: FormularioReto = {
   nombre: '',
@@ -87,6 +119,9 @@ export const VACIO: FormularioReto = {
   autorizacionUso: 'opcional',
   intentosMax: '3',
   responsables: [],
+  oculto: false,
+  activo: false,
+  ruta: RUTA_VACIA,
 };
 
 export function toLocal(iso: string | null): string {
@@ -94,6 +129,54 @@ export function toLocal(iso: string | null): string {
 }
 export function toIso(local: string): string | null {
   return local ? new Date(`${local}:00-04:00`).toISOString() : null;
+}
+
+function toFormularioRuta(config: ConfigRutaPanel | null): FormularioRuta {
+  return config
+    ? {
+        regla: config.regla,
+        retos: config.retos,
+        sponsorId: config.filtro.sponsorId ?? '',
+        lugarIds: config.filtro.lugarIds,
+        tipos: config.filtro.tipos,
+        minimo: config.minimo === null ? '' : String(config.minimo),
+        enOrden: config.enOrden,
+      }
+    : RUTA_VACIA;
+}
+
+/** El formulario de una ruta como lo entiende la regla del dominio. */
+export function toRutaConfigurada(f: FormularioRuta): RutaConfigurada {
+  return {
+    regla: f.regla,
+    minimo: f.minimo === '' ? null : Number(f.minimo),
+    enOrden: f.enOrden,
+    filtro: { sponsorId: f.sponsorId || null, lugarIds: f.lugarIds, tipos: f.tipos },
+    items: f.retos.map((r) => ({ ...r, obligatorio: f.regla !== 'seleccion' || r.obligatorio })),
+  };
+}
+
+export function toRetoConCupo(r: RetoPanel): RetoConCupo {
+  return { ...r, oculto: r.oculto ?? false };
+}
+
+/** *"Se cumple con estos 6 retos."*, para la lista. Vacío si no es una ruta. */
+export function describeRutaPanel(reto: RetoPanel, retos: readonly RetoPanel[]): string {
+  if (!reto.config) return '';
+  const nombres = new Map(retos.map((r) => [r.id, r.nombre]));
+  const regla = resolveRuta(
+    toRutaConfigurada(toFormularioRuta(reto.config)),
+    retos.map(toRetoConCupo),
+    new Set(reto.grupoId ? [reto.grupoId] : []),
+    { inactivos: true },
+  );
+  return describeRuta(regla, (id) => nombres.get(id) ?? null);
+}
+
+/** HU-M404 §4: los retos inactivos que se activan junto con la ruta. */
+export function listSeActivanCon(reto: RetoPanel, retos: readonly RetoPanel[]): string[] {
+  const ids = new Set(reto.config?.retos.map((r) => r.retoId));
+  return retos.filter((r) => ids.has(r.id) && r.estado !== 'activo').map((r) => r.nombre);
 }
 
 export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
@@ -123,6 +206,9 @@ export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
         autorizacionUso: reto.autorizacionUso ?? 'opcional',
         intentosMax: String(reto.intentosMax ?? 3),
         responsables: reto.responsables ?? [],
+        oculto: reto.oculto ?? false,
+        activo: reto.estado === 'activo',
+        ruta: toFormularioRuta(reto.config ?? null),
       }
     : VACIO;
 }
@@ -164,6 +250,25 @@ export function toDatosReto(f: FormularioReto) {
         }
       : {}),
     ...(hasResponsables(f.tipo) ? { responsables: f.responsables } : {}),
+    oculto: f.tipo !== 'ruta' && f.oculto,
+    config:
+      f.tipo === 'ruta'
+        ? {
+            regla: f.ruta.regla,
+            retos: f.ruta.retos.map((r) => ({
+              retoId: r.retoId,
+              // Sin mínimo hay que completarlos todos: marcar obligatorios no cambia nada.
+              obligatorio: f.ruta.regla === 'seleccion' && f.ruta.minimo !== '' && r.obligatorio,
+            })),
+            filtro: {
+              sponsorId: f.ruta.sponsorId || null,
+              lugarIds: f.ruta.lugarIds,
+              tipos: f.ruta.tipos,
+            },
+            minimo: f.ruta.regla === 'todos' || f.ruta.minimo === '' ? null : Number(f.ruta.minimo),
+            enOrden: f.ruta.enOrden,
+          }
+        : null,
   };
 }
 export type DatosRetoPanel = ReturnType<typeof toDatosReto>;

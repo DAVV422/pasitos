@@ -19,7 +19,7 @@ import {
   type CodigoError,
   type QrGuardado,
 } from '@pasitos/dominio';
-import type { LibroService } from '@pasitos/libro';
+import { RutasService, type LibroService } from '@pasitos/libro';
 import {
   getFranjaQr,
   importLlavePublica,
@@ -39,6 +39,8 @@ import { countTanda } from '../sala/tanda';
 
 /** La franja anterior todavía vale 5 s (HU-310 §1, fila 5): el QR justo cambió al escanearlo. */
 export const GRACIA_FRANJA_MS = 5_000;
+/** T-M403 §6: cuánto tiene la persona para decidir si acepta los puntos y pierde la ruta. */
+export const DECISION_RUTA_MS = 120_000;
 
 export interface ReclamoAceptado {
   readonly movimientoId: string;
@@ -90,6 +92,19 @@ interface Prueba {
   readonly nonce?: string;
   /** Lo que se publica en el lote; un código para escribir no tiene firma. */
   readonly qr?: QrGuardado;
+  /** T-M403 §6: ya pasó todas las comprobaciones y la persona aceptó perder la ruta. */
+  readonly aceptada?: true;
+}
+
+/** Lo que viaja cifrado en `RETO_FUERA_DE_ORDEN` mientras la persona decide. */
+interface PruebaGuardada {
+  readonly asistenteId: string;
+  readonly dispositivoId: string;
+  readonly pantallaId: string;
+  readonly retoId: string;
+  readonly metodo: Contexto['metodo'];
+  readonly venceAt: number;
+  readonly prueba: Pick<Prueba, 'epoca' | 'franja' | 'nonce' | 'qr'>;
 }
 
 /** Hasta cuántas franjas atrás se reconoce un código viejo, para decir *venció* y no *incorrecto*. */
@@ -102,6 +117,7 @@ const FRANJAS_ATRAS = 20;
 export class ReclamosService {
   /** Las llaves de las pantallas, ya importadas (verificar cuesta menos de 1 ms). */
   private readonly llaves = new Map<string, { cruda: string; llave: CryptoKey }>();
+  private readonly rutas = new RutasService();
   /** 30 por minuto por dispositivo. */
   private readonly limite: Limitador;
   /** HU-M403: códigos incorrectos, 5 por minuto y 20 por hora por dispositivo. */
@@ -154,6 +170,81 @@ export class ReclamosService {
       }
       throw error;
     }
+  }
+
+  /**
+   * T-M403 §6: acepta los puntos de un reto antes de su turno. El QR ya se comprobó al leerlo y
+   * cambia cada pocos segundos: vale la prueba cifrada que se le dio a esa persona, por 2 minutos.
+   */
+  claimFueraDeOrden(
+    asistente: ContextoAsistente,
+    prueba: string,
+    firma: FirmaVerificada,
+  ): Promise<ReclamoAceptado> {
+    const guardada = this.openPrueba(asistente, prueba);
+    return this.attempt(asistente, firma, { metodo: guardada.metodo }, async (tx, visto) => {
+      const { pantallaId, retoId, venceAt } = guardada;
+      Object.assign(visto, {
+        pantallaId,
+        retoId,
+        epoca: guardada.prueba.epoca,
+        franja: guardada.prueba.franja,
+        nonce: guardada.prueba.nonce,
+      });
+      if (this.reloj.now().getTime() > venceAt) {
+        throw new AppError('QR_VENCIDO', {
+          detail: 'Pasaron más de 2 minutos. Escanea el código otra vez.',
+        });
+      }
+      const [pantalla] = await this.listPantallas(
+        tx,
+        asistente.eventoId,
+        eq(pantallas.id, pantallaId),
+      );
+      const [reto] = await this.listRetos(tx, asistente.eventoId, eq(retos.id, retoId));
+      if (!pantalla || !reto) throw new AppError('QR_INVALIDO');
+      return { ...guardada.prueba, pantalla, reto, aceptada: true };
+    });
+  }
+
+  private openPrueba(asistente: ContextoAsistente, texto: string): PruebaGuardada {
+    let guardada: PruebaGuardada;
+    try {
+      guardada = JSON.parse(
+        this.cifrador.decryptTexto(Buffer.from(texto, 'base64url')),
+      ) as PruebaGuardada;
+    } catch {
+      throw new AppError('QR_INVALIDO');
+    }
+    if (
+      guardada.asistenteId !== asistente.asistenteId ||
+      guardada.dispositivoId !== asistente.dispositivoId
+    ) {
+      throw new AppError('QR_INVALIDO');
+    }
+    return guardada;
+  }
+
+  private sealPrueba(
+    asistente: ContextoAsistente,
+    { pantalla, reto, epoca, franja, nonce, qr }: Prueba,
+    metodo: Contexto['metodo'],
+  ): string {
+    const guardada: PruebaGuardada = {
+      asistenteId: asistente.asistenteId,
+      dispositivoId: asistente.dispositivoId,
+      pantallaId: pantalla.id,
+      retoId: reto.id,
+      metodo,
+      venceAt: this.reloj.now().getTime() + DECISION_RUTA_MS,
+      prueba: {
+        epoca,
+        ...(franja === undefined ? {} : { franja }),
+        ...(nonce === undefined ? {} : { nonce }),
+        ...(qr ? { qr } : {}),
+      },
+    };
+    return this.cifrador.encrypt(JSON.stringify(guardada)).toString('base64url');
   }
 
   private async attempt(
@@ -341,9 +432,10 @@ export class ReclamosService {
       otro: 'El evento todavía no empezó.',
     });
 
-    // 4. La época actual de la pantalla.
+    // 4. La época actual de la pantalla. Con la prueba aceptada (T-M403 §6), la época, la franja y
+    // la demanda ya se comprobaron al leerlo.
     const ahora = this.reloj.now().getTime();
-    if (prueba.epoca !== pantalla.epoca) {
+    if (!prueba.aceptada && prueba.epoca !== pantalla.epoca) {
       throw new AppError(reto.modoQr === 'bajo_demanda' ? 'QR_ANULADO' : 'QR_VENCIDO');
     }
     // El modo del QR tiene que ser el del reto.
@@ -352,6 +444,7 @@ export class ReclamosService {
     }
     // 5. Por franja: la actual, o la anterior dentro de la gracia.
     if (
+      !prueba.aceptada &&
       prueba.franja !== undefined &&
       !isFranjaVigente(prueba.franja, reto.rotacionSegundos, ahora)
     ) {
@@ -374,7 +467,7 @@ export class ReclamosService {
     // 6b. HU-M401: bajo demanda vale solo el que mostró el operador, para ese reto y por 60 s. La
     // hora es la del servidor: no importa la de la tablet. La firma ya se comprobó: si no es el
     // vigente, es de Pasitos pero el operador lo reemplazó.
-    if (reto.modoQr === 'bajo_demanda') {
+    if (!prueba.aceptada && reto.modoQr === 'bajo_demanda') {
       if (nonce !== pantalla.demandaNonce || reto.id !== pantalla.demandaRetoId) {
         throw new AppError('QR_ANULADO');
       }
@@ -397,6 +490,18 @@ export class ReclamosService {
       { requiereCheckIn: evento?.requiereCheckIn ?? true },
       new Date(ahora),
     );
+
+    // 8b. T-M403 §6: antes de su turno en una ruta en orden, primero se le pregunta. No se gasta nada.
+    await this.rutas.checkOrden(tx, {
+      eventoId: asistente.eventoId,
+      asistenteId: asistente.asistenteId,
+      retoId: reto.id,
+      acepta: prueba.aceptada === true,
+      meta: () => ({
+        prueba: this.sealPrueba(asistente, prueba, metodo),
+        segundos: DECISION_RUTA_MS / 1000,
+      }),
+    });
 
     // 9. El libro: saldo y reto bloqueados, tope, veces por persona y tope por persona.
     const { movimiento, saldo } = await this.libro.addMovimiento(tx, {

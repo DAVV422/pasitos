@@ -73,6 +73,8 @@ export const esquemaOtorgamiento = z.object({
   asistentes: z.array(z.string().trim().min(1).max(20)).min(1).max(200),
   // HU-412: obligatorio (5 letras o más) si el reto no es de tipo `otorgado`; lo pide el servicio.
   motivo: z.string().trim().max(300).optional(),
+  // T-M403 §6: ya se le preguntó a la persona y prefiere los puntos.
+  aceptaPerderRuta: z.boolean().default(false),
 });
 
 /** HU-415: buscar a quién darle un reto otorgado, por *Mi entrada* o por nombre o código. */
@@ -87,6 +89,7 @@ export const esquemaBuscarParaReto = z
 export const esquemaDarReto = z.object({
   asistenteId: z.uuid(),
   nota: z.string().trim().max(300).optional(),
+  aceptaPerderRuta: z.boolean().default(false),
 });
 
 /**
@@ -111,6 +114,8 @@ export const esquemaAnularCanje = z.object({
 export const esquemaAnularReto = z.object({
   motivo: z.string().trim().min(5, { error: 'Escribe el motivo (al menos 5 letras).' }).max(300),
   alertaId: z.uuid().optional(),
+  /** HU-M406 §2: también las rutas que ganó con este reto. */
+  anularRuta: z.boolean().default(false),
 });
 
 /**

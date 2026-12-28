@@ -142,6 +142,13 @@ export async function buildDatosSponsor(
         presentes,
       );
 
+  // Una ruta se gana una sola vez: sus participaciones son personas.
+  const rutas = datosEvento.pequeno
+    ? []
+    : porReto
+        .filter((r) => r.tipo === 'ruta')
+        .map((r) => ({ nombre: r.nombre, completaron: r.participaciones }));
+
   return {
     sponsor: {
       id: sponsor.id,
@@ -178,5 +185,6 @@ export async function buildDatosSponsor(
     fotos,
     premios,
     porGrupo: toGruposSponsor(datosEvento.participacion.porGrupo, porReto),
+    ...(rutas.length > 0 ? { rutas } : {}),
   };
 }

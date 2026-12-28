@@ -65,6 +65,18 @@ export const FICHAS_RETO = {
     manual: true,
     como: (reto) => reto.instruccionFoto || 'Saca una foto',
   },
+  ruta: {
+    nombre: 'Ruta',
+    detalle:
+      'Se cumple sola cuando la persona completa otros retos. Nadie escanea nada para la ruta.',
+    icono: 'pin',
+    creable: true,
+    muestraQr: false,
+    conResponsables: false,
+    // HU-M406: a mano queda cumplida sin puntos.
+    manual: true,
+    como: () => 'Completa sus retos: los puntos llegan solos',
+  },
   verificacion_ci: {
     nombre: 'Verificación de carnet',
     detalle: 'Se configura en el evento.',

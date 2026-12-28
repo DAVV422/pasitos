@@ -4,7 +4,7 @@ import { getFichaReto, getTextoTopeAlcanzado, hasQr, TEXTOS_LISTA_SORTEO } from 
 import { MenuAccionesComponent, valorDe } from '@pasitos/panel';
 import { AvisoComponent, ChipComponent, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
-import { toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
+import { describeRutaPanel, toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
 
 /** El valor del filtro para los retos sin sponsor (los ids son uuid: no choca). */
 const SIN_SPONSOR = 'sin';
@@ -75,10 +75,25 @@ const SIN_SPONSOR = 'sin';
                   }}
                 }
               </span>
+              @if (frase(reto); as f) {
+                <span class="text-muted block text-secundario" data-testid="frase-ruta">{{
+                  f
+                }}</span>
+              }
+              @if (reto.rutas?.length) {
+                <span class="text-muted block text-secundario"
+                  >En la ruta {{ nombresRutas(reto) }}</span
+                >
+              }
             </span>
             <span class="flex min-h-8 flex-wrap items-center gap-2 empty:hidden">
+              @if (reto.oculto) {
+                <px-chip variante="puntos" data-testid="reto-oculto">Oculto</px-chip>
+              }
               @if (reto.estado === 'desactivado') {
-                <px-chip variante="atenuado">Desactivado</px-chip>
+                <px-chip variante="atenuado">{{
+                  reto.nuncaActivado ? 'Inactivo' : 'Desactivado'
+                }}</px-chip>
               }
               @if (reto.entregados >= reto.topeTotal) {
                 <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
@@ -97,6 +112,11 @@ const SIN_SPONSOR = 'sin';
                 </button>
                 <button type="button" (click)="cambiarActivo.emit(reto)">
                   {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+                </button>
+              }
+              @if (reto.tipo === 'ruta') {
+                <button type="button" data-testid="ver-progreso" (click)="verProgreso.emit(reto)">
+                  Progreso
                 </button>
               }
               @if (puedeExportar()) {
@@ -182,6 +202,7 @@ export class RetosListaComponent {
   readonly verComoAsistente = output<RetoPanel>();
   readonly cambiarActivo = output<RetoPanel>();
   readonly listaSorteo = output<RetoPanel>();
+  readonly verProgreso = output<RetoPanel>();
   readonly borrar = output<RetoPanel>();
   readonly revisarSponsors = output();
 
@@ -205,6 +226,14 @@ export class RetosListaComponent {
     if (hasQr(reto)) return reto.lugar?.nombre ?? 'Sin lugar';
     if (reto.tipo === 'otorgado') return 'Otorgado · sin QR, lo da el equipo';
     return getFichaReto(reto.tipo)?.nombre ?? reto.tipo;
+  }
+
+  protected frase(reto: RetoPanel): string {
+    return describeRutaPanel(reto, this.retos());
+  }
+
+  protected nombresRutas(reto: RetoPanel): string {
+    return (reto.rutas ?? []).map((r) => `«${r.nombre}»`).join(', ');
   }
 
   /** HU-M209: *"Llegó a su tope: 100 de 100."*. */

@@ -314,16 +314,28 @@ export class FotosPage implements OnInit {
 
   /** Deshacer una aprobada: se quitan los puntos (HU-323). */
   protected async cancel(f: FotoPanel): Promise<void> {
-    const motivo = await this.confirmacion.askMotivo({
+    // HU-M406 §2: si ganó una ruta gracias a esta foto. Si no se sabe, se deshace como siempre.
+    const rutas = await this.api.listRutasDependientes(f.id).catch(() => []);
+    const nombres = rutas.map((r) => `«${r}»`).join(' y ');
+    const pedido = await this.confirmacion.askMotivoYCasilla({
       titulo: `¿Deshacer la foto de ${f.asistente.nombre}?`,
-      texto: 'Se le quitan los puntos que ganó con ella.',
+      texto:
+        rutas.length > 0
+          ? `Se le quitan los puntos que ganó con ella. ${f.asistente.nombre} ganó ${nombres} con esta foto.`
+          : 'Se le quitan los puntos que ganó con ella.',
+      casilla:
+        rutas.length === 0
+          ? undefined
+          : rutas.length === 1
+            ? 'Anular también la ruta'
+            : 'Anular también las rutas',
       aceptar: 'Deshacer',
       peligro: true,
       minimo: 5,
     });
-    if (!motivo) return;
+    if (!pedido) return;
     try {
-      await this.api.cancel(f.id, motivo.trim());
+      await this.api.cancel(f.id, pedido.motivo.trim(), pedido.casilla);
       this.avisos.ok(`Deshicimos la foto de ${f.asistente.nombre}.`);
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });

@@ -6,6 +6,7 @@ import type {
   ResumenEnVivo,
   RevisionNombres,
   RolEvento,
+  TipoReglaRuta,
   TipoReto,
 } from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
@@ -64,6 +65,8 @@ export interface VistaPreviaCierre {
   readonly personasConSaldo: number;
   readonly puntosSinUsar: number;
   readonly cobrosPendientes: number;
+  /** Las que nadie revisó: después del cierre no dan puntos. */
+  readonly fotosSinRevisar: number;
   readonly programadoAt: string | null;
   readonly automaticoAt: string;
 }
@@ -335,6 +338,38 @@ export interface RetoPanel {
   readonly autorizacionUso?: 'opcional' | 'requerida';
   readonly intentosMax?: number;
   readonly responsables?: readonly string[];
+  /** HU-M404: solo se ve cuando la persona lo descubre en su ruta. */
+  readonly oculto?: boolean;
+  /** La regla, en las rutas. */
+  readonly config?: ConfigRutaPanel | null;
+  /** Las rutas que usan este reto. */
+  readonly rutas?: readonly { readonly id: string; readonly nombre: string }[];
+  /** Nunca se activó: se corrige entero y se puede borrar. */
+  readonly nuncaActivado?: boolean;
+}
+
+export interface ConfigRutaPanel {
+  readonly regla: TipoReglaRuta;
+  readonly retos: readonly { readonly retoId: string; readonly obligatorio: boolean }[];
+  readonly filtro: {
+    readonly sponsorId: string | null;
+    readonly lugarIds: readonly string[];
+    readonly tipos: readonly string[];
+  };
+  readonly minimo: number | null;
+  readonly enOrden: boolean;
+}
+
+/** HU-M406: el embudo de una ruta. `reservado`: un sponsor en un evento chico no ve cantidades. */
+export interface ProgresoRutaPanel {
+  readonly reservado: boolean;
+  readonly completaron: number | null;
+  readonly embudo: readonly { readonly sellos: number; readonly personas: number }[];
+  readonly retos: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly personas: number | null;
+  }[];
 }
 
 export type TransicionPanel = 'publicar' | 'abrir' | 'pausar' | 'reanudar';
@@ -458,6 +493,10 @@ export class EventosApi {
     return firstValueFrom(
       this.http.post<RetoPanel>(`${BASE}/retos/${id}/${activo ? 'activar' : 'desactivar'}`, {}),
     );
+  }
+
+  getProgresoRuta(id: string): Promise<ProgresoRutaPanel> {
+    return firstValueFrom(this.http.get<ProgresoRutaPanel>(`${BASE}/retos/${id}/progreso`));
   }
 
   async listPremios(eventoId: string): Promise<readonly PremioPanel[]> {

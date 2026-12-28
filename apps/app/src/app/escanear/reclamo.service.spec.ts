@@ -6,7 +6,7 @@ import { SesionAsistente } from '../sesion-asistente';
 import { isQrReto, ReclamoService } from './reclamo.service';
 
 describe('reclamar un QR (HU-310)', () => {
-  const api = { claim: vi.fn(), claimConCodigo: vi.fn() };
+  const api = { claim: vi.fn(), claimConCodigo: vi.fn(), claimFueraDeOrden: vi.fn() };
   const sesion = {
     estado: signal({ saldo: 0, evento: { zonaHoraria: 'America/La_Paz' } } as unknown as EstadoApp),
     set: vi.fn(),
@@ -102,5 +102,28 @@ describe('reclamar un QR (HU-310)', () => {
     await servicio.claim('PX1.a.e');
     await servicio.claim('PX1.a.e');
     expect(api.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it('T-M403: fuera de orden pregunta, y al aceptar manda la prueba del servidor', async () => {
+    api.claim.mockRejectedValue(
+      new ErrorApi('RETO_FUERA_DE_ORDEN', 409, '', null, [], {
+        prueba: 'p1',
+        puntos: 20,
+        rutas: [{ nombre: 'Búsqueda', puntos: 100 }],
+        segundos: 120,
+      }),
+    );
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.claim('PX1.a.orden');
+    expect(servicio.resultado()).toEqual({
+      tipo: 'fuera_de_orden',
+      prueba: 'p1',
+      mensaje:
+        'Todavía no te toca este reto. Si aceptas los 20 puntos ahora, pierdes la ruta «Búsqueda» (+100).',
+    });
+    api.claimFueraDeOrden.mockResolvedValue({ reto: {}, puntos: 20, saldo: 20 });
+    await servicio.claimFueraDeOrden('p1');
+    expect(api.claimFueraDeOrden).toHaveBeenCalledWith('p1', expect.any(String));
+    expect(servicio.resultado()).toMatchObject({ tipo: 'ganado' });
   });
 });

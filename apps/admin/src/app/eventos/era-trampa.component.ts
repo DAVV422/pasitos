@@ -30,6 +30,7 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
   qr: 'QR',
   foto: 'Foto',
   otorgado: 'Otorgado',
+  ruta: 'Ruta',
 };
 
 /**
@@ -244,6 +245,21 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
             </p>
           }
         }
+        @if (rutasDelReto(); as rutas) {
+          <!-- HU-M406 §2 -->
+          <px-aviso variante="advertencia" data-testid="rutas-dependientes">
+            {{ nombre() }} ganó {{ rutas }} con este reto.
+          </px-aviso>
+          <label class="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              data-testid="anular-ruta"
+              [checked]="anularRuta()"
+              (change)="anularRuta.set(!anularRuta())"
+            />
+            Anular también la ruta
+          </label>
+        }
         <px-campo #cMotivo="pxCampo" etiqueta="Motivo" ayuda="Queda en el libro y en la bitácora.">
           <input
             [id]="cMotivo.idControl"
@@ -289,6 +305,10 @@ export class EraTrampaComponent {
   // Anular un reto.
   protected readonly anulando = signal<RetoCumplido | null>(null);
   protected readonly motivo = signal('');
+  protected readonly anularRuta = signal(false);
+  protected readonly rutasDelReto = computed(() =>
+    (this.anulando()?.rutas ?? []).map((r) => `«${r}»`).join(' y '),
+  );
   protected readonly enviando = signal(false);
   /** Una clave por diálogo: dos clics seguidos son una sola anulación. */
   private clave = '';
@@ -339,6 +359,7 @@ export class EraTrampaComponent {
     const alerta = this.alerta();
     this.clave = crypto.randomUUID();
     this.motivo.set(alerta ? `Alerta ${alerta.tipo} del ${this.hora(alerta.at)}` : '');
+    this.anularRuta.set(false);
     this.anulando.set(reto);
   }
 
@@ -350,11 +371,20 @@ export class EraTrampaComponent {
     try {
       const hecho = await this.api.cancelReto(
         reto.movimientoId,
-        { motivo: this.motivo().trim(), alertaId: alerta.id },
+        {
+          motivo: this.motivo().trim(),
+          alertaId: alerta.id,
+          ...(this.anularRuta() ? { anularRuta: true } : {}),
+        },
         this.clave,
       );
       this.saldo.set(hecho.saldo);
-      this.anulados.update((lista) => [...lista, hecho.descontados]);
+      this.anulados.update((lista) => [
+        ...lista,
+        hecho.descontados,
+        // Cada ruta anulada cuenta como un reto más; sus puntos ya van en `descontados`.
+        ...(hecho.rutasAnuladas ?? []).map(() => 0),
+      ]);
       const total = this.anulados().reduce((suma, p) => suma + p, 0);
       const n = this.anulados().length;
       this.nota.set(

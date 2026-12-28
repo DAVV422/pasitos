@@ -65,13 +65,21 @@ export class PanelLateralComponent {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   constructor() {
+    let anterior = '';
     effect(() => {
+      // Otro título es otro formulario en el mismo panel (un reto nuevo desde su ruta): se vuelve a
+      // abrir si *Cancelar* lo cerró, y empieza desde arriba.
+      const titulo = this.titulo();
+      const cambio = titulo !== anterior;
+      anterior = titulo;
       const elemento = this.dialogo().nativeElement;
       if (typeof elemento.showModal !== 'function') return;
       if (this.abierto() && !elemento.open) {
         elemento.showModal();
         // El foco va al primer campo (no a la ×): se puede escribir apenas se abre. Al cerrar,
         // el navegador lo devuelve al botón que lo abrió.
+        setTimeout(() => this.focusPrimerCampo());
+      } else if (this.abierto() && cambio) {
         setTimeout(() => this.focusPrimerCampo());
       }
       if (!this.abierto() && elemento.open) elemento.close();

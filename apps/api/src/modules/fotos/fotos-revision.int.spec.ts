@@ -340,7 +340,7 @@ describe('Revisión de fotos (HU-323)', () => {
     const anulada = await pedir('POST', `/fotos/${foto.id}/anular`, duena, {
       motivo: 'Me equivoqué',
     });
-    expect(anulada.json()).toEqual({ estado: 'anulada' });
+    expect(anulada.json()).toEqual({ estado: 'anulada', rutasAnuladas: [] });
     expect(await getSaldo(foto.asistenteId)).toBe(0);
   });
 });

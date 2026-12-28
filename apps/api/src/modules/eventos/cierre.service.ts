@@ -1,5 +1,13 @@
-import { and, count, eq, gt, sql } from 'drizzle-orm';
-import { canjes, eventos, saldos, usuarios, withOrganizacion, type Db } from '@pasitos/db';
+import { and, count, eq, gt, inArray, sql } from 'drizzle-orm';
+import {
+  canjes,
+  enviosFoto,
+  eventos,
+  saldos,
+  usuarios,
+  withOrganizacion,
+  type Db,
+} from '@pasitos/db';
 import { AppError, getRevisionNombres, type RevisionNombres } from '@pasitos/dominio';
 import {
   CIERRE_PROGRAMADO_MIN_MIN,
@@ -39,11 +47,20 @@ export class CierreService {
         canjes,
         and(eq(canjes.eventoId, evento.id), eq(canjes.estado, 'pendiente')),
       );
+      // Las que nadie revisó no dan puntos: después del cierre no se aprueba ninguna.
+      const fotosSinRevisar = await tx.$count(
+        enviosFoto,
+        and(
+          eq(enviosFoto.eventoId, evento.id),
+          inArray(enviosFoto.estado, ['recibida', 'en_revision']),
+        ),
+      );
       return {
         estado: evento.estado,
         personasConSaldo: conSaldo?.personas ?? 0,
         puntosSinUsar: Number(conSaldo?.puntos ?? 0),
         cobrosPendientes: cobros,
+        fotosSinRevisar,
         programadoAt: evento.cierreProgramadoAt?.toISOString() ?? null,
         automaticoAt: getCierreAutomatico(evento.finAt).toISOString(),
       };

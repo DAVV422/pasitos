@@ -8,6 +8,7 @@ import {
 } from '@pasitos/ui';
 import { formatHora } from '../formato';
 import { getComoSeCompleta, type RetoVista } from '../retos-vista';
+import { RutaPasaporteComponent } from './ruta-pasaporte.component';
 
 /**
  * Un reto con su estado para la persona (mockup A2). La tarjeta es `px-reto-tarjeta`, la misma de
@@ -16,7 +17,7 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
 @Component({
   selector: 'app-reto-tarjeta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconoComponent, PxRetoTarjetaComponent, RouterLink],
+  imports: [IconoComponent, PxRetoTarjetaComponent, RouterLink, RutaPasaporteComponent],
   template: `
     @let r = reto();
     <px-reto-tarjeta [reto]="tarjeta()" [enlace]="enlace()">
@@ -27,6 +28,9 @@ import { getComoSeCompleta, type RetoVista } from '../retos-vista';
         class="after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline"
         >{{ r.nombre }}</a
       >
+      @if (enlace() && r.estadoPersona.ruta) {
+        <app-ruta-pasaporte pxRetoAccion [reto]="r" [corto]="true" />
+      }
       @if (accion()) {
         @if (r.tipo === 'foto') {
           <a

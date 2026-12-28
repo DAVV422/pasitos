@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { CATALOGO_ERRORES } from '@pasitos/dominio';
+import { CATALOGO_ERRORES, describeFueraDeOrden } from '@pasitos/dominio';
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type ReclamoAceptado } from '../asistente-api.service';
 import { formatHora } from '../formato';
@@ -9,6 +9,8 @@ import { SesionAsistente } from '../sesion-asistente';
 export type ResultadoReclamo =
   | { readonly tipo: 'verificando' }
   | { readonly tipo: 'ganado'; readonly reclamo: ReclamoAceptado }
+  /** T-M403 §6: decide la persona; todavía no se gastó nada. */
+  | { readonly tipo: 'fuera_de_orden'; readonly mensaje: string; readonly prueba: string }
   | {
       readonly tipo: 'error';
       readonly codigo: string;
@@ -54,6 +56,11 @@ export class ReclamoService {
   /** HU-M403: el código que se ve debajo del QR. Volver a escribirlo es a propósito: se envía. */
   claimConCodigo(codigo: string): Promise<void> {
     return this.send((clave) => this.api.claimConCodigo(codigo, clave), true);
+  }
+
+  /** Acepta los puntos y pierde la ruta. Vale 2 minutos, aunque el QR ya haya cambiado. */
+  claimFueraDeOrden(prueba: string): Promise<void> {
+    return this.send((clave) => this.api.claimFueraDeOrden(prueba, clave));
   }
 
   private async send(
@@ -109,6 +116,19 @@ export class ReclamoService {
     const conAccion = (mensaje: string, accion: 'escanear' | 'mi_entrada' | null = null) =>
       ({ tipo: 'error', codigo: error.code, mensaje, accion }) as const;
     switch (error.code) {
+      case 'RETO_FUERA_DE_ORDEN': {
+        const { prueba, puntos, rutas } = error.meta;
+        if (typeof prueba !== 'string') return conAccion(error.detail);
+        return {
+          tipo: 'fuera_de_orden',
+          prueba,
+          mensaje: describeFueraDeOrden(
+            Number(puntos),
+            this.sesion.estado()?.evento.nombrePuntos ?? 'puntos',
+            rutas as { nombre: string; puntos: number }[],
+          ),
+        };
+      }
       case 'QR_VENCIDO':
         // HU-M401: bajo demanda, la pantalla ya no muestra ninguno; el servidor dice qué hacer.
         if (error.meta['bajoDemanda'] === true) return conAccion(error.detail, 'escanear');

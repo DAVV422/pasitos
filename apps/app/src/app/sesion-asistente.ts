@@ -36,7 +36,11 @@ const AVISOS = [
   // HU-M204: la sacaron del evento o la volvieron a admitir.
   'asistente.sacado',
   'asistente.readmitido',
+  // HU-M405: completó una ruta.
+  'ruta.completada',
 ] as const;
+
+const RUTAS_VISTAS = 'rutas-vistas';
 
 /**
  * La sesión del asistente en la app (HU-306 §6, HU-308 §5): el último estado del servidor, el
@@ -65,6 +69,14 @@ export class SesionAsistente {
   /** El último aviso del organizador (P2; si llega, se muestra). */
   readonly aviso = signal<string | null>(null);
 
+  /** HU-M405: las rutas recién completadas, para el aviso en cualquier pantalla. */
+  readonly rutasCompletadas = signal<
+    readonly { readonly id: string; readonly puntos: number | null }[]
+  >([]);
+  /** Las que la persona ya cerró (o ya estaban completas la primera vez que se abrió). */
+  private rutasVistas: Set<string> | null = null;
+  private readonly puntosDeRutas = new Map<string, number>();
+
   private conexion: ConexionEnVivo | null = null;
   private sondeo: ReturnType<typeof setInterval> | null = null;
 
@@ -74,6 +86,38 @@ export class SesionAsistente {
     this.sinConexion.set(false);
     this.actualizadoAt.set(Date.now());
     void saveCopia('estado', estado);
+    void this.noticeRutas(estado);
+  }
+
+  /** Avisa hasta que la persona lo cierre, aunque recargue o el aviso en vivo se haya perdido. */
+  private async noticeRutas(estado: EstadoApp): Promise<void> {
+    const completas = estado.retos
+      .filter((r) => r.ruta && r.estado === 'completado')
+      .map((r) => r.id);
+    if (!this.rutasVistas) {
+      const copia = await loadCopia<string[]>(RUTAS_VISTAS);
+      if (!this.rutasVistas) {
+        this.rutasVistas = new Set(copia?.valor ?? completas);
+        if (!copia) await saveCopia(RUTAS_VISTAS, [...this.rutasVistas]);
+      }
+    }
+    const vistas = this.rutasVistas;
+    const enPantalla = new Set(this.rutasCompletadas().map((r) => r.id));
+    const nuevas = completas.filter((id) => !vistas.has(id) && !enPantalla.has(id));
+    if (nuevas.length === 0) return;
+    this.rutasCompletadas.update((lista) => [
+      ...lista,
+      ...nuevas.map((id) => ({ id, puntos: this.puntosDeRutas.get(id) ?? null })),
+    ]);
+  }
+
+  /** Cierra el primer aviso de ruta completada: no vuelve a salir. */
+  closeRutaCompletada(): void {
+    const [primera, ...resto] = this.rutasCompletadas();
+    if (!primera) return;
+    this.rutasCompletadas.set(resto);
+    this.rutasVistas?.add(primera.id);
+    void saveCopia(RUTAS_VISTAS, [...(this.rutasVistas ?? [])]);
   }
 
   /** Pide el estado. `sin_sesion` y `anulado` los decide el guard. */
@@ -184,6 +228,12 @@ export class SesionAsistente {
         });
       }
     });
+    conexion.on('ruta.completada', (aviso) => {
+      const datos = aviso.datos as { rutaId?: unknown; puntos?: unknown } | null;
+      if (typeof datos?.rutaId === 'string' && typeof datos.puntos === 'number') {
+        this.puntosDeRutas.set(datos.rutaId, datos.puntos);
+      }
+    });
     conexion.on('aviso.publicado', (aviso) => {
       const texto = (aviso.datos as { texto?: unknown } | null)?.texto;
       if (typeof texto === 'string') this.aviso.set(texto);
@@ -197,6 +247,7 @@ export class SesionAsistente {
       'evento.cierre_proximo',
       'asistente.sacado',
       'asistente.readmitido',
+      'ruta.completada',
       'reiniciar',
     ]) {
       conexion.on(tipo, () => void this.refresh());
@@ -236,6 +287,8 @@ export class SesionAsistente {
     removeEventListener('online', this.alVolver);
     this.estado.set(null);
     this.evento.set(null);
+    this.rutasVistas = null;
+    this.rutasCompletadas.set([]);
     await clearCopias();
   }
 }

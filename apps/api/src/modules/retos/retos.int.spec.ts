@@ -41,6 +41,7 @@ describe('Retos (HU-207)', () => {
 
   const charla = () => ({
     nombre: 'Charla de apertura',
+    activo: true,
     tipo: 'qr',
     modoQr: 'por_tiempo',
     rotacionSegundos: 15,
