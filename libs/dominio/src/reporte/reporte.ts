@@ -241,6 +241,21 @@ export interface StellarReporte {
   readonly cerradoAt: string | null;
   readonly enRedHasta: string | null;
   readonly evidenciaSha256: string | null;
+  /** HU-M428: la transacción que creó el contrato. Faltan en las respuestas de un API anterior. */
+  readonly creacion?: SelloContrato | null;
+  /** T-M411: la que lo cerró. De ahí se leen los totales si la red ya archivó el contrato (D59). */
+  readonly cierre?: SelloContrato | null;
+  /**
+   * T-M411: participaciones anuladas por reto. El contrato las cuenta y el reporte no. En el reporte
+   * de un sponsor, solo las de sus retos.
+   */
+  readonly anuladas?: readonly { readonly numero: number; readonly total: number }[];
+}
+
+export interface SelloContrato {
+  readonly txHash: string;
+  readonly enlace: string | null;
+  readonly fecha: string | null;
 }
 
 export interface Reporte {

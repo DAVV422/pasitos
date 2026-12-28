@@ -96,6 +96,11 @@ export async function getReporteSponsorPublico(
 
   return {
     datos: toReporteSponsorPublico(datosSponsor),
-    stellar: await getStellarReporte(sistema, fila.eventoId, red),
+    stellar: await getStellarReporte(
+      sistema,
+      fila.eventoId,
+      red,
+      datosSponsor.porReto.map((r) => r.numero),
+    ),
   };
 }

@@ -624,6 +624,8 @@ export async function getStellarReporte(
   tx: ConsultaReporte,
   eventoId: string,
   red: 'local' | 'testnet',
+  /** En el reporte de un sponsor, los números de sus retos: de los otros no sale nada. */
+  soloRetos: readonly number[] | null = null,
 ): Promise<StellarReporte> {
   const [evento] = await filas<{
     contrato_id: string | null;
@@ -646,8 +648,26 @@ export async function getStellarReporte(
     sql`select numero, tx_hash, confirmado_at, encode(huella, 'hex') as huella
           from lotes where evento_id = ${eventoId} and estado = 'confirmado' order by numero`,
   );
+  const contrato = await filas<{ operacion: string; tx_hash: string; fecha: string | null }>(
+    tx,
+    sql`select operacion, tx_hash, fecha from transacciones_de_contrato(${eventoId})`,
+  );
+  // Se cuentan al pedirlo: el evento cerrado ya no cambia, y así sirven los reportes ya guardados.
+  const anuladas = await filas<{ numero: number; total: number }>(
+    tx,
+    sql`select r.numero, count(*)::int as total
+          from movimientos m join retos r on r.id = m.reto_id
+         where m.evento_id = ${eventoId} and m.tipo = 'reto' and not (${noAnulado})
+         group by r.numero order by r.numero`,
+  );
   const enlace = (camino: string) => (red === 'testnet' ? `${EXPLORADOR}/${camino}` : null);
   const contratoId = evento?.contrato_id ?? null;
+  const getSello = (operacion: 'deploy' | 'close') => {
+    const fila = contrato.findLast((c) => c.operacion === operacion);
+    return fila
+      ? { txHash: fila.tx_hash, enlace: enlace(`tx/${fila.tx_hash}`), fecha: iso(fila.fecha) }
+      : null;
+  };
   return {
     red,
     contratoId,
@@ -663,5 +683,10 @@ export async function getStellarReporte(
     cerradoAt: iso(evento?.cerrado_at),
     enRedHasta: iso(evento?.en_red_hasta),
     evidenciaSha256: evento?.evidencia_sha256 ?? null,
+    creacion: getSello('deploy'),
+    cierre: getSello('close'),
+    anuladas: anuladas
+      .map((a) => ({ numero: n(a.numero), total: n(a.total) }))
+      .filter((a) => soloRetos === null || soloRetos.includes(a.numero)),
   };
 }

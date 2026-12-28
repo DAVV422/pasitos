@@ -204,7 +204,15 @@ describe('Reporte del evento (HU-402)', () => {
     // La primera hora (13:00 a 14:00): los 35 check-ins. La última (20:00 a 21:00): nadie.
     expect(datos.asistencia.retencion).toMatchObject({ primeraHora: 35, ultimaHora: 0 });
     expect(datos.asistencia.franjas?.map((f) => f.activos)).toEqual([35, 10, 1]);
-    expect(stellar).toMatchObject({ red: 'local', estado: 'pendiente', lotes: [] });
+    // T-M411: el contrato cuenta la anulada y el reporte no; se informa cuántas son.
+    expect(stellar).toMatchObject({
+      red: 'local',
+      estado: 'pendiente',
+      lotes: [],
+      creacion: null,
+      cierre: null,
+      anuladas: [{ numero: datos.participacion.porReto[0]?.numero, total: 1 }],
+    });
   });
 
   it('por tramo: solo lo de adentro; Hasta no se incluye; menos de 5 activos, solo totales', async () => {

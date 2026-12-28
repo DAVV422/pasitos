@@ -21,6 +21,12 @@ export interface OpcionesPdfSponsor {
   readonly horas?: ModoHorasExportar;
 }
 
+/** El enlace y el QR del pie: el reporte del sponsor si está compartido; si no, el del evento. */
+export interface EnlacePdfSponsor {
+  readonly de: 'sponsor' | 'evento';
+  readonly url: string;
+}
+
 function formatFechaLarga(iso: string, zona: string): string {
   return new Intl.DateTimeFormat('es-BO', {
     timeZone: zona,
@@ -497,8 +503,8 @@ function buildBloquePremiosYFotosSponsor(datos: DatosSponsor): Bloque | null {
   };
 }
 
-function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | null): PiePagina {
-  const lado = enlaceEventoPublico ? 78 : 0;
+function buildPieSponsor(stellar: StellarReporte, enlace: EnlacePdfSponsor | null): PiePagina {
+  const lado = enlace ? 78 : 0;
   return {
     alto: Math.max(lado, 56),
     dibujar(lienzo) {
@@ -526,8 +532,13 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
               },
             ]
           : []),
-        ...(enlaceEventoPublico
-          ? [{ texto: `Reporte del evento: ${enlaceEventoPublico}`, tamano: 8 }]
+        ...(enlace
+          ? [
+              {
+                texto: `${enlace.de === 'sponsor' ? 'Este reporte en línea' : 'Reporte del evento'}: ${enlace.url}`,
+                tamano: 8,
+              },
+            ]
           : []),
       ];
       let yPie = pie - 6;
@@ -544,10 +555,8 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
         );
         yPie -= 11;
       }
-      if (enlaceEventoPublico) {
-        partes.push(
-          ...lienzo.qr(enlaceEventoPublico, lienzo.ancho - lienzo.margen - lado, pie, lado),
-        );
+      if (enlace) {
+        partes.push(...lienzo.qr(enlace.url, lienzo.ancho - lienzo.margen - lado, pie, lado));
       }
       return partes;
     },
@@ -558,7 +567,7 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
 export function renderPdfSponsor(
   datos: DatosSponsor,
   stellar: StellarReporte,
-  enlaceEventoPublico: string | null,
+  enlace: EnlacePdfSponsor | null,
   opciones: OpcionesPdfSponsor = {},
 ): Buffer {
   const bloques: Bloque[] = [
@@ -580,7 +589,7 @@ export function renderPdfSponsor(
   const premiosFotos = buildBloquePremiosYFotosSponsor(datos);
   if (premiosFotos) bloques.push(premiosFotos);
 
-  return buildPagina(bloques, buildPieSponsor(stellar, enlaceEventoPublico), LIENZO_A4, {
+  return buildPagina(bloques, buildPieSponsor(stellar, enlace), LIENZO_A4, {
     nombreEvento: `${datos.sponsor.nombre} en ${datos.evento.nombre}`,
   });
 }

@@ -303,6 +303,9 @@ export const stellarPiloto: StellarReporte = {
   cerradoAt: '2026-11-22T23:30:00.000Z',
   enRedHasta: '2026-12-22T23:30:00.000Z',
   evidenciaSha256: 'fedcba9876543210'.repeat(4),
+  creacion: null,
+  cierre: null,
+  anuladas: [],
 };
 
 export const datosPequenoV1: DatosReporte = conCambios(datosPilotoV1, {

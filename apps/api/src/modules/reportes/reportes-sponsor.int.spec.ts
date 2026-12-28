@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   archivos,
   asistentes,
@@ -13,6 +13,7 @@ import {
   premios,
   retos,
   sponsors,
+  transaccionesStellar,
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import type {
@@ -404,6 +405,91 @@ describe('Reporte por sponsor y enlace público (HU-M113, HU-M114)', () => {
         expect.stringContaining('-marca-gamma.pdf'),
       ]),
     );
+  });
+
+  it('T-M411: las anuladas son solo de sus retos, y el PDF lleva a su propio reporte', async () => {
+    const { evento, sp1 } = await seedEventoConSponsors();
+    // Una anulada en un reto de Alfa y otra en uno de Beta. El número lo pone la base.
+    const numeros: number[] = [];
+    for (const nombre of ['Selfie Alfa', 'Reto Beta']) {
+      const [original] = await base.sistema.db
+        .select({
+          id: movimientos.id,
+          asistenteId: movimientos.asistenteId,
+          numero: retos.numero,
+        })
+        .from(movimientos)
+        .innerJoin(retos, eq(retos.id, movimientos.retoId))
+        .where(and(eq(movimientos.eventoId, evento.eventoId), eq(retos.nombre, nombre)))
+        .limit(1);
+      if (!original) throw new Error(`Falta el movimiento de ${nombre}`);
+      numeros.push(original.numero);
+      await base.sistema.db.insert(movimientos).values({
+        id: uuidv7(),
+        organizacionId: evento.organizacionId,
+        eventoId: evento.eventoId,
+        asistenteId: original.asistenteId,
+        tipo: 'anulacion',
+        puntos: -10,
+        origen: 'equipo',
+        anulaMovimientoId: original.id,
+        motivo: 'Error',
+        autorId: dueno.usuarioId,
+        createdAt: at(140),
+      });
+    }
+    const tx = (operacion: string, letra: string, resultado = 'incluida') => ({
+      id: uuidv7(),
+      eventoId: evento.eventoId,
+      operacion,
+      txHash: letra.repeat(64),
+      red: 'local',
+      resultado,
+      comisionEstimadaStroops: 1n,
+      recursos: {},
+      resueltaAt: at(200),
+    });
+    await base.sistema.db
+      .insert(transaccionesStellar)
+      .values([
+        tx('deploy', 'a'),
+        tx('anchor', 'b'),
+        tx('close', 'c', 'fallida'),
+        tx('close', 'd'),
+      ]);
+
+    const general = await pedir('GET', `/eventos/${evento.eventoId}/reporte`, dueno);
+    const stellarGeneral = general.json<ReportePanel>().stellar;
+    const [deAlfa, deBeta] = numeros.map((numero) => ({ numero, total: 1 }));
+    expect(stellarGeneral.anuladas).toEqual([deAlfa, deBeta]);
+    expect(stellarGeneral.creacion).toEqual({
+      txHash: 'a'.repeat(64),
+      enlace: null,
+      fecha: at(200).toISOString(),
+    });
+    expect(stellarGeneral.cierre?.txHash).toBe('d'.repeat(64));
+
+    const urlSponsor = `/eventos/${evento.eventoId}/reporte/sponsors/${sp1}`;
+    const delPanel = (await pedir('GET', urlSponsor, dueno)).json<ReporteSponsorPanel>();
+    expect(delPanel.stellar.anuladas).toEqual([deAlfa]);
+
+    // Sin compartir, el PDF no lleva a ningún reporte; compartido, lleva al suyo.
+    const readTextoPdf = async () =>
+      readPdf((await pedir('GET', `${urlSponsor}/pdf`, dueno)).rawPayload)
+        .textos.map((t) => t.texto)
+        .join(' ');
+    expect(await readTextoPdf()).not.toContain('Este reporte en línea');
+    const { enlacePublico } = (await pedir('PATCH', urlSponsor, dueno, { publico: true })).json<{
+      enlacePublico: string;
+    }>();
+    expect(await readTextoPdf()).toContain('Este reporte en línea: ');
+
+    const token = enlacePublico.split('/').at(-1) ?? '';
+    const publico = await pedir('GET', `/publico/reportes-sponsor/${token}`, null);
+    expect(publico.json<ReporteSponsor>().stellar).toMatchObject({
+      anuladas: [deAlfa],
+      cierre: { txHash: 'd'.repeat(64) },
+    });
   });
 
   it('HU-M114: compartir con cada sponsor, enlace público aislado, token cruzado 404 y bitácora', async () => {

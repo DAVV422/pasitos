@@ -47,6 +47,7 @@ export * from './reporte/cuestionario';
 export * from './reporte/conexiones';
 export * from './reporte/reporte';
 export * from './reporte/presentacion';
+export * from './reporte/sellado';
 export * from './reporte/sponsor';
 export * from './reporte/operacion';
 export * from './reporte/comparar';
