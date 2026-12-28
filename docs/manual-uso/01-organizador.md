@@ -532,7 +532,15 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 
 **Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada organización ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así ninguna ve los de otra. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
 
-**Verificar este reporte:** cualquiera con el enlace público puede comprobar que los números coinciden con lo registrado en Stellar.
+**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y lo compara, fila por fila, con las participaciones de cada reto. En el reporte del evento, también con los puntos. En el panel lo haces igual.
+
+- **Coincide, con anuladas:** Stellar cuenta todas las participaciones y el reporte descuenta las que anulaste. La fila lo explica.
+- **La red no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
+- **No coincide:** la fila queda marcada. Escríbenos.
+- **No todo está en Stellar:** debajo de la tabla dice qué registró solo Pasitos, como las personas distintas, las fotos o los nombres de los retos.
+- **Ver los sellos del evento:** cuándo se selló cada parte y su enlace. Se sella cada pocos minutos, no por persona ni por punto.
+
+El botón aparece cuando el cierre ya está en Stellar.
 
 ## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
 

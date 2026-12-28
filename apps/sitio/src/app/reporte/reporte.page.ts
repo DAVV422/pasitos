@@ -21,6 +21,7 @@ import {
   getDescripcionRetos,
   getEmbudo,
   getFranjasVista,
+  getNoSellado,
   getNumerosGrandes,
   getPremiosVista,
   getTituloPuntos,
@@ -28,7 +29,7 @@ import {
   UMBRAL_EVENTO_PEQUENO,
   type Reporte,
 } from '@pasitos/dominio';
-import { BotonDirective } from '@pasitos/ui';
+import { BotonDirective, ComprobarStellarComponent, SellosEventoComponent } from '@pasitos/ui';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
 interface Estado {
@@ -54,7 +55,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 @Component({
   selector: 'sit-reporte-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective],
+  imports: [BotonDirective, ComprobarStellarComponent, SellosEventoComponent],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -354,6 +355,13 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           } @else {
             <p>El cierre en Stellar todavía está pendiente.</p>
           }
+          <px-comprobar-stellar
+            [stellar]="r.stellar"
+            [retos]="r.datos.participacion.porReto"
+            [puntos]="r.datos.puntos"
+            [noSellado]="noSellado()"
+            [zona]="r.datos.evento.zonaHoraria"
+          />
           @if (r.stellar.huellaFinal; as huella) {
             <div class="text-muted flex flex-col gap-1 text-secundario">
               <span id="titulo-huella">Huella final</span>
@@ -365,7 +373,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             </div>
           }
           @if (r.stellar.enlaceContrato || r.stellar.huellaFinal) {
-            <!-- UI/UX §2.5: comprobar es la acción de esta sección, así que va en botones. -->
+            <!-- HU-M427 §1: la acción principal es Comprobar en Stellar; estas quedan de apoyo. -->
             <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               @if (r.stellar.huellaFinal; as huella) {
                 <button
@@ -390,10 +398,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             </div>
             <p class="px-sr-only" aria-live="polite">{{ copiada() ? 'Huella copiada' : '' }}</p>
           }
-          <p class="text-muted text-secundario">
-            {{ r.stellar.lotes.length }}
-            {{ r.stellar.lotes.length === 1 ? 'lote anclado' : 'lotes anclados' }}.
-          </p>
+          <px-sellos-evento [stellar]="r.stellar" [zona]="r.datos.evento.zonaHoraria" />
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
@@ -420,6 +425,11 @@ export class ReportePage {
   /** *Huella copiada* por dos segundos después de copiarla. */
   protected readonly copiada = signal(false);
   private readonly datos = computed(() => this.estado()?.reporte?.datos ?? null);
+
+  protected readonly noSellado = computed(() => {
+    const d = this.datos();
+    return d ? getNoSellado(d) : [];
+  });
 
   protected readonly subtitulo = computed(() => {
     const d = this.datos();

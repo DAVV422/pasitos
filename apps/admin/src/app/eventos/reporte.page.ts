@@ -11,6 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   canDo,
   getMapaCalor,
+  getNoSellado,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
@@ -156,7 +157,13 @@ import { ReportesApi } from './reportes-api.service';
               <adm-mapa-calor [mapa]="mapa" [eventoId]="eventoId()" />
             }
 
-            <adm-reporte-stellar [stellar]="r.stellar" />
+            <adm-reporte-stellar
+              [stellar]="r.stellar"
+              [retos]="r.datos.participacion.porReto"
+              [puntos]="r.datos.puntos"
+              [noSellado]="noSellado()"
+              [zona]="r.datos.evento.zonaHoraria"
+            />
             <adm-reporte-descargas
               [sinQr]="!r.publico && r.compartible"
               [puedeCompartir]="puedeCompartir()"
@@ -205,6 +212,11 @@ export class ReportePage implements OnInit {
   protected readonly vista = signal<VistaReporte>('reporte');
   protected readonly esperandoSponsor = signal(false);
   protected readonly reporte = signal<ReportePanel | null>(null);
+  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  protected readonly noSellado = computed(() => {
+    const r = this.reporte();
+    return r ? getNoSellado(r.datos) : [];
+  });
   protected readonly tramoDatos = signal<DatosReporte | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly desde = signal('');

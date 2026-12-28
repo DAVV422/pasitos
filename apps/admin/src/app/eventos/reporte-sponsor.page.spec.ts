@@ -106,6 +106,9 @@ describe('ReporteSponsorPage (HU-M113, HU-M114)', () => {
       '6 con autorización de uso',
     );
     expect(html.querySelector('[data-testid="compartir-sponsor"]')).not.toBeNull();
+    // HU-M427 y HU-M428: también aquí se comprueba y se ven los sellos.
+    expect(html.querySelector('[data-testid="comprobar"]')).not.toBeNull();
+    expect(html.querySelector('[data-testid="sellos-evento"] details')).not.toBeNull();
   });
 
   it('sponsor sin retos ni premios muestra el estado vacío y oculta compartir para financiador', async () => {

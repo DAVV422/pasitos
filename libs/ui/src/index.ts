@@ -24,3 +24,5 @@ export * from './lib/encabezado-pagina.component';
 export * from './lib/fila.component';
 export * from './lib/destacado.component';
 export * from './lib/conexion.component';
+export * from './lib/comprobar-stellar.component';
+export * from './lib/sellos-evento.component';

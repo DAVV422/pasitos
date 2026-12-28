@@ -17,6 +17,7 @@ import {
   formatPorcentaje,
   getAlcance,
   getDetalleRelacion,
+  getNoSelladoSponsor,
   getSelloCupo,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
@@ -37,6 +38,7 @@ import {
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { BarrasReporteComponent } from './barras-reporte.component';
+import { ReporteStellarComponent } from './reporte-stellar.component';
 import { ReportesApi } from './reportes-api.service';
 
 interface BarraSimple {
@@ -64,6 +66,7 @@ interface BarraSimple {
     EncabezadoPaginaComponent,
     EstadoComponent,
     QrComponent,
+    ReporteStellarComponent,
     ResultadoCuestionarioComponent,
     RouterLink,
     TarjetaComponent,
@@ -242,6 +245,15 @@ interface BarraSimple {
         <button type="button" pxBoton="secundario" (click)="downloadPdf()">Descargar PDF</button>
       </px-tarjeta>
 
+      <div class="mt-4">
+        <adm-reporte-stellar
+          [stellar]="r.stellar"
+          [retos]="r.datos.porReto"
+          [noSellado]="noSellado()"
+          [zona]="r.datos.evento.zonaHoraria"
+        />
+      </div>
+
       @if (puedeCompartir()) {
         <px-tarjeta class="mt-4" data-testid="compartir-sponsor">
           <h2 class="mb-2 text-destacado font-bold">Compartir con {{ r.datos.sponsor.nombre }}</h2>
@@ -307,6 +319,11 @@ export class ReporteSponsorPage implements OnInit {
 
   protected readonly umbralPequeno = UMBRAL_EVENTO_PEQUENO;
   protected readonly reporte = signal<ReporteSponsorPanel | null>(null);
+  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  protected readonly noSellado = computed(() => {
+    const r = this.reporte();
+    return r ? getNoSelladoSponsor(r.datos) : [];
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly compartiendo = signal(false);
   protected readonly horasExportar = signal<ModoHorasExportar>('ocultar');

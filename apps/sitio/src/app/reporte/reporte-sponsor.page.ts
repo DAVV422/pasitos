@@ -18,13 +18,19 @@ import {
   formatPorcentaje,
   getAlcance,
   getDetalleRelacion,
+  getNoSelladoSponsor,
   getSelloCupo,
   UMBRAL_EVENTO_PEQUENO,
   UMBRAL_FRANJA,
   type ReporteSponsor,
   type RetoReporte,
 } from '@pasitos/dominio';
-import { BotonDirective, ResultadoCuestionarioComponent } from '@pasitos/ui';
+import {
+  BotonDirective,
+  ComprobarStellarComponent,
+  ResultadoCuestionarioComponent,
+  SellosEventoComponent,
+} from '@pasitos/ui';
 import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 
 interface EstadoSponsor {
@@ -46,7 +52,12 @@ interface BarraSponsor {
 @Component({
   selector: 'sit-reporte-sponsor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective, ResultadoCuestionarioComponent],
+  imports: [
+    BotonDirective,
+    ComprobarStellarComponent,
+    ResultadoCuestionarioComponent,
+    SellosEventoComponent,
+  ],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -248,6 +259,12 @@ interface BarraSponsor {
           } @else {
             <p>El cierre del evento en Stellar todavía está pendiente.</p>
           }
+          <px-comprobar-stellar
+            [stellar]="r.stellar"
+            [retos]="r.datos.porReto"
+            [noSellado]="noSellado()"
+            [zona]="r.datos.evento.zonaHoraria"
+          />
           @if (r.stellar.enlaceContrato; as enlace) {
             <div>
               <a pxBoton="secundario" [href]="enlace" target="_blank" rel="noopener"
@@ -255,6 +272,7 @@ interface BarraSponsor {
               >
             </div>
           }
+          <px-sellos-evento [stellar]="r.stellar" [zona]="r.datos.evento.zonaHoraria" />
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
@@ -278,6 +296,11 @@ export class ReporteSponsorPage {
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<EstadoSponsor | null>(null);
+  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  protected readonly noSellado = computed(() => {
+    const r = this.estado()?.reporte;
+    return r ? getNoSelladoSponsor(r.datos) : [];
+  });
   private readonly datos = computed(() => this.estado()?.reporte?.datos ?? null);
 
   protected readonly subtitulo = computed(() => {

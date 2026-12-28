@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { ReportePanel } from '@pasitos/dominio';
-import { TarjetaComponent } from '@pasitos/ui';
-import { formatHashCorto } from './reporte-vista';
+import type { DatosReporte, RetoReporte, StellarReporte } from '@pasitos/dominio';
+import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } from '@pasitos/ui';
 
-/** Lo que quedó en Stellar: siempre del evento completo. */
+/**
+ * Lo que quedó en Stellar y el botón para comprobarlo (HU-M427, HU-M428). Siempre del evento
+ * completo, o de los retos de un sponsor en su reporte.
+ */
 @Component({
   selector: 'adm-reporte-stellar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TarjetaComponent],
+  imports: [ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent],
   host: { class: 'contents' },
   template: `
     <px-tarjeta data-testid="stellar">
@@ -25,6 +27,14 @@ import { formatHashCorto } from './reporte-vista';
       } @else {
         <p class="text-muted">El cierre en Stellar todavía está pendiente.</p>
       }
+      <px-comprobar-stellar
+        class="my-3"
+        [stellar]="stellar()"
+        [retos]="retos()"
+        [puntos]="puntos()"
+        [noSellado]="noSellado()"
+        [zona]="zona()"
+      />
       @if (stellar().enlaceContrato; as enlace) {
         <a class="underline" [href]="enlace" target="_blank" rel="noopener"
           >Ver el contrato en stellar.expert</a
@@ -32,22 +42,7 @@ import { formatHashCorto } from './reporte-vista';
       } @else if (stellar().contratoId) {
         <p class="text-muted text-secundario break-all">{{ stellar().contratoId }}</p>
       }
-      @if (stellar().lotes.length > 0) {
-        <ul class="mt-2 flex flex-col gap-1 text-secundario">
-          @for (lote of stellar().lotes; track lote.numero) {
-            <li>
-              Lote {{ lote.numero }}:
-              @if (lote.enlace) {
-                <a class="underline" [href]="lote.enlace" target="_blank" rel="noopener">{{
-                  corto(lote.txHash)
-                }}</a>
-              } @else {
-                {{ corto(lote.txHash) }}
-              }
-            </li>
-          }
-        </ul>
-      }
+      <px-sellos-evento class="mt-2" [stellar]="stellar()" [zona]="zona()" />
       @if (stellar().huellaFinal) {
         <p class="text-muted mt-2 text-secundario break-all">
           Huella final: {{ stellar().huellaFinal }}
@@ -57,6 +52,9 @@ import { formatHashCorto } from './reporte-vista';
   `,
 })
 export class ReporteStellarComponent {
-  readonly stellar = input.required<ReportePanel['stellar']>();
-  protected readonly corto = formatHashCorto;
+  readonly stellar = input.required<StellarReporte>();
+  readonly retos = input.required<readonly RetoReporte[]>();
+  readonly puntos = input<DatosReporte['puntos'] | null>(null);
+  readonly noSellado = input.required<readonly string[]>();
+  readonly zona = input.required<string>();
 }
