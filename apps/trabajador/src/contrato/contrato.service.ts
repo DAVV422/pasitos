@@ -11,6 +11,7 @@ import {
 import type { AlertasOperacionPort } from '../comun/alertas-operacion';
 import type { Reloj } from '../comun/reloj';
 import type { EvidenciaService } from '../evidencia/evidencia.service';
+import type { LotesPublicosService } from '../evidencia/lotes-publicos.service';
 import type { SelladorRepository } from '../sellador/sellador.repository';
 import type { SelladorService } from '../sellador/sellador.service';
 
@@ -59,6 +60,7 @@ export class ContratoService {
     private readonly reloj: Reloj,
     private readonly opciones: OpcionesContrato,
     private readonly evidencia?: EvidenciaService,
+    private readonly lotesPublicos?: LotesPublicosService,
   ) {}
 
   /** La sal de la instancia sale del evento: un reintento calcula la misma dirección y no crea dos. */
@@ -178,6 +180,7 @@ export class ContratoService {
       if (!evento.evidenciaSha256) {
         await this.evidencia?.saveEvidencia(eventoId);
       }
+      await this.publishLotes(eventoId);
       await this.repositorio.setCierreEstado(eventoId, 'listo');
       return;
     }
@@ -199,6 +202,8 @@ export class ContratoService {
       await this.reloj.sleep(this.opciones.consultaCadaMs);
     }
 
+    await this.registerPantallasQueFalten(eventoId);
+
     const ultimo = await this.stellar.getUltimo(contratoId);
     const ultimoLote = ultimo.n > 0 ? await this.repositorio.getLote(eventoId, ultimo.n) : null;
     const huellaFinal = ultimoLote
@@ -219,7 +224,38 @@ export class ContratoService {
       await this.extendContrato(eventoId);
     }
     await this.evidencia?.saveEvidencia(eventoId);
+    await this.publishLotes(eventoId);
     await this.repositorio.setCierreEstado(eventoId, 'listo');
+  }
+
+  /**
+   * El contrato cerrado ya no acepta pantallas. Si el registro de una falló durante el evento, sus QR no
+   * se podrían comprobar nunca (HU-403 §3, paso 5). Una comisión alta no frena el cierre.
+   */
+  private async registerPantallasQueFalten(eventoId: string): Promise<void> {
+    try {
+      await this.registerPantallas(eventoId);
+    } catch (error) {
+      if (!(error instanceof ComisionSobreTope)) throw error;
+      this.logger.warn({ eventoId }, 'El evento cierra con pantallas sin registrar');
+    }
+  }
+
+  /**
+   * T-M412. El evento ya está cerrado en Stellar: si publicar falla (un disco lleno, por ejemplo), no
+   * se deja el cierre a medias. Se repite con `pnpm lotes:publicar`.
+   */
+  private async publishLotes(eventoId: string): Promise<void> {
+    try {
+      await this.lotesPublicos?.publishLotes(eventoId);
+    } catch (error) {
+      await this.alertas.raise({
+        codigo: 'LOTE_NO_PUBLICABLE',
+        gravedad: 'critica',
+        eventoId,
+        detalle: { error: error instanceof Error ? error.name : 'desconocido' },
+      });
+    }
   }
 
   /**

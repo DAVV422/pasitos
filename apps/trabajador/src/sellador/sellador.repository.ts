@@ -89,6 +89,7 @@ export class SelladorRepository {
         evidenciaSha256: eventos.evidenciaSha256,
         tipo: eventos.tipo,
         enRedHasta: eventos.enRedHasta,
+        lotesPublicados: eventos.lotesPublicados,
       })
       .from(eventos)
       .where(eq(eventos.id, eventoId));
@@ -140,6 +141,33 @@ export class SelladorRepository {
         });
       }
     });
+  }
+
+  /** Los eventos cerrados en Stellar, para publicar los lotes de los que cerraron antes (T-M412). */
+  listEventosSellados(): Promise<{ id: string; slug: string }[]> {
+    return this.db
+      .select({ id: eventos.id, slug: eventos.slug })
+      .from(eventos)
+      .where(and(eq(eventos.cierreEstado, 'listo'), sql`${eventos.contratoId} is not null`))
+      .orderBy(asc(eventos.id));
+  }
+
+  /**
+   * D60: con menos de 30 personas se publican solo los hashes. Se decide una vez y queda guardado:
+   * anular un check-in después no cambia lo publicado.
+   */
+  async decideLotesPublicados(eventoId: string, umbral: number): Promise<'completo' | 'hojas'> {
+    const filas = await this.db.execute<{ detalle: 'completo' | 'hojas' }>(sql`
+      update eventos e
+         set lotes_publicados = coalesce(e.lotes_publicados, case when (
+               select count(distinct c.asistente_id) from check_ins c
+                where c.evento_id = e.id and c.anulado_at is null) < ${umbral}
+             then 'hojas' else 'completo' end)
+       where e.id = ${eventoId}
+       returning lotes_publicados as detalle`);
+    const detalle = filas.rows[0]?.detalle;
+    if (!detalle) throw new Error(`Evento inexistente: ${eventoId}`);
+    return detalle;
   }
 
   /** Lotes confirmados del evento, en orden (verificación, HU-105 §3). */

@@ -10,7 +10,8 @@ export type CodigoAlertaOperacion =
   | 'PRESUPUESTO_RED_80'
   | 'PRESUPUESTO_RED_100'
   | 'SALDO_OPERADOR_BAJO'
-  | 'EVENTO_SIN_CONTRATO_A_TIEMPO';
+  | 'EVENTO_SIN_CONTRATO_A_TIEMPO'
+  | 'LOTE_NO_PUBLICABLE';
 
 export interface AlertaOperacion {
   readonly codigo: CodigoAlertaOperacion;

@@ -109,6 +109,8 @@ export const eventos = pgTable(
     ultimoCodigoAsistente: integer('ultimo_codigo_asistente').notNull().default(0),
     // SHA-256 (hex) de evidencia-stellar.json, guardado al cerrar el contrato (HU-105 §2).
     evidenciaSha256: text('evidencia_sha256'),
+    // T-M412 y D60: cómo se publicaron los lotes. Nulo: todavía no.
+    lotesPublicados: text('lotes_publicados'),
     // Hasta cuándo los datos del contrato quedan consultables en la red sin restaurarlos (D59).
     enRedHasta: timestamp('en_red_hasta', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -122,6 +124,7 @@ export const eventos = pgTable(
     ),
     check('eventos_secciones_sin_wifi', sql`not ('wifi' = any(${t.seccionesPublicas}))`),
     check('eventos_modo_registro', sql`${t.modoRegistro} in ('lista')`),
+    check('eventos_lotes_publicados', sql`${t.lotesPublicados} in ('completo', 'hojas')`),
     check('eventos_puntos_check_in', sql`${t.puntosCheckIn} between 0 and 1000`),
     check('eventos_pedir_ci', sql`${t.pedirCi} in ('no', 'opcional')`),
     check('eventos_pedir_celular', sql`${t.pedirCelular} in ('no', 'opcional', 'obligatorio')`),

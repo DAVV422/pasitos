@@ -24,6 +24,7 @@ import { OperacionesTrabajoService } from './invitados/operaciones.service';
 import { ProcesarFotosService } from './fotos/procesar-fotos.service';
 import { ExportarFotosService } from './fotos/exportar-fotos.service';
 import { EvidenciaService } from './evidencia/evidencia.service';
+import { LotesPublicosService } from './evidencia/lotes-publicos.service';
 import { SelladorRepository } from './sellador/sellador.repository';
 import { OPCIONES_SELLADOR_POR_DEFECTO, SelladorService } from './sellador/sellador.service';
 
@@ -101,6 +102,7 @@ export function buildComposicion(
     archivosDir: config.ARCHIVOS_DIR,
     wasmHash: config.STELLAR_WASM_HASH ?? '',
   });
+  const lotesPublicos = new LotesPublicosService(repositorio, alertas, config.ARCHIVOS_DIR);
   const contrato = new ContratoService(
     repositorio,
     stellar,
@@ -114,6 +116,7 @@ export function buildComposicion(
       comisionMaxPreparacionStroops: config.STELLAR_COMISION_MAX_PREPARACION_STROOPS,
     },
     evidencia,
+    lotesPublicos,
   );
   const costo = new CostoRedService(transacciones, stellar, alertas, reloj, {
     presupuestoMensualStroops: config.STELLAR_PRESUPUESTO_MENSUAL_STROOPS,

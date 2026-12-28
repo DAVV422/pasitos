@@ -2,16 +2,21 @@
  * Verificación del Hito A (HU-105 §3): recalcula todas las huellas de un evento desde los movimientos y las
  * compara con el contrato. Solo lee. Sale con código 1 si algo no coincide.
  *
+ * Si el evento ya publicó sus lotes, además los verifica como la página del reporte (T-M413): desde los
+ * archivos, sin la base.
+ *
  *   pnpm stellar:verificar --evento <slug>                    # contra la red
  *   pnpm stellar:verificar --evento <slug> --evidencia <json> # contra evidencia-stellar.json, sin red
  */
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { createConexion } from '@pasitos/db';
+import { createFuenteRed, formatResultado } from '@pasitos/verificacion';
 import { buildComposicion } from '../composicion';
 import { loadTrabajadorConfig } from '../config/trabajador.config';
 import { parseEvidencia } from '../evidencia/evidencia';
 import { SelladorRepository } from '../sellador/sellador.repository';
+import { verifyArchivos } from '../verificacion/verificar-archivos';
 import {
   formatVerificacion,
   readEstadoDeEvidencia,
@@ -56,7 +61,23 @@ async function main(): Promise<number> {
     }
     const resultado = await new VerificacionService(repositorio).verifyEvento(eventoId, estado);
     process.stdout.write(formatVerificacion(resultado));
-    return resultado.coincide ? 0 : 1;
+    if (evidencia || !composicion || config.STELLAR_RED !== 'testnet') {
+      return resultado.coincide ? 0 : 1;
+    }
+    const evento = await repositorio.getEvento(eventoId);
+    const deArchivos = evento
+      ? await verifyArchivos(conexion.db, evento, {
+          red: config.STELLAR_RED,
+          archivosDir: config.ARCHIVOS_DIR,
+          contrato: createFuenteRed(),
+        })
+      : null;
+    process.stdout.write(
+      deArchivos
+        ? `\nCon los lotes publicados, sin la base:\n${formatResultado(deArchivos)}`
+        : '\nEl evento no tiene sus lotes publicados (pnpm lotes:publicar).\n',
+    );
+    return resultado.coincide && deArchivos?.estado !== 'no_coincide' ? 0 : 1;
   } finally {
     await conexion.pool.end();
   }

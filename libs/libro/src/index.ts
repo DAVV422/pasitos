@@ -7,6 +7,7 @@ export * from './semillas/movimientos-prueba';
 export * from './cierre';
 export * from './reporte';
 export * from './reporte-sponsor';
+export * from './manifiesto';
 export * from './reporte-cuestionarios';
 export * from './reporte-conexiones';
 export * from './reporte-operacion';

@@ -5,6 +5,8 @@ import type { MovimientoParaLote } from './sellador.repository';
 
 export interface ContenidoLote {
   readonly publicos: readonly MovimientoPublico[];
+  /** El hash de cada uno, en el mismo orden. */
+  readonly hojas: readonly Uint8Array[];
   readonly raiz: Uint8Array;
   readonly conteos: readonly Conteo[];
   readonly huella: Uint8Array;
@@ -111,5 +113,5 @@ export async function buildContenidoLote(entrada: {
     raiz,
     conteos,
   });
-  return { publicos, raiz, conteos, huella };
+  return { publicos, hojas, raiz, conteos, huella };
 }

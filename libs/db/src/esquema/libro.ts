@@ -497,7 +497,9 @@ export const lotes = pgTable(
     ultimoError: text('ultimo_error'),
     comisionEstimadaStroops: bigint('comision_estimada_stroops', { mode: 'bigint' }),
     comisionStroops: bigint('comision_stroops', { mode: 'bigint' }),
+    // T-M412: el archivo público del lote, desde la carpeta de archivos, y su SHA-256.
     archivoRuta: text('archivo_ruta'),
+    archivoSha256: text('archivo_sha256'),
     armadoAt: timestamp('armado_at', { withTimezone: true }).notNull().defaultNow(),
     enviadoAt: timestamp('enviado_at', { withTimezone: true }),
     confirmadoAt: timestamp('confirmado_at', { withTimezone: true }),
@@ -506,6 +508,7 @@ export const lotes = pgTable(
     unique('lotes_numero').on(t.eventoId, t.numero),
     check('lotes_estado', sql`${t.estado} in ('armado', 'enviado', 'confirmado', 'rechazado')`),
     check('lotes_numero_positivo', sql`${t.numero} >= 1`),
+    check('lotes_archivo_sha256', sql`${t.archivoSha256} ~ '^[0-9a-f]{64}$'`),
     check('lotes_version_contenido', sql`${t.versionContenido} in (1, 2, 3)`),
     check(
       'lotes_hashes',
