@@ -122,6 +122,7 @@ describe('Permisos por rol (HU-204)', () => {
       parametros: {
         asistenteId: eventoA.recursos.asistentes,
         sponsorId: eventoA.recursos.sponsors,
+        numero: '1',
         variante: '400',
       },
       recrear: (recurso) => createRecursoDePrueba(base, eventoA, recurso),

@@ -8,12 +8,13 @@ import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { ContactoService } from './contacto.service';
 import { EventosPublicosService } from './eventos-publicos.service';
 import { PublicoController } from './publico.controller';
+import { VerificacionPublicaController } from './verificacion-publica.controller';
 import { TurnstileCloudflare, VERIFICADOR_TURNSTILE, type VerificadorTurnstile } from './turnstile';
 
 /** El sitio público (HU-405, HU-406, HU-410) y el reporte compartido (HU-402). */
 @Module({
   imports: [AuthModule, AccesoModule],
-  controllers: [PublicoController],
+  controllers: [PublicoController, VerificacionPublicaController],
   providers: [
     {
       provide: EventosPublicosService,

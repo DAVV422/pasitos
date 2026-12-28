@@ -23,6 +23,8 @@ const PERMITIDOS = [
   // lista explícita (nunca la fila entera), en un solo archivo.
   'modules/publico/eventos-publicos.service.ts',
   'modules/publico/publico.module.ts',
+  // T-M412: los datos sellados de un reporte compartido. El evento sale siempre del token.
+  'modules/publico/verificacion-publica.controller.ts',
 ];
 
 function listArchivos(carpeta: string): string[] {

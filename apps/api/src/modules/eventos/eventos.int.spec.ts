@@ -249,6 +249,7 @@ describe('Eventos (HU-205)', () => {
       parametros: {
         asistenteId: evento.recursos.asistentes,
         sponsorId: evento.recursos.sponsors,
+        numero: '1',
         variante: '400',
       },
       recrear: (recurso) => createRecursoDePrueba(base, evento, recurso),
