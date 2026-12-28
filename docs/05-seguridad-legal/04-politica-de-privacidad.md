@@ -1,6 +1,7 @@
 # Política de privacidad de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.5 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-27
+> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.6 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-28
+> ✅ **1.6 vigente desde el 28/12/2026** (T-M404, `VERSION_TERMINOS = 'beta-2026-12-28'`): suma los **cuestionarios y las encuestas**: qué se guarda de lo que responde cada persona, quién lo ve, que las encuestas anónimas se muestran sin nombres y recién al cerrarlas, y que se puede pedir que se borre. Cambian §2, §4, §6, §7, §8, §10 y el anexo. Va junto con los [términos 1.5](03-terminos-y-condiciones.md).
 > ✅ **1.5 vigente desde el 27/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-27'`): el organizador puede pedir el **correo** como obligatorio, opcional o no pedirlo; hasta ahora siempre era opcional (§2, §8 y §11). Además, el menú de la app que se llamaba *Mi cuenta* ahora dice **Perfil** (HU-M301). Va junto con los [términos 1.4](03-terminos-y-condiciones.md).
 > ✅ **1.4 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma las **listas para sorteos**. El organizador y el coorganizador pueden descargar la lista de quienes cumplieron un reto o canjearon un premio, **con el carnet completo**. Hasta ahora el organizador solo veía el carnet oculto. Cambian §2 (carnet), §4, §6, §7 y el anexo. Va junto con los [términos 1.3](03-terminos-y-condiciones.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte (decidido el 11/12).
 > ✅ **1.3 aprobada el 02/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-02'`): Pasitos pasa de **piloto a beta** (§1 y donde decía *"en el piloto"*); las fotos de los retos **ya no se borran a los 30 o 90 días**; se guardan para que la persona las vea y las descargue en *Mi cuenta → Mis fotos*. Solo las inapropiadas se siguen borrando a los 7 días. Cambian §2 (fotos), §7, §8 y el anexo.
@@ -10,7 +11,7 @@
 
 ---
 
-**Versión:** beta 1.5 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.6 · **Vigente desde:** {vigenteDesde}
 
 En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo y qué puedes hacer con ellos. Lo escribimos en palabras simples.
 
@@ -41,6 +42,8 @@ Contacto para temas de privacidad: **{correoPrivacidad}**.
 | Asistencia: cuándo llegaste y quién te registró | El registrador o el QR de registro | Sí |
 | Movimientos de puntos: retos completados, canjes, ajustes | Tu uso de la app | Sí |
 | **Fotos de los retos** y si autorizaste su uso en redes | Tú, al completar un reto con foto | Solo si haces esos retos |
+| **Respuestas de cuestionarios y encuestas**: lo que marcas o escribes, si acertaste, cuándo lo enviaste y cuánto tardaste | Tú, al responder un reto de ese tipo | Solo si haces esos retos |
+| Que pediste **más tiempo** para responder | Tú, si tocas *Necesito más tiempo* | No |
 | **Datos técnicos de tu dispositivo** (sección 3) | Tu navegador, al vincularlo y al usar la app | Sí |
 
 ### El carnet de identidad
@@ -59,6 +62,15 @@ Algunos eventos piden el carnet para **comprobar que cada persona participa una 
 - **Usarla en redes es aparte:** solo si lo autorizaste. Puedes **retirar la autorización** cuando quieras en *Perfil → Mis fotos*: deja de estar en las descargas para redes. Si ya se había descargado, avisamos al organizador para que no la publique.
 - **Las ves y las descargas** en *Perfil → Mis fotos*: las aprobadas, las rechazadas (con el motivo) y las que están en revisión. Una foto rechazada por inapropiada no se muestra.
 - **Se guardan** para que las sigas teniendo después del evento. **Las inapropiadas se borran del servidor 7 días después del cierre**: queda que mandaste una foto, sin la imagen. Si quieres que borremos las tuyas, escríbenos (sección 8).
+
+### Los cuestionarios y las encuestas
+
+Algunos retos piden escribir una palabra clave, contestar preguntas o responder una encuesta.
+- **El organizador y el coorganizador ven tus respuestas** con tu nombre, para saber qué se entendió y qué opina la gente. Los sponsors ven **solo totales**: nunca tu nombre ni lo que escribiste.
+- **Si la encuesta es anónima,** el equipo del evento ve las respuestas **sin nombres, y recién cuando la cierra**. Pasitos guarda que la respondiste, para darte los puntos una sola vez. La app te lo dice antes de responder.
+- **Una encuesta anónima con muy pocas respuestas puede dejar adivinar** de quién es cada una.
+- **Si pides más tiempo,** el equipo ve cuántas personas lo pidieron, no quiénes. No te preguntamos el motivo.
+- **No escribas datos personales** en las respuestas de texto: ni tuyos ni de otras personas.
 
 ### Si formas parte del equipo de un evento o de Pasitos
 
@@ -102,6 +114,8 @@ Tu entrada en Pasitos queda **vinculada al navegador de tu celular**. Para que n
 | Registrar tu asistencia, tus puntos y tus canjes | Asistencia y movimientos |
 | Comprobar que participas una sola vez, si el evento lo pide | Carnet |
 | Darte los puntos de los retos con foto y, si lo autorizaste, usar la foto en redes | Fotos |
+| Darte los puntos de los cuestionarios y las encuestas, y mostrar sus resultados | Respuestas |
+| Darte el doble de tiempo para responder, si lo pides | Que pediste más tiempo |
 | Avisarte: invitación, confirmación de que te registraste, recordatorio la víspera | Correo, si lo diste |
 | Que el **organizador** te pueda contactar sobre el evento, por ejemplo por WhatsApp. **Pasitos no te manda mensajes al celular** | Celular, si lo diste |
 | Que el **organizador** haga **sorteos** entre quienes completaron un reto o canjearon un premio, avise a quien gana y le entregue el premio | Nombre, correo, celular y carnet, si los diste; los retos que completaste y los premios que canjeaste |
@@ -128,12 +142,12 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 
 ## 6. Con quién compartimos tus datos
 
-- **El organizador del evento:** tu nombre, correo, celular, código, grupo, asistencia, puntos, canjes, tus fotos, si autorizaste su uso, y las alertas de seguridad de tu entrada. Tu carnet, oculto (`•••567`), salvo en las **listas para sorteos**:
+- **El organizador del evento:** tu nombre, correo, celular, código, grupo, asistencia, puntos, canjes, tus fotos, si autorizaste su uso, tus respuestas de cuestionarios y encuestas (las anónimas, sin tu nombre) y las alertas de seguridad de tu entrada. Tu carnet, oculto (`•••567`), salvo en las **listas para sorteos**:
   - el organizador y su coorganizador pueden descargar la lista de quienes completaron un reto o canjearon un premio, con tu **nombre, correo, celular y carnet completo**, para hacer el sorteo y entregar el premio;
   - **no entras en esas listas** si te sacaron del evento o si los retos o canjes se anularon por trampa;
   - **cada descarga queda registrada** con el nombre de quien la hizo, y quien la descarga se compromete a usarla solo para ese sorteo y a borrarla al terminar ([Términos §7](03-terminos-y-condiciones.md#7-si-formas-parte-del-equipo-de-un-evento)).
 - **El equipo del evento**, según su rol. Por ejemplo, el registrador ve tu nombre, tu correo y tu celular parcialmente ocultos (`va•••@gmail.com`, `•••• 4567`); quien verifica carnets ve el tuyo completo solo en esa pantalla; el responsable de un reto ve las fotos de ese reto.
-- **Sponsors y financiadores:** solo los totales del reporte, nunca tus datos personales. **Pasitos no les da las listas para sorteos**, aunque el sorteo sea de su premio.
+- **Sponsors y financiadores:** solo los totales del reporte y de los cuestionarios de sus retos, nunca tus datos personales ni lo que escribiste. **Pasitos no les da las listas para sorteos**, aunque el sorteo sea de su premio.
 - **El público, si el organizador lo publica:** el reporte del evento (solo totales) y, si autorizaste su uso, tu foto en las redes del organizador o de Pasitos.
 - **Proveedores que nos ayudan a operar.** Solo usan los datos para darnos su servicio. **Algunos están fuera de Bolivia:**
   - **Servidores:** Hetzner, en **Alemania**. Ahí se guardan la base de datos y las fotos.
@@ -154,6 +168,7 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 | **Número del carnet** | Se borra **30 días después del cierre**. Queda solo que fue verificado. Desde entonces, las listas para sorteos salen sin el número |
 | **Listas para sorteos** | **Pasitos no guarda el archivo:** lo arma en el momento de la descarga. Queda solo el registro de quién la descargó y cuándo, sin tus datos. La copia descargada la cuida el organizador, que se compromete a borrarla al terminar el sorteo |
 | **Fotos de los retos** | Inapropiadas: se borran **7 días** después del cierre. Las demás **se conservan**, para que las veas en *Mis fotos*, hasta que pidas borrarlas |
+| **Respuestas de cuestionarios y encuestas**, y que pediste más tiempo | **Se conservan**, hasta que pidas borrarlas |
 | Mensajes del formulario de contacto | **12 meses** |
 | Nombre, correo, celular, código, grupo, asistencia y movimientos | **Se conservan** como tu historial de participación y para los reportes del evento |
 | Bitácora del equipo | **Se conserva** |
@@ -169,6 +184,7 @@ Puedes pedirnos:
 - **Saber** qué datos tuyos tenemos.
 - **Corregirlos** si están mal, por ejemplo tu nombre, tu correo, tu celular o tu carnet. El nombre, el correo, el celular y el carnet (si todavía no se verificó) los puedes corregir tú en *Perfil → Mis datos*. Si recibiste una invitación, tu correo es el de esa invitación: para cambiarlo, habla con el equipo del evento. El celular y el correo con el que te registraste también los puedes **borrar** ahí, salvo que el evento los pida como obligatorios y todavía no haya cerrado.
 - **Borrar** tus fotos, una vez cerrado el evento, y tu carnet y los datos técnicos de tu dispositivo antes de los plazos.
+- **Borrar lo que respondiste** en los cuestionarios y las encuestas de un evento. Borramos lo que escribiste y separamos de tu nombre lo que marcaste: los totales del evento no cambian, tus puntos tampoco, y no podrás responder otra vez.
 - **Retirar la autorización** de uso de una foto, en *Perfil → Mis fotos*.
 - **Oponerte** a que usemos tus datos para algo en particular.
 
@@ -187,7 +203,7 @@ Ningún sistema es perfecto. Si ocurre un incidente que afecte tus datos, te avi
 
 ## 10. Cookies y almacenamiento del navegador
 
-Pasitos guarda en tu navegador **solo lo necesario para funcionar**: la sesión, el identificador de dispositivo, la llave de seguridad, las fotos que todavía no se enviaron y una copia de la información del evento para que la app cargue rápido. **No usamos cookies de publicidad ni de analítica de terceros.**
+Pasitos guarda en tu navegador **solo lo necesario para funcionar**: la sesión, el identificador de dispositivo, la llave de seguridad, las fotos y las respuestas que todavía no se enviaron, y una copia de la información del evento para que la app cargue rápido. **No usamos cookies de publicidad ni de analítica de terceros.**
 
 Si borras los datos del navegador, pierdes el acceso, pero no tus puntos: pide un acceso nuevo en la puerta.
 
@@ -219,6 +235,7 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
   - borrar las fotos, el carnet y los datos técnicos **a pedido**, antes de los plazos: una acción de soporte desde la consola, con bitácora.
 - **Pendiente de revisión legal** 🔍:
   - el marco boliviano aplicable a datos personales en servicios digitales (Constitución, art. 21 y art. 130 —acción de protección de privacidad—; Ley 164 de Telecomunicaciones y TIC y su reglamento, D. S. 1793);
+  - **si las respuestas de cuestionarios y encuestas (1.6, T-M404) se pueden conservar sin plazo**, con el borrado a pedido;
   - los datos que salen del país (servidores en Alemania, Cloudflare, Google Drive);
   - si conservar el nombre y el correo sin plazo, para el historial y los reportes, requiere ofrecer un derecho de borrado también para esos datos;
   - lo mismo para **las fotos de los retos**, que desde el 02/12/2026 se conservan sin plazo (salvo las inapropiadas). Las autorizadas para redes siguen siendo las únicas que el organizador descarga;
@@ -231,5 +248,7 @@ Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las 
 - **El borrado a los 30 días** tiene que ser un proceso automático, verificado en las pruebas (V21).
 - **Aviso de la 1.3 (§12):** conservar las fotos más tiempo es un cambio importante. Hay que avisarlo a los asistentes de los eventos abiertos, en la app o por correo. Todavía no hay un aviso automático en la app.
 - **Aviso de la 1.4 (§12):** decidido el 11/12 **no mandar aviso aparte**: se publica la versión nueva con su fecha y se acepta al vincular el celular o registrarse. El permiso de la Ley 060 para los sorteos se lo menciona el equipo a cada organizador en el acuerdo.
+- **Aviso de la 1.6 (§12):** decidido el 27/12, sin aviso aparte: no hay eventos reales abiertos, y cada persona acepta la versión vigente al entrar a un evento.
+- **Borrar las respuestas a pedido** (§8): `pnpm respuestas:borrar`, después de comprobar que quien lo pide es esa persona. Sin `--confirmar` solo muestra qué borraría. Queda en la bitácora, sin el contenido.
 - **Las listas para sorteos** (HU-M210) salen de `GET retos/:id/personas/xlsx` y `GET premios/:id/personas/xlsx`, con el permiso `invitados.export` (D y C) y la acción de bitácora `sorteo.export`. Si cambia quién las descarga o qué columnas tienen, hay que actualizar §2, §4 y §6.
 - **Asociar el historial a una cuenta futura** exige verificar el correo, porque el correo que se anota en la puerta no está verificado.
