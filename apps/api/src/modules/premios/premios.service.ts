@@ -258,7 +258,7 @@ export class PremiosService {
   ): Promise<readonly string[]> {
     if (final.requisito === 'reto_del_sponsor') {
       if (!final.sponsorId) {
-        throw errorCampo('requisito', 'Elige el sponsor del premio para pedir un reto suyo.');
+        throw errorCampo('requisito', 'Elige la organización del premio para pedir un reto suyo.');
       }
       const [conReto] = await tx
         .select({ id: retos.id })
@@ -272,7 +272,7 @@ export class PremiosService {
           .where(eq(sponsors.id, final.sponsorId));
         throw errorCampo(
           'requisito',
-          `${sponsor?.nombre ?? 'El sponsor'} no tiene retos. Asígnale uno en Retos.`,
+          `${sponsor?.nombre ?? 'La organización'} no tiene retos. Asígnale uno en Retos.`,
         );
       }
       return [];
@@ -374,7 +374,11 @@ export class PremiosService {
     if (!sponsor) {
       throw new AppError('VALIDACION', {
         errors: [
-          { field: 'sponsorId', code: 'NO_VALIDO', message: 'El sponsor no es de este evento.' },
+          {
+            field: 'sponsorId',
+            code: 'NO_VALIDO',
+            message: 'La organización no es de este evento.',
+          },
         ],
       });
     }

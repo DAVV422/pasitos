@@ -95,9 +95,9 @@ import {
           </px-campo>
           <!-- HU-M116: a la vista (en Avanzado terminaba escrito en el nombre). -->
           <px-campo
-            etiqueta="Sponsor"
+            etiqueta="Organización"
             [opcional]="true"
-            ayuda="Así sale en la app y en el reporte. No hace falta escribirlo en el nombre."
+            ayuda="Así sale en la app y en el reporte. No hace falta escribirla en el nombre."
             [error]="errores()['sponsorId'] ?? null"
             #f10="pxCampo"
           >
@@ -107,7 +107,7 @@ import {
               data-testid="reto-sponsor"
               (change)="set('sponsorId', valorDe($event))"
             >
-              <option value="">Ninguno</option>
+              <option value="">Ninguna</option>
               @for (s of contexto().sponsors; track s.id) {
                 <option [value]="s.id" [selected]="form().sponsorId === s.id">
                   {{ s['nombre'] }}

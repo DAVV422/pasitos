@@ -84,6 +84,35 @@ describe('página pública del evento (HU-406)', () => {
     expect(pagina.textContent).toContain('¿Hay parqueo?');
   });
 
+  it('organizaciones: solo sponsors, un título; con otras, un grupo por relación (HU-M422)', async () => {
+    const org = (nombre: string, relacion?: string, etiqueta: string | null = null) => ({
+      nombre,
+      logo: null,
+      descripcion: null,
+      enlace: null,
+      etiqueta,
+      ...(relacion ? { relacion } : {}),
+    });
+    const titulos = (pagina: HTMLElement) =>
+      [
+        ...pagina.querySelectorAll(
+          'section[aria-labelledby="titulo-sponsors"] h2, section[aria-labelledby="titulo-sponsors"] h3',
+        ),
+      ].map((h) => h.textContent?.trim());
+    const solo = await render({ ...EVENTO, sponsors: [org('Marca Uno')] });
+    expect(titulos(solo.pagina)).toEqual(['Sponsors']);
+    TestBed.resetTestingModule();
+    const varias = await render({
+      ...EVENTO,
+      sponsors: [
+        org('Universidad Ejemplo', 'apoyo', 'Sede del evento'),
+        org('Marca Uno', 'sponsor'),
+      ],
+    });
+    expect(titulos(varias.pagina)).toEqual(['Organizaciones', 'Sponsors', 'Con el apoyo de']);
+    expect(varias.pagina.textContent).toContain('Sede del evento');
+  });
+
   it('la fecha y Cómo entrar van en la columna lateral; el resto, en la principal', async () => {
     const { pagina } = await render({ ...EVENTO, estado: 'en_curso' });
     const lateral = pagina.querySelector('aside');

@@ -46,7 +46,7 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
       }
       @if (porSponsor().filas.length > 0) {
         <div class="mt-3 mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold">Por sponsor</h3>
+          <h3 class="font-bold">{{ porSponsor().titulo }}</h3>
           @if (sponsors().length > 0) {
             <button type="button" pxBoton="fantasma" [chico]="true" (click)="descargarZip.emit()">
               Bajar los PDF de todos (ZIP)

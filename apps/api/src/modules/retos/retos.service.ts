@@ -671,7 +671,7 @@ export class RetosService {
           .select({ id: sponsors.id })
           .from(sponsors)
           .where(and(eq(sponsors.eventoId, contexto.eventoId), eq(sponsors.id, sponsorId)));
-        if (!propio) throw errorCampo('config.filtro', 'Ese sponsor no es de este evento.');
+        if (!propio) throw errorCampo('config.filtro', 'Esa organización no es de este evento.');
       }
     }
     // Lo posible para alguien que solo tiene el grupo de la ruta, si lo pide.

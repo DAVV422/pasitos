@@ -350,6 +350,22 @@ describe('presentación compartida del reporte (T-M103)', () => {
     expect(sponsorsV1.filas[0]).toMatchObject({ valor: 15, detalle: '', detallePdf: '' });
   });
 
+  it('getAgrupadoVista (HU-M422): con otra relación es «Por organización» y la dice', () => {
+    const { porSponsor, porReto } = datosPilotoV2.participacion;
+    const { presentes } = datosPilotoV2.asistencia;
+    // Un reporte de antes, sin `relacion`, sigue siendo de sponsors.
+    expect(getAgrupadoVista(porSponsor, presentes, porReto, 'sponsor').titulo).toBe('Por sponsor');
+    const mixtas = porSponsor.map((s) =>
+      s.nombre === 'Marca Tres' ? { ...s, relacion: 'aliado' } : s,
+    );
+    const vista = getAgrupadoVista(mixtas, presentes, porReto, 'sponsor');
+    expect(vista.titulo).toBe('Por organización');
+    expect(vista.notaSinAgrupar).toBe('2 retos sin organización no están en esta lista.');
+    expect(vista.filas.map((f) => f.etiqueta)).toEqual(
+      expect.arrayContaining(['Marca Uno (Sponsor)', 'Marca Tres (Aliado) · 2 retos']),
+    );
+  });
+
   it('getEmbudo (HU-M109): sin invitados, con invitados, sin presentes y con más canjes que retos', () => {
     // Piloto sin invitados: 3 etapas empezando en Presentes.
     const piloto = getEmbudo(datosPilotoV1);

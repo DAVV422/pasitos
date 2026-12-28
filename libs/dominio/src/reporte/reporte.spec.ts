@@ -292,4 +292,20 @@ describe('reporte (HU-402)', () => {
     expect(csvMostrar).toContain('franjas,activos,2026-12-05T14:00:00.000Z,2');
     expect(csvMostrar).toContain('retencion,activos_primera_hora,,2');
   });
+
+  it('CSV: la sección es «sponsors» si todas lo son; si no, «organizaciones» con su relación (HU-M422)', () => {
+    const conRelacion = (relacion?: string) => ({
+      ...DATOS,
+      participacion: {
+        ...DATOS.participacion,
+        porSponsor: [
+          { nombre: 'Red Ficticia', participaciones: 3, ...(relacion ? { relacion } : {}) },
+        ],
+      },
+    });
+    expect(buildCsvReporte(conRelacion(), null)).toContain('sponsors');
+    const csv = buildCsvReporte(conRelacion('aliado'), null);
+    expect(csv).not.toContain('sponsors');
+    expect(csv).toMatch(/organizaciones.*relacion.*Red Ficticia.*Aliado/);
+  });
 });

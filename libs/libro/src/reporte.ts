@@ -340,11 +340,12 @@ export async function buildDatosReporte(
   const personasPorSponsorFilas = await filas<{
     id: string;
     lugar_id: string | null;
+    relacion: string;
     personas: number;
     retos: number;
   }>(
     tx,
-    sql`select r.sponsor_id as id, s.lugar_id,
+    sql`select r.sponsor_id as id, s.lugar_id, s.relacion,
                count(distinct m.asistente_id)::int as personas,
                count(distinct r.id)::int as retos
           from retos r
@@ -352,7 +353,7 @@ export async function buildDatosReporte(
           left join movimientos m on m.reto_id = r.id and m.evento_id = ${eventoId}
                                  and m.tipo = 'reto' and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}
          where r.evento_id = ${eventoId} and r.sponsor_id is not null
-         group by r.sponsor_id, s.lugar_id`,
+         group by r.sponsor_id, s.lugar_id, s.relacion`,
   );
   const infoSponsor = new Map(personasPorSponsorFilas.map((f) => [f.id, f]));
 
@@ -397,6 +398,7 @@ export async function buildDatosReporte(
       participaciones: s.participaciones,
       personas: n(info?.personas),
       retos: n(info?.retos),
+      relacion: info?.relacion ?? 'sponsor',
       lugarId: info?.lugar_id ?? null,
     };
   });

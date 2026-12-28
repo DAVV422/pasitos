@@ -36,6 +36,7 @@ export * from './cuestionarios/correccion';
 export * from './cuestionarios/intentos';
 export * from './cuestionarios/resultados';
 export * from './conexiones/conexiones';
+export * from './organizaciones/relaciones';
 export * from './personas/personas';
 export * from './grupos/grupos';
 export * from './puntos/motivos-ajuste';

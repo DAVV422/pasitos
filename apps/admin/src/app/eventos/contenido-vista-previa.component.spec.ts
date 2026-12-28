@@ -43,8 +43,10 @@ describe('Ver como asistente en Agenda y Sponsors', () => {
   it('el sponsor sale como en Sponsors: stand, descripción y su página', async () => {
     const html = await render({
       tipo: 'sponsor',
+      titulo: 'Aliados',
       sponsor: {
         nombre: 'Marca Tres',
+        etiqueta: 'Aliado académico',
         logoUrl: null,
         lugar: 'Stand 4',
         descripcion: 'Café de altura.',
@@ -52,7 +54,8 @@ describe('Ver como asistente en Agenda y Sponsors', () => {
       },
     });
     const vista = html.querySelector('[data-testid="vista-previa-sponsor"]');
-    expect(vista?.textContent).toContain('Está en Stand 4');
+    expect(vista?.textContent).toContain('Aliado académico · Está en Stand 4');
+    expect(vista?.querySelector('h2')?.textContent).toBe('Aliados');
     expect(vista?.querySelector('[data-testid="descripcion-sponsor"]')?.textContent).toBe(
       'Café de altura.',
     );

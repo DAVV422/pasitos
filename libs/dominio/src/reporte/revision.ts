@@ -167,9 +167,9 @@ function joinCitados(nombres: readonly string[]): string {
 export function getTextoAvisoNombre(aviso: AvisoNombre, item: ItemRevision): string {
   switch (aviso) {
     case 'SIN_SPONSOR':
-      return 'No tiene sponsor asignado: no va a sumar en Por sponsor.';
+      return 'No tiene organización asignada: no va a sumar en el reporte por organización.';
     case 'NOMBRE_DE_SPONSOR':
-      return `Nombra a ${item.sponsorSugerido?.nombre ?? 'un sponsor'} pero no lo tiene asignado: no va a sumar en Por sponsor.`;
+      return `Nombra a ${item.sponsorSugerido?.nombre ?? 'una organización'} pero no la tiene asignada: no va a sumar en el reporte por organización.`;
     case 'SE_CORTA_EN_PDF':
       return `Se corta en el PDF (más de ${LARGO_MAXIMO_NOMBRE_PDF} letras).`;
     case 'ESPACIOS':
@@ -181,7 +181,7 @@ export function getTextoAvisoNombre(aviso: AvisoNombre, item: ItemRevision): str
     case 'REQUISITO_IMPOSIBLE': {
       const retos = item.retosImposibles ?? [];
       return retos.length === 0
-        ? `Nadie más va a poder canjear «${item.nombre}»: su sponsor no tiene retos.`
+        ? `Nadie más va a poder canjear «${item.nombre}»: su organización no tiene retos.`
         : `Nadie más va a poder canjear «${item.nombre}»: pide ${joinCitados(retos)}, que ya ${
             retos.length === 1 ? 'terminó o está desactivado' : 'terminaron o están desactivados'
           }.`;

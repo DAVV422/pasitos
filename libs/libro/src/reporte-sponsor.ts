@@ -1,6 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
 import {
-  getComparacionSponsor,
   toGruposSponsor,
   type DatosReporte,
   type DatosSponsor,
@@ -37,12 +36,14 @@ export async function buildDatosSponsor(
   const [sponsor] = await filas<{
     id: string;
     nombre: string;
+    relacion: string;
+    etiqueta: string | null;
     logo: string | null;
     lugar_nombre: string | null;
     numero_mapa: number | null;
   }>(
     tx,
-    sql`select s.id, s.nombre,
+    sql`select s.id, s.nombre, s.relacion, s.etiqueta,
                case when s.logo_archivo_id is null then null
                     else '/api/v1/archivos/' || s.logo_archivo_id::text || '/400' end as logo,
                l.nombre as lugar_nombre, l.numero_mapa
@@ -133,15 +134,6 @@ export async function buildDatosSponsor(
     stockTotal: n(p.stock_total),
   }));
 
-  const comparacion = datosEvento.pequeno
-    ? null
-    : getComparacionSponsor(
-        datosEvento.participacion.porSponsor,
-        sponsorId,
-        sponsor.nombre,
-        presentes,
-      );
-
   // Una ruta se gana una sola vez: sus participaciones son personas.
   const rutas = datosEvento.pequeno
     ? []
@@ -153,6 +145,8 @@ export async function buildDatosSponsor(
     sponsor: {
       id: sponsor.id,
       nombre: sponsor.nombre,
+      relacion: sponsor.relacion,
+      etiqueta: sponsor.etiqueta,
       logo: sponsor.logo,
       stand: sponsor.lugar_nombre
         ? {
@@ -181,7 +175,6 @@ export async function buildDatosSponsor(
     },
     porReto,
     franjas,
-    comparacion,
     fotos,
     premios,
     porGrupo: toGruposSponsor(datosEvento.participacion.porGrupo, porReto),

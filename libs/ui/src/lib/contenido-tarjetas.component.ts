@@ -69,9 +69,11 @@ export class ActividadTarjetaComponent {
   readonly actividad = input.required<ActividadTarjeta>();
 }
 
-/** Un sponsor tal como sale en *Sponsors*. */
+/** Una organización tal como sale en *Sponsors* u *Organizaciones* (HU-M422). */
 export interface SponsorTarjeta {
   readonly nombre: string;
+  /** *"Sponsor Oro"*, *"Sede del evento"*. */
+  readonly etiqueta?: string | null;
   readonly logoUrl: string | null;
   /** El nombre de su stand. */
   readonly lugar: string | null;
@@ -94,7 +96,7 @@ export interface SponsorTarjeta {
       pxFila
       class="items-start!"
       [titulo]="s.nombre"
-      [detalle]="s.lugar ? 'Está en ' + s.lugar : null"
+      [detalle]="detalle()"
       [conEncabezado]="true"
     >
       @if (s.logoUrl) {
@@ -124,6 +126,10 @@ export interface SponsorTarjeta {
 })
 export class SponsorTarjetaComponent {
   readonly sponsor = input.required<SponsorTarjeta>();
+  protected readonly detalle = computed(() => {
+    const { etiqueta, lugar } = this.sponsor();
+    return [etiqueta, lugar ? `Está en ${lugar}` : null].filter(Boolean).join(' · ') || null;
+  });
 }
 
 /** Una persona invitada tal como sale en *Personas* (HU-M421). */

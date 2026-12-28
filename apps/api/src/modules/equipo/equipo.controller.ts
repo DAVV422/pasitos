@@ -40,7 +40,7 @@ const esquemaInvitar = z
   })
   .refine((d) => d.sponsorId === undefined || d.sponsorId === null || d.rol === 'financiador', {
     path: ['sponsorId'],
-    error: 'Solo un financiador se limita a un sponsor.',
+    error: 'Solo un financiador se limita a una organización.',
   });
 
 const esquemaEditar = z

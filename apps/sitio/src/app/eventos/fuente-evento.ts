@@ -47,6 +47,8 @@ export interface EventoPagina {
     readonly logo: string | null;
     readonly descripcion: string | null;
     readonly enlace: string | null;
+    readonly relacion?: string;
+    readonly etiqueta?: string | null;
   }[];
   readonly preguntas: readonly { readonly pregunta: string; readonly respuesta: string }[];
   readonly retos: readonly {

@@ -127,6 +127,8 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
           logoArchivoId: sponsors.logoArchivoId,
           descripcion: sponsors.descripcion,
           enlace: sponsors.enlace,
+          relacion: sponsors.relacion,
+          etiqueta: sponsors.etiqueta,
         })
         .from(sponsors)
         .where(eq(sponsors.eventoId, id))
@@ -238,6 +240,8 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
       logo: url(s.logoArchivoId, '400'),
       descripcion: s.descripcion,
       enlace: s.enlace,
+      relacion: s.relacion,
+      etiqueta: s.etiqueta,
     })),
     preguntas,
     retos: filasRetos,

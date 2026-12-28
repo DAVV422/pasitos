@@ -32,8 +32,8 @@ const SIN_SPONSOR = 'sin';
       <px-aviso variante="advertencia" data-testid="aviso-sin-sponsor">
         {{
           sinAsignar().length === 1
-            ? '1 reto nombra a un sponsor y no lo tiene asignado.'
-            : sinAsignar().length + ' retos nombran a un sponsor y no lo tienen asignado.'
+            ? '1 reto nombra a una organización y no la tiene asignada.'
+            : sinAsignar().length + ' retos nombran a una organización y no la tienen asignada.'
         }}
         <button type="button" class="underline" (click)="revisarSponsors.emit()">Revisar</button>
       </px-aviso>
@@ -41,18 +41,18 @@ const SIN_SPONSOR = 'sin';
     @if (sponsors().length > 0 && retos().length > 0) {
       <div class="flex flex-wrap gap-2">
         <select
-          aria-label="Sponsor"
+          aria-label="Organización"
           data-testid="filtro-sponsor"
           (change)="filtroSponsor.set(valorDe($event))"
         >
-          <option value="">Todos los sponsors</option>
+          <option value="">Todas las organizaciones</option>
           @for (s of sponsors(); track s.id) {
             <option [value]="s.id" [selected]="filtroSponsor() === s.id">
               {{ s['nombre'] }}
             </option>
           }
           <option [value]="sinSponsor" [selected]="filtroSponsor() === sinSponsor">
-            Sin sponsor
+            Sin organización
           </option>
         </select>
       </div>
@@ -215,8 +215,8 @@ const SIN_SPONSOR = 'sin';
       </px-tarjeta>
     } @empty {
       @if (retos().length > 0) {
-        <px-estado tipo="vacio" titulo="Ningún reto con ese sponsor"
-          >Elige otro sponsor o «Todos los sponsors».</px-estado
+        <px-estado tipo="vacio" titulo="Ningún reto con esa organización"
+          >Elige otra o «Todas las organizaciones».</px-estado
         >
       } @else {
         <px-estado tipo="vacio" titulo="Todavía no hay retos"
@@ -230,7 +230,7 @@ export class RetosListaComponent {
   readonly retos = input.required<readonly RetoPanel[]>();
   readonly contexto = input.required<ContextoRetos>();
   readonly nombrePuntos = input.required<string>();
-  /** HU-M116: cuántos retos nombran a un sponsor y no lo tienen asignado. */
+  /** HU-M116: cuántos retos nombran a una organización y no la tienen asignada. */
   readonly sinAsignar = input.required<readonly unknown[]>();
   readonly publicado = input(false);
   readonly puedeEditar = input(false);

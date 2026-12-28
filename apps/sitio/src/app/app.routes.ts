@@ -34,7 +34,7 @@ export const appRoutes: Route[] = [
   {
     // HU-M114: el reporte compartido de un sponsor, aparte del paquete inicial.
     path: 'reporte/sponsor/:token',
-    title: 'Reporte del sponsor · Pasitos',
+    title: 'Reporte · Pasitos',
     loadComponent: () => import('./reporte/reporte-sponsor.page').then((m) => m.ReporteSponsorPage),
   },
   {

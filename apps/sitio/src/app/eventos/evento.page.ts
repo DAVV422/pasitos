@@ -13,7 +13,12 @@ import {
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { getTextoPapel, groupByPapel } from '@pasitos/dominio';
+import {
+  getTextoPapel,
+  getTituloOrganizaciones,
+  groupByPapel,
+  groupByRelacion,
+} from '@pasitos/dominio';
 import { BotonDirective, ChipComponent } from '@pasitos/ui';
 import { FUENTE_EVENTO, type EventoPagina } from './fuente-evento';
 
@@ -310,37 +315,47 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.sponsors.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-sponsors">
-                <h2 id="titulo-sponsors" class="text-seccion font-extrabold">Sponsors</h2>
-                <ul class="grid gap-3 sm:grid-cols-2">
-                  @for (s of e.sponsors; track $index) {
-                    <li class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
-                      @if (s.logo) {
-                        <img
-                          [src]="s.logo"
-                          alt=""
-                          width="200"
-                          height="100"
-                          loading="lazy"
-                          class="h-12 w-auto self-start"
-                        />
-                      }
-                      @if (s.enlace) {
-                        <a
-                          [href]="s.enlace"
-                          target="_blank"
-                          rel="noopener"
-                          class="font-bold underline"
-                          >{{ s.nombre }}</a
-                        >
-                      } @else {
-                        <b>{{ s.nombre }}</b>
-                      }
-                      @if (s.descripcion) {
-                        <span class="text-muted text-secundario">{{ s.descripcion }}</span>
-                      }
-                    </li>
+                <h2 id="titulo-sponsors" class="text-seccion font-extrabold">
+                  {{ organizaciones().titulo }}
+                </h2>
+                @for (g of organizaciones().grupos; track g.relacion) {
+                  @if (g.titulo !== organizaciones().titulo) {
+                    <h3 class="font-bold">{{ g.titulo }}</h3>
                   }
-                </ul>
+                  <ul class="grid gap-3 sm:grid-cols-2">
+                    @for (s of g.organizaciones; track $index) {
+                      <li class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
+                        @if (s.logo) {
+                          <img
+                            [src]="s.logo"
+                            alt=""
+                            width="200"
+                            height="100"
+                            loading="lazy"
+                            class="h-12 w-auto self-start"
+                          />
+                        }
+                        @if (s.enlace) {
+                          <a
+                            [href]="s.enlace"
+                            target="_blank"
+                            rel="noopener"
+                            class="font-bold underline"
+                            >{{ s.nombre }}</a
+                          >
+                        } @else {
+                          <b>{{ s.nombre }}</b>
+                        }
+                        @if (s.etiqueta) {
+                          <span class="text-secundario">{{ s.etiqueta }}</span>
+                        }
+                        @if (s.descripcion) {
+                          <span class="text-muted text-secundario">{{ s.descripcion }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
               </section>
             }
 
@@ -394,6 +409,12 @@ export class EventoPage {
   protected readonly fecha = formatFecha;
   protected readonly estado = signal<Estado | null>(null);
   protected readonly vinculado = signal(false);
+  /** *Sponsors*, u *Organizaciones* con un título por relación (HU-M422). */
+  protected readonly organizaciones = computed(() => {
+    const sponsors = this.estado()?.evento?.sponsors ?? [];
+    return { titulo: getTituloOrganizaciones(sponsors), grupos: groupByRelacion(sponsors) };
+  });
+
   protected readonly grupos = computed(() => {
     const personas = this.estado()?.evento?.personas ?? [];
     const conAncla = new Set<unknown>();

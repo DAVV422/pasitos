@@ -99,7 +99,7 @@ export function describeRequisito(
 ): string {
   const accion =
     pendiente.tipo === 'reto_del_sponsor'
-      ? `completa un reto de ${opciones.sponsor ?? 'su sponsor'}`
+      ? `completa un reto de ${opciones.sponsor ?? 'su organización'}`
       : `completa ${joinNombres(pendiente.faltan.map((r) => r.nombre))}`;
   const texto = opciones.premio
     ? `Para canjear ${opciones.premio}, ${accion}`
@@ -117,7 +117,7 @@ export function describePideRequisito(
 ): string | null {
   if (requisito.tipo === 'ninguno') return null;
   if (requisito.tipo === 'reto_del_sponsor') {
-    return `Pide un reto de ${nombres.sponsor ?? 'su sponsor'}`;
+    return `Pide un reto de ${nombres.sponsor ?? 'su organización'}`;
   }
   return `Pide: ${requisito.retoIds.map((id) => nombres.retos.get(id) ?? 'un reto').join(', ')}`;
 }

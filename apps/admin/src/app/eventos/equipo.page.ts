@@ -136,7 +136,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
         @if (rol() === 'financiador') {
           <px-campo
             etiqueta="Qué reporte ve"
-            ayuda="Si eliges un sponsor, solo va a ver el reporte de esa marca cuando termine el evento."
+            ayuda="Si eliges una organización, solo va a ver el reporte de ella cuando termine el evento."
             #cs="pxCampo"
           >
             <select
@@ -482,7 +482,7 @@ export class EquipoPage implements OnInit {
     await this.run(
       () => this.api.updateMiembro(miembro.id, { sponsorId: nuevo }),
       nuevo
-        ? `Limitamos a ${miembro.nombre ?? miembro.email} al reporte de ese sponsor.`
+        ? `Limitamos a ${miembro.nombre ?? miembro.email} al reporte de esa organización.`
         : `${miembro.nombre ?? miembro.email} ahora ve el reporte general.`,
     );
   }

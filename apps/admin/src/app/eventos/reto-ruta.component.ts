@@ -48,7 +48,7 @@ import {
       </fieldset>
 
       @if (ruta().regla !== 'seleccion') {
-        <px-campo etiqueta="Solo los del sponsor" [opcional]="true" #cs="pxCampo">
+        <px-campo etiqueta="Solo los de la organización" [opcional]="true" #cs="pxCampo">
           <select [id]="cs.idControl" (change)="set({ sponsorId: valorDe($event) })">
             <option value="">Todos</option>
             @for (s of contexto().sponsors; track s.id) {

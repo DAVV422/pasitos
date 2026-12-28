@@ -212,7 +212,7 @@ export class ReportesSponsorService {
 
       return {
         contenido: buildZip(entradas, this.reloj.now()),
-        archivo: `reportes-sponsors-${evento.slug}.zip`,
+        archivo: `reportes-organizaciones-${evento.slug}.zip`,
       };
     });
   }

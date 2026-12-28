@@ -230,7 +230,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         @if (porSponsor().filas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-sponsor">
-            <h2 id="por-sponsor" class="text-seccion font-extrabold">Por sponsor</h2>
+            <h2 id="por-sponsor" class="text-seccion font-extrabold">{{ porSponsor().titulo }}</h2>
             <ul class="flex flex-col gap-3 sm:gap-2">
               @for (b of barrasSponsor(); track b.nombre) {
                 <li
@@ -515,7 +515,7 @@ export class ReportePage {
           d.participacion.porReto,
           'sponsor',
         )
-      : { filas: [], sinAgrupar: 0, notaSinAgrupar: null };
+      : { titulo: '', filas: [], sinAgrupar: 0, notaSinAgrupar: null };
   });
 
   protected readonly barrasSponsor = computed<Barra[]>(() =>

@@ -101,10 +101,10 @@ describe('Retos con su sponsor (HU-M116)', () => {
     expect(sponsorDe()).toEqual(['Marca Uno']);
     const filtro = html.querySelector<HTMLSelectElement>('[data-testid="filtro-sponsor"]');
     expect([...(filtro?.options ?? [])].map((o) => o.text.trim())).toEqual([
-      'Todos los sponsors',
+      'Todas las organizaciones',
       'Marca Uno',
       'Marca Tres',
-      'Sin sponsor',
+      'Sin organización',
     ]);
     const nombres = () => [...html.querySelectorAll('px-tarjeta b')].map((b) => b.textContent);
 
@@ -173,7 +173,9 @@ describe('Retos con su sponsor (HU-M116)', () => {
   it('el aviso cuenta los que nombran un sponsor; asignar sigue aunque uno falle y dice cuál', async () => {
     const { fixture, html } = await render();
     const aviso = html.querySelector('[data-testid="aviso-sin-sponsor"]');
-    expect(aviso?.textContent).toContain('3 retos nombran a un sponsor y no lo tienen asignado.');
+    expect(aviso?.textContent).toContain(
+      '3 retos nombran a una organización y no la tienen asignada.',
+    );
     aviso!.querySelector('button')!.click();
     fixture.detectChanges();
     const dialogo = html.querySelector('[data-testid="dialogo-sponsors"]');
@@ -191,7 +193,7 @@ describe('Retos con su sponsor (HU-M116)', () => {
       'No se guardaron: Selfie con Marca Uno.',
     );
     expect(html.querySelector('[data-testid="aviso-sin-sponsor"]')?.textContent).toContain(
-      '1 reto nombra a un sponsor',
+      '1 reto nombra a una organización',
     );
   });
 });

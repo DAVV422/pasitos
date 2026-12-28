@@ -141,6 +141,9 @@ export interface EventoApp {
     readonly descripcion: string | null;
     readonly enlace: string | null;
     readonly lugar: string | null;
+    /** HU-M422: sponsor, aliado, apoyo… y cómo lo precisa el organizador. */
+    readonly relacion: string;
+    readonly etiqueta: string | null;
     /** HU-414: para mostrar el sponsor al tocar su lugar en el mapa. */
     readonly lugarId: string | null;
   }[];
@@ -415,6 +418,8 @@ export async function getEventoApp(
           enlace: sponsors.enlace,
           lugar: lugares.nombre,
           lugarId: sponsors.lugarId,
+          relacion: sponsors.relacion,
+          etiqueta: sponsors.etiqueta,
         })
         .from(sponsors)
         .leftJoin(lugares, eq(lugares.id, sponsors.lugarId))

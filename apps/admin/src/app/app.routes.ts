@@ -155,7 +155,7 @@ export const appRoutes: Route[] = [
         // HU-M113: reporte individual de cada sponsor.
         path: 'reporte/sponsor/:sponsorId',
         canActivate: [canDoActivate('reporte.read')],
-        title: 'Reporte del sponsor · Pasitos',
+        title: 'Reporte de una organización · Pasitos',
         loadComponent: () =>
           import('./eventos/reporte-sponsor.page').then((m) => m.ReporteSponsorPage),
       },

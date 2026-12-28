@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { hasQr } from '@pasitos/dominio';
+import { getRelacion, hasQr, NOMBRES_RELACION } from '@pasitos/dominio';
 import {
   BotonDirective,
   EstadoComponent,
@@ -156,9 +156,9 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
         }
         @if (sponsor(); as s) {
           <div>
-            <dt class="text-muted text-secundario font-bold uppercase">Sponsor</dt>
+            <dt class="text-muted text-secundario font-bold uppercase">{{ s.relacion }}</dt>
             <dd>
-              <a routerLink="/sponsors" class="font-semibold underline">{{ s }}</a>
+              <a routerLink="/sponsors" class="font-semibold underline">{{ s.nombre }}</a>
             </dd>
           </div>
         }
@@ -208,7 +208,8 @@ export class RetoDetallePage {
   });
   protected readonly sponsor = computed(() => {
     const id = this.reto()?.sponsorId;
-    return id ? (this.sesion.evento()?.sponsors.find((s) => s.id === id)?.nombre ?? null) : null;
+    const suya = id ? this.sesion.evento()?.sponsors.find((s) => s.id === id) : undefined;
+    return suya ? { nombre: suya.nombre, relacion: NOMBRES_RELACION[getRelacion(suya)] } : null;
   });
   protected readonly charlas = computed(() =>
     (this.sesion.evento()?.agenda ?? []).filter((a) => a.retoId === this.id()),

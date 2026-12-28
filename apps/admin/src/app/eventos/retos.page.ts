@@ -483,7 +483,9 @@ export class RetosPage implements OnInit {
     await this.load();
     if (fallidos.length === 0) {
       this.revisando.set(false);
-      this.avisos.ok(elegidos.length === 1 ? 'Sponsor asignado.' : 'Sponsors asignados.');
+      this.avisos.ok(
+        elegidos.length === 1 ? 'Organización asignada.' : 'Organizaciones asignadas.',
+      );
     } else {
       this.revision.set(fallidos);
     }

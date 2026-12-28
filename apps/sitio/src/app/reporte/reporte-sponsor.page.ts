@@ -12,12 +12,12 @@ import {
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import {
-  formatComparacionSponsor,
   formatRutaSponsor,
   getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
   getAlcance,
+  getDetalleRelacion,
   getSelloCupo,
   UMBRAL_EVENTO_PEQUENO,
   UMBRAL_FRANJA,
@@ -62,7 +62,7 @@ interface BarraSponsor {
             />
           }
           <div class="flex flex-col gap-1">
-            <p class="text-muted text-secundario font-bold">Reporte del sponsor</p>
+            <p class="text-muted text-secundario font-bold">Reporte de participación</p>
             <h1 class="text-titulo font-extrabold tracking-tight">
               {{ r.datos.sponsor.nombre }} en {{ r.datos.evento.nombre }}
             </h1>
@@ -79,7 +79,7 @@ interface BarraSponsor {
           </p>
         }
 
-        <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Los números del sponsor">
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Sus números">
           <div class="border-line bg-surface rounded-2xl border p-4">
             <p class="text-titulo font-extrabold tabular-nums">
               {{ r.datos.resumen.personas !== null ? miles(r.datos.resumen.personas) : '—' }}
@@ -135,7 +135,7 @@ interface BarraSponsor {
               }
             </ul>
           } @else {
-            <p class="text-muted text-secundario">Este sponsor no tuvo retos en el evento.</p>
+            <p class="text-muted text-secundario">No tuvo retos en el evento.</p>
           }
         </section>
 
@@ -169,14 +169,6 @@ interface BarraSponsor {
             <p class="text-muted text-etiqueta">
               Las horas con menos de 5 personas se muestran como «menos de 5» por privacidad.
             </p>
-          </section>
-        }
-
-        @if (comparacion(); as comp) {
-          <section class="border-line rounded-2xl border p-4">
-            <h2 class="mb-1 text-seccion font-extrabold">Frente a los demás sponsors</h2>
-            <p class="text-destacado font-bold">{{ comp.puesto }}</p>
-            <p class="text-muted text-secundario">{{ comp.promedio }}</p>
           </section>
         }
 
@@ -302,18 +294,15 @@ export class ReporteSponsorPage {
         ? `${d.sponsor.stand.nombre} (#${d.sponsor.stand.numeroMapa})`
         : d.sponsor.stand.nombre
       : null;
-    return [d.evento.organizacion, fecha, stand ?? d.evento.lugar].filter(Boolean).join(' · ');
+    return [d.evento.organizacion, fecha, stand ?? d.evento.lugar, getDetalleRelacion(d.sponsor)]
+      .filter(Boolean)
+      .join(' · ');
   });
 
   protected readonly formatRuta = formatRutaSponsor;
   protected readonly cuestionarios = computed(() =>
     getCuestionariosReporte(this.estado()?.reporte?.datos.porReto ?? []),
   );
-
-  protected readonly comparacion = computed(() => {
-    const comp = this.datos()?.comparacion;
-    return comp ? formatComparacionSponsor(comp) : null;
-  });
 
   protected readonly porReto = computed<BarraSponsor[]>(() => {
     const d = this.datos();

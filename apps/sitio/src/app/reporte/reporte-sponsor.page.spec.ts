@@ -42,14 +42,6 @@ const REPORTE_SPONSOR: ReporteSponsor = {
       { hora: '2026-11-22T14:00:00.000Z', checkIns: 0, activos: 0, reservada: true },
       { hora: '2026-11-22T15:00:00.000Z', checkIns: 0, activos: 6 },
     ],
-    comparacion: {
-      puesto: 2,
-      totalSponsors: 6,
-      compartido: false,
-      promedio: 8,
-      promedioPorcentaje: 25,
-      criterio: 'personas',
-    },
     fotos: { enviadas: 10, aprobadas: 8, conAutorizacion: 5 },
     premios: [{ nombre: 'Gorra', entregados: 4, stockTotal: 10 }],
     porGrupo: null,
@@ -79,7 +71,7 @@ describe('reporte público por sponsor (HU-M114)', () => {
     expect(pagina.querySelector('h1')?.textContent).toContain('Marca Tres en Feria de Ejemplo');
     expect(pagina.textContent).toContain('38 %');
     expect(pagina.textContent).toContain('menos de 5');
-    expect(pagina.textContent).toContain('2.º de 6 sponsors');
+    expect(pagina.textContent).not.toContain('Frente a los demás');
     expect(pagina.textContent).toContain('4 de 10 entregados');
     expect(pagina.textContent).toContain('5 con autorización de uso');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');

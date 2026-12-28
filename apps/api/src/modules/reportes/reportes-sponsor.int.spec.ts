@@ -354,7 +354,8 @@ describe('Reporte por sponsor y enlace público (HU-M113, HU-M114)', () => {
     expect(detalle.datos.resumen.personas).toBe(6);
     expect(detalle.datos.resumen.participaciones).toBe(7);
     expect(detalle.datos.sponsor.stand).toEqual({ nombre: 'Stand Central', numeroMapa: 7 });
-    expect(detalle.datos.comparacion).toMatchObject({ puesto: 1, totalSponsors: 3 });
+    expect(detalle.datos).not.toHaveProperty('comparacion');
+    expect(detalle.datos.sponsor).toMatchObject({ relacion: 'sponsor', etiqueta: null });
     expect(detalle.datos.fotos).toEqual({ enviadas: 1, aprobadas: 1, conAutorizacion: 1 });
     expect(detalle.datos.premios).toEqual([
       { nombre: 'Termo Alfa', entregados: 2, stockTotal: 10 },

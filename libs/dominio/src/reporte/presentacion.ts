@@ -1,3 +1,4 @@
+import { getRelacion, hasSoloSponsors, NOMBRES_RELACION } from '../organizaciones/relaciones';
 import {
   UMBRAL_EVENTO_PEQUENO,
   UMBRAL_TRAMO,
@@ -35,6 +36,7 @@ export const TEXTOS_REPORTE = {
     'Menos de 5 personas: al exportar se oculta, salvo que elijas mostrarlo.',
   usoInternoHoras: 'Uso interno: muestra horas con menos de 5 personas.',
   porSponsor: 'Por sponsor',
+  porOrganizacion: 'Por organización',
   porLugar: 'Por lugar',
   embudo: 'Embudo de participación',
 } as const;
@@ -406,23 +408,43 @@ export interface FilaAgrupadaVista {
   readonly alcance: Alcance;
 }
 
-/** Presentación compartida para *Por sponsor* y *Por lugar* (HU-M103 §6). No depende de IDs. */
+/**
+ * Presentación compartida para *Por sponsor* y *Por lugar* (HU-M103 §6). No depende de IDs. Si no
+ * todas son sponsors, es *Por organización* y cada una dice su relación (HU-M422).
+ */
 export function getAgrupadoVista(
   filas: readonly (SponsorReporte | LugarReporte)[],
   presentes: number,
   porReto: readonly RetoReporte[],
   tipo: 'sponsor' | 'lugar',
 ): {
+  titulo: string;
+  singular: string;
+  plural: string;
   filas: readonly FilaAgrupadaVista[];
   sinAgrupar: number;
   notaSinAgrupar: string | null;
 } {
+  const mixtas = tipo === 'sponsor' && !hasSoloSponsors(filas as readonly SponsorReporte[]);
+  const nombres =
+    tipo === 'lugar'
+      ? { titulo: TEXTOS_REPORTE.porLugar, singular: 'lugar', plural: 'lugares' }
+      : mixtas
+        ? {
+            titulo: TEXTOS_REPORTE.porOrganizacion,
+            singular: 'organización',
+            plural: 'organizaciones',
+          }
+        : { titulo: TEXTOS_REPORTE.porSponsor, singular: 'sponsor', plural: 'sponsors' };
   const resultado = filas.map<FilaAgrupadaVista>((fila) => {
     const retos =
       'retos' in fila && fila.retos !== undefined
         ? fila.retos
         : porReto.filter((r) => (tipo === 'sponsor' ? r.sponsor : r.lugar) === fila.nombre).length;
-    const etiqueta = retos > 1 ? `${fila.nombre} · ${retos} retos` : fila.nombre;
+    const nombre = mixtas
+      ? `${fila.nombre} (${NOMBRES_RELACION[getRelacion(fila as SponsorReporte)]})`
+      : fila.nombre;
+    const etiqueta = retos > 1 ? `${nombre} · ${retos} retos` : nombre;
     const alcance = getAlcance(fila.personas, { presentes, deGrupo: false });
 
     let detalle = '';
@@ -458,14 +480,13 @@ export function getAgrupadoVista(
   const sinAgrupar = porReto.filter((r) => (tipo === 'sponsor' ? !r.sponsor : !r.lugar)).length;
   let notaSinAgrupar: string | null = null;
   if (sinAgrupar > 0) {
-    const entidad = tipo === 'sponsor' ? 'sponsor' : 'lugar';
     notaSinAgrupar =
       sinAgrupar === 1
-        ? `1 reto sin ${entidad} no está en esta lista.`
-        : `${sinAgrupar} retos sin ${entidad} no están en esta lista.`;
+        ? `1 reto sin ${nombres.singular} no está en esta lista.`
+        : `${sinAgrupar} retos sin ${nombres.singular} no están en esta lista.`;
   }
 
-  return { filas: resultado, sinAgrupar, notaSinAgrupar };
+  return { ...nombres, filas: resultado, sinAgrupar, notaSinAgrupar };
 }
 
 export interface EtapaEmbudo {

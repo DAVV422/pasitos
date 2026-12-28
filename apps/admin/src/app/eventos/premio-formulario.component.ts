@@ -90,9 +90,9 @@ import { PremioVistaPreviaComponent } from './premio-vista-previa.component';
         </px-campo>
         <!-- T-M105: a la vista, no en Avanzado (en los retos terminaba escrito en el nombre). -->
         <px-campo
-          etiqueta="Sponsor"
+          etiqueta="Organización"
           [opcional]="true"
-          ayuda="Así sale en la app, en la mesa y en el reporte del sponsor."
+          ayuda="Así sale en la app, en la mesa y en su reporte."
           [error]="errores()['sponsorId'] ?? null"
           #fs="pxCampo"
         >
@@ -102,7 +102,7 @@ import { PremioVistaPreviaComponent } from './premio-vista-previa.component';
             data-testid="premio-sponsor"
             (change)="setSponsor(valorDe($event))"
           >
-            <option value="">Ninguno</option>
+            <option value="">Ninguna</option>
             @for (s of contexto().sponsors; track s.id) {
               <option [value]="s.id" [selected]="form().sponsorId === s.id">
                 {{ s['nombre'] }}

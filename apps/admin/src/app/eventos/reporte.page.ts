@@ -86,7 +86,7 @@ import { ReportesApi } from './reportes-api.service';
     </px-encabezado-pagina>
     @if (esperandoSponsor()) {
       <px-estado tipo="vacio" titulo="Reporte en espera">
-        El reporte de tu sponsor va a estar cuando termine el evento.
+        El reporte de tu organización va a estar cuando termine el evento.
       </px-estado>
     } @else {
       @if (puedeVerOperacion()) {
@@ -331,7 +331,7 @@ export class ReportePage implements OnInit {
   protected async downloadSponsorsZip(): Promise<void> {
     await this.saveDescarga(
       (horas) => this.api.downloadSponsorsZip(this.eventoId(), horas),
-      `reportes-sponsors-${this.slug()}.zip`,
+      `reportes-organizaciones-${this.slug()}.zip`,
     );
   }
 

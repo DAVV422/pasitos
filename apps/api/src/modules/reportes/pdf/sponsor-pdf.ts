@@ -1,10 +1,10 @@
 import {
-  formatComparacionSponsor,
   formatRutaSponsor,
   formatMiles,
   formatPorcentaje,
   getAlcance,
   getSelloCupo,
+  getDetalleRelacion,
   TEXTOS_REPORTE,
   UMBRAL_FRANJA,
   type DatosSponsor,
@@ -123,6 +123,7 @@ function buildBloqueEncabezadoSponsor(datos: DatosSponsor, opciones: OpcionesPdf
         datos.evento.organizacion,
         formatFechaLarga(datos.evento.inicioAt, zona),
         stand ?? datos.evento.lugar,
+        getDetalleRelacion(datos.sponsor),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -392,7 +393,7 @@ function buildBloqueHorasSponsor(datos: DatosSponsor): Bloque {
 
       const nota = hayReservada
         ? '<5: menos de 5 personas, no se muestra por privacidad.'
-        : 'Personas distintas que hicieron un reto de este sponsor en cada hora.';
+        : 'Personas distintas que hicieron un reto suyo en cada hora.';
       partes.push(lienzo.gris(0.3), lienzo.texto(lienzo.margen, yBase - 23, 7, nota));
       return partes;
     },
@@ -416,25 +417,6 @@ function buildBloqueRutasSponsor(datos: DatosSponsor): Bloque | null {
           .map((ruta, i) =>
             lienzo.texto(lienzo.margen, yInicial - 16 - i * 14, 10, formatRutaSponsor(ruta)),
           ),
-      ];
-    },
-  };
-}
-
-function buildBloqueComparacionSponsor(datos: DatosSponsor): Bloque | null {
-  if (!datos.comparacion) return null;
-  const textos = formatComparacionSponsor(datos.comparacion);
-  return {
-    clave: 'comparacion',
-    filas: { total: 0, minimo: 0 },
-    alto: () => 50,
-    dibujar(lienzo, yInicial) {
-      return [
-        lienzo.gris(0),
-        lienzo.texto(lienzo.margen, yInicial, 12, 'Frente a los demás sponsors', true),
-        lienzo.texto(lienzo.margen, yInicial - 16, 10, textos.puesto, true),
-        lienzo.gris(0.3),
-        lienzo.texto(lienzo.margen, yInicial - 30, 9, textos.promedio),
       ];
     },
   };
@@ -589,8 +571,6 @@ export function renderPdfSponsor(
   if ((datos.franjas ?? []).length > 0) {
     bloques.push(buildBloqueHorasSponsor(datos));
   }
-  const comp = buildBloqueComparacionSponsor(datos);
-  if (comp) bloques.push(comp);
   const cuestionarios = buildBloqueCuestionarios(datos.porReto, 'Sus cuestionarios y encuestas');
   if (cuestionarios) bloques.push(cuestionarios);
   const conexiones = buildBloqueConexiones(datos.porReto, 'Conexiones entre asistentes');

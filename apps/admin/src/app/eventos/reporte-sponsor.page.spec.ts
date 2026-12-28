@@ -40,14 +40,6 @@ const REPORTE_COMPLETO: ReporteSponsorPanel = {
       { hora: '2026-11-22T14:00:00.000Z', checkIns: 0, activos: 0, reservada: true },
       { hora: '2026-11-22T15:00:00.000Z', checkIns: 0, activos: 6 },
     ],
-    comparacion: {
-      puesto: 3,
-      totalSponsors: 9,
-      compartido: false,
-      promedio: 9,
-      promedioPorcentaje: 28,
-      criterio: 'personas',
-    },
     fotos: { enviadas: 10, aprobadas: 8, conAutorizacion: 6 },
     premios: [{ nombre: 'Botella', entregados: 5, stockTotal: 10 }],
     porGrupo: null,
@@ -99,15 +91,14 @@ describe('ReporteSponsorPage (HU-M113, HU-M114)', () => {
     return { html: fixture.nativeElement as HTMLElement };
   }
 
-  it('muestra números, retos, horas con menos de 5, comparación, premios, fotos y compartir para dueño', async () => {
+  it('muestra números, retos, horas con menos de 5, premios, fotos y compartir para dueño', async () => {
     const { html } = await render(REPORTE_COMPLETO, 'dueno');
     expect(html.querySelector('[data-testid="numeros-sponsor"]')?.textContent).toContain('34 %');
     expect(html.querySelector('[data-testid="horas-sponsor"]')?.textContent).toContain(
       'menos de 5',
     );
-    expect(html.querySelector('[data-testid="comparacion-sponsor"]')?.textContent).toContain(
-      '3.º de 9 sponsors',
-    );
+    // El puesto frente a los demás se quitó con HU-M422.
+    expect(html.textContent).not.toContain('Frente a los demás');
     expect(html.querySelector('[data-testid="premios-sponsor"]')?.textContent).toContain(
       '5 de 10 entregados',
     );
@@ -125,11 +116,10 @@ describe('ReporteSponsorPage (HU-M113, HU-M114)', () => {
         porReto: [],
         premios: [],
         fotos: null,
-        comparacion: null,
       },
     };
     const { html } = await render(vacio, 'financiador');
-    expect(html.textContent).toContain('Este sponsor no tuvo retos en el evento.');
+    expect(html.textContent).toContain('No tuvo retos en el evento.');
     expect(html.querySelector('[data-testid="premios-sponsor"]')).toBeNull();
     expect(html.querySelector('[data-testid="compartir-sponsor"]')).toBeNull();
   });

@@ -332,6 +332,9 @@ export interface SponsorApp {
   readonly logoUrl: string | null;
   readonly descripcion: string | null;
   readonly enlace: string | null;
+  /** HU-M422: falta en lo que quedó guardado de antes; entonces es un sponsor. */
+  readonly relacion?: string;
+  readonly etiqueta?: string | null;
   readonly lugar: string | null;
   /** HU-414: para mostrarlo al tocar su lugar en el mapa. */
   readonly lugarId: string | null;

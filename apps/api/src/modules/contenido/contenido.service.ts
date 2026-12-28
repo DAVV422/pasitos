@@ -220,7 +220,7 @@ export class ContenidoService {
         contexto,
         recurso === 'preguntas' ? 'preguntas.reorder' : 'sponsor.update',
         contexto.eventoId,
-        recurso === 'preguntas' ? 'Preguntas frecuentes' : 'Orden de los sponsors',
+        recurso === 'preguntas' ? 'Preguntas frecuentes' : 'Orden de las organizaciones',
         undefined,
         { orden: ids },
       );
@@ -345,7 +345,7 @@ export class ContenidoService {
         .where(eq(miembrosEvento.sponsorId, id))
         .limit(5);
       for (let indice = 0; indice < financiadores.length; indice += 1) {
-        usos.push({ tipo: 'financiador', nombre: 'Financiador del sponsor' });
+        usos.push({ tipo: 'financiador', nombre: 'Financiador con su reporte' });
       }
       if (usos.length > 0) {
         throw new AppError('RECURSO_EN_USO', { meta: { usadoPor: usos } });

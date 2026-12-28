@@ -7,7 +7,7 @@ import {
   type NombreIcono,
   type Tono,
 } from '@pasitos/ui';
-import { NOMBRES_ORDEN_RETOS, ORDENES_RETOS } from '@pasitos/dominio';
+import { getTituloOrganizaciones, NOMBRES_ORDEN_RETOS, ORDENES_RETOS } from '@pasitos/dominio';
 import { MiEntradaComponent } from '../mi-entrada/mi-entrada.component';
 import { PreferenciasService } from '../preferencias';
 import { getRetosConexion } from '../retos-vista';
@@ -163,6 +163,10 @@ export class CuentaPage {
     valor,
     texto: NOMBRES_ORDEN_RETOS[valor],
   }));
+  /** *Sponsors*, u *Organizaciones* si no todas lo son (HU-M422). */
+  private readonly tituloOrganizaciones = computed(() =>
+    getTituloOrganizaciones(this.sesion.evento()?.sponsors ?? []),
+  );
   /** HU-309: lo del evento, para orientarse aunque la señal sea mala. */
   protected readonly opcionesEvento = computed((): readonly Omit<Opcion, 'detalle'>[] => [
     // HU-M418: solo con un reto de conexión activo.
@@ -175,7 +179,7 @@ export class CuentaPage {
       ? [{ ruta: '/personas', icono: 'users', texto: 'Personas', tono: 'turquesa' } as const]
       : []),
     { ruta: '/mapa', icono: 'pin', texto: 'Mapa', tono: 'turquesa' },
-    { ruta: '/sponsors', icono: 'badge', texto: 'Sponsors', tono: 'rosa' },
+    { ruta: '/sponsors', icono: 'badge', texto: this.tituloOrganizaciones(), tono: 'rosa' },
     { ruta: '/info', icono: 'info', texto: 'Información', tono: 'ambar' },
   ]);
   protected readonly opciones: readonly Opcion[] = [

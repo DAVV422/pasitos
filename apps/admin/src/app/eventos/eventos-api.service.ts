@@ -163,7 +163,12 @@ export interface MiembroEquipo {
 }
 
 /** Una fila de lugares, agenda, sponsors o preguntas: campos según el recurso. */
-export type FilaContenido = { readonly id: string } & Readonly<Record<string, unknown>>;
+export type FilaContenido = {
+  readonly id: string;
+  /** Solo en las organizaciones (HU-M422). */
+  readonly relacion?: string;
+  readonly etiqueta?: string | null;
+} & Readonly<Record<string, unknown>>;
 
 /** Una fila de la lista de invitados (HU-210 §3). */
 export interface AsistentePanel {

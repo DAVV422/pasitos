@@ -630,7 +630,7 @@ export const CATALOGO_ERRORES = {
   },
   DEMASIADOS_SPONSORS: {
     status: 409,
-    title: 'Demasiados sponsors',
+    title: 'Demasiadas organizaciones',
     mensaje: 'Baja los PDF de a uno.',
   },
 } as const satisfies Record<string, DefinicionError>;

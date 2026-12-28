@@ -496,6 +496,7 @@ function toVistaPrevia(
       ? {
           nombre: String(sponsor['nombre'] ?? ''),
           logoUrl: typeof logo === 'string' ? getUrlArchivo(logo, '400') : null,
+          relacion: String(sponsor['relacion'] ?? 'sponsor'),
         }
       : null,
     grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,

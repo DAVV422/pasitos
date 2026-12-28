@@ -29,6 +29,22 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(textos.some((t) => t.texto.includes('Cuestionarios'))).toBe(false);
   });
 
+  it('con un aliado: «Por organización», nunca bajo «Por sponsor» (HU-M422)', () => {
+    const render = (relacion?: string) => {
+      const porSponsor = datosPilotoV2.participacion.porSponsor.map((s) =>
+        relacion && s.nombre === 'Marca Tres' ? { ...s, relacion } : s,
+      );
+      const participacion = { ...datosPilotoV2.participacion, porSponsor };
+      const pdf = renderPdfReporte({ ...datosPilotoV2, participacion }, stellarPiloto, null);
+      return readPdf(pdf).textos.map((t) => t.texto);
+    };
+    expect(render()).toContain('Por sponsor');
+    const mixto = render('aliado');
+    expect(mixto).toContain('Por organización');
+    expect(mixto.some((t) => /por sponsor/i.test(t))).toBe(false);
+    expect(mixto.some((t) => t.startsWith('Marca Tres (Aliado)'))).toBe(true);
+  });
+
   it('piloto completo v1: horario, fecha de generación, 12 retos en p1, columnas de horas, balance y página 2 de detalle', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { paginas, textos, porPagina } = readPdf(pdf);

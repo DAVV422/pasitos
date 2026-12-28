@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { getComoSeCompleta, hasQr, type EnlaceReto } from '@pasitos/dominio';
+import {
+  getComoSeCompleta,
+  getRelacion,
+  hasQr,
+  NOMBRES_RELACION,
+  type EnlaceReto,
+} from '@pasitos/dominio';
 import { PestanasComponent } from '@pasitos/panel';
 import {
   IconoComponent,
@@ -22,7 +28,11 @@ export interface RetoVistaPrevia {
   readonly instruccionFoto: string | null;
   readonly desde: string | null;
   readonly hasta: string | null;
-  readonly sponsor: { readonly nombre: string; readonly logoUrl: string | null } | null;
+  readonly sponsor: {
+    readonly nombre: string;
+    readonly logoUrl: string | null;
+    readonly relacion?: string;
+  } | null;
   readonly grupo: { readonly nombre: string; readonly color: string } | null;
   /** En los cuestionarios. */
   readonly variante?: string | null;
@@ -186,7 +196,9 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             }
             @if (r.sponsor; as s) {
               <div>
-                <dt class="text-muted text-secundario font-bold uppercase">Sponsor</dt>
+                <dt class="text-muted text-secundario font-bold uppercase">
+                  {{ nombresRelacion[getRelacion(s)] }}
+                </dt>
                 <dd>
                   <span class="font-semibold underline">{{ s.nombre }}</span>
                 </dd>
@@ -201,6 +213,8 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
 export class RetoVistaPreviaComponent {
   readonly reto = input.required<RetoVistaPrevia>();
   readonly zona = input('America/La_Paz');
+  protected readonly getRelacion = getRelacion;
+  protected readonly nombresRelacion = NOMBRES_RELACION;
 
   protected readonly pestanas: readonly { clave: 'detalle' | 'lista'; texto: string }[] = [
     { clave: 'detalle', texto: 'Al tocarlo' },

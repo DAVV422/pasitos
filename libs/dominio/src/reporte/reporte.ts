@@ -1,3 +1,4 @@
+import { getRelacion, hasSoloSponsors, NOMBRES_RELACION } from '../organizaciones/relaciones';
 import type { ConexionesReporte } from './conexiones';
 import { toCuestionarioPublico, type CuestionarioReporte } from './cuestionario';
 
@@ -119,6 +120,8 @@ export interface SponsorReporte {
   readonly participaciones: number;
   readonly personas?: number;
   readonly retos?: number;
+  /** HU-M422: falta en los reportes de antes, que son todos de sponsors. */
+  readonly relacion?: string;
   /** Stand del sponsor (`sponsors.lugar_id`), solo en el panel (v2); `toReportePublico` lo quita. */
   readonly lugarId?: string | null;
 }
@@ -443,10 +446,13 @@ export function buildCsvReporte(
     fila('lugares', 'participaciones', l.nombre, l.participaciones);
     if (l.personas !== undefined) fila('lugares', 'personas', l.nombre, l.personas);
   }
+  const soloSponsors = hasSoloSponsors(p.porSponsor);
+  const seccion = soloSponsors ? 'sponsors' : 'organizaciones';
   for (const s of p.porSponsor) {
-    fila('sponsors', 'participaciones', s.nombre, s.participaciones);
-    if (s.personas !== undefined) fila('sponsors', 'personas', s.nombre, s.personas);
-    if (s.retos !== undefined) fila('sponsors', 'retos', s.nombre, s.retos);
+    if (!soloSponsors) fila(seccion, 'relacion', s.nombre, NOMBRES_RELACION[getRelacion(s)]);
+    fila(seccion, 'participaciones', s.nombre, s.participaciones);
+    if (s.personas !== undefined) fila(seccion, 'personas', s.nombre, s.personas);
+    if (s.retos !== undefined) fila(seccion, 'retos', s.nombre, s.retos);
   }
   fila('fotos', 'enviadas', '', p.fotos.enviadas);
   fila('fotos', 'aprobadas', '', p.fotos.aprobadas);

@@ -14,7 +14,7 @@ import { MarcoCelularComponent } from './marco-celular.component';
 export type ContenidoVistaPrevia =
   | { readonly tipo: 'actividad'; readonly actividad: ActividadTarjeta }
   | { readonly tipo: 'persona'; readonly persona: PersonaTarjeta }
-  | { readonly tipo: 'sponsor'; readonly sponsor: SponsorTarjeta };
+  | { readonly tipo: 'sponsor'; readonly titulo: string; readonly sponsor: SponsorTarjeta };
 
 /**
  * *Ver como asistente* de la Agenda y de los Sponsors (UI/UX §8.3): la tarjeta de la app en un
@@ -46,7 +46,7 @@ export type ContenidoVistaPrevia =
           <div class="px-filas"><px-persona-tarjeta [persona]="c.persona" /></div>
         }
         @case ('sponsor') {
-          <h2 class="text-seccion font-extrabold">Sponsors</h2>
+          <h2 class="text-seccion font-extrabold">{{ c.titulo }}</h2>
           <div class="px-filas"><px-sponsor-tarjeta [sponsor]="c.sponsor" /></div>
         }
       }

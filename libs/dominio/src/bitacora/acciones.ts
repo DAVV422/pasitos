@@ -23,9 +23,9 @@ export const ACCIONES_BITACORA = {
   // Listas para sorteos (HU-M210)
   'sorteo.export': 'Descargó una lista para sorteo',
   // Reporte por sponsor (HU-M114)
-  'reporte_sponsor.publicar': 'Compartió el reporte de un sponsor',
-  'reporte_sponsor.despublicar': 'Dejó de compartir el reporte de un sponsor',
-  'reporte_sponsor.cambiar_enlace': 'Cambió el enlace público del reporte de un sponsor',
+  'reporte_sponsor.publicar': 'Compartió el reporte de una organización',
+  'reporte_sponsor.despublicar': 'Dejó de compartir el reporte de una organización',
+  'reporte_sponsor.cambiar_enlace': 'Cambió el enlace público del reporte de una organización',
   // Contenido
   'lugar.create': 'Creó un lugar',
   'lugar.update': 'Editó un lugar',
@@ -33,9 +33,9 @@ export const ACCIONES_BITACORA = {
   'actividad.create': 'Creó una actividad de la agenda',
   'actividad.update': 'Editó una actividad de la agenda',
   'actividad.delete': 'Borró una actividad de la agenda',
-  'sponsor.create': 'Agregó un sponsor',
-  'sponsor.update': 'Editó un sponsor',
-  'sponsor.delete': 'Quitó un sponsor',
+  'sponsor.create': 'Agregó una organización',
+  'sponsor.update': 'Editó una organización',
+  'sponsor.delete': 'Quitó una organización',
   // Personas invitadas (HU-M421)
   'persona.create': 'Agregó una persona invitada',
   'persona.update': 'Editó una persona invitada',

@@ -35,7 +35,7 @@ export const PROPOSITOS_ARCHIVO = {
     maxBytes: 2 * MB,
     maxLado: 2_000,
     subible: true,
-    texto: 'Logo del sponsor',
+    texto: 'Logo de la organización',
   },
   /** HU-M421: se borra al cambiarla y al borrar la ficha. */
   foto_persona: {
