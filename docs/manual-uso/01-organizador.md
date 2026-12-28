@@ -98,9 +98,31 @@ Grupo **Contenido** del menú. Es lo que la gente ve en la app.
 |---|---|
 | **Lugares** | Salas, stands, la mesa de canje, baños, salida. **Créalos primero**: los retos, las pantallas y el mapa se apoyan en ellos |
 | **Mapa** | **Sube el plano** y marca en él dónde está cada lugar. Si dos stands están pegados, el mapa te avisa (*Muy cerca*) para que los marques con precisión |
-| **Agenda** | Las actividades con hora, lugar, expositor y sponsor |
-| **Sponsors** | Logo, descripción y enlace de cada sponsor |
+| **Agenda** | Las actividades con hora, lugar, expositor y organización |
+| **Personas** | Speakers, mentores y jurado, con su foto, sus papeles y sus actividades. Está explicado [abajo](#personas-invitadas) |
+| **Organizaciones** | Los sponsors, aliados y quienes apoyan el evento: logo, descripción, enlace y qué son. Está explicado [abajo](#organizaciones) |
 | **Preguntas** | Las preguntas frecuentes |
+
+#### Organizaciones
+
+En **Preparar → Organizaciones** cargas a los sponsors y a todos los que acompañan el evento.
+
+- **Qué es para el evento:** Sponsor, Financiador, Coorganizador, Aliado, Apoyo, Comunidad, Medio o Proveedor. En la app y en la página pública salen agrupados por ese nombre (*Sponsors*, *Aliados*, *Con el apoyo de*…). Si todos son sponsors, se ve solo *Sponsors*, como siempre.
+- **Etiqueta** (opcional): el detalle, por ejemplo *"Sponsor Oro"*. Quien presta el espacio va como *Apoyo* con la etiqueta *"Sede del evento"*.
+- **Las flechas** ordenan dentro de cada grupo.
+- **No da acceso al panel.** *Financiador* y *Coorganizador* aquí son solo un título. Para que una persona entre al panel, invítala desde *Equipo*.
+- **Todas pueden tener** retos, premios, stand y su propio reporte.
+
+#### Personas invitadas
+
+En **Preparar → Personas** cargas una sola vez a cada speaker, mentor o jurado. **No les da acceso al panel**: es información del evento.
+
+- **Papeles:** la misma persona puede tener varios (speaker, mentoría y jurado). En la app sale en cada grupo. *Cómo se muestra* precisa el papel, por ejemplo *"Jurado de innovación"*.
+- **En la agenda:** marca sus actividades. Su nombre reemplaza al *Expositor* y lleva a su ficha. Si no cargas personas, la agenda se ve como siempre.
+- **Permiso:** antes de guardar confirmas que está de acuerdo en aparecer. Queda quién lo confirmó y cuándo. Si cambias la foto, se confirma otra vez.
+- **Página pública:** la sección *Personas* viene **apagada**. Se prende en *Configuración*, con las demás secciones públicas.
+
+**Su entrada.** Para que use la app y puedan escanearla, en su menú ⋯ toca **Vincular o crear su entrada**. Puedes buscarla en la lista de invitados o crearla ahí. **Crearla no envía nada:** la invitación se envía desde *Invitados*. También puedes tocar **Ver su QR de acceso** y que lo escanee con la cámara de su celular. Verlo queda en la bitácora. Si la sacas del evento, el panel avisa *"Su entrada ya no sirve"*.
 
 ### Paso 4 · Retos
 
@@ -114,6 +136,8 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 | **Con foto** | La persona saca o sube una foto; alguien del equipo la revisa y la aprueba | *"Una foto tuya con la mascota del stand"* |
 | **Otorgado** | El equipo lo da por cumplido a mano | *"Entregó su proyecto"*, ganador de una trivia |
 | **Cuestionario** | La persona escribe una palabra clave, contesta preguntas o responde una encuesta en la app | *"¿Cuál fue la palabra de la charla?"*, una trivia, *"¿Qué te pareció el evento?"* |
+| **Conexión** | Dos personas se conectan: una escanea el QR que la otra muestra en la app, y esta acepta | *"Conoce a 5 personas"*, *"Estudiantes con empresas"* |
+| **Persona** | La persona encuentra a un mentor o a una speaker y escanea la entrada que abre en su app | *"Conoce a la speaker Ana"*, *"Habla con 3 mentores"* |
 | **Ruta** | Se cumple sola cuando la persona completa otros retos | *"Visita los 6 stands y gana 100 puntos extra"* |
 
 **Todo reto nuevo se crea inactivo.** Los asistentes no lo ven, y puedes corregirlo todo, también el tope con el evento ya publicado. Cuando esté listo, toca **Activar ahora** en el aviso que sale al guardarlo, o **Activar** en su menú ⋯. Si quieres que se vea apenas lo guardes, marca **Activo** antes de guardar. El *Resumen* te avisa si quedan retos inactivos; no frena la publicación.
@@ -122,13 +146,13 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 
 | Campo | Qué es |
 |---|---|
-| **Nombre** | Cómo sale en la app y en el reporte. **Escríbelo bien**: queda sellado así. No hace falta poner el sponsor en el nombre |
+| **Nombre** | Cómo sale en la app y en el reporte. **Escríbelo bien**: queda sellado así. No hace falta poner la organización en el nombre |
 | **Puntos** | Lo que gana la persona |
 | **Tope de participaciones** | Cuántas personas, como máximo, lo pueden completar. Pon un número realista: después de publicar, solo puede subir |
 | **Veces por persona** | Normalmente 1 |
 | **Disponible desde / Hasta** | Su horario. Sin horario: todo el evento |
 | **Lugar** | Para los retos con QR: las pantallas de ese lugar muestran su QR |
-| **Sponsor** | Así sale en la app y en el reporte por sponsor |
+| **Organización** | De quién es. Así sale en la app y en el reporte |
 | **Solo para el grupo** | Solo lo ven y lo completan las personas de ese grupo |
 | **Enlace y texto del botón** | Por ejemplo, el Instagram del sponsor para un reto *"Síguenos en redes"* |
 
@@ -190,6 +214,38 @@ Elige **qué responde la persona**:
 
 > Dar por cumplido un cuestionario a mano da los puntos, pero no cuenta como respuesta.
 
+#### Conexiones entre asistentes
+
+En la app aparece **Conectar** mientras haya un reto de conexión activo. Una persona muestra **Mi QR**, la otra lo escanea y la primera toca **Aceptar**. Las dos ven el nombre de pila y la inicial de la otra, nada más.
+
+| Campo | Qué es |
+|---|---|
+| **Cuándo se ganan los puntos** | *Por cada conexión* (las dos ganan cada vez, hasta su meta) o *Al llegar a la meta* (una sola vez) |
+| **Meta por persona** | Cuántas conexiones. Hasta 10 si se gana por cada una; hasta 50 si se gana al llegar |
+| **Con quién vale** | Cualquier persona, entre dos grupos (por ejemplo *Estudiantes* y *Empresas*) o alguien que no sea de su grupo |
+
+- **El tope cuenta entregas de puntos:** por cada conexión, una conexión usa **dos**, una por persona. El formulario te dice para cuántas alcanza.
+- La solicitud vence a los 2 minutos. Con la misma persona se conecta una sola vez por reto.
+- Quien ya llegó a su meta puede seguir aceptando, sin ganar más, para ayudar a otra persona.
+- Con conexiones hechas ya no se cambia cómo se ganan los puntos.
+- **Resultados** (*Retos → ⋯ → Conexiones*): cuántas hubo, cuántas personas participaron y cuántas llegaron a la meta. **Son solo totales:** quién se conectó con quién lo ven solo tú y los coorganizadores, y solo al revisar una alerta A17.
+- **Anular el reto de una persona anula la conexión entera:** la otra también pierde esos puntos. El panel te avisa antes. Si *sacas* a alguien del evento, la otra persona conserva los suyos.
+
+#### Retos con una persona invitada
+
+La persona invitada abre **Perfil → Mi entrada** en su app y el asistente la escanea con **Escanear**, dentro de Pasitos. No hace falta crear un lugar ni una pantalla.
+
+1. Carga a la persona en **Personas** y vincula su entrada.
+2. En su menú ⋯ toca **Crear un reto con esta persona**, o elige el tipo **Persona** en un reto nuevo. Quien no tiene entrada sale apagado: *"Falta vincular su entrada"*.
+3. Elige de 1 a 20 personas y **cuántas dan puntos**, hasta 10. Con 5 mentores y *3*, se ganan los puntos por cada uno de los tres primeros.
+
+- **Cada persona cuenta una vez** por asistente.
+- **No valen** una captura (el QR cambia cada 30 segundos), la tarjeta impresa ni la entrada propia.
+- Si la persona está en varios retos, la app pregunta para cuál es.
+- **Si no puede mostrar su entrada** (sin batería o sin internet), usa un reto **Otorgado**.
+- En *Personas* ves cuántas la escanearon, sin nombres.
+- Al desvincular su entrada o borrar su ficha, el panel te avisa en qué retos está. No se puede borrar si el reto quedaría sin las personas que pide.
+
 #### Rutas
 
 Una ruta da puntos extra a quien completa varios retos. Nadie escanea nada para ella: los puntos llegan solos, unos segundos después del último reto. Elige una regla:
@@ -197,7 +253,7 @@ Una ruta da puntos extra a quien completa varios retos. Nadie escanea nada para 
 | Regla | Cuándo se cumple | Ejemplo |
 |---|---|---|
 | **Estos retos** | Con los retos que eliges, de 2 a 30. Todos, o los que indiques en *Alcanza con completar* (ahí puedes marcar algunos como ★ obligatorios) | *"Visita 4 de los 6 stands; el de Marca Uno es obligatorio"* |
-| **Todos los retos** | Con todos los del sponsor, los lugares o los tipos que elijas. Los que agregues después entran solos | *"Todos los retos de Marca Uno"* |
+| **Todos los retos** | Con todos los de la organización, los lugares o los tipos que elijas. Los que agregues después entran solos | *"Todos los retos de Marca Uno"* |
 | **Cualquier reto** | Con la cantidad que indiques, sin importar cuáles | *"5 retos cualesquiera"* |
 
 - La frase del formulario es la misma que verá la gente. Debajo salen los avisos: por ejemplo, si un reto ya entregó todos sus cupos. **Una ruta que nadie puede completar no se guarda.**
@@ -230,8 +286,8 @@ Menú **Juego → Catálogo → Nuevo premio**.
 | **Stock total** | Cuántos hay. La app avisa *"Quedan pocos"* y la mesa, *Pocos* o *Agotado* |
 | **Máximo por persona** | Vacío: sin máximo |
 | **Cuándo se puede canjear** | Desde / hasta. Sin horario: todo el evento |
-| **Sponsor** | Así sale en la app, en la mesa y en el reporte del sponsor |
-| **Qué pide para canjearlo** | *No pide nada*, *Haber cumplido un reto de su sponsor* o *Haber cumplido estos retos* (hay que cumplirlos todos) |
+| **Organización** | De quién es. Así sale en la app, en la mesa y en su reporte |
+| **Qué pide para canjearlo** | *No pide nada*, *Haber cumplido un reto de su organización* o *Haber cumplido estos retos* (hay que cumplirlos todos) |
 | **Pide el carnet al entregar** | La mesa ve un aviso para pedir el carnet antes de entregar |
 | **Solo para el grupo** | Solo lo ven y lo canjean las personas de ese grupo |
 
@@ -417,6 +473,7 @@ En una alerta sin persona (A3, A6), **Era trampa** solo pide la nota.
 | A10 | Intentaron verificar un carnet que ya está verificado en otra cuenta | Un error al escribir el carnet | Compara las dos cuentas en *Puerta* |
 | A11 | Dos personas mandaron la misma foto (o casi) en un reto | Fotos grupales en el mismo stand | Mira las dos fotos |
 | A12 | Alguien se registró de nuevo con el correo, el teléfono o el carnet de una persona que sacaste del evento (prioridad alta). La frase dice qué coincide, nunca el dato | Dos personas de la misma familia con el mismo teléfono | Compara las dos cuentas en *Puerta*; si es la misma persona, *Era trampa* → *Sacar del evento* |
+| A17 | A una persona le llegaron 5 solicitudes de conexión, o se le aceptaron 5, en un segundo; o se conectaron dos cuentas con celulares idénticos | Dos personas con el mismo modelo de celular | En *Era trampa* ves con quién se conectó y puedes anular cada conexión |
 | No fui yo | La persona no reconoce un dispositivo, un intento o un canje | — | Atiéndela en la puerta |
 
 También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un coorganizador.
@@ -448,7 +505,7 @@ Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, 
 
 Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
-1. **Revisa los nombres.** Antes de cerrar, el panel revisa los nombres de los retos y premios y te muestra *Así van a salir en el reporte*. Si sugiere sponsors, puedes tocar **Asignar los sponsors sugeridos**, o **Corregir** cada uno. Si todo está bien, dice *Todo en orden*. (Puedes cerrar igual, pero lo que se cierra queda sellado tal cual.)
+1. **Revisa los nombres.** Antes de cerrar, el panel revisa los nombres de los retos y premios y te muestra *Así van a salir en el reporte*. Si sugiere organizaciones, puedes tocar **Asignar las organizaciones sugeridas**, o **Corregir** cada uno. Si todo está bien, dice *Todo en orden*. (Puedes cerrar igual, pero lo que se cierra queda sellado tal cual.)
 2. Elige:
    - **Cerrar ahora:** escribe `CERRAR` para confirmar.
    - **Programar el cierre:** elige fecha y hora (Bolivia). Puedes **Quitar** la programación antes de que llegue.
@@ -464,7 +521,7 @@ Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
 Menú **Evento → Reporte** (aparece con el evento cerrado).
 
-**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor, premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas (solo en el panel), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
+**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
 **Qué puedes hacer:**
 - **Ver un tramo:** filtrar por un rango de horas.
@@ -473,7 +530,7 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 - **Regenerar:** vuelve a armar el reporte desde los datos guardados.
 - Invitar a un **financiador** desde *Equipo*: ve el reporte en el panel, sin poder cambiar nada.
 
-**Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada sponsor ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así un sponsor no ve los de otro. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
+**Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada organización ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así ninguna ve los de otra. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
 
 **Verificar este reporte:** cualquiera con el enlace público puede comprobar que los números coinciden con lo registrado en Stellar.
 
@@ -509,6 +566,9 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
 - **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Perfil → Mis fotos*.
 - **Las respuestas de cuestionarios y encuestas** se conservan. Si una persona pide borrar las suyas, que escriba a Pasitos: los totales y sus puntos no cambian.
+- **Las conexiones entre asistentes** también se conservan. Si una persona pide borrarlas, dejan de verse para las dos; los totales y los puntos no cambian.
+- **A qué mentor o speaker escaneó cada persona** se conserva para no dar los puntos dos veces. También se borra si lo pide.
+- **Las fichas de Personas son públicas.** Cárgalas solo con su permiso, y bórralas o corrígelas si te lo piden.
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
