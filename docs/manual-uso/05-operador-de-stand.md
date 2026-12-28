@@ -71,6 +71,7 @@ Si el organizador te puso como responsable de un **reto otorgado** (uno sin QR, 
   - **De un solo uso:** *"Un solo uso: cambia al escanearlo"*. Gana el primero que lo escanea y aparece uno nuevo al instante.
   - **Bajo demanda:** *"El equipo muestra el QR cuando te lo ganas"*. No hay QR hasta que tú tocas **Mostrar QR** (ver [Los controles](#4-los-controles)).
   - **Para los primeros en llegar:** *"Quedan 3 de 10"*. Al completarse dice *"¡Ya entraron los primeros 10!"*, sin QR. Para abrir otra tanda, toca **Generar otro**.
+  - **Cuestionario que pide escanear:** *"Escanea para responder"*. Ese QR no da los puntos: abre el reto en el celular de la persona.
 - **Debajo del QR**, si el organizador lo activó: *"¿No puedes escanear? Escribe 7K2 Q9M"*. Es para quien no puede usar la cámara: en su app toca **Escanear → Ingresar código**.
 - **Abajo:** el contador en vivo de personas que lo completaron. Con cada una, el contador destella.
 - **En una esquina:** el botón **Cambiar reto (3)** (solo si tu lugar tiene 2 o más retos) y un botón discreto con un candado, para abrir los controles.
@@ -81,6 +82,8 @@ Si el organizador te puso como responsable de un **reto otorgado** (uno sin QR, 
 |---|---|---|
 | **En espera** | No hay un reto activo en este momento en tu lugar; muestra cuándo empieza el próximo | Nada. Cambia sola a la hora |
 | **En pausa** | Tú o el organizador pausaron el QR | **Reanudar** cuando corresponda |
+| **Presta atención. El QR aparece cuando se diga la palabra clave.** | El reto tiene una palabra clave que todavía no abriste | Ábrela cuando se diga (ver [Abrir la palabra clave](#abrir-la-palabra-clave)) |
+| **¡Ya puedes escribir la palabra clave!** | Está abierta. La pantalla nunca muestra la palabra | Nada. Se cierra sola a los 5 minutos |
 | **Se está preparando** | El organizador acaba de crear el reto y se está registrando en Stellar | Espera: el QR aparece solo |
 | **Este reto ya entregó todos sus premios** | El reto llegó a su tope | Avisa al organizador si quiere subir el tope |
 | **Pausamos un momento** | El organizador pausó todo el evento | Espera a que lo reanude |
@@ -109,6 +112,16 @@ Puedes usarlos **en la tablet**, con el PIN, o **desde tu celular**, en *Mis pan
 3. Cuando lo usa, o cuando se acaba el tiempo, la pantalla vuelve sola a la espera.
 
 El PIN se pide siempre, porque cada QR entrega puntos. Si el reto llegó a su tope, el botón no se puede usar y te dice por qué. Pausar, generar otro o cambiar de reto anulan el QR que estabas mostrando. Si se acabó el tiempo, la app dice *"Se acabó el tiempo de este código. Pide que te muestren uno nuevo"*. A quien escanee uno anulado o reemplazado, la app le dice *"Este código fue cancelado. Pide que te muestren uno nuevo"*.
+
+### Abrir la palabra clave
+
+En algunas charlas la gente gana puntos al escribir en la app una palabra que dice el orador. Si el organizador lo configuró así, **tú abres ese momento**:
+
+1. Entra a **Mis pantallas**, desde tu celular. Arriba de las pantallas de tu lugar sale el reto con su palabra clave.
+2. Cuando el orador diga la palabra, toca **Abrir por 5 minutos**. La pantalla lo anuncia, y si el reto pide escanear, muestra el QR.
+3. Si falta gente, toca **Dar 5 minutos más**. Para terminar antes, toca **Cerrar**. Si no haces nada, se cierra sola.
+
+Tú no ves la palabra en el panel: la dice el orador.
 
 ### En la tablet
 

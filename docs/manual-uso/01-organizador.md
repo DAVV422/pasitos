@@ -113,6 +113,7 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 | **Con QR** | La persona escanea el QR que muestra la pantalla del lugar del reto | Asistir a una charla, visitar un stand |
 | **Con foto** | La persona saca o sube una foto; alguien del equipo la revisa y la aprueba | *"Una foto tuya con la mascota del stand"* |
 | **Otorgado** | El equipo lo da por cumplido a mano | *"Entregó su proyecto"*, ganador de una trivia |
+| **Cuestionario** | La persona escribe una palabra clave, contesta preguntas o responde una encuesta en la app | *"¿Cuál fue la palabra de la charla?"*, una trivia, *"¿Qué te pareció el evento?"* |
 | **Ruta** | Se cumple sola cuando la persona completa otros retos | *"Visita los 6 stands y gana 100 puntos extra"* |
 
 **Todo reto nuevo se crea inactivo.** Los asistentes no lo ven, y puedes corregirlo todo, también el tope con el evento ya publicado. Cuando esté listo, toca **Activar ahora** en el aviso que sale al guardarlo, o **Activar** en su menú ⋯. Si quieres que se vea apenas lo guardes, marca **Activo** antes de guardar. El *Resumen* te avisa si quedan retos inactivos; no frena la publicación.
@@ -152,6 +153,42 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 - **Quiénes revisan:** las personas del equipo que aprueban esas fotos. Tú y los coorganizadores siempre pueden.
 - **Intentos:** cuántas veces puede reenviarla si se la rechazan (3 por defecto).
 - **Autorización de uso:** *Opcional* (la persona elige si se puede usar en redes, y participa igual) o *Requerida* (solo participa quien autoriza). Úsala requerida solo en retos pensados para difusión.
+
+#### Cuestionarios y encuestas
+
+Elige **qué responde la persona**:
+
+| Qué | Cómo da puntos | Para qué |
+|---|---|---|
+| **Palabra clave** | Al acertar la palabra | Que presten atención hasta el final de una charla |
+| **Preguntas con respuesta correcta** | Al acertar el mínimo que pongas | Una trivia, o ver si se entendió |
+| **Encuesta** | Al enviarla: no hay correctas | Saber qué piensa la gente |
+
+**Primero se guarda el reto y después se escribe el contenido**, en *⋯ → Palabra clave* o *⋯ → Preguntas*. Sin contenido no se puede activar.
+
+- **Palabra clave:** hasta 3 formas de escribirla (por ejemplo *"Colibrí"* y *"picaflor"*). No importan las mayúsculas, las tildes ni los signos. Solo tú y los coorganizadores la ven.
+- **Preguntas:** hasta 20, con hasta 8 opciones cada una. Si pones *Preguntas por intento*, a cada persona le tocan algunas al azar.
+- **Tiempo límite:** corre desde que la persona toca *Empezar*. Quien lo necesite toca **Necesito más tiempo** antes de empezar y tiene el doble. Tú ves cuántas personas lo pidieron, no quiénes.
+- **Pausar el evento** anula lo que se estaba respondiendo, sin gastar el intento.
+
+**¿Cómo sé que la persona estuvo ahí?** Una palabra clave se manda por WhatsApp en un segundo. En *Dónde se responde* puedes marcar:
+
+| Opción | Qué hace | Ejemplo |
+|---|---|---|
+| **Pedir que escaneen el QR del lugar** | Antes de responder hay que escanear el QR de la pantalla. Ese QR no da puntos: abre el reto | Solo responde quien está en el salón |
+| **Tiempo para responder después de escanear** | De 1 a 60 minutos (te proponemos 10), o sin límite. Sin límite, se puede escanear en el salón y responder desde casa | 10 minutos para una trivia de 5 preguntas |
+| **La abre el operador** (solo palabra clave) | La palabra se puede escribir recién cuando el operador toca **Abrir**, por 5 minutos. Con el QR marcado, el QR también aparece recién ahí | El operador la abre cuando el orador la dice |
+
+**Encuesta anónima.** Nadie del equipo ve quién respondió qué, tampoco tú. Mientras está abierta solo ves **cuántas respuestas van**. Los resultados aparecen al tocar **Cerrar encuesta y ver resultados**, al terminar su horario o al cerrar el evento.
+- **Cerrarla es definitivo:** no se vuelve a abrir, ni cambiando el horario. Desactivar el reto no la cierra.
+- Con menos de 5 respuestas, el panel no muestra a quién se le dieron los puntos.
+- La app no pide nombres, pero alguien puede escribir el suyo en una respuesta de texto.
+
+**Si una encuesta llega a su tope,** se puede seguir respondiendo sin sumar puntos; la app lo avisa antes. Si después subes el tope, los puntos se entregan solos, **por orden de respuesta**. La palabra clave y las preguntas sí se cierran al llegar al tope.
+
+**Resultados** (*Retos → ⋯ → Resultados*): cuántas personas acertaron, la pregunta más fallada, el promedio y las barras de cada pregunta. **Sacar las apuradas** quita de los números a quien respondió muy rápido o siempre lo mismo; sus puntos no cambian. **Descargar Excel** trae cada respuesta y queda en la bitácora.
+
+> Dar por cumplido un cuestionario a mano da los puntos, pero no cuenta como respuesta.
 
 #### Rutas
 
@@ -401,6 +438,8 @@ Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, 
 
 **Progreso de una ruta** (*Retos → ⋯ de la ruta → Progreso*): cuánta gente la completó, cuánta lleva 1, 2, 3… retos y cuál visitan menos. Sirve para mandar gente a ese stand mientras el evento sigue.
 
+**Abrir la palabra clave** (*Mis pantallas*): si el reto la abre el operador, ahí están **Abrir por 5 minutos**, **Dar 5 minutos más** y **Cerrar**.
+
 **Puerta:** también puedes atenderla tú, y además deshacer un check-in (resta los puntos de bienvenida). Ver la [guía del registrador](03-registrador.md).
 
 **Bitácora** (menú *Evento*): todo lo que hizo el equipo, con quién, cuándo y sobre qué. Búscala por persona. Nadie la puede editar ni borrar.
@@ -425,7 +464,7 @@ Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
 Menú **Evento → Reporte** (aparece con el evento cerrado).
 
-**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor, premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
+**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor, premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas (solo en el panel), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
 **Qué puedes hacer:**
 - **Ver un tramo:** filtrar por un rango de horas.
@@ -433,6 +472,8 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 - **Compartir** (solo tú): genera un **enlace público** que muestra **solo totales**, sin nombres ni datos de las personas. Puedes dejar de compartir o cambiar el enlace.
 - **Regenerar:** vuelve a armar el reporte desde los datos guardados.
 - Invitar a un **financiador** desde *Equipo*: ve el reporte en el panel, sin poder cambiar nada.
+
+**Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada sponsor ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así un sponsor no ve los de otro. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
 
 **Verificar este reporte:** cualquiera con el enlace público puede comprobar que los números coinciden con lo registrado en Stellar.
 
@@ -467,6 +508,7 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **Los datos técnicos del celular** (para detectar trampas) se borran solos **30 días después del cierre**.
 - **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
 - **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Perfil → Mis fotos*.
+- **Las respuestas de cuestionarios y encuestas** se conservan. Si una persona pide borrar las suyas, que escriba a Pasitos: los totales y sus puntos no cambian.
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
@@ -474,6 +516,9 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 
 **Un asistente dice que escaneó y no le dio puntos.**
 Revisa si tiene check-in y si el reto no estaba agotado o fuera de horario. Si de verdad falló, usa *Ajustes → Dar por cumplido un reto*.
+
+**Alguien dice que no puede responder un cuestionario.**
+La app le dice por qué: le falta escanear el QR del lugar, se le acabó el tiempo desde que escaneó (que escanee de nuevo), la palabra todavía no está abierta o ya usó sus intentos.
 
 **Un asistente cambió de celular o borró el navegador.**
 Sus puntos están a salvo en el servidor. Que vaya a la puerta: el registrador le genera un acceso nuevo.

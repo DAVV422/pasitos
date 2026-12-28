@@ -206,6 +206,14 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `CUPO_DE_TANDA_LLENO` | 409 | Ya entraron los primeros. ¡Más suerte en la próxima! |
 | `CODIGO_CORTO_INVALIDO` | 422 | Ese código no es correcto. Revisa el que se ve ahora en la pantalla. |
 | `CODIGO_CORTO_REPETIDO` | 409 | Escríbelo de nuevo cuando cambie. |
+| `DESBLOQUEO_REQUERIDO` | 422 | Escanea el QR del lugar para responder. |
+| `DESBLOQUEO_VENCIDO` | 422 | Se acabó el tiempo para responder. Escanea el QR de nuevo. |
+| `ACTUALIZAR_APP` | 409 | Actualiza la app para responder: ciérrala, ábrela y escanea de nuevo. Es para una app vieja que escanea un reto con candado: no manda `conCandado: true` |
+| `CLAVE_NO_ABIERTA` | 422 | Todavía no se puede escribir la palabra clave. |
+| `ESPERA_ENTRE_INTENTOS` | 422 | Todavía no puedes intentarlo de nuevo. |
+| `INTENTO_CERRADO` | 409 | Ese intento ya terminó. Vuelve al reto para empezar de nuevo. |
+| `CONTENIDO_CAMBIADO` | 409 | Otra persona cambió este cuestionario. Vuelve a cargarlo antes de guardar. |
+| `ENCUESTA_CERRADA` | 409 | Esta encuesta ya cerró. |
 | `RETO_CON_PARTICIPACIONES` | 409 | Este reto ya tiene participaciones. Puedes desactivarlo. |
 | `TOPE_NO_BAJA` | 422 | Una vez publicado, el tope de un reto solo puede subir. |
 | `TOPE_PUNTOS_PERSONA` | 422 | Llegaste al máximo de puntos de este evento. |
