@@ -28,7 +28,9 @@ import { EventoActualService } from './evento.layout';
 import { EventosApi, type RetoPanel } from './eventos-api.service';
 import { GruposApi } from './grupos-api.service';
 import { ListaSorteoComponent, type ObjetoListaSorteo } from './lista-sorteo.component';
+import { PersonasApi } from './personas-api.service';
 import { RetoFormularioComponent } from './reto-formulario.component';
+import { RetoConexionesResumenComponent } from './reto-conexiones-resumen.component';
 import { RetoProgresoComponent } from './reto-progreso.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import { RetosListaComponent } from './retos-lista.component';
@@ -60,6 +62,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
     EstadoComponent,
     ListaSorteoComponent,
     RetoFormularioComponent,
+    RetoConexionesResumenComponent,
     RetoProgresoComponent,
     RetoVistaPreviaComponent,
     RetosListaComponent,
@@ -122,6 +125,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
           (verComoAsistente)="previewReto($event)"
           (cambiarActivo)="toggleActivo($event)"
           (listaSorteo)="openListaSorteo($event)"
+          (verConexiones)="conexiones.set($event)"
           (verProgreso)="progreso.set($event)"
           (editarContenido)="contenido.set($event)"
           (verResultados)="resultados.set($event)"
@@ -149,6 +153,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
     </pnl-dialogo>
 
     <!-- HU-M406 -->
+    <adm-reto-conexiones-resumen [reto]="conexiones()" (cerrado)="conexiones.set(null)" />
     <adm-reto-progreso [ruta]="progreso()" (cerrado)="progreso.set(null)" />
 
     <!-- T-M406 y HU-M410 -->
@@ -186,7 +191,10 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
 export class RetosPage implements OnInit {
   /** HU-M108: `?revisar=sponsors` (desde el cierre) abre el diálogo de asignar sponsors. */
   readonly revisar = input<string | undefined>();
+  /** HU-M420: `?persona=<id>` (desde su ficha) abre un reto nuevo con ella. */
+  readonly persona = input<string | undefined>();
   private readonly api = inject(EventosApi);
+  private readonly personasApi = inject(PersonasApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
@@ -217,6 +225,7 @@ export class RetosPage implements OnInit {
     grupos: [],
     revisores: [],
     retos: [],
+    personas: [],
   });
   protected readonly sinAsignar = computed(() =>
     findSinAsignar(this.retos(), this.contexto().sponsors),
@@ -234,6 +243,7 @@ export class RetosPage implements OnInit {
   } | null>(null);
   protected readonly inicial = signal<FormularioReto | null>(null);
   protected readonly recienCreado = signal<RetoPanel | null>(null);
+  protected readonly conexiones = signal<RetoPanel | null>(null);
   protected readonly progreso = signal<RetoPanel | null>(null);
   /** El cuestionario cuyas palabras o preguntas se escriben. */
   protected readonly contenido = signal<RetoPanel | null>(null);
@@ -249,6 +259,20 @@ export class RetosPage implements OnInit {
       if (this.revisar() === 'sponsors' && this.puedeEditar() && this.sinAsignar().length > 0) {
         this.openRevision();
       }
+      this.startConPersona(this.persona());
+    });
+  }
+
+  /** *Crear un reto con esta persona*. */
+  private startConPersona(id: string | undefined): void {
+    const persona = this.contexto().personas.find((p) => p.id === id);
+    if (!persona || !this.puedeEditar()) return;
+    this.start(null);
+    this.inicial.set({
+      ...VACIO,
+      nombre: `Conoce a ${persona.nombre}`.slice(0, 80),
+      tipo: 'persona',
+      persona: { personaIds: [persona.id], cuantas: '1' },
     });
   }
 
@@ -355,6 +379,8 @@ export class RetosPage implements OnInit {
         'cuestionario.preguntasPorIntento',
         'cuestionario.minimoCorrectas',
         'cuestionario.anonima',
+        'persona.personaIds',
+        'persona.cuantas',
         ...datos.enlaces.flatMap((_, i) => [`enlaces.${i}.url`, `enlaces.${i}.etiqueta`]),
       ];
       this.errores.set(Object.fromEntries(campos.map((c) => [c, getErrorCampo(error, c)])));
@@ -466,12 +492,13 @@ export class RetosPage implements OnInit {
   private async load(): Promise<void> {
     if (!this.eventoId()) return;
     try {
-      const [retos, lugares, sponsors, grupos, miembros] = await Promise.all([
+      const [retos, lugares, sponsors, grupos, miembros, personas] = await Promise.all([
         this.api.listRetos(this.eventoId()),
         this.api.listContenido(this.eventoId(), 'lugares'),
         this.api.listContenido(this.eventoId(), 'sponsors'),
         this.gruposApi.list(this.eventoId()),
         this.api.listMiembros(this.eventoId()).catch(() => []),
+        this.personasApi.list(this.eventoId()).catch(() => []),
       ]);
       this.contexto.set({
         lugares,
@@ -485,6 +512,7 @@ export class RetosPage implements OnInit {
             rol: m.rol,
           })),
         retos,
+        personas,
       });
       this.retos.set(retos);
       this.estado.set('listo');

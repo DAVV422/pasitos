@@ -42,12 +42,25 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./contenido/sponsors.page').then((m) => m.SponsorsPage),
       },
       {
+        // HU-M421.
+        path: 'personas',
+        loadComponent: () => import('./contenido/personas.page').then((m) => m.PersonasPage),
+      },
+      {
+        path: 'personas/:id',
+        loadComponent: () => import('./contenido/persona.page').then((m) => m.PersonaPage),
+      },
+      {
         path: 'info',
         loadComponent: () => import('./contenido/info.page').then((m) => m.InfoPage),
       },
       {
         path: 'escanear',
         loadComponent: () => import('./escanear/escanear.page').then((m) => m.EscanearPage),
+      },
+      {
+        path: 'conectar',
+        loadComponent: () => import('./conectar/conectar.page').then((m) => m.ConectarPage),
       },
       {
         path: 'canjear',

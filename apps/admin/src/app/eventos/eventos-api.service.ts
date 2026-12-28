@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  ConQuienConectar,
+  FormaPuntosConexion,
   EnlaceReto,
   ModoQr,
   ResumenEnVivo,
@@ -345,6 +347,9 @@ export interface RetoPanel {
   readonly config?: ConfigRutaPanel | null;
   /** Lo propio de un cuestionario. Sus palabras y preguntas se piden aparte. */
   readonly cuestionario?: ConfigCuestionarioPanel | null;
+  readonly conexion?: ConfigConexionPanel | null;
+  /** HU-M420: a quién hay que escanear. */
+  readonly persona?: ConfigPersonaPanel | null;
   /** HU-M407 §3: hasta cuándo la abrió el operador. */
   readonly claveAbiertaHasta?: string | null;
   readonly encuestaCerradaAt?: string | null;
@@ -352,6 +357,29 @@ export interface RetoPanel {
   readonly rutas?: readonly { readonly id: string; readonly nombre: string }[];
   /** Nunca se activó: se corrige entero y se puede borrar. */
   readonly nuncaActivado?: boolean;
+}
+
+/** HU-M418 §3 y HU-M419. */
+export interface ConfigConexionPanel {
+  readonly forma: FormaPuntosConexion;
+  readonly meta: number;
+  readonly conQuien: ConQuienConectar;
+  readonly grupoOrigenId: string | null;
+  readonly grupoDestinoId: string | null;
+}
+
+/** HU-M420 §1. */
+export interface ConfigPersonaPanel {
+  readonly personaIds: readonly string[];
+  readonly cuantas: number;
+}
+
+/** Solo totales. */
+export interface ResumenConexionesPanel {
+  readonly conexiones: number;
+  readonly personas: number;
+  readonly llegaronALaMeta: number;
+  readonly entreGrupos: number;
 }
 
 export interface ConfigCuestionarioPanel {
@@ -512,6 +540,12 @@ export class EventosApi {
   setRetoActivo(id: string, activo: boolean): Promise<RetoPanel> {
     return firstValueFrom(
       this.http.post<RetoPanel>(`${BASE}/retos/${id}/${activo ? 'activar' : 'desactivar'}`, {}),
+    );
+  }
+
+  getResumenConexiones(id: string): Promise<ResumenConexionesPanel> {
+    return firstValueFrom(
+      this.http.get<ResumenConexionesPanel>(`${BASE}/retos/${id}/conexiones/resumen`),
     );
   }
 

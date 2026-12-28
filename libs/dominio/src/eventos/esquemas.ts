@@ -12,6 +12,8 @@ export const SECCIONES_PUBLICAS = [
   'lugar',
   'agenda',
   'sponsors',
+  // HU-M421: apagada por defecto.
+  'personas',
   'preguntas',
   'retos',
   'catalogo',
@@ -35,6 +37,7 @@ export const NOMBRES_SECCION: Readonly<Record<SeccionPublica, string>> = {
   lugar: 'Lugar y mapa',
   agenda: 'Agenda',
   sponsors: 'Sponsors',
+  personas: 'Personas (speakers, mentores y jurado)',
   preguntas: 'Preguntas frecuentes',
   retos: 'Retos',
   catalogo: 'Catálogo de premios',

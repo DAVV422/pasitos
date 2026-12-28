@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, or } from 'drizzle-orm';
 import {
   asistenteGrupos,
   asistentes,
@@ -262,16 +262,36 @@ export class GruposService {
         .groupBy(columna);
       return new Map(cuentas.map((c) => [c.grupoId, c.n]));
     };
-    const [personas, deRetos, dePremios, deQr] = await Promise.all([
+    // HU-M419: los dos grupos de un reto de conexión también lo usan.
+    const conectan = async () => {
+      const filasConexion = await tx
+        .select({
+          id: retos.id,
+          grupoId: retos.grupoId,
+          origen: retos.grupoOrigenId,
+          destino: retos.grupoDestinoId,
+        })
+        .from(retos)
+        .where(or(inArray(retos.grupoOrigenId, ids), inArray(retos.grupoDestinoId, ids)));
+      const porGrupo = new Map<string, number>();
+      for (const f of filasConexion) {
+        for (const g of [f.origen, f.destino]) {
+          if (g && g !== f.grupoId) porGrupo.set(g, (porGrupo.get(g) ?? 0) + 1);
+        }
+      }
+      return porGrupo;
+    };
+    const [personas, deRetos, dePremios, deQr, deConexion] = await Promise.all([
       contar(asistenteGrupos),
       contar(retos),
       contar(premios),
       contar(qrRegistro),
+      conectan(),
     ]);
     return filas.map((g) => ({
       ...g,
       personas: personas.get(g.id) ?? 0,
-      retos: deRetos.get(g.id) ?? 0,
+      retos: (deRetos.get(g.id) ?? 0) + (deConexion.get(g.id) ?? 0),
       premios: dePremios.get(g.id) ?? 0,
       qrRegistro: deQr.get(g.id) ?? 0,
     }));

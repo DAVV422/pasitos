@@ -55,8 +55,30 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
               r.estadoPersona.cuestionario?.abierto ? 'Seguir' : 'Responder'
             }}
           </a>
+        } @else if (r.tipo === 'conexion' && r.estadoPersona.estado === 'disponible') {
+          <a
+            pxRetoAccion
+            routerLink="/conectar"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+          >
+            <px-icono nombre="users" [tamano]="18" />Conectar
+            @if (r.estadoPersona.conexion; as c) {
+              · {{ c.hechas }} de {{ c.meta }}
+            }
+          </a>
         } @else if (situacion(); as texto) {
           <span pxRetoAccion class="text-muted text-secundario font-semibold">{{ texto }}</span>
+        } @else if (r.tipo === 'persona' && r.estadoPersona.estado === 'disponible') {
+          <a
+            pxRetoAccion
+            routerLink="/escanear"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+          >
+            <px-icono nombre="scan" [tamano]="18" />Escanear su entrada
+            @if (r.persona && r.persona.cuantas > 1) {
+              · {{ r.estadoPersona.completadas }} de {{ r.persona.cuantas }}
+            }
+          </a>
         } @else if (hasQr(r)) {
           <a
             pxRetoAccion

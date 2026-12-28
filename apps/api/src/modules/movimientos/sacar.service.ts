@@ -124,6 +124,8 @@ export class SacarService {
               const hecho = await this.retosCumplidos.cancelEnTx(tx, contexto, movimientoId, {
                 motivo: datos.motivo,
                 alertaId: datos.alertaId,
+                // HU-M418 §5: la otra persona de una conexión conserva los suyos.
+                soloEstaPersona: true,
               });
               retosAnulados += 1;
               descontados += hecho.descontados;

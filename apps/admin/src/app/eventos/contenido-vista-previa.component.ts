@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
   ActividadTarjetaComponent,
   IconoComponent,
+  PersonaTarjetaComponent,
   SponsorTarjetaComponent,
   type ActividadTarjeta,
+  type PersonaTarjeta,
   type SponsorTarjeta,
 } from '@pasitos/ui';
 import { MarcoCelularComponent } from './marco-celular.component';
@@ -11,6 +13,7 @@ import { MarcoCelularComponent } from './marco-celular.component';
 /** Lo que se ve de una actividad o de un sponsor, sacado del formulario sin guardar. */
 export type ContenidoVistaPrevia =
   | { readonly tipo: 'actividad'; readonly actividad: ActividadTarjeta }
+  | { readonly tipo: 'persona'; readonly persona: PersonaTarjeta }
   | { readonly tipo: 'sponsor'; readonly sponsor: SponsorTarjeta };
 
 /**
@@ -24,6 +27,7 @@ export type ContenidoVistaPrevia =
     ActividadTarjetaComponent,
     IconoComponent,
     MarcoCelularComponent,
+    PersonaTarjetaComponent,
     SponsorTarjetaComponent,
   ],
   template: `
@@ -36,6 +40,10 @@ export type ContenidoVistaPrevia =
         @case ('actividad') {
           <h2 class="text-seccion font-extrabold">Agenda</h2>
           <px-actividad-tarjeta [actividad]="c.actividad" />
+        }
+        @case ('persona') {
+          <h2 class="text-seccion font-extrabold">Personas</h2>
+          <div class="px-filas"><px-persona-tarjeta [persona]="c.persona" /></div>
         }
         @case ('sponsor') {
           <h2 class="text-seccion font-extrabold">Sponsors</h2>

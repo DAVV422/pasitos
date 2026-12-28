@@ -7,6 +7,7 @@ import { CuestionariosApi, type ResultadosPanel } from './cuestionarios-api.serv
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type RetoPanel } from './eventos-api.service';
 import { GruposApi } from './grupos-api.service';
+import { PersonasApi } from './personas-api.service';
 import { RetosPage } from './retos.page';
 import { toDatosReto, toFormularioReto, VACIO, type FormularioReto } from './retos-vista';
 
@@ -80,6 +81,7 @@ describe('Cuestionarios en el panel (T-M406 a HU-M410)', () => {
         { provide: CuestionariosApi, useValue: cuestionarios },
         { provide: ConfirmacionService, useValue: { confirm } },
         { provide: GruposApi, useValue: { list: async () => [] } },
+        { provide: PersonasApi, useValue: { list: async () => [] } },
         {
           provide: EventoActualService,
           useValue: {
@@ -136,8 +138,10 @@ describe('Cuestionarios en el panel (T-M406 a HU-M410)', () => {
   it('crea una palabra clave con candado y sigue con escribir la palabra', async () => {
     const p = await render();
     await p.boton('Nuevo reto');
-    const tipos = [...p.html.querySelectorAll<HTMLInputElement>('input[name=tipo]')];
-    tipos.at(-1)?.click();
+    [...p.html.querySelectorAll('label.pnl-opcion')]
+      .find((l) => l.querySelector('.pnl-opcion__titulo')?.textContent === 'Cuestionario')
+      ?.querySelector<HTMLInputElement>('input[name=tipo]')
+      ?.click();
     await p.settle();
     await p.escribir(p.html.querySelector('input[maxlength="80"]'), 'La palabra');
     await p.escribir(p.html.querySelector('input[max="1000"]'), '60');

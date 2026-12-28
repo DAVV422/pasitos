@@ -13,6 +13,11 @@ import {
 } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
 import { isPocosDisponibles } from '@pasitos/dominio/esquemas';
+import {
+  getTextoExpositor,
+  listPersonasPublicas,
+  mapPersonasPorActividad,
+} from '../personas/personas.repository';
 import { getCaminoReporte } from './reporte-publico';
 
 /** Las secciones que el organizador puede hacer públicas (HU-206). El wifi nunca. */
@@ -22,6 +27,7 @@ type Seccion =
   | 'lugar'
   | 'agenda'
   | 'sponsors'
+  | 'personas'
   | 'preguntas'
   | 'retos'
   | 'catalogo'
@@ -94,6 +100,7 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
   const agenda = con('agenda')
     ? await sistema
         .select({
+          id: actividades.id,
           titulo: actividades.titulo,
           inicioAt: actividades.inicioAt,
           finAt: actividades.finAt,
@@ -105,6 +112,13 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
         .leftJoin(lugares, eq(lugares.id, actividades.lugarId))
         .where(eq(actividades.eventoId, id))
         .orderBy(actividades.inicioAt, actividades.id)
+    : [];
+  // HU-M421: la agenda nombra a las personas aunque su sección esté apagada, sin enlace a la ficha.
+  const porActividad = con('agenda')
+    ? await sistema.transaction((tx) => mapPersonasPorActividad(tx, id))
+    : new Map<string, never[]>();
+  const personas = con('personas')
+    ? await sistema.transaction((tx) => listPersonasPublicas(tx, id))
     : [];
   const filasSponsors = con('sponsors')
     ? await sistema
@@ -203,8 +217,21 @@ export async function getEventoPublico(sistema: Db, slug: string, llaveDatos: st
       inicioAt: a.inicioAt.toISOString(),
       finAt: a.finAt?.toISOString() ?? null,
       lugar: a.lugar,
-      expositor: a.expositor,
+      expositor: getTextoExpositor(a.expositor, porActividad.get(a.id) ?? []),
+      personas: (porActividad.get(a.id) ?? []).flatMap((p) => {
+        const posicion = personas.findIndex((x) => x.id === p.id);
+        return posicion < 0 ? [] : [{ nombre: p.nombre, posicion }];
+      }),
       descripcion: a.descripcion,
+    })),
+    personas: personas.map((p) => ({
+      nombre: p.nombre,
+      cargo: p.cargo,
+      descripcion: p.descripcion,
+      foto: url(p.fotoArchivoId, '400'),
+      enlace: p.enlace,
+      organizacion: p.organizacion,
+      papeles: p.papeles,
     })),
     sponsors: filasSponsors.map((s) => ({
       nombre: s.nombre,

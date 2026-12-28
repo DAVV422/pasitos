@@ -226,7 +226,11 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
 
     // T-M403: ganó una ruta sin escanear nada: la app se lo muestra en cualquier pantalla.
     // HU-M409: `encuesta.cupo`, se sumaron cupos a una encuesta que ya había respondido.
+    // HU-M418: le pidieron conectarse, aceptaron su pedido o el equipo anuló una. Solo ids.
     case 'ruta.completada':
+    case 'conexion.solicitada':
+    case 'conexion.aceptada':
+    case 'conexion.anulada':
     case 'encuesta.cupo':
     case 'foto.revisada':
       return suscriptor.tipo === 'asistente' &&

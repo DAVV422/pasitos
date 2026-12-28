@@ -11,6 +11,7 @@ describe('AppComponent', () => {
   const sesion = {
     closeRutaCompletada: () => rutasCompletadas.set([]),
     rutasCompletadas,
+    solicitudes: signal<readonly { id: string; de: string }[]>([]),
     estado: signal<EstadoApp | null>(null),
     sinConexion: signal(false),
     actualizadoAt: signal<number | null>(null),

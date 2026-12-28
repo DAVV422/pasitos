@@ -470,6 +470,27 @@
       "when": 1797600000000,
       "tag": "0066_cuestionarios",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0067_conexiones",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0068_personas",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0069_reto_personas",
+      "breakpoints": true
     }
   ]
 }

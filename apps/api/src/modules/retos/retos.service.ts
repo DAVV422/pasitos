@@ -1,10 +1,11 @@
-import { inArray, ne, and, asc, count, eq, isNull } from 'drizzle-orm';
+import { inArray, ne, and, arrayContains, asc, count, eq, isNull } from 'drizzle-orm';
 import {
   miembrosEvento,
   retoResponsables,
   grupos,
   actividades,
   asistentes,
+  conexiones,
   desbloqueos,
   eventos,
   intentosCuestionario,
@@ -14,8 +15,12 @@ import {
   participaciones,
   premioRetos,
   premios,
+  personasEvento,
+  retoPersonaEscaneos,
+  retoPersonas,
   retos,
   rutaRetos,
+  solicitudesConexion,
   sponsors,
   withOrganizacion,
   type Db,
@@ -24,6 +29,7 @@ import {
 import {
   AppError,
   getMotivoImposible,
+  getVecesConexion,
   hasQr,
   hasResponsables,
   isEncuestaCerrada,
@@ -47,6 +53,11 @@ const ESTADOS_PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
 
 function errorCampo(field: string, message: string): AppError {
   return new AppError('VALIDACION', { errors: [{ field, code: 'NO_VALIDO', message }] });
+}
+
+/** HU-M418: en orden, una conexión dependería de lo que hizo la otra persona. */
+function errorConexionEnOrden(nombre: string): AppError {
+  return errorCampo('config.enOrden', `«${nombre}» es de conexiones: no va en una ruta en orden.`);
 }
 
 function errorOcultoSuelto(): AppError {
@@ -118,6 +129,10 @@ const CAMPOS_PUBLICOS = [
   'config',
   // T-M405 y HU-M407 a HU-M409: sin las palabras ni las preguntas, que se piden aparte.
   'cuestionario',
+  // HU-M418 y HU-M419.
+  'conexion',
+  // HU-M420.
+  'persona',
 ] as const;
 
 /** Lo que, al cambiar en un reto, puede cambiar qué rutas se cumplen (T-M403 §5). */
@@ -166,13 +181,17 @@ export class RetosService {
         tx,
         filas.filter((f) => f.reto.tipo === 'ruta').map((f) => f.reto.id),
       );
+      const personas = await this.mapPersonas(
+        tx,
+        filas.filter((f) => f.reto.tipo === 'persona').map((f) => f.reto.id),
+      );
       const nombres = new Map(filas.map((f) => [f.reto.id, f.reto.nombre]));
       const enRutas = (retoId: string) =>
         [...items].flatMap(([id, suyos]) =>
           suyos.some((i) => i.retoId === retoId) ? [{ id, nombre: nombres.get(id) ?? '' }] : [],
         );
       return filas.map(({ reto, lugar }) => ({
-        ...this.toReto(reto, responsables.get(reto.id), items.get(reto.id)),
+        ...this.toReto(reto, responsables.get(reto.id), items.get(reto.id), personas.get(reto.id)),
         rutas: enRutas(reto.id),
         lugar: lugar ? { id: reto.lugarId, nombre: lugar } : null,
         tienePantalla: !hasQr(reto) || conPantalla(reto.lugarId),
@@ -206,6 +225,8 @@ export class RetosService {
         createdBy: contexto.usuarioId,
       });
       await this.setItems(tx, contexto, id, items);
+      await this.setPersonas(tx, contexto, id, datos);
+      if (activo) await this.checkEntradas(tx, await this.getReto(tx, contexto, id));
       await this.setResponsables(
         tx,
         contexto,
@@ -229,6 +250,7 @@ export class RetosService {
         await this.getReto(tx, contexto, id),
         hasResponsables(datos.tipo) ? datos.responsables : [],
         items,
+        datos.persona?.personaIds,
       );
     });
   }
@@ -240,7 +262,7 @@ export class RetosService {
       const publicado = ESTADOS_PUBLICADOS.has(evento.estado);
       const itemsAntes = (await this.rutas.listItems(tx, [id])).get(id) ?? [];
       const antes: DatosReto = {
-        ...this.toDatos(actual, itemsAntes),
+        ...this.toDatos(actual, itemsAntes, (await this.mapPersonas(tx, [id])).get(id)),
         responsables: (await this.listResponsables(tx, [id])).get(id) ?? [],
       };
       const final: DatosReto = { ...antes, ...cambios };
@@ -260,6 +282,8 @@ export class RetosService {
         throw errorCampo('tipo', 'Una ruta no se convierte en otro tipo de reto, ni al revés.');
       }
       await this.checkCuestionario(tx, evento.estado, actual, final);
+      await this.checkConexion(tx, actual, final);
+      await this.checkPersona(tx, actual, final);
       if (final.oculto && !antes.oculto && (isEnContrato(actual) || actual.entregados > 0)) {
         throw errorCampo('oculto', 'Este reto ya se activó: no se puede ocultar. Crea uno nuevo.');
       }
@@ -285,6 +309,10 @@ export class RetosService {
             : {}),
         })
         .where(eq(retos.id, id));
+      if (cambios.persona !== undefined || cambios.tipo !== undefined) {
+        await this.setPersonas(tx, contexto, id, final);
+        if (activo) await this.checkEntradas(tx, await this.getReto(tx, contexto, id));
+      }
       if (cambios.responsables !== undefined || cambios.tipo !== undefined) {
         await this.setResponsables(
           tx,
@@ -333,6 +361,7 @@ export class RetosService {
         await this.getReto(tx, contexto, id),
         hasResponsables(final.tipo) ? final.responsables : [],
         items,
+        final.persona?.personaIds,
       );
     });
   }
@@ -352,7 +381,10 @@ export class RetosService {
         .where(eq(participaciones.retoId, id));
       const respondido =
         (await tx.$count(intentosCuestionario, eq(intentosCuestionario.retoId, id))) +
-        (await tx.$count(desbloqueos, eq(desbloqueos.retoId, id)));
+        (await tx.$count(desbloqueos, eq(desbloqueos.retoId, id))) +
+        (await tx.$count(conexiones, eq(conexiones.retoId, id))) +
+        (await tx.$count(retoPersonaEscaneos, eq(retoPersonaEscaneos.retoId, id))) +
+        (await tx.$count(solicitudesConexion, arrayContains(solicitudesConexion.retoIds, [id])));
       if (actual.entregados > 0 || (conParticipaciones?.total ?? 0) > 0 || respondido > 0) {
         throw new AppError('RETO_CON_PARTICIPACIONES');
       }
@@ -394,6 +426,7 @@ export class RetosService {
         });
       }
       const items = (await this.rutas.listItems(tx, [id])).get(id) ?? [];
+      const personaIds = (await this.mapPersonas(tx, [id])).get(id);
       await this.deactivateOcultos(tx, contexto, items);
       await tx.delete(retos).where(eq(retos.id, id));
       await this.notifyContenido(tx, contexto.eventoId);
@@ -403,7 +436,7 @@ export class RetosService {
         'reto.delete',
         id,
         actual.nombre,
-        this.toDatos(actual, items),
+        this.toDatos(actual, items, personaIds),
         undefined,
       );
       return { desactivado: false };
@@ -438,6 +471,7 @@ export class RetosService {
         await this.getReto(tx, contexto, id),
         (await this.listResponsables(tx, [id])).get(id),
         items,
+        (await this.mapPersonas(tx, [id])).get(id),
       );
     });
   }
@@ -485,6 +519,25 @@ export class RetosService {
     }
     if ((datos.tipo === 'cuestionario') !== (datos.cuestionario !== null)) {
       throw errorCampo('cuestionario', 'Elige qué responde la persona.');
+    }
+    if ((datos.tipo === 'conexion') !== (datos.conexion !== null)) {
+      throw errorCampo('conexion', 'Elige cómo se dan los puntos de las conexiones.');
+    }
+    if (datos.tipo === 'conexion' && datos.oculto) {
+      throw errorCampo('oculto', 'Un reto de conexión siempre se ve: abre la sección Conectar.');
+    }
+    if ((datos.tipo === 'persona') !== (datos.persona !== null)) {
+      throw errorCampo('persona.personaIds', 'Elige a quién hay que escanear.');
+    }
+    if (datos.persona) {
+      const ids = datos.persona.personaIds;
+      const propias = await tx.$count(
+        personasEvento,
+        and(eq(personasEvento.eventoId, contexto.eventoId), inArray(personasEvento.id, ids)),
+      );
+      if (propias !== ids.length) {
+        throw errorCampo('persona.personaIds', 'Alguna de esas personas no es de este evento.');
+      }
     }
     // HU-M407 §3: sin lugar, ninguna pantalla puede avisar que se abrió.
     if (datos.cuestionario?.variante === 'clave' && datos.cuestionario.aperturaClave === 'manual') {
@@ -542,12 +595,17 @@ export class RetosService {
     ) {
       throw errorCampo('disponibleDesde', 'El horario tiene que estar dentro del evento.');
     }
-    for (const [campo, tabla] of [
-      ['lugarId', lugares],
-      ['sponsorId', sponsors],
-      ['grupoId', grupos],
+    const { grupoOrigenId, grupoDestinoId } =
+      datos.conexion?.conQuien === 'de_otro_grupo'
+        ? datos.conexion
+        : { grupoOrigenId: null, grupoDestinoId: null };
+    for (const [campo, tabla, id] of [
+      ['lugarId', lugares, datos.lugarId],
+      ['sponsorId', sponsors, datos.sponsorId],
+      ['grupoId', grupos, datos.grupoId],
+      ['conexion.grupoOrigenId', grupos, grupoOrigenId],
+      ['conexion.grupoDestinoId', grupos, grupoDestinoId],
     ] as const) {
-      const id = datos[campo];
       if (!id) continue;
       const [fila] = await tx
         .select({ id: tabla.id })
@@ -586,6 +644,7 @@ export class RetosService {
         throw errorCampo('config.retos', 'Una ruta no puede tener otra ruta adentro.');
       }
       if (reto.grupoId && reto.grupoId !== grupoId) throw errorDeOtroGrupo(reto.nombre);
+      if (reto.tipo === 'conexion' && config.enOrden) throw errorConexionEnOrden(reto.nombre);
       if (!reto.oculto) continue;
       if (config.regla !== 'seleccion') {
         throw errorCampo('config.retos', `«${reto.nombre}» es oculto: va solo en «Estos retos».`);
@@ -680,6 +739,52 @@ export class RetosService {
     }
   }
 
+  /** HU-M418: con conexiones hechas, lo que decide cuándo se gana no cambia. */
+  private async checkConexion(tx: Tx, actual: Reto, final: DatosReto): Promise<void> {
+    if (actual.tipo !== 'conexion' && final.tipo !== 'conexion') return;
+    const usado =
+      actual.entregados > 0 || (await tx.$count(conexiones, eq(conexiones.retoId, actual.id))) > 0;
+    if (!usado) return;
+    // Además, lo que se publica de un lote ya sellado depende del tipo.
+    if (actual.tipo !== final.tipo) {
+      throw errorCampo('tipo', 'Ya hay personas que lo hicieron: no puede cambiar de tipo.');
+    }
+    if (actual.formaPuntos !== final.conexion?.forma) {
+      throw errorCampo('conexion.forma', 'Ya hay conexiones: no puede cambiar cómo da los puntos.');
+    }
+    if (actual.formaPuntos === 'al_completar' && actual.metaConexiones !== final.conexion.meta) {
+      throw errorCampo('conexion.meta', 'Ya hay conexiones: la meta no puede cambiar.');
+    }
+  }
+
+  /** HU-M420: con escaneos hechos, no pasa a ser de otro tipo. A quién escanear sí puede cambiar. */
+  private async checkPersona(tx: Tx, actual: Reto, final: DatosReto): Promise<void> {
+    if (actual.tipo === final.tipo || actual.tipo !== 'persona') return;
+    const usado =
+      actual.entregados > 0 ||
+      (await tx.$count(retoPersonaEscaneos, eq(retoPersonaEscaneos.retoId, actual.id))) > 0;
+    if (usado) {
+      throw errorCampo('tipo', 'Ya hay personas que lo hicieron: no puede cambiar de tipo.');
+    }
+  }
+
+  /** HU-M420: para activarlo, alguien lo tiene que poder completar. */
+  private async checkEntradas(tx: Tx, reto: Reto): Promise<void> {
+    if (reto.tipo !== 'persona') return;
+    const filas = await tx
+      .select({ estado: asistentes.estado, nombre: personasEvento.nombre })
+      .from(retoPersonas)
+      .innerJoin(personasEvento, eq(personasEvento.id, retoPersonas.personaId))
+      .leftJoin(asistentes, eq(asistentes.id, personasEvento.asistenteId))
+      .where(eq(retoPersonas.retoId, reto.id));
+    const sinEntrada = filas.filter((f) => f.estado === null || f.estado === 'cancelado');
+    if (filas.length - sinEntrada.length >= reto.vecesPorPersona) return;
+    throw errorCampo(
+      'persona.personaIds',
+      `Falta vincular la entrada de ${sinEntrada.map((f) => f.nombre).join(', ')}: sin eso, no se puede completar.`,
+    );
+  }
+
   /** Un reto que está en rutas sigue sirviendo en ellas después de editarlo. */
   private async checkSusRutas(
     tx: Tx,
@@ -687,12 +792,13 @@ export class RetosService {
     id: string,
     datos: DatosReto,
   ): Promise<void> {
-    if (!datos.oculto && !datos.grupoId) return;
+    if (!datos.oculto && !datos.grupoId && datos.tipo !== 'conexion') return;
     const suyas = (
       await this.rutas.listRutas(tx, contexto.eventoId, { soloActivas: false })
     ).filter((r) => r.items.some((i) => i.retoId === id));
     for (const ruta of suyas) {
       if (datos.grupoId && datos.grupoId !== ruta.grupoId) throw errorDeOtroGrupo(datos.nombre);
+      if (datos.tipo === 'conexion' && ruta.enOrden) throw errorConexionEnOrden(datos.nombre);
       if (!datos.oculto) continue;
       if (ruta.regla !== 'seleccion' || suyas.length > 1) {
         throw errorCampo('oculto', 'Un reto oculto va en una sola ruta de «Estos retos».');
@@ -793,7 +899,10 @@ export class RetosService {
     estado: 'activo' | 'desactivado',
   ) {
     if (actual.estado === estado) return;
-    if (estado === 'activo') await checkSePuedeResponder(tx, actual);
+    if (estado === 'activo') {
+      await checkSePuedeResponder(tx, actual);
+      await this.checkEntradas(tx, actual);
+    }
     await tx
       .update(retos)
       .set({ estado, updatedAt: this.reloj.now() })
@@ -862,7 +971,8 @@ export class RetosService {
   }
 
   private toColumnas(datos: DatosReto) {
-    const { cuestionario } = datos;
+    const { cuestionario, conexion, persona } = datos;
+    const entreDos = conexion?.conQuien === 'de_otro_grupo';
     const conQr = hasQr({ tipo: datos.tipo, candadoQr: hasCandado(datos) });
     // T-M405: el QR que abre un candado siempre cambia cada pocos segundos.
     const modoQr = cuestionario ? 'por_tiempo' : datos.modoQr;
@@ -879,7 +989,11 @@ export class RetosService {
       puntos: datos.puntos,
       topeTotal: datos.topeTotal,
       // T-M403: una ruta se gana una vez y no está en ningún lugar.
-      vecesPorPersona: datos.config || cuestionario ? 1 : datos.vecesPorPersona,
+      vecesPorPersona: conexion
+        ? getVecesConexion(conexion)
+        : datos.config || cuestionario
+          ? 1
+          : (persona?.cuantas ?? datos.vecesPorPersona),
       lugarId: datos.config ? null : datos.lugarId,
       disponibleDesde: datos.disponibleDesde ? new Date(datos.disponibleDesde) : null,
       disponibleHasta: datos.disponibleHasta ? new Date(datos.disponibleHasta) : null,
@@ -905,10 +1019,19 @@ export class RetosService {
       tiempoLimiteSegundos: evaluado ? cuestionario.tiempoLimiteSegundos : null,
       mostrarCorrectas: cuestionario?.mostrarCorrectas ?? 'al_cerrar_el_reto',
       anonima: cuestionario?.variante === 'encuesta' && cuestionario.anonima,
+      formaPuntos: conexion?.forma ?? null,
+      metaConexiones: conexion?.meta ?? null,
+      conQuien: conexion?.conQuien ?? null,
+      grupoOrigenId: entreDos ? conexion.grupoOrigenId : null,
+      grupoDestinoId: entreDos ? conexion.grupoDestinoId : null,
     };
   }
 
-  private toDatos(reto: Reto, items: readonly ItemRuta[] = []): DatosReto {
+  private toDatos(
+    reto: Reto,
+    items: readonly ItemRuta[] = [],
+    personaIds: readonly string[] = [],
+  ): DatosReto {
     return {
       nombre: reto.nombre,
       descripcion: reto.descripcion,
@@ -959,7 +1082,52 @@ export class RetosService {
             anonima: reto.anonima,
           }
         : null,
+      conexion:
+        reto.formaPuntos && reto.metaConexiones && reto.conQuien
+          ? {
+              forma: reto.formaPuntos,
+              meta: reto.metaConexiones,
+              conQuien: reto.conQuien,
+              grupoOrigenId: reto.grupoOrigenId,
+              grupoDestinoId: reto.grupoDestinoId,
+            }
+          : null,
+      persona:
+        reto.tipo === 'persona'
+          ? { personaIds: [...personaIds], cuantas: reto.vecesPorPersona }
+          : null,
     };
+  }
+
+  /** HU-M420: a quién hay que escanear en cada reto, en el orden de la lista de personas. */
+  private async mapPersonas(tx: Tx, retoIds: readonly string[]): Promise<Map<string, string[]>> {
+    const porReto = new Map<string, string[]>();
+    if (retoIds.length === 0) return porReto;
+    const filas = await tx
+      .select({ retoId: retoPersonas.retoId, personaId: retoPersonas.personaId })
+      .from(retoPersonas)
+      .innerJoin(personasEvento, eq(personasEvento.id, retoPersonas.personaId))
+      .where(inArray(retoPersonas.retoId, [...retoIds]))
+      .orderBy(asc(personasEvento.orden), asc(personasEvento.id));
+    for (const f of filas) porReto.set(f.retoId, [...(porReto.get(f.retoId) ?? []), f.personaId]);
+    return porReto;
+  }
+
+  private async setPersonas(
+    tx: Tx,
+    contexto: ContextoEvento,
+    retoId: string,
+    { persona }: DatosReto,
+  ): Promise<void> {
+    await tx.delete(retoPersonas).where(eq(retoPersonas.retoId, retoId));
+    if (!persona) return;
+    await tx.insert(retoPersonas).values(
+      persona.personaIds.map((personaId) => ({
+        retoId,
+        personaId,
+        organizacionId: contexto.organizacionId,
+      })),
+    );
   }
 
   /** HU-322: quiénes revisan las fotos de cada reto (`miembros_evento.id`). */
@@ -1002,8 +1170,9 @@ export class RetosService {
     reto: Reto,
     responsables: readonly string[] = [],
     items: readonly ItemRuta[] = [],
+    personaIds: readonly string[] = [],
   ) {
-    const datos = this.toDatos(reto, items);
+    const datos = this.toDatos(reto, items, personaIds);
     return {
       id: reto.id,
       numero: reto.numero,

@@ -29,7 +29,15 @@ describe('la ficha de los tipos de reto (T-M402)', () => {
   });
 
   it('el carnet no se crea a mano y la encuesta es una forma del cuestionario', () => {
-    expect(TIPOS_RETO_CREABLES).toEqual(['qr', 'otorgado', 'foto', 'ruta', 'cuestionario']);
+    expect(TIPOS_RETO_CREABLES).toEqual([
+      'qr',
+      'otorgado',
+      'foto',
+      'ruta',
+      'cuestionario',
+      'conexion',
+      'persona',
+    ]);
     expect(getFichaReto('encuesta')).toBeNull();
     expect(FICHAS_RETO.verificacion_ci.manual).toBe(false);
   });

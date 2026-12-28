@@ -11,6 +11,7 @@ import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
 import type { EvaluarRutasService } from '../eventos/rutas.service';
+import type { VencerConexionesService } from '../eventos/vencer-conexiones.service';
 import type { CuposEncuestaService } from '../eventos/cupos-encuesta.service';
 import type { CostoRedService } from '../costo/costo-red.service';
 import type { OperacionesTrabajoService } from '../invitados/operaciones.service';
@@ -117,6 +118,7 @@ export interface DependenciasColas {
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
   readonly vencerCobros: VencerCobrosService;
+  readonly vencerConexiones: VencerConexionesService;
   readonly operaciones: OperacionesTrabajoService;
   readonly fotos: ProcesarFotosService;
   readonly exportarFotos: ExportarFotosService;
@@ -138,6 +140,7 @@ export async function startColas({
   borrado,
   alertasDiferidas,
   vencerCobros,
+  vencerConexiones,
   operaciones,
   fotos,
   exportarFotos,
@@ -303,7 +306,11 @@ export async function startColas({
   const intervaloCobros = setInterval(() => {
     if (venciendo) return;
     venciendo = true;
-    void withCandado(pool, 'vencer-cobros', () => vencerCobros.expire())
+    void withCandado(pool, 'vencer-cobros', async () => {
+      await vencerCobros.expire();
+      // HU-M418: las solicitudes de conexión sin respuesta.
+      await vencerConexiones.expire();
+    })
       .catch((error: unknown) =>
         logger.error(
           { err: error instanceof Error ? error.message : String(error) },

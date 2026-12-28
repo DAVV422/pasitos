@@ -4,6 +4,8 @@ import {
   hasQr,
   hasResponsables,
   resolveRuta,
+  type ConQuienConectar,
+  type FormaPuntosConexion,
   type ModoQr,
   type RetoConCupo,
   type RolEvento,
@@ -14,12 +16,15 @@ import {
 } from '@pasitos/dominio';
 import { getUrlArchivo } from '@pasitos/panel';
 import type {
+  ConfigConexionPanel,
   ConfigCuestionarioPanel,
+  ConfigPersonaPanel,
   ConfigRutaPanel,
   FilaContenido,
   RetoPanel,
 } from './eventos-api.service';
 import type { GrupoPanel } from './grupos-api.service';
+import type { PersonaPanel } from './personas-api.service';
 import type { RetoVistaPrevia } from './reto-vista-previa.component';
 
 /** Las reglas de vista de los retos en el panel (T-M309): funciones puras, sin Angular ni API. */
@@ -45,6 +50,8 @@ export interface ContextoRetos {
   readonly revisores: readonly ResponsablePosible[];
   /** HU-M404: los del evento, para armar una ruta. */
   readonly retos: readonly RetoPanel[];
+  /** HU-M420: a quién se puede escanear. */
+  readonly personas: readonly PersonaPanel[];
 }
 
 export interface FormularioRuta {
@@ -71,6 +78,21 @@ export interface FormularioCuestionario {
   tiempoLimite: string;
   mostrarCorrectas: boolean;
   anonima: boolean;
+}
+
+/** HU-M418 y HU-M419. */
+export interface FormularioConexion {
+  forma: FormaPuntosConexion;
+  meta: string;
+  conQuien: ConQuienConectar;
+  grupoOrigenId: string;
+  grupoDestinoId: string;
+}
+
+/** HU-M420. */
+export interface FormularioPersona {
+  personaIds: readonly string[];
+  cuantas: string;
 }
 
 export interface EnlaceForm {
@@ -108,6 +130,8 @@ export interface FormularioReto {
   activo: boolean;
   ruta: FormularioRuta;
   cuestionario: FormularioCuestionario;
+  conexion: FormularioConexion;
+  persona: FormularioPersona;
 }
 
 export const RUTA_VACIA: FormularioRuta = {
@@ -133,6 +157,16 @@ export const CUESTIONARIO_VACIO: FormularioCuestionario = {
   mostrarCorrectas: true,
   anonima: false,
 };
+
+export const CONEXION_VACIA: FormularioConexion = {
+  forma: 'por_conexion',
+  meta: '5',
+  conQuien: 'cualquiera',
+  grupoOrigenId: '',
+  grupoDestinoId: '',
+};
+
+export const PERSONA_VACIA: FormularioPersona = { personaIds: [], cuantas: '1' };
 
 export const VACIO: FormularioReto = {
   nombre: '',
@@ -160,6 +194,8 @@ export const VACIO: FormularioReto = {
   activo: false,
   ruta: RUTA_VACIA,
   cuestionario: CUESTIONARIO_VACIO,
+  conexion: CONEXION_VACIA,
+  persona: PERSONA_VACIA,
 };
 
 export function toLocal(iso: string | null): string {
@@ -203,6 +239,35 @@ function toFormularioCuestionario(config: ConfigCuestionarioPanel | null): Formu
         anonima: config.anonima,
       }
     : CUESTIONARIO_VACIO;
+}
+
+function toFormularioConexion(config: ConfigConexionPanel | null): FormularioConexion {
+  return config
+    ? {
+        forma: config.forma,
+        meta: String(config.meta),
+        conQuien: config.conQuien,
+        grupoOrigenId: config.grupoOrigenId ?? '',
+        grupoDestinoId: config.grupoDestinoId ?? '',
+      }
+    : CONEXION_VACIA;
+}
+
+function toFormularioPersona(config: ConfigPersonaPanel | null): FormularioPersona {
+  return config
+    ? { personaIds: config.personaIds, cuantas: String(config.cuantas) }
+    : PERSONA_VACIA;
+}
+
+function toConfigConexion(c: FormularioConexion): ConfigConexionPanel {
+  const entreDos = c.conQuien === 'de_otro_grupo';
+  return {
+    forma: c.forma,
+    meta: Number(c.meta),
+    conQuien: c.conQuien,
+    grupoOrigenId: entreDos ? c.grupoOrigenId || null : null,
+    grupoDestinoId: entreDos ? c.grupoDestinoId || null : null,
+  };
 }
 
 /** Lo que no es de esa forma va en su valor por defecto: no queda guardado algo que no se ve. */
@@ -298,6 +363,8 @@ export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
         activo: reto.estado === 'activo',
         ruta: toFormularioRuta(reto.config ?? null),
         cuestionario: toFormularioCuestionario(reto.cuestionario ?? null),
+        conexion: toFormularioConexion(reto.conexion ?? null),
+        persona: toFormularioPersona(reto.persona ?? null),
       }
     : VACIO;
 }
@@ -327,7 +394,7 @@ export function toDatosReto(f: FormularioReto) {
     codigoCorto: hasCodigoCorto(f) && f.codigoCorto,
     puntos: Number(f.puntos),
     topeTotal: Number(f.topeTotal),
-    vecesPorPersona: Number(f.vecesPorPersona),
+    vecesPorPersona: f.tipo === 'persona' ? Number(f.persona.cuantas) : Number(f.vecesPorPersona),
     lugarId: hasQr(f) || f.tipo === 'cuestionario' ? f.lugarId || null : null,
     disponibleDesde: toIso(f.desde),
     disponibleHasta: toIso(f.hasta),
@@ -345,7 +412,7 @@ export function toDatosReto(f: FormularioReto) {
       ? { intentosMax: Number(f.intentosMax) }
       : {}),
     ...(hasResponsables(f.tipo) ? { responsables: f.responsables } : {}),
-    oculto: f.tipo !== 'ruta' && f.oculto,
+    oculto: f.tipo !== 'ruta' && f.tipo !== 'conexion' && f.oculto,
     config:
       f.tipo === 'ruta'
         ? {
@@ -365,6 +432,11 @@ export function toDatosReto(f: FormularioReto) {
           }
         : null,
     cuestionario: f.tipo === 'cuestionario' ? toConfigCuestionario(f.cuestionario) : null,
+    conexion: f.tipo === 'conexion' ? toConfigConexion(f.conexion) : null,
+    persona:
+      f.tipo === 'persona'
+        ? { personaIds: f.persona.personaIds, cuantas: Number(f.persona.cuantas) }
+        : null,
   };
 }
 export type DatosRetoPanel = ReturnType<typeof toDatosReto>;
@@ -402,8 +474,9 @@ function toVistaPrevia(
     grupoId: string | null;
     variante: string | null;
     candadoQr: boolean;
+    personaIds: readonly string[];
   },
-  { lugares, sponsors, grupos }: ContextoRetos,
+  { lugares, sponsors, grupos, personas }: ContextoRetos,
 ): RetoVistaPrevia {
   const lugar = lugares.find((l) => l.id === datos.lugarId);
   const sponsor = sponsors.find((s) => s.id === datos.sponsorId);
@@ -428,6 +501,10 @@ function toVistaPrevia(
     grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,
     variante: datos.variante,
     candadoQr: datos.candadoQr,
+    personas: datos.personaIds.flatMap((id) => {
+      const persona = personas.find((p) => p.id === id);
+      return persona ? [persona.nombre] : [];
+    }),
   };
 }
 
@@ -453,6 +530,7 @@ export function toVistaFormulario(f: FormularioReto, contexto: ContextoRetos): R
       grupoId: f.grupoId || null,
       variante: f.tipo === 'cuestionario' ? f.cuestionario.variante : null,
       candadoQr: hasCandado(f),
+      personaIds: f.tipo === 'persona' ? f.persona.personaIds : [],
     },
     contexto,
   );
@@ -475,6 +553,7 @@ export function toVistaReto(reto: RetoPanel, contexto: ContextoRetos): RetoVista
       grupoId: reto.grupoId,
       variante: reto.cuestionario?.variante ?? null,
       candadoQr: reto.cuestionario?.candadoQr ?? false,
+      personaIds: reto.persona?.personaIds ?? [],
     },
     contexto,
   );

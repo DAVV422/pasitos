@@ -1,3 +1,4 @@
+import type { ConexionesReporte } from './conexiones';
 import { toCuestionarioPublico, type CuestionarioReporte } from './cuestionario';
 
 /**
@@ -75,6 +76,8 @@ export interface RetoReporte {
    * en un evento pequeño y en un tramo.
    */
   readonly cuestionario?: CuestionarioReporte;
+  /** HU-M419: igual que `cuestionario`, solo en el panel y en el reporte de su sponsor. */
+  readonly conexiones?: ConexionesReporte;
 }
 
 /** Un reto en el reporte de su sponsor: sin identificadores y con los cuestionarios de pocas respuestas ocultos. */
@@ -267,7 +270,7 @@ function isFranjaReservada(franja: FranjaReporte): boolean {
  * Lo que ve cualquiera con el enlace (§5, T-M102 §3, HU-M106 §2): sin los nombres de los
  * registradores, sin identificadores internos (`id`, `sponsorId`, `lugarId`), sin el plano ni las
  * marcas del mapa, y ocultando las franjas y extremos de retención con menos de 5 personas activas.
- * Tampoco van los resultados de los cuestionarios: un sponsor vería los de otro (HU-M410).
+ * Tampoco van los resultados de los cuestionarios ni las conexiones: un sponsor vería los de otro (HU-M410).
  */
 export function toReportePublico(datos: DatosReporte): DatosReporte {
   const registradores = datos.asistencia.porRegistrador;
@@ -319,7 +322,7 @@ export function toReportePublico(datos: DatosReporte): DatosReporte {
     participacion: {
       ...participacionBase,
       porReto: datos.participacion.porReto.map((r) =>
-        omitKeys(r, ['sponsorId', 'lugarId', 'cuestionario']),
+        omitKeys(r, ['sponsorId', 'lugarId', 'cuestionario', 'conexiones']),
       ),
       porLugar: datos.participacion.porLugar.map((l) =>
         omitKeys(l, ['id', 'numeroMapa', 'mapaX', 'mapaY']),

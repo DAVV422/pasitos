@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { PapelPersona } from '@pasitos/dominio';
 
 /** La página pública de un evento (`GET /publico/eventos/:slug`, HU-406). */
 export interface EventoPagina {
@@ -28,7 +29,18 @@ export interface EventoPagina {
     readonly finAt: string | null;
     readonly lugar: string | null;
     readonly expositor: string | null;
+    /** Con *Personas* publicada: cada nombre y su lugar en `personas` (HU-M421). */
+    readonly personas?: readonly { readonly nombre: string; readonly posicion: number }[];
     readonly descripcion: string | null;
+  }[];
+  readonly personas?: readonly {
+    readonly nombre: string;
+    readonly cargo: string | null;
+    readonly descripcion: string | null;
+    readonly foto: string | null;
+    readonly enlace: string | null;
+    readonly organizacion: string | null;
+    readonly papeles: readonly PapelPersona[];
   }[];
   readonly sponsors: readonly {
     readonly nombre: string;

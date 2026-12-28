@@ -27,6 +27,8 @@ export interface RetoVistaPrevia {
   /** En los cuestionarios. */
   readonly variante?: string | null;
   readonly candadoQr?: boolean;
+  /** HU-M420: a quién escanear. */
+  readonly personas?: readonly string[];
 }
 
 function formatHora(fecha: string, zona: string): string {
@@ -120,6 +122,20 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             >
               <px-icono nombre="clipboard-list" [tamano]="18" />Responder
             </span>
+          } @else if (r.tipo === 'conexion') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="users" [tamano]="18" />Conectar
+            </span>
+          } @else if (r.tipo === 'persona') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="scan" [tamano]="18" />Escanear su entrada
+            </span>
           }
         </px-reto-tarjeta>
         @if (pantalla === 'detalle') {
@@ -133,6 +149,8 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
                 <px-icono nombre="image" [tamano]="20" />Sacar foto
               } @else if (r.tipo === 'cuestionario' && !r.candadoQr) {
                 <px-icono nombre="clipboard-list" [tamano]="20" />Responder
+              } @else if (r.tipo === 'conexion') {
+                <px-icono nombre="users" [tamano]="20" />Conectar
               } @else {
                 <px-icono nombre="scan" [tamano]="22" />Escanear código QR
               }
@@ -143,6 +161,14 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
               <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>
               <dd>{{ como() }}</dd>
             </div>
+            @if (r.personas?.length) {
+              <div>
+                <dt class="text-muted text-secundario font-bold uppercase">A quién</dt>
+                @for (nombre of r.personas; track $index) {
+                  <dd class="font-semibold underline">{{ nombre }}</dd>
+                }
+              </div>
+            }
             @if (r.lugar) {
               <div>
                 <dt class="text-muted text-secundario font-bold uppercase">Dónde</dt>

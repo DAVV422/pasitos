@@ -12,6 +12,7 @@ import {
   type RetoReporte,
   type StellarReporte,
 } from '@pasitos/dominio';
+import { buildBloqueConexiones } from './conexiones';
 import { buildBloqueCuestionarios } from './cuestionarios';
 import { LIENZO_A4 } from './lienzo';
 import { buildPagina, type Bloque, type PiePagina } from './pagina';
@@ -592,6 +593,8 @@ export function renderPdfSponsor(
   if (comp) bloques.push(comp);
   const cuestionarios = buildBloqueCuestionarios(datos.porReto, 'Sus cuestionarios y encuestas');
   if (cuestionarios) bloques.push(cuestionarios);
+  const conexiones = buildBloqueConexiones(datos.porReto, 'Conexiones entre asistentes');
+  if (conexiones) bloques.push(conexiones);
   const rutas = buildBloqueRutasSponsor(datos);
   if (rutas) bloques.push(rutas);
   const premiosFotos = buildBloquePremiosYFotosSponsor(datos);

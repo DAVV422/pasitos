@@ -20,6 +20,10 @@ export interface MovimientoParaLote {
   readonly tipo: string;
   readonly puntos: number;
   readonly idAnonimo: Buffer;
+  /** HU-M418 §7: un movimiento de una conexión, o su anulación. */
+  readonly deConexion: boolean;
+  /** Un identificador de un solo uso: solo sirve para ese movimiento. */
+  readonly idUnico: Buffer;
   readonly retoNumero: number | null;
   readonly pantallaNumero: number | null;
   readonly qr: unknown;
@@ -234,6 +238,8 @@ export class SelladorRepository {
       tipo: string;
       puntos: number;
       id_anonimo: Buffer;
+      de_conexion: boolean;
+      id_unico: Buffer;
       reto_numero: number | null;
       pantalla_numero: number | null;
       qr: unknown;
@@ -244,9 +250,14 @@ export class SelladorRepository {
       created_at: Date | string;
     }>(sql`
       select m.id, m.tipo, m.puntos, a.id_anonimo, r.numero as reto_numero, p.numero as pantalla_numero,
-             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at
+             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at,
+             coalesce(ro.tipo, r.tipo) is not distinct from 'conexion' as de_conexion,
+             sha256(e.sal_anonima || convert_to('movimiento:' || m.id::text, 'UTF8')) as id_unico
         from movimientos m
         join asistentes a on a.id = m.asistente_id
+        join eventos e on e.id = m.evento_id
+        left join movimientos mo on mo.id = m.anula_movimiento_id
+        left join retos ro on ro.id = mo.reto_id
         left join retos r on r.id = m.reto_id
         left join pantallas p on p.id = m.pantalla_id
         left join movimientos_lote mla on mla.movimiento_id = m.anula_movimiento_id
@@ -260,6 +271,8 @@ export class SelladorRepository {
       tipo: f.tipo,
       puntos: f.puntos,
       idAnonimo: f.id_anonimo,
+      deConexion: f.de_conexion,
+      idUnico: f.id_unico,
       retoNumero: f.reto_numero,
       pantallaNumero: f.pantalla_numero,
       qr: f.qr,
@@ -328,6 +341,8 @@ export class SelladorRepository {
       tipo: string;
       puntos: number;
       id_anonimo: Buffer;
+      de_conexion: boolean;
+      id_unico: Buffer;
       reto_numero: number | null;
       pantalla_numero: number | null;
       qr: unknown;
@@ -338,10 +353,15 @@ export class SelladorRepository {
       created_at: Date | string;
     }>(sql`
       select m.id, ml.n, m.tipo, m.puntos, a.id_anonimo, r.numero as reto_numero, p.numero as pantalla_numero,
-             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at
+             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at,
+             coalesce(ro.tipo, r.tipo) is not distinct from 'conexion' as de_conexion,
+             sha256(e.sal_anonima || convert_to('movimiento:' || m.id::text, 'UTF8')) as id_unico
         from movimientos_lote ml
         join movimientos m on m.id = ml.movimiento_id
         join asistentes a on a.id = m.asistente_id
+        join eventos e on e.id = m.evento_id
+        left join movimientos mo on mo.id = m.anula_movimiento_id
+        left join retos ro on ro.id = mo.reto_id
         left join retos r on r.id = m.reto_id
         left join pantallas p on p.id = m.pantalla_id
         left join movimientos_lote mla on mla.movimiento_id = m.anula_movimiento_id
@@ -353,6 +373,8 @@ export class SelladorRepository {
       tipo: f.tipo,
       puntos: f.puntos,
       idAnonimo: f.id_anonimo,
+      deConexion: f.de_conexion,
+      idUnico: f.id_unico,
       retoNumero: f.reto_numero,
       pantallaNumero: f.pantalla_numero,
       qr: f.qr,

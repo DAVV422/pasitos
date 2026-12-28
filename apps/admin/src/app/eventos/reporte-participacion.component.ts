@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import {
   getAgrupadoVista,
+  formatConexionesReporte,
+  getConexionesReporte,
   getCuestionariosReporte,
   getDescripcionRetos,
   type DatosReporte,
@@ -86,6 +88,17 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
       </px-tarjeta>
     }
 
+    @if (conexiones().length > 0) {
+      <px-tarjeta data-testid="conexiones-reporte">
+        <h2 class="mb-2 text-destacado font-bold">Conexiones entre asistentes</h2>
+        @for (c of conexiones(); track $index) {
+          <p>
+            <b>{{ c.nombre }}</b>: {{ formatConexiones(c.conexiones) }}
+          </p>
+        }
+      </px-tarjeta>
+    }
+
     <px-tarjeta>
       <h2 class="mb-2 text-destacado font-bold">Fotos y grupos</h2>
       <p class="text-secundario">
@@ -115,6 +128,10 @@ export class ReporteParticipacionComponent {
   protected readonly descripcionRetos = computed(() => getDescripcionRetos(this.datos()));
   protected readonly cuestionarios = computed(() =>
     getCuestionariosReporte(this.datos().participacion.porReto),
+  );
+  protected readonly formatConexiones = formatConexionesReporte;
+  protected readonly conexiones = computed(() =>
+    getConexionesReporte(this.datos().participacion.porReto),
   );
   protected readonly porReto = computed(() => getBarrasReto(this.datos()));
   protected readonly porLugar = computed(() => {

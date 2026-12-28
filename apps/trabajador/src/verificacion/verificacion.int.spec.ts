@@ -292,7 +292,7 @@ describe('intervalo, evidencia y verificación', () => {
 
       const { repositorio } = entorno;
       const [lote] = await repositorio.listLotesConfirmados(eventoId);
-      expect(lote?.versionContenido).toBe(2);
+      expect(lote?.versionContenido).toBe(3);
       const { publicos } = await repositorio.transaction(async (tx) =>
         buildContenidoLote({
           eventoIdHash: new Uint8Array(32),
@@ -340,7 +340,7 @@ describe('intervalo, evidencia y verificación', () => {
       entorno.reloj.adelantar(6 * 60_000);
       expect(await entorno.sellador.processEvento(eventoId, { forzar: true })).toBe('al_dia');
       const confirmados = await entorno.repositorio.listLotesConfirmados(eventoId);
-      expect(confirmados.map((l) => l.versionContenido)).toEqual([1, 2]);
+      expect(confirmados.map((l) => l.versionContenido)).toEqual([1, 3]);
 
       const resultado = await new VerificacionService(entorno.repositorio).verifyEvento(
         eventoId,

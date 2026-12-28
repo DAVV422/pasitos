@@ -6,6 +6,7 @@ import {
   alertas,
   asistentes,
   canjes,
+  conexiones,
   operaciones,
   qrRegistro,
   eventos,
@@ -17,6 +18,7 @@ import {
   mesas,
   movimientos,
   pantallas,
+  personasEvento,
   preguntasFrecuentes,
   premios,
   retos,
@@ -300,6 +302,30 @@ export async function addMovimientoDePrueba(
   return id;
 }
 
+/** HU-M418: una conexión para V9 (`/conexiones/:id/anular`), entre dos personas nuevas. */
+export async function addConexionDePrueba(
+  base: BaseDePrueba,
+  evento: EventoDePrueba,
+): Promise<string> {
+  const { organizacionId, eventoId, retoId } = evento;
+  // El par va ordenado (`a < b`).
+  const [a, b] = [uuidv7(), uuidv7()].sort() as [string, string];
+  await base.sistema.db.insert(asistentes).values(
+    [a, b].map((id) => ({
+      id,
+      organizacionId,
+      eventoId,
+      nombre: 'Persona V9',
+      estado: 'registrado' as const,
+    })),
+  );
+  const id = uuidv7();
+  await base.sistema.db
+    .insert(conexiones)
+    .values({ id, organizacionId, eventoId, retoId, asistenteAId: a, asistenteBId: b });
+  return id;
+}
+
 export interface PersonaDePrueba {
   readonly usuarioId: string;
   readonly cookie: string;
@@ -414,6 +440,12 @@ export async function createRecursoDePrueba(
       await base.sistema.db
         .insert(lugares)
         .values({ id, organizacionId, eventoId, tipo: 'stand', nombre: 'Stand V9' });
+      return id;
+    // HU-M421.
+    case 'personas':
+      await base.sistema.db
+        .insert(personasEvento)
+        .values({ id, organizacionId, eventoId, nombre: 'Persona V9', aceptaAt: new Date() });
       return id;
     case 'sponsors':
       await base.sistema.db

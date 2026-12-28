@@ -7,6 +7,7 @@ import {
   miembrosEvento,
   outbox,
   pantallas,
+  personasEvento,
   preguntasFrecuentes,
   premios,
   retos,
@@ -335,6 +336,8 @@ export class ContenidoService {
       // T-M105: los retos y los premios del sponsor tampoco lo dejan borrar (la FK lo impide).
       await sumar('reto', retos, retos.sponsorId, retos.nombre);
       await sumar('premio', premios, premios.sponsorId, premios.nombre);
+      // HU-M421: ni una persona de esa organización.
+      await sumar('persona', personasEvento, personasEvento.sponsorId, personasEvento.nombre);
       // HU-M115: un financiador asignado a este sponsor tampoco deja borrarlo.
       const financiadores = await tx
         .select({ id: miembrosEvento.id })

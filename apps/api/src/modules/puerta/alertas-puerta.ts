@@ -115,6 +115,20 @@ export function describeAlerta(
     }
     case 'A13':
       return `${String(ctx.datos['personas'] ?? 'Varias')} personas con el mismo tipo de celular acertaron la palabra clave en los primeros 10 segundos: puede haber circulado antes`;
+    case 'A17': {
+      // HU-M418 §5.
+      if (ctx.datos['motivo'] === 'huella') {
+        return `${quien} y ${nombreDe('otroAsistenteId')} se conectaron con el mismo tipo de celular: puede ser una persona con dos cuentas`;
+      }
+      // HU-M420 §3.
+      if (ctx.datos['motivo'] === 'huella_persona') {
+        return `${quien} escaneó la entrada de una persona invitada con el mismo tipo de celular: puede ser una persona con dos cuentas`;
+      }
+      const cantidad = String(ctx.datos['cantidad'] ?? 'varias');
+      return ctx.datos['que'] === 'conexiones'
+        ? `${quien} completó ${cantidad} conexiones en un segundo: puede ser un QR compartido o un programa`
+        : `${quien} recibió ${cantidad} solicitudes de conexión en un segundo: puede ser un QR proyectado o compartido`;
+    }
     case 'foto_inapropiada':
       return `Una foto de ${quien} se marcó como inapropiada`;
     case 'no_fui_yo':

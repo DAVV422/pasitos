@@ -111,4 +111,52 @@ describe('página pública del evento (HU-406)', () => {
       '/reporte/abc',
     );
   });
+
+  it('HU-M421: las personas por papel y la agenda enlaza a su ficha, sin repetir el ancla', async () => {
+    const [charla] = EVENTO.agenda;
+    if (!charla) throw new Error('Falta la charla');
+    const { pagina } = await render({
+      ...EVENTO,
+      agenda: [
+        { ...charla, expositor: 'Ana Rojas', personas: [{ nombre: 'Ana Rojas', posicion: 0 }] },
+      ],
+      personas: [
+        {
+          nombre: 'Ana Rojas',
+          cargo: 'CTO',
+          descripcion: 'Diez años en datos.',
+          foto: null,
+          enlace: null,
+          organizacion: null,
+          papeles: [
+            { papel: 'speaker', etiqueta: null },
+            { papel: 'jurado', etiqueta: 'Jurado de innovación' },
+          ],
+        },
+      ],
+    });
+    const seccion = pagina.querySelector('[aria-labelledby="titulo-personas"]');
+    expect([...(seccion?.querySelectorAll('h3') ?? [])].map((h) => h.textContent)).toEqual([
+      'Speakers',
+      'Jurado',
+    ]);
+    expect(seccion?.textContent).toContain('Jurado de innovación · CTO');
+    expect(pagina.querySelectorAll('#persona-0')).toHaveLength(1);
+    expect(pagina.querySelector('[href$="#persona-0"]')?.getAttribute('href')).toBe(
+      '/eventos/feria-ejemplo#persona-0',
+    );
+  });
+
+  it('HU-M421: con la sección apagada, la agenda nombra sin enlace', async () => {
+    const [charla] = EVENTO.agenda;
+    if (!charla) throw new Error('Falta la charla');
+    const { pagina } = await render({
+      ...EVENTO,
+      agenda: [{ ...charla, expositor: 'Ana Rojas', personas: [] }],
+      personas: [],
+    });
+    expect(pagina.textContent).toContain('Ana Rojas · Sala A');
+    expect(pagina.querySelector('#titulo-personas')).toBeNull();
+    expect(pagina.querySelector('[href*="#persona-"]')).toBeNull();
+  });
 });

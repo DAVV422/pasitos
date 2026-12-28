@@ -11,12 +11,19 @@ import {
   type Db,
 } from '@pasitos/db';
 import { uuidv7 } from 'uuidv7';
+import { deleteConexiones } from './borrar-conexiones';
+import { deleteEscaneos } from './borrar-escaneos';
 
 export interface ResultadoBorrado {
   readonly evento: string;
   /** Los cuestionarios que había respondido. */
   readonly retos: readonly string[];
   readonly respuestas: number;
+  /** HU-M418 §6: con quién se conectó, y las solicitudes. */
+  readonly conexiones: number;
+  readonly solicitudes: number;
+  /** HU-M420 §4: a qué mentores o speakers escaneó. */
+  readonly escaneos: number;
   readonly borrado: boolean;
 }
 
@@ -68,13 +75,19 @@ export class BorrarRespuestasService {
               .select()
               .from(respuestasCuestionario)
               .where(inArray(respuestasCuestionario.intentoId, ids));
+      const deConexiones = await deleteConexiones(tx, persona, datos.confirmar);
+      const escaneos = await deleteEscaneos(tx, persona, datos.confirmar);
       const resultado = {
+        ...deConexiones,
+        escaneos,
         evento: persona.evento,
         retos: [...new Set(intentos.map((i) => i.reto))],
         respuestas: respuestas.length,
-        borrado: datos.confirmar && ids.length > 0,
+        borrado:
+          datos.confirmar &&
+          ids.length + deConexiones.conexiones + deConexiones.solicitudes + escaneos > 0,
       };
-      if (!resultado.borrado) return resultado;
+      if (!resultado.borrado || ids.length === 0) return resultado;
 
       for (const { intento } of intentos) {
         const suyas = respuestas.filter((r) => r.intentoId === intento.id);

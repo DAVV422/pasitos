@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { chmod, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join, normalize, resolve, sep } from 'node:path';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { archivos, withOrganizacion, type Db } from '@pasitos/db';
 import {
   AppError,
@@ -244,6 +244,23 @@ export class ArchivosService {
         .set({ reemplazadoAt: this.reloj.now() })
         .where(eq(archivos.id, anteriorId)),
     );
+  }
+
+  /** Borra una imagen del disco, no solo la reemplaza: es la foto de una persona (HU-M421 §5). */
+  async deleteImagen(contexto: ContextoEvento, id: string | null): Promise<void> {
+    if (!id) return;
+    const [borrado] = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
+      tx
+        .update(archivos)
+        .set({ estado: 'borrado', variantes: null, reemplazadoAt: this.reloj.now() })
+        .where(and(eq(archivos.id, id), eq(archivos.eventoId, contexto.eventoId)))
+        .returning({ id: archivos.id }),
+    );
+    if (!borrado) return;
+    await rm(join(this.archivosDir, 'eventos', contexto.organizacionId, contexto.eventoId, id), {
+      recursive: true,
+      force: true,
+    });
   }
 
   /** Un archivo aprobado de este evento y de ese propósito, o VALIDACION en el campo. */

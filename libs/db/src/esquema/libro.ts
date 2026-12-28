@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
-import type { EnlaceReto, FiltroRuta, TipoReglaRuta, VarianteCuestionario } from '@pasitos/dominio';
+import type {
+  ConQuienConectar,
+  EnlaceReto,
+  FiltroRuta,
+  FormaPuntosConexion,
+  TipoReglaRuta,
+  VarianteCuestionario,
+} from '@pasitos/dominio';
 import {
   bigint,
   boolean,
@@ -188,6 +195,12 @@ export const retos = pgTable(
     encuestaCerradaAt: timestamp('encuesta_cerrada_at', { withTimezone: true }),
     // Sube con cada cambio de palabras o preguntas (T-M406): dos personas no se pisan.
     versionCuestionario: integer('version_cuestionario').notNull().default(0),
+    // HU-M418 y HU-M419: las conexiones. Los pares, en conexiones.ts.
+    formaPuntos: text('forma_puntos').$type<FormaPuntosConexion>(),
+    metaConexiones: integer('meta_conexiones'),
+    conQuien: text('con_quien').$type<ConQuienConectar>(),
+    grupoOrigenId: uuid('grupo_origen_id').references((): AnyPgColumn => grupos.id),
+    grupoDestinoId: uuid('grupo_destino_id').references((): AnyPgColumn => grupos.id),
     createdBy: uuid('created_by'),
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
@@ -196,7 +209,7 @@ export const retos = pgTable(
     unique('retos_numero').on(t.eventoId, t.numero),
     check(
       'retos_tipo',
-      sql`${t.tipo} in ('qr', 'otorgado', 'verificacion_ci', 'foto', 'ruta', 'cuestionario')`,
+      sql`${t.tipo} in ('qr', 'otorgado', 'verificacion_ci', 'foto', 'ruta', 'cuestionario', 'conexion', 'persona')`,
     ),
     check('retos_autorizacion_uso', sql`${t.autorizacionUso} in ('opcional', 'requerida')`),
     check('retos_intentos_max', sql`${t.intentosMax} between 1 and 10`),
@@ -258,6 +271,18 @@ export const retos = pgTable(
       sql`${t.tiempoLimiteSegundos} is null or ${t.tiempoLimiteSegundos} between 30 and 900`,
     ),
     check('retos_mostrar_correctas', sql`${t.mostrarCorrectas} in ('nunca', 'al_cerrar_el_reto')`),
+    check(
+      'retos_conexion',
+      sql`(${t.tipo} = 'conexion') = (${t.formaPuntos} is not null) and (${t.tipo} = 'conexion') = (${t.metaConexiones} is not null) and (${t.tipo} = 'conexion') = (${t.conQuien} is not null)`,
+    ),
+    check(
+      'retos_forma_puntos',
+      sql`${t.formaPuntos} is null or (${t.formaPuntos} = 'por_conexion' and ${t.metaConexiones} between 1 and 10) or (${t.formaPuntos} = 'al_completar' and ${t.metaConexiones} between 1 and 50)`,
+    ),
+    check(
+      'retos_con_quien',
+      sql`${t.conQuien} is null or ${t.conQuien} in ('cualquiera', 'fuera_de_mi_grupo') or (${t.conQuien} = 'de_otro_grupo' and ${t.grupoOrigenId} is not null and ${t.grupoDestinoId} is not null and ${t.grupoOrigenId} <> ${t.grupoDestinoId})`,
+    ),
     check('retos_oculto', sql`not ${t.oculto} or ${t.tipo} <> 'ruta'`),
     index('retos_rutas_activas')
       .on(t.eventoId)
@@ -481,7 +506,7 @@ export const lotes = pgTable(
     unique('lotes_numero').on(t.eventoId, t.numero),
     check('lotes_estado', sql`${t.estado} in ('armado', 'enviado', 'confirmado', 'rechazado')`),
     check('lotes_numero_positivo', sql`${t.numero} >= 1`),
-    check('lotes_version_contenido', sql`${t.versionContenido} in (1, 2)`),
+    check('lotes_version_contenido', sql`${t.versionContenido} in (1, 2, 3)`),
     check(
       'lotes_hashes',
       sql`octet_length(${t.huellaAnterior}) = 32 and octet_length(${t.raiz}) = 32 and octet_length(${t.huella}) = 32`,

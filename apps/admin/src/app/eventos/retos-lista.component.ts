@@ -138,6 +138,15 @@ const SIN_SPONSOR = 'sin';
                   Progreso
                 </button>
               }
+              @if (reto.tipo === 'conexion') {
+                <button
+                  type="button"
+                  data-testid="ver-conexiones"
+                  (click)="verConexiones.emit(reto)"
+                >
+                  Conexiones
+                </button>
+              }
               @if (reto.tipo === 'cuestionario') {
                 <button
                   type="button"
@@ -230,6 +239,7 @@ export class RetosListaComponent {
   readonly verComoAsistente = output<RetoPanel>();
   readonly cambiarActivo = output<RetoPanel>();
   readonly listaSorteo = output<RetoPanel>();
+  readonly verConexiones = output<RetoPanel>();
   readonly verProgreso = output<RetoPanel>();
   readonly editarContenido = output<RetoPanel>();
   readonly verResultados = output<RetoPanel>();

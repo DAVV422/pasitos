@@ -25,7 +25,20 @@ import { ReclamoService } from './reclamo.service';
             <p class="text-points font-display text-display font-extrabold" data-testid="ganados">
               +{{ g.puntos }}
             </p>
-            <p class="text-seccion font-bold">{{ g.reto.nombre }}</p>
+            @if (g.persona; as p) {
+              <!-- HU-M420 -->
+              <p class="text-seccion font-bold" data-testid="conociste">
+                ¡Conociste a {{ p.nombre }}!
+              </p>
+              <p>
+                {{ g.reto.nombre }}
+                @if ((g.cuantas ?? 1) > 1) {
+                  · llevas {{ g.hechas }} de {{ g.cuantas }}
+                }
+              </p>
+            } @else {
+              <p class="text-seccion font-bold">{{ g.reto.nombre }}</p>
+            }
             <p class="text-muted">
               Ahora tienes <b class="text-text">{{ g.saldo }}</b>
               {{ sesion.estado()?.evento?.nombrePuntos ?? 'puntos' }}.
@@ -34,6 +47,25 @@ import { ReclamoService } from './reclamo.service';
               Escanear otro
             </button>
             <a pxBoton="secundario" [bloque]="true" routerLink="/inicio">Volver a Inicio</a>
+          </section>
+        }
+      }
+      @case ('elegir') {
+        @if (eleccion(); as e) {
+          <!-- HU-M420 -->
+          <section class="flex flex-col gap-3 pt-6" data-testid="elegir-reto">
+            <h1 class="text-titulo font-extrabold">¿Para qué reto?</h1>
+            <p class="text-muted">{{ e.persona.nombre }} está en más de uno. Elige cuál sumar.</p>
+            @for (r of e.retos; track r.id) {
+              <button
+                pxBoton="secundario"
+                type="button"
+                class="min-h-14 whitespace-normal"
+                (click)="reclamos.chooseReto(e.prueba, r.id)"
+              >
+                {{ r.nombre }} · +{{ r.puntos }}
+              </button>
+            }
           </section>
         }
       }
@@ -50,7 +82,7 @@ import { ReclamoService } from './reclamo.service';
               pxBoton="secundario"
               type="button"
               class="min-h-14 whitespace-normal"
-              (click)="reclamos.claimFueraDeOrden(f.prueba)"
+              (click)="reclamos.claimFueraDeOrden(f.prueba, f.dePersona)"
             >
               Aceptar los puntos y perder la ruta
             </button>
@@ -90,6 +122,11 @@ export class ResultadoReclamoComponent {
   protected fueraDeOrden() {
     const r = this.reclamos.resultado();
     return r?.tipo === 'fuera_de_orden' ? r : null;
+  }
+
+  protected eleccion() {
+    const r = this.reclamos.resultado();
+    return r?.tipo === 'elegir' ? r.eleccion : null;
   }
 
   protected follow(): void {

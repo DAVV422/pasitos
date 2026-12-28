@@ -4,6 +4,7 @@ import { ErrorApi } from '@pasitos/web-core';
 import { Router } from '@angular/router';
 import {
   AsistenteApi,
+  type ElegirRetoPersona,
   type ReclamoAceptado,
   type RetoDesbloqueado,
 } from '../asistente-api.service';
@@ -15,7 +16,14 @@ export type ResultadoReclamo =
   | { readonly tipo: 'verificando' }
   | { readonly tipo: 'ganado'; readonly reclamo: ReclamoAceptado }
   /** T-M403 §6: decide la persona; todavía no se gastó nada. */
-  | { readonly tipo: 'fuera_de_orden'; readonly mensaje: string; readonly prueba: string }
+  | {
+      readonly tipo: 'fuera_de_orden';
+      readonly mensaje: string;
+      readonly prueba: string;
+      readonly dePersona: boolean;
+    }
+  /** HU-M420: está en varios retos. */
+  | { readonly tipo: 'elegir'; readonly eleccion: ElegirRetoPersona }
   | {
       readonly tipo: 'error';
       readonly codigo: string;
@@ -52,32 +60,58 @@ export class ReclamoService {
   private ultimo = { qr: '', at: 0 };
 
   claim(qr: string): Promise<void> {
+    if (this.isRepetido(qr)) return Promise.resolve();
+    return this.send((clave) => this.api.claim(qr, clave));
+  }
+
+  /** HU-M420: la entrada de un mentor o una speaker. */
+  scanPersona(qr: string): Promise<void> {
+    if (this.isRepetido(qr)) return Promise.resolve();
+    return this.send((clave) => this.api.scanPersona({ qr }, clave), 'persona');
+  }
+
+  /** Cuál de sus retos. Vale 2 minutos, aunque el QR ya haya cambiado. */
+  chooseReto(prueba: string, retoId: string): Promise<void> {
+    return this.send((clave) => this.api.scanPersona({ prueba, retoId }, clave), 'persona');
+  }
+
+  private isRepetido(qr: string): boolean {
     const ahora = Date.now();
-    if (qr === this.ultimo.qr && ahora - this.ultimo.at < REPETIDO_MS) return Promise.resolve();
+    if (qr === this.ultimo.qr && ahora - this.ultimo.at < REPETIDO_MS) return true;
     this.ultimo = { qr, at: ahora };
     navigator.vibrate?.(60);
-    return this.send((clave) => this.api.claim(qr, clave));
+    return false;
   }
 
   /** HU-M403: el código que se ve debajo del QR. Volver a escribirlo es a propósito: se envía. */
   claimConCodigo(codigo: string): Promise<void> {
-    return this.send((clave) => this.api.claimConCodigo(codigo, clave), true);
+    return this.send((clave) => this.api.claimConCodigo(codigo, clave), 'codigo');
   }
 
   /** Acepta los puntos y pierde la ruta. Vale 2 minutos, aunque el QR ya haya cambiado. */
-  claimFueraDeOrden(prueba: string): Promise<void> {
+  claimFueraDeOrden(prueba: string, dePersona = false): Promise<void> {
+    if (dePersona) {
+      return this.send(
+        (clave) => this.api.scanPersona({ prueba, aceptaPerderRuta: true }, clave),
+        'persona',
+      );
+    }
     return this.send((clave) => this.api.claimFueraDeOrden(prueba, clave));
   }
 
   private async send(
-    enviar: (clave: string) => Promise<ReclamoAceptado | RetoDesbloqueado>,
-    escrito = false,
+    enviar: (clave: string) => Promise<ReclamoAceptado | RetoDesbloqueado | ElegirRetoPersona>,
+    origen: 'qr' | 'codigo' | 'persona' = 'qr',
   ): Promise<void> {
     this.resultado.set({ tipo: 'verificando' });
     const clave = crypto.randomUUID();
     for (let intento = 0; ; intento++) {
       try {
         const reclamo = await enviar(clave);
+        if (reclamo.tipo === 'elegir') {
+          this.resultado.set({ tipo: 'elegir', eleccion: reclamo });
+          return;
+        }
         if (reclamo.tipo === 'desbloqueo') {
           // T-M405: abre el reto. Uno oculto recién llega con el estado nuevo.
           await this.sesion.refresh();
@@ -101,7 +135,7 @@ export class ReclamoService {
         if (error instanceof ErrorApi && error.code === 'ASISTENTE_SACADO') {
           void this.sesion.refresh();
         }
-        this.resultado.set(this.toError(error, escrito));
+        this.resultado.set(this.toError(error, origen));
         return;
       }
     }
@@ -112,7 +146,7 @@ export class ReclamoService {
   }
 
   /** Los mensajes de Flujos §5.3. */
-  private toError(error: unknown, escrito: boolean): ResultadoReclamo {
+  private toError(error: unknown, origen: 'qr' | 'codigo' | 'persona'): ResultadoReclamo {
     if (!(error instanceof ErrorApi)) {
       return {
         tipo: 'error',
@@ -135,6 +169,7 @@ export class ReclamoService {
         return {
           tipo: 'fuera_de_orden',
           prueba,
+          dePersona: origen === 'persona',
           mensaje: describeFueraDeOrden(
             Number(puntos),
             this.sesion.estado()?.evento.nombrePuntos ?? 'puntos',
@@ -144,13 +179,17 @@ export class ReclamoService {
       }
       case 'QR_VENCIDO':
         // HU-M401: bajo demanda, la pantalla ya no muestra ninguno; el servidor dice qué hacer.
-        if (error.meta['bajoDemanda'] === true) return conAccion(error.detail, 'escanear');
+        if (error.meta['bajoDemanda'] === true || origen === 'persona')
+          return conAccion(error.detail, 'escanear');
         return conAccion(
-          escrito
+          origen === 'codigo'
             ? 'El código cambió. Escribe el que se ve ahora en la pantalla.'
             : 'El código cambió. Escanéalo de nuevo.',
           'escanear',
         );
+      // HU-M420: escanear otra vez a la misma persona no cambia nada.
+      case 'PERSONA_YA_ESCANEADA':
+        return conAccion(CATALOGO_ERRORES.PERSONA_YA_ESCANEADA.mensaje);
       case 'RETO_YA_COMPLETADO': {
         const a = hora('completadoAt');
         return conAccion(a ? `Ya completaste este reto a las ${a}.` : 'Ya completaste este reto.');

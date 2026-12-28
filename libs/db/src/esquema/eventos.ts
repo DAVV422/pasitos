@@ -43,6 +43,10 @@ export const eventos = pgTable(
     llaveEntradas: bytea('llave_entradas')
       .notNull()
       .default(sql`sha256((gen_random_uuid()::text || gen_random_uuid()::text)::bytea)`),
+    // HU-M418: la llave del QR de *Conectar*. Otra que la de entradas: un QR no sirve para lo otro.
+    llaveConexiones: bytea('llave_conexiones')
+      .notNull()
+      .default(sql`sha256((gen_random_uuid()::text || gen_random_uuid()::text)::bytea)`),
     // HU-205: ciclo de vida.
     publicadoAt: timestamp('publicado_at', { withTimezone: true }),
     publicadoPor: uuid('publicado_por'),

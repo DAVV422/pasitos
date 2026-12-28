@@ -7,6 +7,7 @@ import {
   IconoComponent,
   RetoDescripcionComponent,
 } from '@pasitos/ui';
+import type { ConexionApp } from '../asistente-api.service';
 import { formatDiaYHora, formatHora } from '../formato';
 import { getComoSeCompleta, getMotivoSinAccion, getRetosVista } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
@@ -65,7 +66,7 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
       }
       <!-- HU-M303: una sola acción, y solo si todavía se puede hacer. -->
       @if (r.estadoPersona.estado === 'disponible' && r.tipo !== 'cuestionario') {
-        @if (hasQr(r)) {
+        @if (hasQr(r) || r.tipo === 'persona') {
           @if (motivo(); as texto) {
             <div class="flex flex-col gap-1.5">
               <!-- Igual lleva a Escanear, como la barra: allí se explica. -->
@@ -86,6 +87,10 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
               <px-icono nombre="scan" [tamano]="22" />Escanear código QR
             </a>
           }
+        } @else if (r.tipo === 'conexion') {
+          <a pxBoton routerLink="/conectar" class="min-h-14 whitespace-normal">
+            <px-icono nombre="users" [tamano]="22" />Conectar
+          </a>
         } @else if (r.tipo === 'verificacion_ci') {
           <a pxBoton routerLink="/cuenta" class="min-h-14 whitespace-normal">
             <px-icono nombre="ticket" [tamano]="22" />Ver mi entrada
@@ -105,6 +110,35 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
           <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>
           <dd>{{ como() }}</dd>
         </div>
+        @if (r.conexion; as c) {
+          <div>
+            <dt class="text-muted text-secundario font-bold uppercase">Con quién</dt>
+            <dd data-testid="con-quien">{{ conQuien(c) }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted text-secundario font-bold uppercase">Tu avance</dt>
+            <dd>{{ r.estadoPersona.conexion?.hechas ?? 0 }} de {{ c.meta }} conexiones</dd>
+          </div>
+        }
+        @if (r.persona; as p) {
+          <!-- HU-M420 -->
+          <div>
+            <dt class="text-muted text-secundario font-bold uppercase">A quién</dt>
+            <dd class="flex flex-col" data-testid="a-quien">
+              @for (persona of p.personas; track persona.id) {
+                <a [routerLink]="['/personas', persona.id]" class="font-semibold underline">{{
+                  persona.nombre
+                }}</a>
+              }
+            </dd>
+          </div>
+          @if (p.cuantas > 1) {
+            <div>
+              <dt class="text-muted text-secundario font-bold uppercase">Tu avance</dt>
+              <dd>{{ r.estadoPersona.completadas }} de {{ p.cuantas }} personas</dd>
+            </div>
+          }
+        }
         @if (r.lugar) {
           <div>
             <dt class="text-muted text-secundario font-bold uppercase">Dónde</dt>
@@ -192,6 +226,14 @@ export class RetoDetallePage {
   protected readonly puedeSubirFoto = computed(
     () => this.sesion.estado()?.evento.estado === 'en_curso',
   );
+
+  /** HU-M419. */
+  protected conQuien({ conQuien, grupos }: ConexionApp): string {
+    if (conQuien === 'de_otro_grupo') return `Entre ${grupos.join(' y ')}`;
+    return conQuien === 'fuera_de_mi_grupo'
+      ? 'Con alguien que no sea de tu grupo'
+      : 'Con cualquier persona del evento';
+  }
 
   protected hora(fecha: string, zona: string): string {
     return formatHora(fecha, zona);

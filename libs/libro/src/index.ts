@@ -8,5 +8,6 @@ export * from './cierre';
 export * from './reporte';
 export * from './reporte-sponsor';
 export * from './reporte-cuestionarios';
+export * from './reporte-conexiones';
 export * from './reporte-operacion';
 export * from './resumen-en-vivo';

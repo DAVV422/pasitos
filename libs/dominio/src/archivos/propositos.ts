@@ -37,6 +37,14 @@ export const PROPOSITOS_ARCHIVO = {
     subible: true,
     texto: 'Logo del sponsor',
   },
+  /** HU-M421: se borra al cambiarla y al borrar la ficha. */
+  foto_persona: {
+    tipo: 'imagen',
+    maxBytes: 5 * MB,
+    maxLado: 4_000,
+    subible: true,
+    texto: 'Foto de la persona',
+  },
   imagen_premio: {
     tipo: 'imagen',
     maxBytes: 2 * MB,

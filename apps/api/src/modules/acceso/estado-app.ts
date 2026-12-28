@@ -24,6 +24,7 @@ import { RutasService } from '@pasitos/libro';
 import { listGruposDe, whereParaLaPersona } from '../grupos/grupos-de';
 import { listRetosApp, seActivoAlgunaVez, type RetoApp } from './evento-app';
 import { getRutasApp, type ProgresoRutaApp } from './rutas-app';
+import { countHechas } from '../conexiones/avances';
 import { getCuestionariosApp, type CuestionarioEstadoApp } from './cuestionarios-app';
 
 /**
@@ -93,6 +94,8 @@ export interface EstadoRetoApp {
   readonly ruta?: ProgresoRutaApp;
   /** HU-M407 a HU-M409. */
   readonly cuestionario?: CuestionarioEstadoApp;
+  /** HU-M418: *3 de 5*. */
+  readonly conexion?: { readonly hechas: number; readonly meta: number };
 }
 
 export interface StockPremioApp {
@@ -206,6 +209,7 @@ export async function getEstadoApp(
         disponibleHasta: retos.disponibleHasta,
         oculto: retos.oculto,
         variante: retos.varianteCuestionario,
+        metaConexiones: retos.metaConexiones,
         esperaEntreIntentosSegundos: retos.esperaEntreIntentosSegundos,
         aperturaClave: retos.aperturaClave,
         claveAbiertaHasta: retos.claveAbiertaHasta,
@@ -282,6 +286,12 @@ export async function getEstadoApp(
     filasRetos.filter((r) => r.variante !== null),
     fila.eventoEstado,
     ahora,
+  );
+
+  const hechas = await countHechas(
+    tx,
+    asistenteId,
+    filasRetos.filter((r) => r.tipo === 'conexion').map((r) => r.id),
   );
 
   // T-M403: sin rutas ni retos ocultos no se consulta nada más.
@@ -367,6 +377,9 @@ export async function getEstadoApp(
           : {}),
         ...(ruta ? { ruta } : {}),
         ...(cuestionario ? { cuestionario } : {}),
+        ...(reto.metaConexiones !== null
+          ? { conexion: { hechas: hechas.get(reto.id) ?? 0, meta: reto.metaConexiones } }
+          : {}),
       };
     }),
     premios: filasPremios.map((premio) => {

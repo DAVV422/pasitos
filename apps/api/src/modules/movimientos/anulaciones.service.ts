@@ -29,6 +29,11 @@ export class AnulacionesService {
 
   constructor(private readonly libro: LibroService) {}
 
+  /** Los saldos de varias personas, siempre por id ascendente (HU-M418: anular una conexión). */
+  async lockSaldos(tx: Tx, asistenteIds: readonly string[]): Promise<void> {
+    for (const id of [...new Set(asistenteIds)].sort()) await this.libro.lockSaldo(tx, id);
+  }
+
   async cancelMovimiento(
     tx: Tx,
     datos: {

@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type FilaContenido, type RetoPanel } from './eventos-api.service';
 import { GruposApi } from './grupos-api.service';
+import { PersonasApi } from './personas-api.service';
 import { RetosPage } from './retos.page';
 
 function buildReto(id: string, nombre: string, sponsorId: string | null = null): RetoPanel {
@@ -66,6 +67,7 @@ describe('Retos con su sponsor (HU-M116)', () => {
           },
         },
         { provide: GruposApi, useValue: { list: async () => [] } },
+        { provide: PersonasApi, useValue: { list: async () => [] } },
         {
           provide: EventoActualService,
           useValue: {

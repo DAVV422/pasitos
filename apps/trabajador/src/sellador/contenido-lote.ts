@@ -14,8 +14,25 @@ export interface ContenidoLote {
  * Con qué formato se arma el contenido (T-M401). La 1 omitía el QR firmado, porque buscaba otros
  * nombres; ya está en Stellar, así que esos lotes se rearman igual para verificarlos. **Cambiar lo que
  * se publica pide una versión nueva**, nunca tocar una vieja.
+ *
+ * La 3 (HU-M418 §7) no deja deducir quién se conectó con quién: en los movimientos de una conexión, el
+ * asistente es un identificador de un solo uso, la hora se redondea y van al final del lote.
  */
-export const VERSION_CONTENIDO_LOTE = 2;
+export const VERSION_CONTENIDO_LOTE = 3;
+
+const PERIODO_CONEXION_MS = 5 * 60 * 1000;
+
+/**
+ * El orden en que se numeran los movimientos de un lote nuevo. Los de conexiones van al final, por su
+ * identificador de un solo uso: quedar al lado de otro movimiento diría de quién son. Un lote ya
+ * armado conserva sus números.
+ */
+export function sortParaLote<T extends MovimientoParaLote>(movimientos: readonly T[]): T[] {
+  return [
+    ...movimientos.filter((m) => !m.deConexion),
+    ...movimientos.filter((m) => m.deConexion).sort((a, b) => Buffer.compare(a.idUnico, b.idUnico)),
+  ];
+}
 
 /**
  * Lo que se publica de un movimiento (Contrato §4.1, HU-102 §2). Sin datos personales:
@@ -29,12 +46,18 @@ export function toMovimientoPublico(
   version: number,
 ): MovimientoPublico {
   const tipo = movimiento.tipo as TipoMovimiento;
+  const reservado = version >= 3 && movimiento.deConexion;
+  const hora = reservado
+    ? new Date(
+        Math.floor(movimiento.createdAt.getTime() / PERIODO_CONEXION_MS) * PERIODO_CONEXION_MS,
+      )
+    : movimiento.createdAt;
   const publico: Record<string, unknown> = {
     n,
     tipo,
-    asistente: toHex(movimiento.idAnonimo),
+    asistente: toHex(reservado ? movimiento.idUnico : movimiento.idAnonimo),
     puntos: movimiento.puntos,
-    hora: formatHoraPublica(movimiento.createdAt),
+    hora: formatHoraPublica(hora),
   };
   if (movimiento.retoNumero !== null) publico['reto'] = movimiento.retoNumero;
   if (movimiento.pantallaNumero !== null) publico['pantalla'] = movimiento.pantallaNumero;

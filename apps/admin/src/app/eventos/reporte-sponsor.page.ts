@@ -11,6 +11,8 @@ import {
   canDo,
   formatComparacionSponsor,
   formatRutaSponsor,
+  formatConexionesReporte,
+  getConexionesReporte,
   getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
@@ -163,6 +165,17 @@ interface BarraSimple {
                 <px-resultado-cuestionario [nombre]="c.nombre" [cuestionario]="c.cuestionario" />
               }
             </div>
+          </px-tarjeta>
+        }
+
+        @if (conexiones().length > 0) {
+          <px-tarjeta data-testid="conexiones-reporte">
+            <h2 class="mb-2 text-destacado font-bold">Conexiones entre asistentes</h2>
+            @for (c of conexiones(); track $index) {
+              <p>
+                <b>{{ c.nombre }}</b>: {{ formatConexiones(c.conexiones) }}
+              </p>
+            }
           </px-tarjeta>
         }
 
@@ -343,6 +356,11 @@ export class ReporteSponsorPage implements OnInit {
     const comp = this.reporte()?.datos.comparacion;
     return comp ? formatComparacionSponsor(comp) : null;
   });
+
+  protected readonly formatConexiones = formatConexionesReporte;
+  protected readonly conexiones = computed(() =>
+    getConexionesReporte(this.reporte()?.datos.porReto ?? []),
+  );
 
   protected readonly barrasReto = computed<BarraSimple[]>(() => {
     const d = this.reporte()?.datos;

@@ -6,7 +6,12 @@ import {
   ErrorApi,
   type ConexionEnVivo,
 } from '@pasitos/web-core';
-import { AsistenteApi, type EstadoApp, type EventoApp } from './asistente-api.service';
+import {
+  AsistenteApi,
+  type EstadoApp,
+  type EventoApp,
+  type SolicitudRecibida,
+} from './asistente-api.service';
 import { clearCopias, loadCopia, saveCopia } from './copia-local';
 
 /** Cómo se anuló este celular (`DISPOSITIVO_NO_VINCULADO`), para la pantalla de *anulado*. */
@@ -44,6 +49,10 @@ const AVISOS = [
   'cuestionario.cambiado',
   // HU-M409: se sumaron cupos a una encuesta que ya respondió.
   'encuesta.cupo',
+  // HU-M418: le piden conectarse, le aceptaron o el equipo anuló una conexión.
+  'conexion.solicitada',
+  'conexion.aceptada',
+  'conexion.anulada',
 ] as const;
 
 const RUTAS_VISTAS = 'rutas-vistas';
@@ -74,6 +83,12 @@ export class SesionAsistente {
   readonly bienvenida = signal<string | null>(null);
   /** El último aviso del organizador (P2; si llega, se muestra). */
   readonly aviso = signal<string | null>(null);
+
+  /** HU-M418: las que le pidieron conectarse y todavía puede contestar. */
+  readonly solicitudes = signal<readonly SolicitudRecibida[]>([]);
+  /** La última solicitud suya que le aceptaron. */
+  readonly conexionAceptada = signal<string | null>(null);
+  private proximaSolicitud: ReturnType<typeof setTimeout> | undefined;
 
   /** HU-M405: las rutas recién completadas, para el aviso en cualquier pantalla. */
   readonly rutasCompletadas = signal<
@@ -190,6 +205,26 @@ export class SesionAsistente {
     }
   }
 
+  /** Las solicitudes por contestar. Vencen solas: se vuelven a pedir cuando vence la primera. */
+  async loadSolicitudes(): Promise<void> {
+    clearTimeout(this.proximaSolicitud);
+    const lista = await this.api.listSolicitudesConexion().catch(() => null);
+    if (!lista) return;
+    this.solicitudes.set(lista);
+    if (lista.length === 0) return;
+    const primera = Math.min(...lista.map((s) => s.segundosRestantes));
+    clearTimeout(this.proximaSolicitud);
+    this.proximaSolicitud = setTimeout(
+      () => void this.loadSolicitudes(),
+      Math.max(1, primera + 1) * 1_000,
+    );
+  }
+
+  /** Solo si el evento tiene un reto de conexión. */
+  private loadSolicitudesSiHay(): void {
+    if (this.estado()?.retos.some((r) => r.conexion)) void this.loadSolicitudes();
+  }
+
   /**
    * Los avisos en vivo de toda la app (T-301) y, si el canal no está abierto, un pedido cada
    * 60 s. Al volver a la pestaña, el estado se vuelve a pedir (el navegador revalida el `ETag`).
@@ -251,6 +286,21 @@ export class SesionAsistente {
         texto: `Se sumaron cupos: +${puntos} por responder la encuesta`,
       });
     });
+    conexion.on('conexion.solicitada', () => void this.loadSolicitudes());
+    conexion.on('conexion.aceptada', (aviso) => {
+      const id = (aviso.datos as { solicitudId?: unknown } | null)?.solicitudId;
+      if (typeof id === 'string') this.conexionAceptada.set(id);
+    });
+    conexion.on('conexion.anulada', (aviso) => {
+      const puntos = (aviso.datos as { descontados?: unknown } | null)?.descontados;
+      this.avisoFoto.set({
+        variante: 'advertencia',
+        texto:
+          typeof puntos === 'number' && puntos > 0
+            ? `El equipo anuló una de tus conexiones: −${puntos} ${this.estado()?.evento.nombrePuntos ?? 'puntos'}`
+            : 'El equipo anuló una de tus conexiones.',
+      });
+    });
     conexion.on('aviso.publicado', (aviso) => {
       const texto = (aviso.datos as { texto?: unknown } | null)?.texto;
       if (typeof texto === 'string') this.aviso.set(texto);
@@ -266,22 +316,25 @@ export class SesionAsistente {
       'asistente.readmitido',
       'ruta.completada',
       'encuesta.cupo',
+      'conexion.aceptada',
+      'conexion.anulada',
       'reiniciar',
     ]) {
       conexion.on(tipo, () => void this.refresh());
     }
     this.sondeo = setInterval(() => {
       if (conexion.estado() !== 'abierta' && document.visibilityState === 'visible') {
-        void this.refresh();
+        void this.refresh().then(() => this.loadSolicitudesSiHay());
       }
     }, SIN_EN_VIVO_MS);
+    this.loadSolicitudesSiHay();
     document.addEventListener('visibilitychange', this.alVolver);
     addEventListener('online', this.alVolver);
   }
 
   private readonly alVolver = (): void => {
     if (document.visibilityState === 'visible') {
-      void this.refresh();
+      void this.refresh().then(() => this.loadSolicitudesSiHay());
       // Si el canal en vivo estuvo cerrado, se pudo perder un `contenido.actualizado`. Con el
       // `ETag`, si nada cambió, la respuesta es un `304` sin cuerpo.
       if (this.evento()) void this.loadEvento();
@@ -301,6 +354,8 @@ export class SesionAsistente {
     this.conexion = null;
     if (this.sondeo) clearInterval(this.sondeo);
     this.sondeo = null;
+    clearTimeout(this.proximaSolicitud);
+    this.solicitudes.set([]);
     document.removeEventListener('visibilitychange', this.alVolver);
     removeEventListener('online', this.alVolver);
     this.estado.set(null);

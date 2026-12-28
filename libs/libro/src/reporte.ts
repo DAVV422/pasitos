@@ -11,6 +11,7 @@ import {
   type StellarReporte,
   type TramoReporte,
 } from '@pasitos/dominio';
+import { buildConexionesReporte } from './reporte-conexiones';
 import { buildCuestionariosReporte } from './reporte-cuestionarios';
 
 /**
@@ -294,7 +295,9 @@ export async function buildDatosReporte(
   // HU-M410: nunca en un tramo. Con dos tramos seguidos se sabría qué respondió cada persona.
   const cuestionarios =
     tramo === null && !pequeno ? await buildCuestionariosReporte(tx, eventoId, ahora) : null;
+  const conexiones = tramo === null && !pequeno ? await buildConexionesReporte(tx, eventoId) : null;
   const porReto = retos.map((r) => {
+    const suyas = conexiones?.get(n(r.numero));
     const cuestionario = cuestionarios?.get(n(r.numero));
     return {
       numero: n(r.numero),
@@ -309,6 +312,7 @@ export async function buildDatosReporte(
       sponsorId: r.sponsor_id,
       lugarId: r.lugar_id,
       ...(cuestionario ? { cuestionario } : {}),
+      ...(suyas ? { conexiones: suyas } : {}),
     };
   });
 

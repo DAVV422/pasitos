@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AvisoComponent, EncabezadoComponent } from '@pasitos/ui';
 import { filter, map } from 'rxjs';
 import { formatHace, formatHora } from './formato';
@@ -22,7 +22,7 @@ const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, EncabezadoComponent, NavegacionComponent, RouterOutlet],
+  imports: [AvisoComponent, EncabezadoComponent, NavegacionComponent, RouterLink, RouterOutlet],
   template: `
     <px-encabezado class="max-w-4xl" />
     @if (conBarra()) {
@@ -31,6 +31,7 @@ const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
         sesion.estado()?.evento?.estado === 'pausado' ||
         cierreProximo() ||
         rutaCompletada() ||
+        solicitud() ||
         sesion.sinConexion()
       ) {
         <div
@@ -68,6 +69,13 @@ const CON_COLUMNAS = /^\/(inicio|retos|canjear|cuenta)([?#]|$)/;
               >
                 Entendido
               </button>
+            </px-aviso>
+          }
+          @if (solicitud(); as s) {
+            <!-- HU-M418: le piden conectarse y está en otra pantalla. -->
+            <px-aviso role="status" data-testid="franja-solicitud">
+              {{ s.de }} quiere conectarse contigo.
+              <a routerLink="/conectar" class="ml-1 font-semibold underline">Ver</a>
             </px-aviso>
           }
           @if (sesion.sinConexion()) {
@@ -144,6 +152,10 @@ export class AppComponent {
     );
     return { nombre: reto?.nombre ?? 'una ruta', puntos: primera.puntos };
   });
+
+  protected readonly solicitud = computed(() =>
+    this.ruta().startsWith('/conectar') ? null : (this.sesion.solicitudes()[0] ?? null),
+  );
 
   protected readonly hace = computed(() => {
     const desde = this.sesion.actualizadoAt();

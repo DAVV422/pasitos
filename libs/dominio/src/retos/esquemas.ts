@@ -1,4 +1,6 @@
 import * as z from 'zod';
+import { esquemaConfigConexion } from '../conexiones/esquemas';
+import { esquemaConfigPersona } from '../personas/esquemas';
 import { esquemaConfigCuestionario } from '../cuestionarios/esquemas';
 import { AUTORIZACIONES_USO } from './fotos';
 import {
@@ -148,6 +150,10 @@ export const esquemaReto = z.object({
   config: esquemaConfigRuta.nullable().default(null),
   /** Lo propio de un cuestionario. Sus palabras y preguntas van aparte: esto lo lee todo el equipo. */
   cuestionario: esquemaConfigCuestionario.nullable().default(null),
+  /** Lo propio de un reto de conexión (HU-M418). */
+  conexion: esquemaConfigConexion.nullable().default(null),
+  /** A quién hay que escanear (HU-M420). */
+  persona: esquemaConfigPersona.nullable().default(null),
 });
 
 export type DatosReto = z.infer<typeof esquemaReto>;

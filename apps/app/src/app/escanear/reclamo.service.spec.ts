@@ -7,7 +7,12 @@ import { SesionAsistente } from '../sesion-asistente';
 import { isQrReto, ReclamoService } from './reclamo.service';
 
 describe('reclamar un QR (HU-310)', () => {
-  const api = { claim: vi.fn(), claimConCodigo: vi.fn(), claimFueraDeOrden: vi.fn() };
+  const api = {
+    claim: vi.fn(),
+    claimConCodigo: vi.fn(),
+    claimFueraDeOrden: vi.fn(),
+    scanPersona: vi.fn(),
+  };
   const sesion = {
     estado: signal({ saldo: 0, evento: { zonaHoraria: 'America/La_Paz' } } as unknown as EstadoApp),
     set: vi.fn(),
@@ -136,6 +141,7 @@ describe('reclamar un QR (HU-310)', () => {
     expect(servicio.resultado()).toEqual({
       tipo: 'fuera_de_orden',
       prueba: 'p1',
+      dePersona: false,
       mensaje:
         'Todavía no te toca este reto. Si aceptas los 20 puntos ahora, pierdes la ruta «Búsqueda» (+100).',
     });
@@ -143,5 +149,56 @@ describe('reclamar un QR (HU-310)', () => {
     await servicio.claimFueraDeOrden('p1');
     expect(api.claimFueraDeOrden).toHaveBeenCalledWith('p1', expect.any(String));
     expect(servicio.resultado()).toMatchObject({ tipo: 'ganado' });
+  });
+
+  it('HU-M420: si está en varios retos, se elige uno y la prueba vale por el QR', async () => {
+    const elegir = {
+      tipo: 'elegir',
+      persona: { nombre: 'Ana Rojas' },
+      retos: [{ id: 'r1', nombre: 'Mentoría', puntos: 30 }],
+      prueba: 'p2',
+    };
+    api.scanPersona.mockResolvedValueOnce(elegir);
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.scanPersona('PXE1.a.b');
+    expect(servicio.resultado()).toEqual({ tipo: 'elegir', eleccion: elegir });
+    api.scanPersona.mockResolvedValueOnce({
+      tipo: 'puntos',
+      persona: { nombre: 'Ana Rojas' },
+      reto: { id: 'r1', nombre: 'Mentoría' },
+      puntos: 30,
+      saldo: 30,
+      hechas: 1,
+      cuantas: 3,
+    });
+    await servicio.chooseReto('p2', 'r1');
+    expect(api.scanPersona).toHaveBeenLastCalledWith(
+      { prueba: 'p2', retoId: 'r1' },
+      expect.any(String),
+    );
+    expect(servicio.resultado()).toMatchObject({
+      tipo: 'ganado',
+      reclamo: { persona: { nombre: 'Ana Rojas' }, hechas: 1 },
+    });
+  });
+
+  it('HU-M420: fuera de orden, acepta por el camino de la persona; repetida, no pide reintentar', async () => {
+    api.scanPersona.mockRejectedValueOnce(
+      new ErrorApi('RETO_FUERA_DE_ORDEN', 409, '', null, [], {
+        prueba: 'p3',
+        puntos: 10,
+        rutas: [{ nombre: 'Ruta', puntos: 50 }],
+      }),
+    );
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.scanPersona('PXE1.a.c');
+    expect(servicio.resultado()).toMatchObject({ tipo: 'fuera_de_orden', dePersona: true });
+    api.scanPersona.mockRejectedValueOnce(new ErrorApi('PERSONA_YA_ESCANEADA', 409, '', null));
+    await servicio.claimFueraDeOrden('p3', true);
+    expect(api.scanPersona).toHaveBeenLastCalledWith(
+      { prueba: 'p3', aceptaPerderRuta: true },
+      expect.any(String),
+    );
+    expect(servicio.resultado()).toMatchObject({ codigo: 'PERSONA_YA_ESCANEADA', accion: null });
   });
 });

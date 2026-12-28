@@ -10,7 +10,7 @@ import {
 import { uuidv7 } from 'uuidv7';
 import type { AlertasOperacionPort } from '../comun/alertas-operacion';
 import type { Reloj } from '../comun/reloj';
-import { buildContenidoLote, VERSION_CONTENIDO_LOTE } from './contenido-lote';
+import { buildContenidoLote, sortParaLote, VERSION_CONTENIDO_LOTE } from './contenido-lote';
 import type { FilaLote, SelladorRepository } from './sellador.repository';
 
 export interface OpcionesSellador {
@@ -188,7 +188,7 @@ export class SelladorService {
         ? new Uint8Array(anterior.huella)
         : await buildGenesis(eventoIdHash);
       const numero = (anterior?.numero ?? 0) + 1;
-      const conN = movimientos.map((m, i) => ({ ...m, n: ultimoN + i + 1 }));
+      const conN = sortParaLote(movimientos).map((m, i) => ({ ...m, n: ultimoN + i + 1 }));
       const contenido = await buildContenidoLote({
         eventoIdHash,
         numero,

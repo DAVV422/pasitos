@@ -37,6 +37,12 @@ export const UMBRALES_ALERTAS = {
   a13Aciertos: 5,
   /** …en este tiempo desde que se abrió la palabra clave. */
   a13VentanaMs: 10 * 1000,
+  /**
+   * A17 (HU-M418): 5 solicitudes recibidas, o 5 conexiones aceptadas, de una misma persona…
+   */
+  a17Rafaga: 5,
+  /** …en un segundo. Cara a cara no pasa. */
+  a17VentanaMs: 1000,
 } as const;
 
 /** A3: más de 15 en 10 minutos. */
@@ -47,6 +53,11 @@ export function isA3(personas: number): boolean {
 /** A13: más de 5 aciertos con la misma huella en los primeros 10 s. */
 export function isA13(aciertos: number): boolean {
   return aciertos > UMBRALES_ALERTAS.a13Aciertos;
+}
+
+/** A17: 5 o más solicitudes, o conexiones, de una persona en un segundo. */
+export function isA17(cantidad: number): boolean {
+  return cantidad >= UMBRALES_ALERTAS.a17Rafaga;
 }
 
 /** A9: 3 o más cuentas con la misma huella desde el mismo QR de registro en 10 minutos. */

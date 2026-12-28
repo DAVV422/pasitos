@@ -7,6 +7,8 @@ export interface RetoComoSeCompleta {
   /** En los cuestionarios (HU-M407 a HU-M409). */
   readonly variante?: string | null;
   readonly candadoQr?: boolean;
+  /** A quién hay que escanear (HU-M420). */
+  readonly personas?: readonly string[];
 }
 
 interface FichaReto {
@@ -99,6 +101,31 @@ export const FICHAS_RETO = {
       if (!reto.candadoQr) return `${que.charAt(0).toUpperCase()}${que.slice(1)}`;
       return `Escanea el QR${reto.lugar ? ` en ${reto.lugar}` : ''} y ${que}`;
     },
+  },
+  conexion: {
+    nombre: 'Conexión',
+    detalle: 'Dos personas se conectan: una escanea el QR de la otra, que tiene que aceptar.',
+    icono: 'users',
+    creable: true,
+    // El QR está en el celular de cada persona, no en una pantalla.
+    muestraQr: false,
+    conResponsables: false,
+    manual: true,
+    como: () => 'Escanea el QR de otra persona en Conectar, o muestra el tuyo',
+  },
+  persona: {
+    nombre: 'Persona',
+    detalle: 'Encontrar a un mentor o a una speaker y escanear la entrada que tiene en su celular.',
+    icono: 'user',
+    creable: true,
+    // El QR es el de *Mi entrada* de esa persona.
+    muestraQr: false,
+    conResponsables: false,
+    manual: true,
+    como: (reto) =>
+      reto.personas?.length === 1
+        ? `Encuentra a ${reto.personas[0] ?? ''} y escanea su entrada`
+        : 'Encuentra a una de estas personas y escanea su entrada',
   },
   verificacion_ci: {
     nombre: 'Verificación de carnet',

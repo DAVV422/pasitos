@@ -41,6 +41,7 @@ async function bootstrap(): Promise<void> {
     borrado: composicion.borrado,
     alertasDiferidas: composicion.alertasDiferidas,
     vencerCobros: composicion.vencerCobros,
+    vencerConexiones: composicion.vencerConexiones,
     operaciones: composicion.operaciones,
     fotos: composicion.fotos,
     exportarFotos: composicion.exportarFotos,

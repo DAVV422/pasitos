@@ -11,8 +11,10 @@ import { PanelLateralComponent, SeccionComponent, valorDe } from '@pasitos/panel
 import { AvisoComponent, BotonDirective, CampoComponent, FechaHoraDirective } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
 import { RetoComoSeCompletaComponent } from './reto-como-se-completa.component';
+import { RetoConexionComponent } from './reto-conexion.component';
 import { RetoCuestionarioComponent } from './reto-cuestionario.component';
 import { RetoEnlacesComponent } from './reto-enlaces.component';
+import { RetoPersonaComponent } from './reto-persona.component';
 import { RetoRutaComponent } from './reto-ruta.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import {
@@ -37,8 +39,10 @@ import {
     FechaHoraDirective,
     PanelLateralComponent,
     RetoComoSeCompletaComponent,
+    RetoConexionComponent,
     RetoCuestionarioComponent,
     RetoEnlacesComponent,
+    RetoPersonaComponent,
     RetoRutaComponent,
     RetoVistaPreviaComponent,
     SeccionComponent,
@@ -171,6 +175,10 @@ import {
           />
         } @else if (form().tipo === 'cuestionario') {
           <adm-reto-cuestionario [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        } @else if (form().tipo === 'conexion') {
+          <adm-reto-conexion [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        } @else if (form().tipo === 'persona') {
+          <adm-reto-persona [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
         } @else {
           <adm-reto-como-se-completa
             [(form)]="form"
@@ -211,7 +219,7 @@ import {
               (input)="set('topeTotal', valorDe($event))"
             />
           </px-campo>
-          @if (form().tipo !== 'ruta' && form().tipo !== 'cuestionario') {
+          @if (!sinVeces.has(form().tipo)) {
             <px-campo etiqueta="Veces por persona" #f7="pxCampo">
               <input
                 [id]="f7.idControl"
@@ -225,9 +233,9 @@ import {
             </px-campo>
           }
         </pnl-seccion>
-        @if (puedeOcultar() || editando() === 'nuevo') {
+        @if (sePuedeOcultar() || editando() === 'nuevo') {
           <pnl-seccion titulo="Quién lo ve">
-            @if (puedeOcultar()) {
+            @if (sePuedeOcultar()) {
               <label class="flex items-start gap-2">
                 <input
                   type="checkbox"
@@ -404,6 +412,10 @@ export class RetoFormularioComponent {
   protected readonly puedeOcultar = computed(
     () => this.paraRuta() || (this.guardado()?.oculto ?? false),
   );
+  /** HU-M418: uno de conexiones no se descubre. */
+  protected readonly sePuedeOcultar = computed(
+    () => this.puedeOcultar() && this.form().tipo !== 'conexion',
+  );
   /** HU-M116: el sponsor que nombra el reto que se edita, si todavía no tiene uno. */
   protected readonly sugerencia = computed(() =>
     this.form().sponsorId
@@ -419,6 +431,13 @@ export class RetoFormularioComponent {
   protected readonly valorDe = valorDe;
   protected readonly hasCodigoCorto = hasCodigoCorto;
   protected readonly fichas = FICHAS_RETO;
+  /** Se cumplen una vez, o las veces salen de su meta. */
+  protected readonly sinVeces: ReadonlySet<string> = new Set([
+    'ruta',
+    'cuestionario',
+    'conexion',
+    'persona',
+  ]);
 
   protected readonly vistaFormulario = computed(() =>
     toVistaFormulario(this.form(), this.contexto()),

@@ -8,6 +8,8 @@ export interface RetoVista extends DefinicionReto {
   /** De su cuestionario, para decir cómo se completa y si tiene QR. */
   readonly variante?: string | null;
   readonly candadoQr?: boolean;
+  /** Los nombres de a quién escanear (HU-M420). */
+  readonly personas?: readonly string[];
 }
 
 /** Los retos del evento y los ocultos que la persona ya descubrió (HU-M405). */
@@ -39,11 +41,25 @@ export function getRetosVista(estado: EstadoApp | null, evento: EventoApp | null
             sponsor: sponsor ? { nombre: sponsor.nombre, logoUrl: sponsor.logoUrl } : null,
             variante: definicion.cuestionario?.variante ?? null,
             candadoQr: definicion.cuestionario?.candadoQr ?? false,
+            personas: definicion.persona?.personas.map((p) => p.nombre) ?? [],
           },
         ]
       : [];
   });
 }
+
+/** HU-M418: los retos de conexión que se ven ahora; sin ninguno, no hay *Conectar*. */
+export function getRetosConexion(
+  estado: EstadoApp | null,
+  evento: EventoApp | null,
+): readonly RetoVista[] {
+  return getRetosVista(estado, evento).filter(
+    (r) => r.tipo === 'conexion' && ACTIVOS.has(r.estadoPersona.estado),
+  );
+}
+
+/** Completado también: puede seguir ayudando a otras personas. */
+const ACTIVOS: ReadonlySet<string> = new Set(['disponible', 'completado', 'agotado']);
 
 /** Mandó la foto y el equipo todavía no la revisó: no le queda nada por hacer en ese reto. */
 export function isFotoEnRevision(reto: RetoVista): boolean {

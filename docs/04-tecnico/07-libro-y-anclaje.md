@@ -104,6 +104,12 @@ La página **Verificar este reporte** (y un script abierto que hace lo mismo) si
 
 - Los lotes no llevan nombres, correos, códigos de entrada ni direcciones IP.
 - El ID anónimo usa una **sal propia de cada evento**. La misma persona tiene un ID distinto en cada evento, así que no se la puede seguir entre eventos.
+- **Conexiones entre asistentes** (lotes de la versión 3, HU-M418). Dos personas ganan puntos a la vez: con su identificador de siempre y la misma hora se sabría quién se conectó con quién. En esos movimientos y en sus anulaciones:
+  - el identificador es **de un solo uso**: una huella del movimiento con la sal secreta del evento. No se repite ni coincide con otro de la misma persona;
+  - la hora se redondea al inicio del período de 5 minutos;
+  - van al final del lote.
+
+  A cambio, desde afuera no se puede comprobar que nadie pasó su meta en esos retos. Lo comprueba el libro, y el tope total, el contrato. Los lotes de las versiones 1 y 2 se rearman igual que antes.
 - En eventos de **menos de 30 personas** se publican solo los totales por reto y las huellas, sin el detalle de cada movimiento. Con tan poca gente, los horarios podrían identificar a alguien.
 
 ## 8. Qué tendrá que hacer el contrato

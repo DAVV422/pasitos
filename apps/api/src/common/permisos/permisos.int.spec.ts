@@ -12,6 +12,7 @@ import {
 } from '@pasitos/dominio';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
+  addConexionDePrueba,
   addInvitado,
   addMovimientoDePrueba,
   createRecursoDePrueba,
@@ -115,6 +116,8 @@ describe('Permisos por rol (HU-204)', () => {
         ...eventoA.recursos,
         miembros: await addInvitado(base, eventoA),
         movimientos: await addMovimientoDePrueba(base, eventoA),
+        conexiones: await addConexionDePrueba(base, eventoA),
+        personas: await createRecursoDePrueba(base, eventoA, 'personas'),
       },
       parametros: {
         asistenteId: eventoA.recursos.asistentes,
