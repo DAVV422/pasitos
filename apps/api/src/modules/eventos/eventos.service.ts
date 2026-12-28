@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { ne, and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
   asistentes,
+  desbloqueos,
   eventos,
+  intentosCuestionario,
   miembrosOrganizacion,
   organizaciones,
   outbox,
@@ -372,6 +374,19 @@ export class EventosService {
         cambios.iniciadoAt = evento.iniciadoAt ?? ahora;
       }
       await tx.update(eventos).set(cambios).where(eq(eventos.id, evento.id));
+      if (transicion === 'pausar') {
+        // T-M405 y HU-M408: lo empezado queda sin efecto y no se gasta. Al volver, de nuevo.
+        await tx
+          .update(intentosCuestionario)
+          .set({ estado: 'anulado' })
+          .where(
+            and(
+              eq(intentosCuestionario.eventoId, evento.id),
+              eq(intentosCuestionario.estado, 'abierto'),
+            ),
+          );
+        await tx.delete(desbloqueos).where(eq(desbloqueos.eventoId, evento.id));
+      }
       const tipoOutbox = OUTBOX_POR_TRANSICION[transicion];
       if (tipoOutbox) {
         await tx.insert(outbox).values({
@@ -432,6 +447,7 @@ export class EventosService {
         .select({
           nombre: retos.nombre,
           tipo: retos.tipo,
+          candadoQr: retos.candadoQr,
           estado: retos.estado,
           lugarId: retos.lugarId,
           disponibleDesde: retos.disponibleDesde,
@@ -459,6 +475,7 @@ export class EventosService {
       retos: lista.map((r) => ({
         nombre: r.nombre,
         tipo: r.tipo,
+        candadoQr: r.candadoQr,
         activo: r.estado === 'activo',
         tienePantalla: r.lugarId !== null && lugaresConPantalla.has(r.lugarId),
         enHorario: dentro(r.disponibleDesde) && dentro(r.disponibleHasta),

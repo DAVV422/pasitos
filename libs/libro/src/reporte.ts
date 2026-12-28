@@ -11,6 +11,7 @@ import {
   type StellarReporte,
   type TramoReporte,
 } from '@pasitos/dominio';
+import { buildCuestionariosReporte } from './reporte-cuestionarios';
 
 /**
  * Los indicadores del reporte (HU-402 §3 y §3.1), con consultas de solo lectura. Sirve con la
@@ -290,19 +291,26 @@ export async function buildDatosReporte(
          where r.evento_id = ${eventoId}
          order by participaciones desc, r.numero`,
   );
-  const porReto = retos.map((r) => ({
-    numero: n(r.numero),
-    nombre: r.nombre,
-    tipo: r.tipo,
-    participaciones: n(r.participaciones),
-    tope: n(r.tope),
-    lugar: r.lugar,
-    sponsor: r.sponsor,
-    personas: n(r.personas),
-    grupo: r.grupo,
-    sponsorId: r.sponsor_id,
-    lugarId: r.lugar_id,
-  }));
+  // HU-M410: nunca en un tramo. Con dos tramos seguidos se sabría qué respondió cada persona.
+  const cuestionarios =
+    tramo === null && !pequeno ? await buildCuestionariosReporte(tx, eventoId, ahora) : null;
+  const porReto = retos.map((r) => {
+    const cuestionario = cuestionarios?.get(n(r.numero));
+    return {
+      numero: n(r.numero),
+      nombre: r.nombre,
+      tipo: r.tipo,
+      participaciones: n(r.participaciones),
+      tope: n(r.tope),
+      lugar: r.lugar,
+      sponsor: r.sponsor,
+      personas: n(r.personas),
+      grupo: r.grupo,
+      sponsorId: r.sponsor_id,
+      lugarId: r.lugar_id,
+      ...(cuestionario ? { cuestionario } : {}),
+    };
+  });
 
   // Personas distintas por lugar y por sponsor (sin doble conteo entre retos).
   const personasPorLugarFilas = await filas<{

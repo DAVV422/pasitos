@@ -381,6 +381,49 @@ export const CATALOGO_ERRORES = {
     title: 'Sin intentos',
     mensaje: 'Ya usaste todos los intentos de este reto.',
   },
+  // T-M405: el candado de presencia.
+  DESBLOQUEO_REQUERIDO: {
+    status: 422,
+    title: 'Falta escanear',
+    mensaje: 'Escanea el QR del lugar para responder.',
+  },
+  DESBLOQUEO_VENCIDO: {
+    status: 422,
+    title: 'Se acabó el tiempo',
+    mensaje: 'Se acabó el tiempo para responder. Escanea el QR de nuevo.',
+  },
+  ACTUALIZAR_APP: {
+    status: 409,
+    title: 'Actualiza la app',
+    mensaje: 'Actualiza la app para responder: ciérrala, ábrela y escanea de nuevo.',
+  },
+  // HU-M407 y HU-M408.
+  CLAVE_NO_ABIERTA: {
+    status: 422,
+    title: 'Todavía no',
+    mensaje: 'Todavía no se puede escribir la palabra clave.',
+  },
+  ESPERA_ENTRE_INTENTOS: {
+    status: 422,
+    title: 'Espera un momento',
+    mensaje: 'Todavía no puedes intentarlo de nuevo.',
+  },
+  INTENTO_CERRADO: {
+    status: 409,
+    title: 'Ese intento terminó',
+    mensaje: 'Ese intento ya terminó. Vuelve al reto para empezar de nuevo.',
+  },
+  // T-M406: otra persona del equipo cambió las preguntas.
+  CONTENIDO_CAMBIADO: {
+    status: 409,
+    title: 'Hay cambios nuevos',
+    mensaje: 'Otra persona cambió este cuestionario. Vuelve a cargarlo antes de guardar.',
+  },
+  ENCUESTA_CERRADA: {
+    status: 409,
+    title: 'Encuesta cerrada',
+    mensaje: 'Esta encuesta ya cerró.',
+  },
   AUTORIZACION_REQUERIDA: {
     status: 422,
     title: 'Falta la autorización',

@@ -11,6 +11,7 @@ import { PanelLateralComponent, SeccionComponent, valorDe } from '@pasitos/panel
 import { AvisoComponent, BotonDirective, CampoComponent, FechaHoraDirective } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
 import { RetoComoSeCompletaComponent } from './reto-como-se-completa.component';
+import { RetoCuestionarioComponent } from './reto-cuestionario.component';
 import { RetoEnlacesComponent } from './reto-enlaces.component';
 import { RetoRutaComponent } from './reto-ruta.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
@@ -36,6 +37,7 @@ import {
     FechaHoraDirective,
     PanelLateralComponent,
     RetoComoSeCompletaComponent,
+    RetoCuestionarioComponent,
     RetoEnlacesComponent,
     RetoRutaComponent,
     RetoVistaPreviaComponent,
@@ -167,6 +169,8 @@ import {
             [rutaId]="guardado()?.id ?? null"
             (crearReto)="crearParaRuta.emit(form())"
           />
+        } @else if (form().tipo === 'cuestionario') {
+          <adm-reto-cuestionario [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
         } @else {
           <adm-reto-como-se-completa
             [(form)]="form"
@@ -207,7 +211,7 @@ import {
               (input)="set('topeTotal', valorDe($event))"
             />
           </px-campo>
-          @if (form().tipo !== 'ruta') {
+          @if (form().tipo !== 'ruta' && form().tipo !== 'cuestionario') {
             <px-campo etiqueta="Veces por persona" #f7="pxCampo">
               <input
                 [id]="f7.idControl"
@@ -247,6 +251,10 @@ import {
             }
             @if (paraRuta()) {
               <p class="text-muted text-secundario">Se activa junto con la ruta.</p>
+            } @else if (form().tipo === 'cuestionario') {
+              <p class="text-muted text-secundario">
+                Se crea inactivo. Actívalo cuando esté escrito lo que se responde.
+              </p>
             } @else if (editando() === 'nuevo') {
               <!-- HU-M404 §4: nace inactivo. -->
               <label class="flex items-start gap-2">
@@ -430,6 +438,9 @@ export class RetoFormularioComponent {
 
   protected save(evento: Event): void {
     evento.preventDefault();
-    this.guardar.emit({ ...toDatosReto(this.form()), activo: this.form().activo });
+    const form = this.form();
+    // Un cuestionario recién creado no tiene qué responder.
+    const activo = form.activo && form.tipo !== 'cuestionario';
+    this.guardar.emit({ ...toDatosReto(form), activo });
   }
 }

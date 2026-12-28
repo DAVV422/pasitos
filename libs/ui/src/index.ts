@@ -14,6 +14,8 @@ export * from './lib/hoja.component';
 export * from './lib/fecha-hora.directive';
 export * from './lib/lector-qr.component';
 export * from './lib/reto-descripcion.component';
+export * from './lib/pregunta.component';
+export * from './lib/resultado-cuestionario.component';
 export * from './lib/premio-tarjeta.component';
 export * from './lib/reto-tarjeta.component';
 export * from './lib/contenido-tarjetas.component';

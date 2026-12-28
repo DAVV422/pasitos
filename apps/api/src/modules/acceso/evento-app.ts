@@ -10,7 +10,12 @@ import {
   sponsors,
   type Tx,
 } from '@pasitos/db';
-import { AppError, type EnlaceReto, type RequisitoPremio } from '@pasitos/dominio';
+import {
+  AppError,
+  type EnlaceReto,
+  type RequisitoPremio,
+  type VarianteCuestionario,
+} from '@pasitos/dominio';
 import { getUrlArchivo } from '../archivos/archivos.service';
 import { mapRequisitos } from '../canjes/requisitos';
 import { mapGruposDelEvento, whereParaLaPersona } from '../grupos/grupos-de';
@@ -19,6 +24,19 @@ import { mapGruposDelEvento, whereParaLaPersona } from '../grupos/grupos-de';
 export interface GrupoApp {
   readonly nombre: string;
   readonly color: string;
+}
+
+export interface CuestionarioApp {
+  readonly variante: VarianteCuestionario;
+  readonly candadoQr: boolean;
+  readonly minutosParaResponder: number | null;
+  readonly aperturaClave: string;
+  /** Cuántas preguntas le tocan; 0 en la palabra clave. */
+  readonly preguntas: number;
+  readonly minimoCorrectas: number | null;
+  readonly tiempoLimiteSegundos: number | null;
+  readonly mostrarCorrectas: string;
+  readonly anonima: boolean;
 }
 
 /** La definición de un reto: la app la junta con su estado de `GET /app/estado`. */
@@ -38,6 +56,8 @@ export interface RetoApp {
   readonly permiteGaleria: boolean;
   readonly autorizacionUso: string;
   readonly intentosMax: number;
+  /** HU-M407 a HU-M409: cómo se responde. Nunca las palabras ni las preguntas. */
+  readonly cuestionario: CuestionarioApp | null;
   readonly disponibleDesde: string | null;
   readonly disponibleHasta: string | null;
 }
@@ -142,6 +162,16 @@ export async function listRetosApp(
       permiteGaleria: retos.permiteGaleria,
       autorizacionUso: retos.autorizacionUso,
       intentosMax: retos.intentosMax,
+      variante: retos.varianteCuestionario,
+      candadoQr: retos.candadoQr,
+      minutosParaResponder: retos.minutosParaResponder,
+      aperturaClave: retos.aperturaClave,
+      preguntasPorIntento: retos.preguntasPorIntento,
+      preguntas: sql<number>`(select count(*)::int from reto_preguntas p where p.reto_id = ${retos.id} and p.activa)`,
+      minimoCorrectas: retos.minimoCorrectas,
+      tiempoLimiteSegundos: retos.tiempoLimiteSegundos,
+      mostrarCorrectas: retos.mostrarCorrectas,
+      anonima: retos.anonima,
       disponibleDesde: retos.disponibleDesde,
       disponibleHasta: retos.disponibleHasta,
     })
@@ -150,11 +180,38 @@ export async function listRetosApp(
     .leftJoin(grupos, eq(grupos.id, retos.grupoId))
     .where(and(eq(retos.eventoId, eventoId), seActivoAlgunaVez, filtro))
     .orderBy(retos.numero);
-  return filas.map((reto) => ({
-    ...reto,
-    disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
-    disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
-  }));
+  return filas.map(
+    ({
+      variante,
+      candadoQr,
+      minutosParaResponder,
+      aperturaClave,
+      preguntasPorIntento,
+      preguntas,
+      minimoCorrectas,
+      tiempoLimiteSegundos,
+      mostrarCorrectas,
+      anonima,
+      ...reto
+    }) => ({
+      ...reto,
+      cuestionario: variante
+        ? {
+            variante,
+            candadoQr,
+            minutosParaResponder,
+            aperturaClave,
+            preguntas: preguntasPorIntento ?? preguntas,
+            minimoCorrectas,
+            tiempoLimiteSegundos,
+            mostrarCorrectas,
+            anonima,
+          }
+        : null,
+      disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
+      disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
+    }),
+  );
 }
 
 /**

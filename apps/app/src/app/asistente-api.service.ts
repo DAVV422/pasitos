@@ -4,8 +4,11 @@ import type {
   EnlaceReto,
   EstadoEnvioFoto,
   EstadoRetoAsistente,
+  PreguntaApp,
   RequisitoPremio,
+  Respuesta,
   TipoAcceso,
+  VarianteCuestionario,
 } from '@pasitos/dominio';
 import type { LlavePublicaEc } from '@pasitos/firmas';
 import { CLAVE_IDEMPOTENCIA, FIRMAR } from '@pasitos/web-core';
@@ -90,6 +93,84 @@ export interface EstadoRetoApp {
   } | null;
   /** HU-M405: el progreso, si es una ruta. */
   readonly ruta?: ProgresoRuta | null;
+  /** HU-M407 a HU-M409: cómo va, si es un cuestionario. */
+  readonly cuestionario?: EstadoCuestionario | null;
+}
+
+export interface EstadoCuestionario {
+  /** T-M405: escaneó y puede responder. `venceAt` nulo: sin límite. */
+  readonly desbloqueo: { readonly venceAt: string | null } | null;
+  readonly intentosRestantes: number;
+  readonly puedeReintentarAt: string | null;
+  /** Empezó y no envió. */
+  readonly abierto: { readonly id: string; readonly venceAt: string | null } | null;
+  readonly claveAbierta: boolean;
+  /** Ya respondió la encuesta, haya sumado o no. */
+  readonly respondida: boolean;
+  readonly esperandoCupo: boolean;
+  readonly encuestaCerrada: boolean;
+}
+
+/** Lo que se sabe de un cuestionario antes de abrirlo: nunca sus preguntas. */
+export interface CuestionarioApp {
+  readonly variante: VarianteCuestionario;
+  readonly candadoQr: boolean;
+  readonly minutosParaResponder: number | null;
+  readonly aperturaClave: string;
+  readonly preguntas: number;
+  readonly minimoCorrectas: number | null;
+  readonly tiempoLimiteSegundos: number | null;
+  readonly mostrarCorrectas: string;
+  readonly anonima: boolean;
+}
+
+export interface ResultadoClave {
+  readonly correcta: boolean;
+  readonly puntos?: number;
+  readonly saldo?: number;
+  readonly intentosRestantes: number;
+  readonly puedeReintentarAt: string | null;
+}
+
+export interface IntentoApp {
+  readonly intentoId: string;
+  readonly venceAt: string | null;
+  /** Según el servidor: el reloj del celular puede estar mal. */
+  readonly segundosRestantes: number | null;
+  readonly masTiempo: boolean;
+  readonly minimoCorrectas: number;
+  readonly preguntas: readonly PreguntaApp[];
+}
+
+export interface ResultadoIntento {
+  readonly aprobado: boolean;
+  readonly vencido: boolean;
+  readonly correctas: number;
+  readonly total: number;
+  readonly puntos: number;
+  readonly saldo: number | null;
+  /** Aprobó, pero ya no daba puntos: el código del motivo. */
+  readonly sinPuntos: string | null;
+  readonly intentosRestantes: number;
+  readonly puedeReintentarAt: string | null;
+}
+
+export interface EncuestaAbierta {
+  readonly anonima: boolean;
+  readonly daPuntos: boolean;
+  readonly preguntas: readonly PreguntaApp[];
+}
+
+export interface ResultadoEncuesta {
+  readonly puntos: number;
+  readonly saldo: number | null;
+  readonly esperandoCupo: boolean;
+}
+
+export interface CorrectaApp {
+  readonly id: string;
+  readonly texto: string;
+  readonly respuestas: readonly string[];
 }
 
 export interface ProgresoRuta {
@@ -203,6 +284,7 @@ export interface DefinicionReto {
   readonly permiteGaleria: boolean;
   readonly autorizacionUso: string;
   readonly intentosMax: number;
+  readonly cuestionario?: CuestionarioApp | null;
   readonly disponibleDesde: string | null;
   readonly disponibleHasta: string | null;
 }
@@ -272,10 +354,20 @@ export interface DispositivoApp {
 
 /** `POST /app/reclamos` (HU-310): lo ganado y el saldo que confirma el servidor. */
 export interface ReclamoAceptado {
+  /** Un API de antes no lo manda. */
+  readonly tipo?: 'puntos';
   readonly movimientoId: string;
   readonly reto: { readonly id: string; readonly nombre: string };
   readonly puntos: number;
   readonly saldo: number;
+}
+
+/** T-M405: el QR de un reto con candado no da puntos, lo abre. */
+export interface RetoDesbloqueado {
+  readonly tipo: 'desbloqueo';
+  readonly retoId: string;
+  readonly reto: { readonly id: string; readonly nombre: string };
+  readonly venceAt: string | null;
 }
 
 /** HU-313: el cobro de la mesa, antes de pagarlo. */
@@ -454,35 +546,101 @@ export class AsistenteApi {
   }
 
   /** Firmado e idempotente: los reintentos usan la misma clave. */
-  claim(qr: string, clave: string): Promise<ReclamoAceptado> {
+  claim(qr: string, clave: string): Promise<ReclamoAceptado | RetoDesbloqueado> {
     return firstValueFrom(
-      this.http.post<ReclamoAceptado>(
+      this.http.post<ReclamoAceptado | RetoDesbloqueado>(
         `${BASE}/app/reclamos`,
-        { qr },
+        { qr, conCandado: true },
         { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
       ),
     );
   }
 
   /** HU-M403: con el código que muestra la pantalla. */
-  claimConCodigo(codigo: string, clave: string): Promise<ReclamoAceptado> {
+  claimConCodigo(codigo: string, clave: string): Promise<ReclamoAceptado | RetoDesbloqueado> {
     return firstValueFrom(
-      this.http.post<ReclamoAceptado>(
+      this.http.post<ReclamoAceptado | RetoDesbloqueado>(
         `${BASE}/app/reclamos/codigo`,
-        { codigo },
+        { codigo, conCandado: true },
         { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
       ),
     );
   }
 
   /** T-M403 §6: acepta los puntos y pierde la ruta. `prueba` es la que mandó el servidor. */
-  claimFueraDeOrden(prueba: string, clave: string): Promise<ReclamoAceptado> {
+  claimFueraDeOrden(prueba: string, clave: string): Promise<ReclamoAceptado | RetoDesbloqueado> {
     return firstValueFrom(
-      this.http.post<ReclamoAceptado>(
+      this.http.post<ReclamoAceptado | RetoDesbloqueado>(
         `${BASE}/app/reclamos/fuera-de-orden`,
-        { prueba },
+        { prueba, conCandado: true },
         { context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave) },
       ),
+    );
+  }
+
+  /** HU-M407: escribir la palabra clave. Un fallo no es un error: responde `correcta: false`. */
+  submitClave(
+    retoId: string,
+    datos: { readonly clave: string; readonly aceptaPerderRuta: boolean },
+    clave: string,
+  ): Promise<ResultadoClave> {
+    return this.postFirmado(`/app/retos/${retoId}/clave`, datos, clave);
+  }
+
+  /** HU-M408: empezar, o seguir con el intento abierto. */
+  startIntento(
+    retoId: string,
+    datos: { readonly masTiempo: boolean; readonly aceptaPerderRuta: boolean },
+    clave: string,
+  ): Promise<IntentoApp> {
+    return this.postFirmado(`/app/retos/${retoId}/intentos`, datos, clave);
+  }
+
+  submitIntento(
+    intentoId: string,
+    respuestas: readonly Respuesta[],
+    clave: string,
+  ): Promise<ResultadoIntento> {
+    return this.postFirmado(`/app/intentos/${intentoId}/respuestas`, { respuestas }, clave);
+  }
+
+  /** HU-M409: las preguntas. No guarda nada: va sin firma. */
+  openEncuesta(retoId: string, aceptaPerderRuta: boolean): Promise<EncuestaAbierta> {
+    return firstValueFrom(
+      this.http.post<EncuestaAbierta>(`${BASE}/app/retos/${retoId}/encuesta/abrir`, {
+        aceptaPerderRuta,
+      }),
+    );
+  }
+
+  submitEncuesta(
+    retoId: string,
+    datos: {
+      readonly respuestas: readonly Respuesta[];
+      readonly segundos: number | null;
+      readonly aceptaPerderRuta: boolean;
+    },
+    clave: string,
+  ): Promise<ResultadoEncuesta> {
+    return this.postFirmado(`/app/retos/${retoId}/encuesta`, datos, clave);
+  }
+
+  /** HU-M408 §1: cuando el reto terminó, si el equipo eligió mostrarlas. */
+  async getCorrectas(retoId: string): Promise<readonly CorrectaApp[]> {
+    return (
+      await firstValueFrom(
+        this.http.get<{ readonly items: readonly CorrectaApp[] }>(
+          `${BASE}/app/retos/${retoId}/correctas`,
+        ),
+      )
+    ).items;
+  }
+
+  private postFirmado<T>(ruta: string, cuerpo: object, clave: string): Promise<T> {
+    return firstValueFrom(
+      this.http.post<T>(`${BASE}${ruta}`, cuerpo, {
+        context: new HttpContext().set(FIRMAR, true).set(CLAVE_IDEMPOTENCIA, clave),
+      }),
     );
   }
 

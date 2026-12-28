@@ -11,7 +11,8 @@ export interface EstadoSala {
     readonly nombre: string;
     readonly lugar: string | null;
   };
-  readonly estado: 'activa' | 'pausada' | 'agotado' | 'preparando' | 'espera' | 'evento_no_activo';
+  readonly estado:
+    'activa' | 'pausada' | 'agotado' | 'preparando' | 'por_abrir' | 'espera' | 'evento_no_activo';
   readonly reto: {
     readonly id: string;
     readonly numero: number;
@@ -25,7 +26,13 @@ export interface EstadoSala {
     readonly tanda: { readonly limite: number; readonly usados: number } | null;
     /** HU-M403: si muestra el código para escribir. */
     readonly codigoCorto: boolean;
+    /** T-M405: el QR abre el reto para responder, no da los puntos. */
+    readonly candado?: boolean;
+    /** HU-M407 §3: a esa hora se cierra y el QR se va. */
+    readonly claveAbiertaHasta?: string | null;
   } | null;
+  /** HU-M407 §3: una palabra clave del lugar, sin QR, que está abierta. Nunca la palabra. */
+  readonly claveAbierta?: { readonly nombre: string; readonly hasta: string } | null;
   /** HU-M401: el QR que mostró el operador, mientras vale (hora del servidor). */
   readonly demanda: { readonly nonce: string; readonly venceAt: number } | null;
   readonly proximo: { readonly nombre: string; readonly desde: string } | null;

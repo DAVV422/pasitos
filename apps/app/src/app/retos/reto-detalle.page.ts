@@ -10,6 +10,7 @@ import {
 import { formatDiaYHora, formatHora } from '../formato';
 import { getComoSeCompleta, getMotivoSinAccion, getRetosVista } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
+import { CuestionarioRetoComponent } from './cuestionario-reto.component';
 import { FotoRetoComponent } from './foto-reto.component';
 import { RetoTarjetaComponent } from './reto-tarjeta.component';
 import { RutaPasaporteComponent } from './ruta-pasaporte.component';
@@ -23,6 +24,7 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     BotonDirective,
+    CuestionarioRetoComponent,
     EstadoComponent,
     FotoRetoComponent,
     IconoComponent,
@@ -53,8 +55,16 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
           <app-ruta-pasaporte [reto]="r" />
         </section>
       }
+      @if (r.tipo === 'cuestionario') {
+        <!-- HU-M407 a HU-M409: se carga solo en estos retos. -->
+        @defer {
+          <app-cuestionario-reto [reto]="r" [motivo]="motivo()" [zona]="zona" />
+        } @loading {
+          <px-estado tipo="cargando" />
+        }
+      }
       <!-- HU-M303: una sola acción, y solo si todavía se puede hacer. -->
-      @if (r.estadoPersona.estado === 'disponible') {
+      @if (r.estadoPersona.estado === 'disponible' && r.tipo !== 'cuestionario') {
         @if (hasQr(r)) {
           @if (motivo(); as texto) {
             <div class="flex flex-col gap-1.5">

@@ -22,6 +22,8 @@ import {
   EstadoComponent,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { CuestionarioContenidoComponent } from './cuestionario-contenido.component';
+import { CuestionarioResultadosComponent } from './cuestionario-resultados.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type RetoPanel } from './eventos-api.service';
 import { GruposApi } from './grupos-api.service';
@@ -51,6 +53,8 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
   imports: [
     AvisoComponent,
     BotonDirective,
+    CuestionarioContenidoComponent,
+    CuestionarioResultadosComponent,
     DialogoComponent,
     EncabezadoPaginaComponent,
     EstadoComponent,
@@ -64,7 +68,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
   template: `
     <px-encabezado-pagina
       titulo="Retos"
-      descripcion="Lo que la gente hace para ganar puntos: escanear un QR, mandar una foto, recibirlos del equipo o completar una ruta."
+      descripcion="Lo que la gente hace para ganar puntos: escanear un QR, mandar una foto, recibirlos del equipo, responder o completar una ruta."
     >
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">Nuevo reto</button>
@@ -119,6 +123,8 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
           (cambiarActivo)="toggleActivo($event)"
           (listaSorteo)="openListaSorteo($event)"
           (verProgreso)="progreso.set($event)"
+          (editarContenido)="contenido.set($event)"
+          (verResultados)="resultados.set($event)"
           (borrar)="remove($event)"
           (revisarSponsors)="openRevision()"
         />
@@ -144,6 +150,21 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
 
     <!-- HU-M406 -->
     <adm-reto-progreso [ruta]="progreso()" (cerrado)="progreso.set(null)" />
+
+    <!-- T-M406 y HU-M410 -->
+    <adm-cuestionario-contenido
+      [reto]="contenido()"
+      (cerrado)="contenido.set(null)"
+      (guardado)="onContenidoGuardado()"
+    />
+    <adm-cuestionario-resultados
+      [reto]="resultados()"
+      [eventoSlug]="eventoSlug()"
+      [puedeEditar]="puedeEditar()"
+      [puedeExportar]="puedeExportar()"
+      (cambio)="reload()"
+      (cerrado)="resultados.set(null)"
+    />
 
     <!-- HU-M210: la lista para sorteo de un reto. -->
     <adm-lista-sorteo
@@ -214,6 +235,9 @@ export class RetosPage implements OnInit {
   protected readonly inicial = signal<FormularioReto | null>(null);
   protected readonly recienCreado = signal<RetoPanel | null>(null);
   protected readonly progreso = signal<RetoPanel | null>(null);
+  /** El cuestionario cuyas palabras o preguntas se escriben. */
+  protected readonly contenido = signal<RetoPanel | null>(null);
+  protected readonly resultados = signal<RetoPanel | null>(null);
   protected readonly guardando = signal(false);
   protected readonly errores = signal<Record<string, string | null>>({});
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
@@ -255,6 +279,15 @@ export class RetosPage implements OnInit {
     this.editando.set(enCurso.editando);
   }
 
+  protected reload(): void {
+    void this.load();
+  }
+
+  protected onContenidoGuardado(): void {
+    this.contenido.set(null);
+    void this.load();
+  }
+
   protected close(): void {
     if (this.rutaEnCurso()) this.resumeRuta();
     else this.editando.set(null);
@@ -281,10 +314,21 @@ export class RetosPage implements OnInit {
         if (paraRuta) {
           await this.load();
           this.resumeRuta(creado.id);
-          this.avisos.ok(`«${creado.nombre}» quedó en la ruta. Falta guardarla.`);
+          this.avisos.ok(
+            creado.tipo === 'cuestionario'
+              ? `«${creado.nombre}» quedó en la ruta. Falta guardarla y escribir qué se responde.`
+              : `«${creado.nombre}» quedó en la ruta. Falta guardarla.`,
+          );
           return;
         }
         this.recienCreado.set(creado.estado === 'activo' ? null : creado);
+        // Lo que sigue es escribir la palabra o las preguntas.
+        if (creado.tipo === 'cuestionario') {
+          this.editando.set(null);
+          await this.load();
+          this.contenido.set(creado);
+          return;
+        }
       } else {
         await this.api.updateReto(editando.id, datos);
       }
@@ -306,6 +350,11 @@ export class RetosPage implements OnInit {
         'config.retos',
         'config.minimo',
         'config.enOrden',
+        'intentosMax',
+        'cuestionario.minutosParaResponder',
+        'cuestionario.preguntasPorIntento',
+        'cuestionario.minimoCorrectas',
+        'cuestionario.anonima',
         ...datos.enlaces.flatMap((_, i) => [`enlaces.${i}.url`, `enlaces.${i}.etiqueta`]),
       ];
       this.errores.set(Object.fromEntries(campos.map((c) => [c, getErrorCampo(error, c)])));

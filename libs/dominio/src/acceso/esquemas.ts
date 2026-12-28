@@ -28,13 +28,23 @@ export const esquemaNoFuiYo = z.object({
 });
 
 /** HU-310: el QR de reto que leyó la cámara (`PX1…` o el enlace `…/r/PX1…`). */
-export const esquemaReclamo = z.object({ qr: z.string().trim().min(5).max(600) });
+export const esquemaReclamo = z.object({
+  qr: z.string().trim().min(5).max(600),
+  /** T-M405: la app sabe abrir un reto con candado. Una vieja no lo manda y se le pide actualizar. */
+  conCandado: z.boolean().default(false),
+});
 
 /**
  * T-M403 §6: aceptar los puntos de un reto antes de su turno. `prueba` es el QR ya verificado que
  * devolvió `RETO_FUERA_DE_ORDEN` (cifrado, de esa persona, por 2 minutos).
  */
-export const esquemaReclamoFueraDeOrden = z.object({ prueba: z.string().min(20).max(2_000) });
+export const esquemaReclamoFueraDeOrden = z.object({
+  prueba: z.string().min(20).max(2_000),
+  conCandado: z.boolean().default(false),
+});
 
 /** HU-M403: el código para escribir. El servicio dice si no es correcto. */
-export const esquemaReclamoCodigo = z.object({ codigo: z.string().trim().min(1).max(20) });
+export const esquemaReclamoCodigo = z.object({
+  codigo: z.string().trim().min(1).max(20),
+  conCandado: z.boolean().default(false),
+});

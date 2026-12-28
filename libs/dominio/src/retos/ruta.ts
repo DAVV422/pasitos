@@ -57,6 +57,8 @@ export interface RetoDeRuta {
   readonly lugarId: string | null;
   readonly grupoId: string | null;
   readonly oculto: boolean;
+  /** T-M405. */
+  readonly candadoQr?: boolean;
 }
 
 /** La regla ya resuelta para una persona. */

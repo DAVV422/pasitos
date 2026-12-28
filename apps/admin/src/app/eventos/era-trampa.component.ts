@@ -31,6 +31,7 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
   foto: 'Foto',
   otorgado: 'Otorgado',
   ruta: 'Ruta',
+  cuestionario: 'Cuestionario',
 };
 
 /**

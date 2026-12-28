@@ -10,9 +10,15 @@ import {
   type RutaConfigurada,
   type TipoCreable,
   type TipoReglaRuta,
+  type VarianteCuestionario,
 } from '@pasitos/dominio';
 import { getUrlArchivo } from '@pasitos/panel';
-import type { ConfigRutaPanel, FilaContenido, RetoPanel } from './eventos-api.service';
+import type {
+  ConfigCuestionarioPanel,
+  ConfigRutaPanel,
+  FilaContenido,
+  RetoPanel,
+} from './eventos-api.service';
 import type { GrupoPanel } from './grupos-api.service';
 import type { RetoVistaPrevia } from './reto-vista-previa.component';
 
@@ -51,6 +57,22 @@ export interface FormularioRuta {
   enOrden: boolean;
 }
 
+/** HU-M407 a HU-M409. Los números, como texto: así los deja el campo. */
+export interface FormularioCuestionario {
+  variante: VarianteCuestionario;
+  candadoQr: boolean;
+  sinLimiteCandado: boolean;
+  minutosParaResponder: string;
+  abreOperador: boolean;
+  esperaEntreIntentos: string;
+  preguntasPorIntento: string;
+  minimoCorrectas: string;
+  /** En segundos; vacío, sin límite. */
+  tiempoLimite: string;
+  mostrarCorrectas: boolean;
+  anonima: boolean;
+}
+
 export interface EnlaceForm {
   url: string;
   etiqueta: string;
@@ -85,6 +107,7 @@ export interface FormularioReto {
   /** Solo al crear: después se activa con su botón. */
   activo: boolean;
   ruta: FormularioRuta;
+  cuestionario: FormularioCuestionario;
 }
 
 export const RUTA_VACIA: FormularioRuta = {
@@ -95,6 +118,20 @@ export const RUTA_VACIA: FormularioRuta = {
   tipos: [],
   minimo: '',
   enOrden: false,
+};
+
+export const CUESTIONARIO_VACIO: FormularioCuestionario = {
+  variante: 'clave',
+  candadoQr: false,
+  sinLimiteCandado: false,
+  minutosParaResponder: '10',
+  abreOperador: false,
+  esperaEntreIntentos: '60',
+  preguntasPorIntento: '',
+  minimoCorrectas: '',
+  tiempoLimite: '',
+  mostrarCorrectas: true,
+  anonima: false,
 };
 
 export const VACIO: FormularioReto = {
@@ -122,6 +159,7 @@ export const VACIO: FormularioReto = {
   oculto: false,
   activo: false,
   ruta: RUTA_VACIA,
+  cuestionario: CUESTIONARIO_VACIO,
 };
 
 export function toLocal(iso: string | null): string {
@@ -143,6 +181,56 @@ function toFormularioRuta(config: ConfigRutaPanel | null): FormularioRuta {
         enOrden: config.enOrden,
       }
     : RUTA_VACIA;
+}
+
+const toTexto = (numero: number | null) => (numero === null ? '' : String(numero));
+const toNumero = (texto: string) => (texto.trim() === '' ? null : Number(texto));
+
+function toFormularioCuestionario(config: ConfigCuestionarioPanel | null): FormularioCuestionario {
+  return config
+    ? {
+        variante: config.variante,
+        candadoQr: config.candadoQr,
+        sinLimiteCandado: config.candadoQr && config.minutosParaResponder === null,
+        minutosParaResponder:
+          toTexto(config.minutosParaResponder) || CUESTIONARIO_VACIO.minutosParaResponder,
+        abreOperador: config.aperturaClave === 'manual',
+        esperaEntreIntentos: String(config.esperaEntreIntentosSegundos),
+        preguntasPorIntento: toTexto(config.preguntasPorIntento),
+        minimoCorrectas: toTexto(config.minimoCorrectas),
+        tiempoLimite: toTexto(config.tiempoLimiteSegundos),
+        mostrarCorrectas: config.mostrarCorrectas === 'al_cerrar_el_reto',
+        anonima: config.anonima,
+      }
+    : CUESTIONARIO_VACIO;
+}
+
+/** Lo que no es de esa forma va en su valor por defecto: no queda guardado algo que no se ve. */
+function toConfigCuestionario(c: FormularioCuestionario): ConfigCuestionarioPanel {
+  const evaluado = c.variante === 'evaluado';
+  return {
+    variante: c.variante,
+    candadoQr: c.candadoQr,
+    minutosParaResponder:
+      c.candadoQr && !c.sinLimiteCandado ? Number(c.minutosParaResponder) : null,
+    aperturaClave: c.variante === 'clave' && c.abreOperador ? 'manual' : 'horario',
+    esperaEntreIntentosSegundos: Number(c.esperaEntreIntentos),
+    preguntasPorIntento: evaluado ? toNumero(c.preguntasPorIntento) : null,
+    minimoCorrectas: evaluado ? toNumero(c.minimoCorrectas) : null,
+    tiempoLimiteSegundos: evaluado ? toNumero(c.tiempoLimite) : null,
+    mostrarCorrectas: evaluado && !c.mostrarCorrectas ? 'nunca' : 'al_cerrar_el_reto',
+    anonima: c.variante === 'encuesta' && c.anonima,
+  };
+}
+
+/** T-M405: si pide escanear el QR del lugar antes de responder. */
+export function hasCandado(f: Pick<FormularioReto, 'tipo' | 'cuestionario'>): boolean {
+  return f.tipo === 'cuestionario' && f.cuestionario.candadoQr;
+}
+
+/** Si las pantallas de su lugar muestran un QR de este reto. */
+export function isConQr(reto: RetoPanel): boolean {
+  return hasQr({ tipo: reto.tipo, candadoQr: reto.cuestionario?.candadoQr ?? false });
 }
 
 /** El formulario de una ruta como lo entiende la regla del dominio. */
@@ -209,13 +297,17 @@ export function toFormularioReto(reto: RetoPanel | null): FormularioReto {
         oculto: reto.oculto ?? false,
         activo: reto.estado === 'activo',
         ruta: toFormularioRuta(reto.config ?? null),
+        cuestionario: toFormularioCuestionario(reto.cuestionario ?? null),
       }
     : VACIO;
 }
 
 /** HU-M403: el código para escribir solo va con el QR *por tiempo*. */
-export function hasCodigoCorto(f: Pick<FormularioReto, 'tipo' | 'modoQr'>): boolean {
-  return hasQr(f) && f.modoQr === 'por_tiempo';
+export function hasCodigoCorto(
+  f: Pick<FormularioReto, 'tipo' | 'modoQr' | 'cuestionario'>,
+): boolean {
+  // Con candado el QR va siempre por tiempo.
+  return hasCandado(f) || (hasQr(f) && f.modoQr === 'por_tiempo');
 }
 
 export function toDatosReto(f: FormularioReto) {
@@ -236,7 +328,7 @@ export function toDatosReto(f: FormularioReto) {
     puntos: Number(f.puntos),
     topeTotal: Number(f.topeTotal),
     vecesPorPersona: Number(f.vecesPorPersona),
-    lugarId: hasQr(f) ? f.lugarId || null : null,
+    lugarId: hasQr(f) || f.tipo === 'cuestionario' ? f.lugarId || null : null,
     disponibleDesde: toIso(f.desde),
     disponibleHasta: toIso(f.hasta),
     sponsorId: f.sponsorId || null,
@@ -248,6 +340,9 @@ export function toDatosReto(f: FormularioReto) {
           autorizacionUso: f.autorizacionUso,
           intentosMax: Number(f.intentosMax),
         }
+      : {}),
+    ...(f.tipo === 'cuestionario' && f.cuestionario.variante !== 'encuesta'
+      ? { intentosMax: Number(f.intentosMax) }
       : {}),
     ...(hasResponsables(f.tipo) ? { responsables: f.responsables } : {}),
     oculto: f.tipo !== 'ruta' && f.oculto,
@@ -269,6 +364,7 @@ export function toDatosReto(f: FormularioReto) {
             enOrden: f.ruta.enOrden,
           }
         : null,
+    cuestionario: f.tipo === 'cuestionario' ? toConfigCuestionario(f.cuestionario) : null,
   };
 }
 export type DatosRetoPanel = ReturnType<typeof toDatosReto>;
@@ -304,6 +400,8 @@ function toVistaPrevia(
     hasta: string | null;
     sponsorId: string | null;
     grupoId: string | null;
+    variante: string | null;
+    candadoQr: boolean;
   },
   { lugares, sponsors, grupos }: ContextoRetos,
 ): RetoVistaPrevia {
@@ -328,6 +426,8 @@ function toVistaPrevia(
         }
       : null,
     grupo: grupo ? { nombre: grupo.nombre, color: grupo.color } : null,
+    variante: datos.variante,
+    candadoQr: datos.candadoQr,
   };
 }
 
@@ -345,12 +445,14 @@ export function toVistaFormulario(f: FormularioReto, contexto: ContextoRetos): R
         .map((e) => ({ url: e.url.trim(), etiqueta: e.etiqueta.trim() || null })),
       tipo: f.tipo,
       puntos: Number(f.puntos) || 0,
-      lugarId: hasQr(f) ? f.lugarId || null : null,
+      lugarId: hasQr(f) || f.tipo === 'cuestionario' ? f.lugarId || null : null,
       instruccionFoto: f.instruccionFoto.trim() || null,
       desde: toIso(f.desde),
       hasta: toIso(f.hasta),
       sponsorId: f.sponsorId || null,
       grupoId: f.grupoId || null,
+      variante: f.tipo === 'cuestionario' ? f.cuestionario.variante : null,
+      candadoQr: hasCandado(f),
     },
     contexto,
   );
@@ -371,6 +473,8 @@ export function toVistaReto(reto: RetoPanel, contexto: ContextoRetos): RetoVista
       hasta: reto.disponibleHasta,
       sponsorId: reto.sponsorId,
       grupoId: reto.grupoId,
+      variante: reto.cuestionario?.variante ?? null,
+      candadoQr: reto.cuestionario?.candadoQr ?? false,
     },
     contexto,
   );

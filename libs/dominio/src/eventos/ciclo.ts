@@ -82,6 +82,8 @@ export interface DatosChequeo {
   readonly retos: readonly {
     readonly nombre: string;
     readonly tipo: string;
+    /** T-M405: con candado, también necesita una pantalla en su lugar. */
+    readonly candadoQr?: boolean;
     readonly activo: boolean;
     /** ¿Hay una pantalla donde se muestra? (por su lugar desde HU-206; antes, alguna del evento). */
     readonly tienePantalla: boolean;

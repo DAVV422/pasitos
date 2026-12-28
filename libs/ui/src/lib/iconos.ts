@@ -16,6 +16,14 @@ export type ElementoSvg =
     };
 
 export const ICONOS = {
+  'clipboard-list': [
+    { t: 'rect', x: '8', y: '2', width: '8', height: '4', rx: '1' },
+    { t: 'path', d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' },
+    { t: 'path', d: 'M12 11h4' },
+    { t: 'path', d: 'M12 16h4' },
+    { t: 'path', d: 'M8 11h.01' },
+    { t: 'path', d: 'M8 16h.01' },
+  ],
   scan: [
     { t: 'path', d: 'M3 7V5a2 2 0 0 1 2-2h2' },
     { t: 'path', d: 'M17 3h2a2 2 0 0 1 2 2v2' },

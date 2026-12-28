@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, not } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   alertas,
@@ -22,13 +22,14 @@ import type { ContextoEvento } from '../../common/permisos/marcas';
 import { runIdempotente } from '../acceso/idempotencia';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
+import { RETO_RESERVADO } from '../cuestionarios/reserva';
 import { getNombreCorto } from '../puerta/check-in.service';
 import type { AnulacionesService } from './anulaciones.service';
 
 type Pedido = Parameters<typeof runIdempotente>[2];
 
 /** Cómo cumplió el reto: escaneando el QR, con una foto o porque el equipo se lo dio. */
-export type ComoCumplio = 'qr' | 'foto' | 'otorgado' | 'ruta';
+export type ComoCumplio = 'qr' | 'foto' | 'otorgado' | 'ruta' | 'cuestionario';
 
 export interface RetoCumplido {
   readonly movimientoId: string;
@@ -80,6 +81,7 @@ export interface RetoAnulado {
 function getComo(origen: string, tipoReto: string): ComoCumplio {
   if (origen === 'equipo') return 'otorgado';
   if (tipoReto === 'ruta') return 'ruta';
+  if (tipoReto === 'cuestionario') return 'cuestionario';
   return tipoReto === 'foto' ? 'foto' : 'qr';
 }
 
@@ -127,6 +129,7 @@ export class RetosCumplidosService {
             eq(movimientos.eventoId, contexto.eventoId),
             eq(movimientos.asistenteId, asistenteId),
             eq(movimientos.tipo, 'reto'),
+            not(RETO_RESERVADO),
           ),
         )
         .orderBy(desc(movimientos.id))

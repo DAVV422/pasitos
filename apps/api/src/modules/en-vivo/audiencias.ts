@@ -114,7 +114,11 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
 
     case 'contador.actualizado': {
       const pantallaId = texto(payload, 'pantallaId');
-      return veLaPantalla(suscriptor, pantallaId)
+      // Un cuestionario se responde en el celular: va a todas, y cada una mira si es su reto.
+      const esDeTodas =
+        pantallaId === null &&
+        (suscriptor.tipo === 'pantalla' || isEquipo(suscriptor, ['operador_stand']));
+      return esDeTodas || veLaPantalla(suscriptor, pantallaId)
         ? {
             evento: aviso.tipo,
             datos,
@@ -221,7 +225,9 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         : null;
 
     // T-M403: ganó una ruta sin escanear nada: la app se lo muestra en cualquier pantalla.
+    // HU-M409: `encuesta.cupo`, se sumaron cupos a una encuesta que ya había respondido.
     case 'ruta.completada':
+    case 'encuesta.cupo':
     case 'foto.revisada':
       return suscriptor.tipo === 'asistente' &&
         suscriptor.asistenteId === texto(payload, 'asistenteId')
@@ -246,6 +252,14 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
       return suscriptor.tipo === 'asistente'
         ? { evento: 'contenido.actualizado', datos: {}, agrupar: 'contenido' }
         : null;
+
+    // HU-M407 §3 y HU-M409: se abrió o cerró la palabra clave, o se cerró la encuesta. Solo el id.
+    case 'cuestionario.cambiado': {
+      const datosReto = { retoId: texto(payload, 'retoId') };
+      return suscriptor.tipo === 'mesa'
+        ? null
+        : { evento: aviso.tipo, datos: datosReto, agrupar: `cuestionario:${datosReto.retoId}` };
+    }
 
     // T-M402: el reto entró en el contrato (o subió su tope): las pantallas vuelven solas al QR.
     case 'reto.registrado':

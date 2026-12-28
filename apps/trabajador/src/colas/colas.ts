@@ -11,6 +11,7 @@ import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
 import type { EvaluarRutasService } from '../eventos/rutas.service';
+import type { CuposEncuestaService } from '../eventos/cupos-encuesta.service';
 import type { CostoRedService } from '../costo/costo-red.service';
 import type { OperacionesTrabajoService } from '../invitados/operaciones.service';
 import type { SelladorService } from '../sellador/sellador.service';
@@ -111,6 +112,7 @@ export interface DependenciasColas {
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
   readonly rutas: EvaluarRutasService;
+  readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
@@ -131,6 +133,7 @@ export async function startColas({
   apertura,
   cierres,
   rutas,
+  cuposEncuesta,
   purga,
   borrado,
   alertasDiferidas,
@@ -232,14 +235,19 @@ export async function startColas({
       });
   }, OUTBOX_CADA_MS);
 
-  // T-M403 §3: evaluar-rutas, cada 5 s y de a un proceso (candado).
+  // T-M403 §3: evaluar-rutas, cada 5 s y de a un proceso (candado). Antes, los cupos que se
+  // sumaron a una encuesta (HU-M409).
   let evaluando = false;
   const intervaloRutas = setInterval(() => {
     if (evaluando) return;
     evaluando = true;
-    void withCandado(pool, 'evaluar-rutas', () => rutas.processPendientes())
+    void withCandado(pool, 'evaluar-rutas', async () => ({
+      cupos: await cuposEncuesta.processPendientes(),
+      rutas: await rutas.processPendientes(),
+    }))
       .then((vuelta) => {
-        if (vuelta && vuelta.dadas > 0) logger.log(vuelta, 'Rutas acreditadas');
+        if (vuelta && vuelta.cupos.dadas > 0) logger.log(vuelta.cupos, 'Cupos de encuestas dados');
+        if (vuelta && vuelta.rutas.dadas > 0) logger.log(vuelta.rutas, 'Rutas acreditadas');
       })
       .catch((error: unknown) =>
         logger.error(

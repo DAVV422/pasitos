@@ -1,7 +1,9 @@
 import { and, desc, eq, isNotNull, ne, type SQL } from 'drizzle-orm';
 import {
+  desbloqueos,
   escaneos,
   eventos,
+  intentosCuestionario,
   outbox,
   pantallas,
   participaciones,
@@ -13,7 +15,11 @@ import {
 } from '@pasitos/db';
 import {
   AppError,
+  getResumenIntentos,
   hasQr,
+  isClaveAbierta,
+  isEnPreparacion,
+  isEncuestaCerrada,
   isModoPorFranja,
   normalizeCodigoCorto,
   type CodigoError,
@@ -43,11 +49,23 @@ export const GRACIA_FRANJA_MS = 5_000;
 export const DECISION_RUTA_MS = 120_000;
 
 export interface ReclamoAceptado {
+  readonly tipo: 'puntos';
   readonly movimientoId: string;
   readonly reto: { readonly id: string; readonly nombre: string };
   readonly puntos: number;
   readonly saldo: number;
 }
+
+/** T-M405: el QR de un reto con candado no da puntos, abre el reto. */
+export interface RetoDesbloqueado {
+  readonly tipo: 'desbloqueo';
+  readonly retoId: string;
+  readonly reto: { readonly id: string; readonly nombre: string };
+  /** Hasta cuándo se puede responder; nulo, sin límite. */
+  readonly venceAt: string | null;
+}
+
+export type ResultadoReclamo = ReclamoAceptado | RetoDesbloqueado;
 
 /**
  * Cómo queda cada rechazo en `escaneos`. `RETO_EN_PREPARACION` no está: no es un intento fallido de
@@ -65,12 +83,16 @@ const RESULTADO_POR_CODIGO: Partial<Record<CodigoError, string>> = {
   TOPE_ALCANZADO: 'agotado',
   SOLO_PARA_GRUPO: 'solo_para_grupo',
   CUPO_DE_TANDA_LLENO: 'tanda_llena',
+  CLAVE_NO_ABIERTA: 'fuera_de_horario',
+  ENCUESTA_CERRADA: 'fuera_de_horario',
   CODIGO_CORTO_INVALIDO: 'firma_invalida',
 };
 
 /** Lo que se sabe del intento hasta donde llegó: queda en `escaneos` aunque se rechace. */
 interface Contexto {
   readonly metodo: 'qr' | 'codigo_corto';
+  /** T-M405: la app sabe abrir un reto con candado. */
+  readonly conCandado: boolean;
   pantallaId?: string;
   retoId?: string;
   epoca?: number;
@@ -144,8 +166,9 @@ export class ReclamosService {
     asistente: ContextoAsistente,
     qr: string,
     firma: FirmaVerificada,
-  ): Promise<ReclamoAceptado> {
-    return this.attempt(asistente, firma, { metodo: 'qr' }, (tx, visto) =>
+    conCandado = false,
+  ): Promise<ResultadoReclamo> {
+    return this.attempt(asistente, firma, { metodo: 'qr', conCandado }, (tx, visto) =>
       this.readQr(tx, asistente, qr, visto),
     );
   }
@@ -155,14 +178,18 @@ export class ReclamosService {
     asistente: ContextoAsistente,
     codigo: string,
     firma: FirmaVerificada,
-  ): Promise<ReclamoAceptado> {
+    conCandado = false,
+  ): Promise<ResultadoReclamo> {
     const espera = this.incorrectos.check(asistente.dispositivoId);
     if (espera > 0) {
       throw new AppError('DEMASIADOS_INTENTOS', { meta: { reintentarEnSegundos: espera } });
     }
     try {
-      return await this.attempt(asistente, firma, { metodo: 'codigo_corto' }, (tx, visto) =>
-        this.readCodigo(tx, asistente, codigo, visto),
+      return await this.attempt(
+        asistente,
+        firma,
+        { metodo: 'codigo_corto', conCandado },
+        (tx, visto) => this.readCodigo(tx, asistente, codigo, visto),
       );
     } catch (error) {
       if (error instanceof AppError && error.code === 'CODIGO_CORTO_INVALIDO') {
@@ -180,31 +207,37 @@ export class ReclamosService {
     asistente: ContextoAsistente,
     prueba: string,
     firma: FirmaVerificada,
-  ): Promise<ReclamoAceptado> {
+    conCandado = false,
+  ): Promise<ResultadoReclamo> {
     const guardada = this.openPrueba(asistente, prueba);
-    return this.attempt(asistente, firma, { metodo: guardada.metodo }, async (tx, visto) => {
-      const { pantallaId, retoId, venceAt } = guardada;
-      Object.assign(visto, {
-        pantallaId,
-        retoId,
-        epoca: guardada.prueba.epoca,
-        franja: guardada.prueba.franja,
-        nonce: guardada.prueba.nonce,
-      });
-      if (this.reloj.now().getTime() > venceAt) {
-        throw new AppError('QR_VENCIDO', {
-          detail: 'Pasaron más de 2 minutos. Escanea el código otra vez.',
+    return this.attempt(
+      asistente,
+      firma,
+      { metodo: guardada.metodo, conCandado },
+      async (tx, visto) => {
+        const { pantallaId, retoId, venceAt } = guardada;
+        Object.assign(visto, {
+          pantallaId,
+          retoId,
+          epoca: guardada.prueba.epoca,
+          franja: guardada.prueba.franja,
+          nonce: guardada.prueba.nonce,
         });
-      }
-      const [pantalla] = await this.listPantallas(
-        tx,
-        asistente.eventoId,
-        eq(pantallas.id, pantallaId),
-      );
-      const [reto] = await this.listRetos(tx, asistente.eventoId, eq(retos.id, retoId));
-      if (!pantalla || !reto) throw new AppError('QR_INVALIDO');
-      return { ...guardada.prueba, pantalla, reto, aceptada: true };
-    });
+        if (this.reloj.now().getTime() > venceAt) {
+          throw new AppError('QR_VENCIDO', {
+            detail: 'Pasaron más de 2 minutos. Escanea el código otra vez.',
+          });
+        }
+        const [pantalla] = await this.listPantallas(
+          tx,
+          asistente.eventoId,
+          eq(pantallas.id, pantallaId),
+        );
+        const [reto] = await this.listRetos(tx, asistente.eventoId, eq(retos.id, retoId));
+        if (!pantalla || !reto) throw new AppError('QR_INVALIDO');
+        return { ...guardada.prueba, pantalla, reto, aceptada: true };
+      },
+    );
   }
 
   private openPrueba(asistente: ContextoAsistente, texto: string): PruebaGuardada {
@@ -252,7 +285,7 @@ export class ReclamosService {
     firma: FirmaVerificada,
     visto: Contexto,
     read: (tx: Tx, visto: Contexto) => Promise<Prueba>,
-  ): Promise<ReclamoAceptado> {
+  ): Promise<ResultadoReclamo> {
     const inicio = Date.now();
     const espera = this.limite.hit(asistente.dispositivoId);
     if (espera > 0) {
@@ -261,7 +294,7 @@ export class ReclamosService {
     try {
       return await withOrganizacion(this.db, asistente.organizacionId, (tx) =>
         runIdempotente(tx, `asistente:${asistente.asistenteId}`, firma, async () =>
-          this.run(tx, asistente, await read(tx, visto), firma, visto.metodo, inicio),
+          this.run(tx, asistente, await read(tx, visto), firma, visto, inicio),
         ),
       );
     } catch (error) {
@@ -407,6 +440,18 @@ export class ReclamosService {
         disponibleDesde: retos.disponibleDesde,
         disponibleHasta: retos.disponibleHasta,
         grupoId: retos.grupoId,
+        // T-M405: el candado y lo que decide si vale la pena abrirlo.
+        candadoQr: retos.candadoQr,
+        minutosParaResponder: retos.minutosParaResponder,
+        varianteCuestionario: retos.varianteCuestionario,
+        aperturaClave: retos.aperturaClave,
+        claveAbiertaHasta: retos.claveAbiertaHasta,
+        encuestaCerradaAt: retos.encuestaCerradaAt,
+        intentosMax: retos.intentosMax,
+        esperaEntreIntentosSegundos: retos.esperaEntreIntentosSegundos,
+        entregados: retos.entregados,
+        topeTotal: retos.topeTotal,
+        topeEnStellar: retos.topeEnStellar,
       })
       .from(retos)
       .where(and(eq(retos.eventoId, eventoId), ...filtros));
@@ -417,13 +462,17 @@ export class ReclamosService {
     asistente: ContextoAsistente,
     prueba: Prueba,
     firma: FirmaVerificada,
-    metodo: Contexto['metodo'],
+    { metodo, conCandado }: Contexto,
     inicio: number,
-  ): Promise<ReclamoAceptado> {
+  ): Promise<ResultadoReclamo> {
     const { pantalla, reto, nonce } = prueba;
     // 3. El evento en curso.
     const [evento] = await tx
-      .select({ estado: eventos.estado, requiereCheckIn: eventos.retosRequierenCheckIn })
+      .select({
+        estado: eventos.estado,
+        requiereCheckIn: eventos.retosRequierenCheckIn,
+        contratoId: eventos.contratoId,
+      })
       .from(eventos)
       .where(eq(eventos.id, asistente.eventoId));
     checkEventoEnCurso(evento?.estado, {
@@ -490,6 +539,10 @@ export class ReclamosService {
       { requiereCheckIn: evento?.requiereCheckIn ?? true },
       new Date(ahora),
     );
+    if (reto.candadoQr) {
+      if (!conCandado) throw new AppError('ACTUALIZAR_APP');
+      await this.checkVaAResponder(tx, asistente, reto, !!evento?.contratoId, new Date(ahora));
+    }
 
     // 8b. T-M403 §6: antes de su turno en una ruta en orden, primero se le pregunta. No se gasta nada.
     await this.rutas.checkOrden(tx, {
@@ -502,6 +555,9 @@ export class ReclamosService {
         segundos: DECISION_RUTA_MS / 1000,
       }),
     });
+
+    // 9. T-M405: con candado, el QR abre el reto en vez de dar los puntos.
+    if (reto.candadoQr) return this.unlock(tx, asistente, prueba, metodo, inicio, new Date(ahora));
 
     // 9. El libro: saldo y reto bloqueados, tope, veces por persona y tope por persona.
     const { movimiento, saldo } = await this.libro.addMovimiento(tx, {
@@ -583,10 +639,124 @@ export class ReclamosService {
       },
     });
     return {
+      tipo: 'puntos',
       movimientoId: movimiento.id,
       reto: { id: reto.id, nombre: reto.nombre },
       puntos: movimiento.puntos,
       saldo,
+    };
+  }
+
+  /** T-M405 §2: si ya no puede sumar, no se le hace responder para nada. */
+  private async checkVaAResponder(
+    tx: Tx,
+    asistente: ContextoAsistente,
+    reto: Reto,
+    conContrato: boolean,
+    ahora: Date,
+  ): Promise<void> {
+    const encuesta = reto.varianteCuestionario === 'encuesta';
+    if (encuesta && isEncuestaCerrada(reto, 'en_curso', ahora)) {
+      throw new AppError('ENCUESTA_CERRADA');
+    }
+    const [hecho] = await tx
+      .select({ id: participaciones.id })
+      .from(participaciones)
+      .where(
+        and(
+          eq(participaciones.retoId, reto.id),
+          eq(participaciones.asistenteId, asistente.asistenteId),
+        ),
+      )
+      .limit(1);
+    if (hecho) throw new AppError('RETO_YA_COMPLETADO');
+    const intentos = await tx
+      .select({
+        estado: intentosCuestionario.estado,
+        aprobado: intentosCuestionario.aprobado,
+        venceAt: intentosCuestionario.venceAt,
+        enviadoAt: intentosCuestionario.enviadoAt,
+      })
+      .from(intentosCuestionario)
+      .where(
+        and(
+          eq(intentosCuestionario.retoId, reto.id),
+          eq(intentosCuestionario.asistenteId, asistente.asistenteId),
+        ),
+      );
+    if (encuesta) {
+      if (intentos.length > 0) {
+        throw new AppError('RETO_YA_COMPLETADO', { detail: 'Ya respondiste esta encuesta.' });
+      }
+      return;
+    }
+    if (reto.entregados >= reto.topeTotal) throw new AppError('TOPE_ALCANZADO');
+    if (isEnPreparacion(reto, conContrato)) throw new AppError('RETO_EN_PREPARACION');
+    if (getResumenIntentos(intentos, reto, ahora).restantes === 0) {
+      throw new AppError('INTENTOS_AGOTADOS');
+    }
+    // HU-M407 §3: el QR todavía no se tendría que ver.
+    if (!isClaveAbierta(reto, ahora)) throw new AppError('CLAVE_NO_ABIERTA');
+  }
+
+  /** T-M405 §2: el desbloqueo de esta persona. Escanear otra vez renueva el plazo. */
+  private async unlock(
+    tx: Tx,
+    asistente: ContextoAsistente,
+    prueba: Prueba,
+    metodo: Contexto['metodo'],
+    inicio: number,
+    ahora: Date,
+  ): Promise<RetoDesbloqueado> {
+    const { pantalla, reto } = prueba;
+    const escaneoId = uuidv7();
+    await tx.insert(escaneos).values({
+      id: escaneoId,
+      organizacionId: asistente.organizacionId,
+      eventoId: asistente.eventoId,
+      pantallaId: pantalla.id,
+      retoId: reto.id,
+      asistenteId: asistente.asistenteId,
+      dispositivoId: asistente.dispositivoId,
+      qrEpoca: prueba.epoca,
+      qrFranja: prueba.franja ?? null,
+      metodo,
+      accion: 'desbloqueo',
+      resultado: 'aceptado',
+      latenciaMs: Date.now() - inicio,
+    });
+    const venceAt =
+      reto.minutosParaResponder === null
+        ? null
+        : new Date(ahora.getTime() + reto.minutosParaResponder * 60_000);
+    const aceptaPerderRuta = prueba.aceptada === true;
+    await tx
+      .insert(desbloqueos)
+      .values({
+        id: uuidv7(),
+        organizacionId: asistente.organizacionId,
+        eventoId: asistente.eventoId,
+        retoId: reto.id,
+        asistenteId: asistente.asistenteId,
+        escaneoId,
+        venceAt,
+        aceptaPerderRuta,
+      })
+      .onConflictDoUpdate({
+        target: [desbloqueos.retoId, desbloqueos.asistenteId],
+        set: { escaneoId, venceAt, aceptaPerderRuta },
+      });
+    await checkA5(tx, {
+      organizacionId: asistente.organizacionId,
+      eventoId: asistente.eventoId,
+      asistenteId: asistente.asistenteId,
+      ahora: new Date(),
+    });
+    return {
+      tipo: 'desbloqueo',
+      retoId: reto.id,
+      reto: { id: reto.id, nombre: reto.nombre },
+      venceAt: venceAt?.toISOString() ?? null,
     };
   }
 

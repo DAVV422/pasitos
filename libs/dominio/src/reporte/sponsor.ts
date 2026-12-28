@@ -1,5 +1,6 @@
 import { formatMiles } from './presentacion';
 import {
+  toRetoPublico,
   UMBRAL_TRAMO,
   type DatosReporte,
   type FranjaReporte,
@@ -226,7 +227,7 @@ export function toReporteSponsorPublico(datos: DatosSponsor): DatosSponsor {
   return {
     ...datos,
     sponsor: omitKeysSponsor(datos.sponsor, ['id']),
-    porReto: datos.porReto.map((r) => omitKeysSponsor(r, ['sponsorId', 'lugarId'])),
+    porReto: datos.porReto.map(toRetoPublico),
     porGrupo: toGruposSponsor(datos.porGrupo, datos.porReto),
     franjas: datos.franjas
       ? datos.franjas.map((f) => {

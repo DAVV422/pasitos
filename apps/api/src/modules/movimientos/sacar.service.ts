@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql, not } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   alertas,
@@ -25,6 +25,7 @@ import { releaseStock } from '../canjes/mesa.service';
 import { revokeInvitacion } from '../invitados/invitaciones.service';
 import { describeAlerta } from '../puerta/alertas-puerta';
 import { getNombreCorto } from '../puerta/check-in.service';
+import { RETO_RESERVADO } from '../cuestionarios/reserva';
 import type { RetosCumplidosService } from './retos-cumplidos.service';
 
 type Pedido = Parameters<typeof runIdempotente>[2];
@@ -259,6 +260,7 @@ export class SacarService {
             eq(movimientos.asistenteId, asistenteId),
             eq(movimientos.tipo, 'anulacion'),
             eq(original.tipo, 'reto'),
+            not(RETO_RESERVADO),
           ),
         )) {
         items.push({

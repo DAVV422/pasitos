@@ -1,7 +1,12 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { CATALOGO_ERRORES, describeFueraDeOrden } from '@pasitos/dominio';
 import { ErrorApi } from '@pasitos/web-core';
-import { AsistenteApi, type ReclamoAceptado } from '../asistente-api.service';
+import { Router } from '@angular/router';
+import {
+  AsistenteApi,
+  type ReclamoAceptado,
+  type RetoDesbloqueado,
+} from '../asistente-api.service';
 import { formatHora } from '../formato';
 import { SesionAsistente } from '../sesion-asistente';
 
@@ -42,6 +47,7 @@ export function isQrReto(texto: string): boolean {
 export class ReclamoService {
   private readonly api = inject(AsistenteApi);
   private readonly sesion = inject(SesionAsistente);
+  private readonly router = inject(Router);
   readonly resultado = signal<ResultadoReclamo | null>(null);
   private ultimo = { qr: '', at: 0 };
 
@@ -64,7 +70,7 @@ export class ReclamoService {
   }
 
   private async send(
-    enviar: (clave: string) => Promise<ReclamoAceptado>,
+    enviar: (clave: string) => Promise<ReclamoAceptado | RetoDesbloqueado>,
     escrito = false,
   ): Promise<void> {
     this.resultado.set({ tipo: 'verificando' });
@@ -72,6 +78,13 @@ export class ReclamoService {
     for (let intento = 0; ; intento++) {
       try {
         const reclamo = await enviar(clave);
+        if (reclamo.tipo === 'desbloqueo') {
+          // T-M405: abre el reto. Uno oculto recién llega con el estado nuevo.
+          await this.sesion.refresh();
+          await this.router.navigate(['/retos', reclamo.retoId]);
+          this.reset();
+          return;
+        }
         const estado = this.sesion.estado();
         if (estado) this.sesion.set({ ...estado, saldo: reclamo.saldo });
         void this.sesion.refresh();
@@ -152,6 +165,9 @@ export class ReclamoService {
       }
       case 'TOPE_ALCANZADO':
         return conAccion('Este reto ya entregó todos sus premios.');
+      // T-M405: el QR es bueno; la que no sirve es esta versión de la app.
+      case 'ACTUALIZAR_APP':
+        return conAccion(error.detail);
       // HU-M402: la tanda se llenó; escanear otra vez no cambia nada.
       case 'CUPO_DE_TANDA_LLENO':
         return conAccion(error.detail);

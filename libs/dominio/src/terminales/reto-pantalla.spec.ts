@@ -41,6 +41,46 @@ describe('el reto que todavía no entró en Stellar (T-M402)', () => {
   });
 });
 
+describe('cuestionarios con candado (T-M405)', () => {
+  const clave = (cambios: Partial<RetoDeSala> = {}) =>
+    reto('clave', {
+      tipo: 'cuestionario',
+      varianteCuestionario: 'clave',
+      candadoQr: true,
+      aperturaClave: 'manual',
+      claveAbiertaHasta: null,
+      ...cambios,
+    });
+
+  it('sin candado no hay QR que mostrar', () => {
+    const r = pickRetoDePantalla(PANTALLA, [clave({ candadoQr: false })], EN_CURSO, AHORA);
+    expect(r.estado).toBe('espera');
+  });
+
+  it('si la abre el operador, el QR aparece recién ahí y se va al cerrarse', () => {
+    const estado = (claveAbiertaHasta: Date | null) =>
+      pickRetoDePantalla(PANTALLA, [clave({ claveAbiertaHasta })], EN_CURSO, AHORA).estado;
+    expect([estado(null), estado(h('15:05')), estado(h('14:59'))]).toEqual([
+      'por_abrir',
+      'activa',
+      'por_abrir',
+    ]);
+  });
+
+  it('una encuesta agotada sigue mostrando su QR; una cerrada, no', () => {
+    const encuesta = {
+      varianteCuestionario: 'encuesta',
+      aperturaClave: 'horario',
+      entregados: 100,
+    };
+    const estado = (cambios: Partial<RetoDeSala>) =>
+      pickRetoDePantalla(PANTALLA, [clave({ ...encuesta, ...cambios })], EN_CURSO, AHORA).estado;
+    expect(estado({})).toBe('activa');
+    expect(estado({ encuestaCerradaAt: AHORA })).toBe('espera');
+    expect(estado({ varianteCuestionario: 'evaluado' })).toBe('agotado');
+  });
+});
+
 describe('qué reto muestra la pantalla (HU-314 §2)', () => {
   it('el del lugar en horario; con varios, el de inicio más reciente', () => {
     const r = pickRetoDePantalla(

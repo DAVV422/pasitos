@@ -28,10 +28,20 @@ describe('la ficha de los tipos de reto (T-M402)', () => {
     expect(getTextoTanda({ limite: 1, usados: 1 })).toBe('¡Ya entró el primero!');
   });
 
-  it('el carnet no se crea a mano ni la encuesta existe todavía', () => {
-    expect(TIPOS_RETO_CREABLES).toEqual(['qr', 'otorgado', 'foto', 'ruta']);
+  it('el carnet no se crea a mano y la encuesta es una forma del cuestionario', () => {
+    expect(TIPOS_RETO_CREABLES).toEqual(['qr', 'otorgado', 'foto', 'ruta', 'cuestionario']);
     expect(getFichaReto('encuesta')).toBeNull();
     expect(FICHAS_RETO.verificacion_ci.manual).toBe(false);
+  });
+
+  it('un cuestionario muestra QR solo con candado, y dice qué hay que hacer', () => {
+    expect(hasQr({ tipo: 'cuestionario' })).toBe(false);
+    expect(hasQr({ tipo: 'cuestionario', candadoQr: true })).toBe(true);
+    const clave = { tipo: 'cuestionario', variante: 'clave', lugar: 'Sala A' };
+    expect(getComoSeCompleta(clave)).toBe('Escribe la palabra clave');
+    expect(getComoSeCompleta({ ...clave, candadoQr: true })).toBe(
+      'Escanea el QR en Sala A y escribe la palabra clave',
+    );
   });
 
   it('un tipo que la app no conoce no rompe: sin QR y con el texto general', () => {

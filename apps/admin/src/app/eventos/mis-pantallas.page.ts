@@ -16,10 +16,12 @@ import {
   EstadoComponent,
 } from '@pasitos/ui';
 import { EnVivoService } from '@pasitos/web-core';
+import { CuestionariosApi } from './cuestionarios-api.service';
 import { EventoActualService } from './evento.layout';
 import {
   PantallasControlApi,
   type AccionPantalla,
+  type ClaveDeSala,
   type HistorialPantalla,
   type MisPantallas,
   type PantallaEnVivo,
@@ -31,6 +33,7 @@ const ESTADOS: Readonly<Record<PantallaEnVivo['estado'], string>> = {
   pausada: 'En pausa',
   agotado: 'Agotado',
   preparando: 'Preparando el reto',
+  por_abrir: 'Esperando la palabra clave',
   espera: 'En espera',
   evento_no_activo: 'Evento no activo',
 };
@@ -154,6 +157,50 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
               </span>
             }
           </h2>
+          @for (c of clavesDe(g.id); track c.id) {
+            <!-- HU-M407 §3 -->
+            <div
+              class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4"
+              data-testid="clave-de-sala"
+            >
+              <h3 class="font-bold">
+                <span class="text-muted font-normal">Palabra clave · </span>{{ c.nombre }}
+              </h3>
+              <p class="text-secundario" role="status" [id]="'clave-' + c.id">
+                @if (c.abiertaHasta; as hasta) {
+                  Abierta hasta las <b>{{ hora(hasta) }}</b>. La pantalla avisa que ya se puede
+                  escribir.
+                } @else {
+                  Cerrada. Ábrela cuando se diga la palabra: queda abierta 5 minutos.
+                  @if (c.conQr) {
+                    El QR aparece recién ahí.
+                  }
+                }
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  pxBoton
+                  type="button"
+                  data-testid="abrir-clave"
+                  [cargando]="enviando() === c.id"
+                  [attr.aria-describedby]="'clave-' + c.id"
+                  (click)="setClave(c, true)"
+                >
+                  {{ c.abiertaHasta ? 'Dar 5 minutos más' : 'Abrir por 5 minutos' }}
+                </button>
+                @if (c.abiertaHasta) {
+                  <button
+                    pxBoton="secundario"
+                    type="button"
+                    data-testid="cerrar-clave"
+                    (click)="setClave(c, false)"
+                  >
+                    Cerrar
+                  </button>
+                }
+              </div>
+            </div>
+          }
           @for (a of g.avisos; track a.tipo + a.retoId) {
             <px-aviso variante="advertencia" data-testid="aviso-lugar">
               @if (a.tipo === 'sin_pantalla') {
@@ -353,6 +400,7 @@ function sortConPestanas(pantallas: readonly PantallaEnVivo[]): PantallaEnVivo[]
 })
 export class MisPantallasPage {
   private readonly api = inject(PantallasControlApi);
+  private readonly cuestionarios = inject(CuestionariosApi);
   private readonly actual = inject(EventoActualService);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
@@ -385,9 +433,12 @@ export class MisPantallasPage {
         'pantalla.reto',
         'pantalla.demanda',
         'terminal.desconectada',
+        'cuestionario.cambiado',
       ],
       inject(DestroyRef),
     );
+    // Al vencer los 5 minutos nadie avisa: se vuelve a pedir.
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.vencimiento));
     for (const tipo of [
       'contador.actualizado',
       'pantalla.pausada',
@@ -395,9 +446,27 @@ export class MisPantallasPage {
       'pantalla.reto',
       'pantalla.demanda',
       'terminal.desconectada',
+      'cuestionario.cambiado',
       'reiniciar',
     ]) {
       canal.on(tipo, () => void this.load());
+    }
+  }
+
+  protected clavesDe(lugarId: string | null): readonly ClaveDeSala[] {
+    return lugarId ? (this.datos()?.claves ?? []).filter((c) => c.lugarId === lugarId) : [];
+  }
+
+  protected async setClave(clave: ClaveDeSala, abierta: boolean): Promise<void> {
+    this.enviando.set(clave.id);
+    this.error.set(null);
+    try {
+      await this.cuestionarios.setClaveAbierta(clave.id, abierta);
+      await this.load();
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.enviando.set(null);
     }
   }
 
@@ -414,6 +483,7 @@ export class MisPantallasPage {
   protected motivoSinQr(p: PantallaEnVivo): string | null {
     if (p.estado === 'agotado') return 'Este reto ya llegó a su límite de participación.';
     if (p.estado === 'pausada') return 'Reanuda la pantalla para mostrar el QR.';
+    if (p.estado === 'por_abrir') return 'Primero abre la palabra clave.';
     if (p.estado === 'preparando') return 'El reto se está preparando. Espera un momento.';
     return p.estado === 'activa' ? null : 'El evento no está en curso.';
   }
@@ -489,10 +559,24 @@ export class MisPantallasPage {
     this.historial.set(await this.api.getHistorial(id).catch(() => null));
   }
 
+  private vencimiento: ReturnType<typeof setTimeout> | undefined;
+
+  private scheduleVencimiento({ claves }: MisPantallas): void {
+    clearTimeout(this.vencimiento);
+    const horas = (claves ?? []).flatMap((c) =>
+      c.abiertaHasta ? [new Date(c.abiertaHasta).getTime()] : [],
+    );
+    if (horas.length === 0) return;
+    const espera = Math.max(1_000, Math.min(...horas) - Date.now() + 500);
+    this.vencimiento = setTimeout(() => void this.load(), espera);
+  }
+
   private async load(): Promise<void> {
     if (!this.eventoId()) return;
     try {
-      this.datos.set(await this.api.list(this.eventoId()));
+      const datos = await this.api.list(this.eventoId());
+      this.datos.set(datos);
+      this.scheduleVencimiento(datos);
     } catch (error) {
       this.error.set(getMensajeError(error));
     }

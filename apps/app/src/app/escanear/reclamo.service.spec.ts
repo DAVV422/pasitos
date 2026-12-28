@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { ErrorApi } from '@pasitos/web-core';
 import { AsistenteApi, type EstadoApp } from '../asistente-api.service';
 import { SesionAsistente } from '../sesion-asistente';
@@ -27,6 +28,23 @@ describe('reclamar un QR (HU-310)', () => {
     expect(isQrReto('PX1.abc.def')).toBe(true);
     expect(isQrReto('https://pasitos.example.com/r/PX1.abc.def')).toBe(true);
     expect(isQrReto('https://otra.example.com')).toBe(false);
+  });
+
+  it('T-M405: con candado no gana puntos, abre el reto', async () => {
+    api.claim.mockResolvedValue({
+      tipo: 'desbloqueo',
+      retoId: 'r9',
+      reto: { id: 'r9', nombre: 'La trivia' },
+      venceAt: null,
+    });
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const servicio = TestBed.inject(ReclamoService);
+    await servicio.claim('PX1.a.candado');
+    expect(sesion.refresh).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/retos', 'r9']);
+    expect(servicio.resultado()).toBeNull();
+    expect(sesion.set).not.toHaveBeenCalled();
   });
 
   it('ganar: el saldo que confirma el servidor', async () => {

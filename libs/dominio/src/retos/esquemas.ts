@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { esquemaConfigCuestionario } from '../cuestionarios/esquemas';
 import { AUTORIZACIONES_USO } from './fotos';
 import {
   MAXIMO_CUALQUIERA_RUTA,
@@ -143,8 +144,10 @@ export const esquemaReto = z.object({
   responsables: z.array(z.uuid()).max(50).default([]),
   /** HU-M404: un reto de una búsqueda del tesoro. Solo se ve cuando la persona lo descubre. */
   oculto: z.boolean().default(false),
-  /** Lo propio del tipo. Hoy, solo la ruta. */
+  /** Lo propio de una ruta. */
   config: esquemaConfigRuta.nullable().default(null),
+  /** Lo propio de un cuestionario. Sus palabras y preguntas van aparte: esto lo lee todo el equipo. */
+  cuestionario: esquemaConfigCuestionario.nullable().default(null),
 });
 
 export type DatosReto = z.infer<typeof esquemaReto>;

@@ -4,6 +4,8 @@ import {
   asistentes,
   enviosFoto,
   eventos,
+  desbloqueos,
+  intentosCuestionario,
   movimientos,
   participaciones,
   retos,
@@ -108,6 +110,7 @@ export class RutasRepository {
         lugarId: retos.lugarId,
         grupoId: retos.grupoId,
         oculto: retos.oculto,
+        candadoQr: retos.candadoQr,
         entregados: retos.entregados,
         topeTotal: retos.topeTotal,
       })
@@ -126,9 +129,11 @@ export class RutasRepository {
       .select({
         asistenteId: movimientos.asistenteId,
         retoId: movimientos.retoId,
-        at: sql<string>`min(${movimientos.createdAt})`,
+        // HU-M409: una encuesta cuenta desde que se respondió, aunque el cupo haya llegado después.
+        at: sql<string>`min(coalesce(${intentosCuestionario.enviadoAt}, ${movimientos.createdAt}))`,
       })
       .from(movimientos)
+      .leftJoin(intentosCuestionario, eq(intentosCuestionario.movimientoId, movimientos.id))
       .where(
         and(
           eq(movimientos.eventoId, eventoId),
@@ -146,6 +151,21 @@ export class RutasRepository {
       porPersona.set(fila.asistenteId, suyos);
     }
     return porPersona;
+  }
+
+  /** HU-M409: las encuestas que la persona respondió y esperan un cupo, con su hora. */
+  async listEsperandoCupo(tx: Tx, eventoId: string, asistenteId: string): Promise<Cumplidos> {
+    const filas = await tx
+      .select({ retoId: intentosCuestionario.retoId, at: intentosCuestionario.enviadoAt })
+      .from(intentosCuestionario)
+      .where(
+        and(
+          eq(intentosCuestionario.eventoId, eventoId),
+          eq(intentosCuestionario.asistenteId, asistenteId),
+          eq(intentosCuestionario.esperaCupo, true),
+        ),
+      );
+    return new Map(filas.flatMap((f) => (f.at ? [[f.retoId, f.at] as const] : [])));
   }
 
   async listGrupos(
@@ -270,7 +290,16 @@ export class RutasRepository {
       .selectDistinct({ retoId: participaciones.retoId })
       .from(participaciones)
       .where(eq(participaciones.asistenteId, asistenteId));
-    return new Set(filas.map((f) => f.retoId));
+    // T-M405: un cuestionario oculto se descubre al escanear su candado.
+    const abiertos = await tx
+      .select({ retoId: desbloqueos.retoId })
+      .from(desbloqueos)
+      .where(eq(desbloqueos.asistenteId, asistenteId));
+    const respondidos = await tx
+      .selectDistinct({ retoId: intentosCuestionario.retoId })
+      .from(intentosCuestionario)
+      .where(eq(intentosCuestionario.asistenteId, asistenteId));
+    return new Set([...filas, ...abiertos, ...respondidos].map((f) => f.retoId));
   }
 
   async getPuntosReto(tx: Tx, retoId: string) {

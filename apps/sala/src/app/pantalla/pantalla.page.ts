@@ -60,6 +60,19 @@ function newNonce(): string {
         <px-aviso variante="advertencia">Contador sin conexión. El QR sigue funcionando.</px-aviso>
       </div>
     }
+    @if (estado()?.modo !== 'registro' && estado()?.claveAbierta; as clave) {
+      <!-- HU-M407 §3: la palabra no se muestra nunca. -->
+      <div
+        class="bg-points-fill text-on-points px-6 py-4 text-center"
+        data-testid="clave-abierta"
+        role="status"
+      >
+        <p class="font-display text-lejos-subtitulo font-extrabold">
+          ¡Ya puedes escribir la palabra clave!
+        </p>
+        <p class="text-destacado">{{ clave.nombre }}</p>
+      </div>
+    }
     @if (estado()?.modo === 'registro') {
       <sala-registro [evento]="estado()?.evento.nombre ?? ''" [tamano]="tamanoQr()" />
     } @else if (estado(); as e) {
@@ -95,7 +108,11 @@ function newNonce(): string {
                   </header>
                   @if (!sinQr()) {
                     <p class="text-muted text-lejos-texto">
-                      Escanea el código QR con Pasitos para sumar tus puntos.
+                      {{
+                        r.candado
+                          ? 'Escanea para responder.'
+                          : 'Escanea el código QR con Pasitos para sumar tus puntos.'
+                      }}
                     </p>
                   }
                   <div class="hidden flex-col gap-4 lg:flex">
@@ -227,6 +244,17 @@ function newNonce(): string {
               {{ textosAgotado.titulo }}
             </h1>
             <p class="text-lejos-texto">{{ textosAgotado.explicacion }}</p>
+          </section>
+        }
+        @case ('por_abrir') {
+          <!-- T-M405: con candado, el QR aparece cuando el operador abre la palabra clave. -->
+          <section
+            class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
+            data-testid="clave-por-abrir"
+          >
+            <p class="font-display text-lejos-subtitulo font-bold">{{ e.reto?.nombre }}</p>
+            <h1 class="font-display text-lejos-titulo font-extrabold">Presta atención</h1>
+            <p class="text-lejos-texto">El QR aparece cuando se diga la palabra clave.</p>
           </section>
         }
         @case ('preparando') {
@@ -378,6 +406,7 @@ export class PantallaPage {
       clearInterval(tick);
       clearInterval(sondeo);
       clearInterval(informe);
+      clearTimeout(this.cierreClave);
       document.removeEventListener('visibilitychange', alVolver);
       removeEventListener('online', alVolver);
       removeEventListener('resize', alRedimensionar);
@@ -397,6 +426,7 @@ export class PantallaPage {
         'reto.agotado',
         'reto.cambiado',
         'reto.registrado',
+        'cuestionario.cambiado',
         'evento.pausado',
         'evento.reanudado',
         'evento.cerrado',
@@ -451,6 +481,8 @@ export class PantallaPage {
       'reto.cambiado',
       // T-M402: el reto entró en Stellar: aparece el QR.
       'reto.registrado',
+      // HU-M407 §3 y HU-M409: se abrió o cerró la palabra clave, o se cerró la encuesta.
+      'cuestionario.cambiado',
       'evento.pausado',
       'evento.reanudado',
       'evento.cerrado',
@@ -531,6 +563,7 @@ export class PantallaPage {
       this.estado.set(estado);
       this.contador.set(estado.reto?.entregados ?? 0);
       this.sinRed.set(false);
+      this.scheduleCierreClave(estado);
       void this.refreshQr();
     } catch (error) {
       if (error instanceof ErrorApi && error.code === 'TERMINAL_DESCONECTADA') {
@@ -540,6 +573,19 @@ export class PantallaPage {
       // Sin red: el QR sigue (lo firma la tablet con el último desfase conocido).
       this.sinRed.set(true);
     }
+  }
+
+  private cierreClave: ReturnType<typeof setTimeout> | undefined;
+
+  /** La palabra clave se cierra sola a los 5 minutos, sin aviso: se vuelve a pedir el estado. */
+  private scheduleCierreClave(estado: EstadoSala): void {
+    clearTimeout(this.cierreClave);
+    const horas = [estado.claveAbierta?.hasta, estado.reto?.claveAbiertaHasta]
+      .filter((h) => typeof h === 'string')
+      .map((h) => Date.parse(h));
+    if (horas.length === 0) return;
+    const falta = Math.min(...horas) - (Date.now() + this.desfase);
+    this.cierreClave = setTimeout(() => void this.loadEstado(), Math.max(0, falta) + 500);
   }
 
   /** Firma el QR de la franja (o del nonce) actual, si cambió. */

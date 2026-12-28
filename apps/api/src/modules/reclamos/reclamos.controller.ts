@@ -26,7 +26,8 @@ export class ReclamosController {
     @Firma() firma: FirmaVerificada,
     @Body() cuerpo: unknown,
   ) {
-    return this.reclamos.claim(asistente, esquemaReclamo.parse(cuerpo).qr, firma);
+    const { qr, conCandado } = esquemaReclamo.parse(cuerpo);
+    return this.reclamos.claim(asistente, qr, firma, conCandado);
   }
 
   /** HU-M403: con el código que muestra la pantalla debajo del QR. */
@@ -38,11 +39,8 @@ export class ReclamosController {
     @Firma() firma: FirmaVerificada,
     @Body() cuerpo: unknown,
   ) {
-    return this.reclamos.claimConCodigo(
-      asistente,
-      esquemaReclamoCodigo.parse(cuerpo).codigo,
-      firma,
-    );
+    const { codigo, conCandado } = esquemaReclamoCodigo.parse(cuerpo);
+    return this.reclamos.claimConCodigo(asistente, codigo, firma, conCandado);
   }
 
   /** T-M403 §6: *Aceptar los puntos y perder la ruta*. */
@@ -54,10 +52,7 @@ export class ReclamosController {
     @Firma() firma: FirmaVerificada,
     @Body() cuerpo: unknown,
   ) {
-    return this.reclamos.claimFueraDeOrden(
-      asistente,
-      esquemaReclamoFueraDeOrden.parse(cuerpo).prueba,
-      firma,
-    );
+    const { prueba, conCandado } = esquemaReclamoFueraDeOrden.parse(cuerpo);
+    return this.reclamos.claimFueraDeOrden(asistente, prueba, firma, conCandado);
   }
 }

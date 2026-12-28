@@ -24,6 +24,7 @@ import { RutasService } from '@pasitos/libro';
 import { listGruposDe, whereParaLaPersona } from '../grupos/grupos-de';
 import { listRetosApp, seActivoAlgunaVez, type RetoApp } from './evento-app';
 import { getRutasApp, type ProgresoRutaApp } from './rutas-app';
+import { getCuestionariosApp, type CuestionarioEstadoApp } from './cuestionarios-app';
 
 /**
  * Lo que la app pide al abrir (`GET /app/estado`, HU-308 §1, API §5.2): una sola llamada de 2 a
@@ -90,6 +91,8 @@ export interface EstadoRetoApp {
   } | null;
   /** HU-M405: en las rutas, los sellos y lo que falta. */
   readonly ruta?: ProgresoRutaApp;
+  /** HU-M407 a HU-M409. */
+  readonly cuestionario?: CuestionarioEstadoApp;
 }
 
 export interface StockPremioApp {
@@ -202,6 +205,11 @@ export async function getEstadoApp(
         disponibleDesde: retos.disponibleDesde,
         disponibleHasta: retos.disponibleHasta,
         oculto: retos.oculto,
+        variante: retos.varianteCuestionario,
+        esperaEntreIntentosSegundos: retos.esperaEntreIntentosSegundos,
+        aperturaClave: retos.aperturaClave,
+        claveAbiertaHasta: retos.claveAbiertaHasta,
+        encuestaCerradaAt: retos.encuestaCerradaAt,
         completadas: deLaPersona.completadas,
         ultimaAt: deLaPersona.ultimaAt,
         anuladas: deLaPersona.anuladas,
@@ -268,6 +276,14 @@ export async function getEstadoApp(
     if (f.estado === 'rechazada') rechazos.set(f.retoId, (rechazos.get(f.retoId) ?? 0) + 1);
   }
 
+  const cuestionarios = await getCuestionariosApp(
+    tx,
+    asistenteId,
+    filasRetos.filter((r) => r.variante !== null),
+    fila.eventoEstado,
+    ahora,
+  );
+
   // T-M403: sin rutas ni retos ocultos no se consulta nada más.
   const conRutas = filasRetos.some((r) => r.tipo === 'ruta' || r.oculto);
   const { progreso, ocultos } = conRutas
@@ -312,6 +328,7 @@ export async function getEstadoApp(
         : [],
     retos: visibles.map((reto) => {
       const ruta = progreso.get(reto.id);
+      const cuestionario = cuestionarios.get(reto.id);
       const calculado = getEstadoReto(
         reto,
         {
@@ -324,7 +341,13 @@ export async function getEstadoApp(
       );
       return {
         id: reto.id,
-        estado: calculado.estado,
+        // HU-M409: una encuesta cerrada ya no se responde.
+        estado:
+          reto.variante === 'encuesta' &&
+          cuestionario?.encuestaCerrada &&
+          (calculado.estado === 'disponible' || calculado.estado === 'agotado')
+            ? 'desactivado'
+            : calculado.estado,
         completadas: calculado.completadas,
         desde: calculado.desde?.toISOString() ?? null,
         completadoAt: calculado.completadoAt?.toISOString() ?? null,
@@ -343,6 +366,7 @@ export async function getEstadoApp(
             }
           : {}),
         ...(ruta ? { ruta } : {}),
+        ...(cuestionario ? { cuestionario } : {}),
       };
     }),
     premios: filasPremios.map((premio) => {

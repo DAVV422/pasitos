@@ -65,7 +65,7 @@ export async function getRutasApp(
       necesarios,
       obligatoriosPendientes: pendiente?.obligatoriosPendientes.length ?? 0,
       cumplida: pendiente === null,
-      perdida: pendiente?.perdida ?? false,
+      perdida: getRutaPendiente(regla, vista.hechosEnOrden)?.perdida ?? false,
       sellos: regla.cuentan.map((id) => ({
         retoId: vista.ocultos.has(id) ? null : id,
         obligatorio: regla.obligatorios.includes(id),

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { EnlaceReto, FiltroRuta, TipoReglaRuta } from '@pasitos/dominio';
+import type { EnlaceReto, FiltroRuta, TipoReglaRuta, VarianteCuestionario } from '@pasitos/dominio';
 import {
   bigint,
   boolean,
@@ -171,6 +171,23 @@ export const retos = pgTable(
     filtroRuta: jsonb('filtro_ruta').$type<FiltroRuta>(),
     // HU-M404: solo se ve cuando la persona lo descubre en su ruta.
     oculto: boolean('oculto').notNull().default(false),
+    // T-M405 y HU-M407 a HU-M409: los cuestionarios. Sus palabras y preguntas, en cuestionarios.ts.
+    varianteCuestionario: text('variante_cuestionario').$type<VarianteCuestionario>(),
+    candadoQr: boolean('candado_qr').notNull().default(false),
+    // Desde que escaneó; nulo = sin límite.
+    minutosParaResponder: integer('minutos_para_responder'),
+    aperturaClave: text('apertura_clave').notNull().default('horario'),
+    claveAbiertaDesde: timestamp('clave_abierta_desde', { withTimezone: true }),
+    claveAbiertaHasta: timestamp('clave_abierta_hasta', { withTimezone: true }),
+    esperaEntreIntentosSegundos: integer('espera_entre_intentos_segundos').notNull().default(60),
+    preguntasPorIntento: integer('preguntas_por_intento'),
+    minimoCorrectas: integer('minimo_correctas'),
+    tiempoLimiteSegundos: integer('tiempo_limite_segundos'),
+    mostrarCorrectas: text('mostrar_correctas').notNull().default('al_cerrar_el_reto'),
+    anonima: boolean('anonima').notNull().default(false),
+    encuestaCerradaAt: timestamp('encuesta_cerrada_at', { withTimezone: true }),
+    // Sube con cada cambio de palabras o preguntas (T-M406): dos personas no se pisan.
+    versionCuestionario: integer('version_cuestionario').notNull().default(0),
     createdBy: uuid('created_by'),
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
@@ -179,7 +196,7 @@ export const retos = pgTable(
     unique('retos_numero').on(t.eventoId, t.numero),
     check(
       'retos_tipo',
-      sql`${t.tipo} in ('qr', 'otorgado', 'encuesta', 'verificacion_ci', 'foto', 'ruta')`,
+      sql`${t.tipo} in ('qr', 'otorgado', 'verificacion_ci', 'foto', 'ruta', 'cuestionario')`,
     ),
     check('retos_autorizacion_uso', sql`${t.autorizacionUso} in ('opcional', 'requerida')`),
     check('retos_intentos_max', sql`${t.intentosMax} between 1 and 10`),
@@ -217,6 +234,30 @@ export const retos = pgTable(
       'retos_en_orden',
       sql`not ${t.enOrden} or (${t.reglaRuta} = 'seleccion' and ${t.minimoRuta} is null)`,
     ),
+    check(
+      'retos_variante_cuestionario',
+      sql`(${t.tipo} = 'cuestionario') = (${t.varianteCuestionario} is not null) and (${t.varianteCuestionario} is null or ${t.varianteCuestionario} in ('clave', 'evaluado', 'encuesta'))`,
+    ),
+    check('retos_candado', sql`not ${t.candadoQr} or ${t.lugarId} is not null`),
+    check(
+      'retos_minutos_para_responder',
+      sql`${t.minutosParaResponder} is null or ${t.minutosParaResponder} between 1 and 60`,
+    ),
+    check('retos_apertura_clave', sql`${t.aperturaClave} in ('horario', 'manual')`),
+    check('retos_espera_intentos', sql`${t.esperaEntreIntentosSegundos} between 0 and 600`),
+    check(
+      'retos_preguntas_por_intento',
+      sql`${t.preguntasPorIntento} is null or ${t.preguntasPorIntento} between 1 and 20`,
+    ),
+    check(
+      'retos_minimo_correctas',
+      sql`${t.minimoCorrectas} is null or ${t.minimoCorrectas} between 1 and 20`,
+    ),
+    check(
+      'retos_tiempo_limite',
+      sql`${t.tiempoLimiteSegundos} is null or ${t.tiempoLimiteSegundos} between 30 and 900`,
+    ),
+    check('retos_mostrar_correctas', sql`${t.mostrarCorrectas} in ('nunca', 'al_cerrar_el_reto')`),
     check('retos_oculto', sql`not ${t.oculto} or ${t.tipo} <> 'ruta'`),
     index('retos_rutas_activas')
       .on(t.eventoId)

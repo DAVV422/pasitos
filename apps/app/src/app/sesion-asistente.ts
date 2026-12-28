@@ -19,6 +19,8 @@ export interface Anulacion {
 
 const SIN_EN_VIVO_MS = 60_000;
 const ESPERA_CONTENIDO_MS = 5_000;
+/** Más corta: la palabra clave se abre por pocos minutos. */
+const ESPERA_CUESTIONARIO_MS = 1_500;
 
 /** Los avisos que cambian lo que se ve (HU-308 §5). */
 const AVISOS = [
@@ -38,6 +40,10 @@ const AVISOS = [
   'asistente.readmitido',
   // HU-M405: completó una ruta.
   'ruta.completada',
+  // HU-M407 §3 y HU-M409: se abrió la palabra clave o se cerró la encuesta.
+  'cuestionario.cambiado',
+  // HU-M409: se sumaron cupos a una encuesta que ya respondió.
+  'encuesta.cupo',
 ] as const;
 
 const RUTAS_VISTAS = 'rutas-vistas';
@@ -234,6 +240,17 @@ export class SesionAsistente {
         this.puntosDeRutas.set(datos.rutaId, datos.puntos);
       }
     });
+    conexion.on('cuestionario.cambiado', () => {
+      setTimeout(() => void this.refresh(), Math.random() * ESPERA_CUESTIONARIO_MS);
+    });
+    conexion.on('encuesta.cupo', (aviso) => {
+      const puntos = (aviso.datos as { puntos?: unknown } | null)?.puntos;
+      if (typeof puntos !== 'number') return;
+      this.avisoFoto.set({
+        variante: 'ok',
+        texto: `Se sumaron cupos: +${puntos} por responder la encuesta`,
+      });
+    });
     conexion.on('aviso.publicado', (aviso) => {
       const texto = (aviso.datos as { texto?: unknown } | null)?.texto;
       if (typeof texto === 'string') this.aviso.set(texto);
@@ -248,6 +265,7 @@ export class SesionAsistente {
       'asistente.sacado',
       'asistente.readmitido',
       'ruta.completada',
+      'encuesta.cupo',
       'reiniciar',
     ]) {
       conexion.on(tipo, () => void this.refresh());

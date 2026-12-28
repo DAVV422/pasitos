@@ -4,6 +4,9 @@ export interface RetoComoSeCompleta {
   /** El nombre del lugar. */
   readonly lugar?: string | null;
   readonly instruccionFoto?: string | null;
+  /** En los cuestionarios (HU-M407 a HU-M409). */
+  readonly variante?: string | null;
+  readonly candadoQr?: boolean;
 }
 
 interface FichaReto {
@@ -77,6 +80,26 @@ export const FICHAS_RETO = {
     manual: true,
     como: () => 'Completa sus retos: los puntos llegan solos',
   },
+  cuestionario: {
+    nombre: 'Cuestionario',
+    detalle: 'Se responde en la app: una palabra clave, preguntas o una encuesta.',
+    icono: 'clipboard-list',
+    creable: true,
+    // Con candado, la pantalla del lugar muestra el QR que lo abre (T-M405).
+    muestraQr: false,
+    conResponsables: false,
+    manual: true,
+    como: (reto) => {
+      const que =
+        reto.variante === 'clave'
+          ? 'escribe la palabra clave'
+          : reto.variante === 'encuesta'
+            ? 'responde la encuesta'
+            : 'responde las preguntas';
+      if (!reto.candadoQr) return `${que.charAt(0).toUpperCase()}${que.slice(1)}`;
+      return `Escanea el QR${reto.lugar ? ` en ${reto.lugar}` : ''} y ${que}`;
+    },
+  },
   verificacion_ci: {
     nombre: 'Verificación de carnet',
     detalle: 'Se configura en el evento.',
@@ -105,8 +128,9 @@ export function getFichaReto(tipo: string): (typeof FICHAS_RETO)[TipoReto] | nul
   return Object.hasOwn(FICHAS_RETO, tipo) ? FICHAS_RETO[tipo as TipoReto] : null;
 }
 
-export function hasQr(reto: { readonly tipo: string }): boolean {
-  return getFichaReto(reto.tipo)?.muestraQr ?? false;
+/** Si las pantallas muestran su QR: el que da los puntos, o el que abre un reto con candado. */
+export function hasQr(reto: { readonly tipo: string; readonly candadoQr?: boolean }): boolean {
+  return reto.candadoQr === true || (getFichaReto(reto.tipo)?.muestraQr ?? false);
 }
 
 export function hasResponsables(tipo: string): boolean {

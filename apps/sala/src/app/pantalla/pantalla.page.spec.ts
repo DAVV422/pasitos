@@ -75,7 +75,7 @@ async function renderPantalla(estado: EstadoSala) {
     oyentes.get(tipo)?.({ datos });
     fixture.detectChanges();
   };
-  return { fixture, html, texto, emitir };
+  return { fixture, html, texto, emitir, api };
 }
 
 function conReto(reto: Partial<NonNullable<EstadoSala['reto']>>, extra: Partial<EstadoSala> = {}) {
@@ -129,6 +129,31 @@ describe('los modos de QR de la etapa 1 de M4', () => {
       tanda: { limite: 10, usados: 10 },
     });
     expect(p.texto('sin-qr')).toBe('¡Ya entraron los primeros 10!');
+    p.fixture.destroy();
+  });
+});
+
+describe('cuestionarios en la sala (T-M405 y HU-M407)', () => {
+  it('con candado, el QR es para responder', async () => {
+    const p = await renderPantalla(conReto({ candado: true }));
+    expect(p.html.textContent).toContain('Escanea para responder.');
+    p.fixture.destroy();
+  });
+
+  it('antes de que el operador la abra no hay QR, y lo explica', async () => {
+    const p = await renderPantalla(conReto({ candado: true }, { estado: 'por_abrir' }));
+    expect(p.texto('clave-por-abrir')).toContain('El QR aparece cuando se diga la palabra clave.');
+    expect(p.html.querySelector('px-qr')).toBeNull();
+    p.fixture.destroy();
+  });
+
+  it('sin candado avisa que ya se puede escribir, y vuelve a preguntar cuando se cierra', async () => {
+    const claveAbierta = { nombre: 'La palabra', hasta: new Date(Date.now() + 50).toISOString() };
+    const p = await renderPantalla(conReto({}, { claveAbierta }));
+    expect(p.texto('clave-abierta')).toBe('¡Ya puedes escribir la palabra clave! La palabra');
+    const antes = p.api.getEstado.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(p.api.getEstado.mock.calls.length).toBeGreaterThan(antes);
     p.fixture.destroy();
   });
 });

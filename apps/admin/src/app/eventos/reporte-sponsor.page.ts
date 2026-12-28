@@ -11,6 +11,7 @@ import {
   canDo,
   formatComparacionSponsor,
   formatRutaSponsor,
+  getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
   getAlcance,
@@ -29,6 +30,7 @@ import {
   BotonDirective,
   EstadoComponent,
   QrComponent,
+  ResultadoCuestionarioComponent,
   TarjetaComponent,
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
@@ -60,6 +62,7 @@ interface BarraSimple {
     EncabezadoPaginaComponent,
     EstadoComponent,
     QrComponent,
+    ResultadoCuestionarioComponent,
     RouterLink,
     TarjetaComponent,
   ],
@@ -149,6 +152,17 @@ interface BarraSimple {
             <h2 class="mb-2 text-destacado font-bold">Frente a los demás sponsors</h2>
             <p class="text-destacado font-bold">{{ comp.puesto }}</p>
             <p class="text-muted text-secundario">{{ comp.promedio }}</p>
+          </px-tarjeta>
+        }
+
+        @if (cuestionarios().length > 0) {
+          <px-tarjeta data-testid="cuestionarios-sponsor">
+            <h2 class="mb-2 text-destacado font-bold">Sus cuestionarios y encuestas</h2>
+            <div class="flex flex-col gap-5">
+              @for (c of cuestionarios(); track $index) {
+                <px-resultado-cuestionario [nombre]="c.nombre" [cuestionario]="c.cuestionario" />
+              }
+            </div>
           </px-tarjeta>
         }
 
@@ -321,6 +335,9 @@ export class ReporteSponsorPage implements OnInit {
   });
 
   protected readonly formatRuta = formatRutaSponsor;
+  protected readonly cuestionarios = computed(() =>
+    getCuestionariosReporte(this.reporte()?.datos.porReto ?? []),
+  );
 
   protected readonly comparacionTexto = computed(() => {
     const comp = this.reporte()?.datos.comparacion;

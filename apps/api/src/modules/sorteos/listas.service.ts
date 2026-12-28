@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, not, sql } from 'drizzle-orm';
 import {
   asistentes,
   canjeItems,
@@ -33,6 +33,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { mapRequisitos, mapTextosRequisito } from '../canjes/requisitos';
+import { RETO_RESERVADO } from '../cuestionarios/reserva';
 
 export interface ArchivoSorteo {
   readonly contenido: Buffer;
@@ -88,10 +89,21 @@ export class ListasSorteoService {
   ): Promise<ArchivoSorteo> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const [reto] = await tx
-        .select({ id: retos.id, numero: retos.numero, nombre: retos.nombre })
+        .select({
+          id: retos.id,
+          numero: retos.numero,
+          nombre: retos.nombre,
+          reservado: RETO_RESERVADO,
+        })
         .from(retos)
         .where(and(eq(retos.id, retoId), eq(retos.eventoId, contexto.eventoId)));
       if (!reto) throw new AppError('NO_ENCONTRADO');
+      if (reto.reservado) {
+        throw new AppError('VALIDACION', {
+          detail:
+            'Es una encuesta anónima con menos de 5 respuestas: no se puede ver quiénes la respondieron.',
+        });
+      }
       const evento = await this.loadEvento(tx, contexto.eventoId);
 
       const veces = await tx
@@ -207,10 +219,12 @@ export class ListasSorteoService {
       .selectDistinct({ asistenteId: movimientos.asistenteId, retoId: movimientos.retoId })
       .from(movimientos)
       .innerJoin(asistentes, eq(asistentes.id, movimientos.asistenteId))
+      .innerJoin(retos, eq(retos.id, movimientos.retoId))
       .where(
         and(
           eq(movimientos.eventoId, eventoId),
           eq(movimientos.tipo, 'reto'),
+          not(RETO_RESERVADO),
           SIN_ANULAR,
           NO_SACADA,
         ),

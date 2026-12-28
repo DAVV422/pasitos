@@ -7,7 +7,12 @@ import {
   type RetoTarjeta,
 } from '@pasitos/ui';
 import { formatHora } from '../formato';
-import { getComoSeCompleta, type RetoVista } from '../retos-vista';
+import {
+  getComoSeCompleta,
+  isEncuestaRespondida,
+  isSinIntentos,
+  type RetoVista,
+} from '../retos-vista';
 import { RutaPasaporteComponent } from './ruta-pasaporte.component';
 
 /**
@@ -40,6 +45,18 @@ import { RutaPasaporteComponent } from './ruta-pasaporte.component';
           >
             <px-icono nombre="image" [tamano]="18" />{{ textoFoto() }}
           </a>
+        } @else if (respondeEnLaApp()) {
+          <a
+            pxRetoAccion
+            [routerLink]="['/retos', r.id]"
+            class="bg-pts-bg text-points relative mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+          >
+            <px-icono nombre="clipboard-list" [tamano]="18" />{{
+              r.estadoPersona.cuestionario?.abierto ? 'Seguir' : 'Responder'
+            }}
+          </a>
+        } @else if (situacion(); as texto) {
+          <span pxRetoAccion class="text-muted text-secundario font-semibold">{{ texto }}</span>
         } @else if (hasQr(r)) {
           <a
             pxRetoAccion
@@ -62,6 +79,18 @@ export class RetoTarjetaComponent {
   readonly enlace = input(true);
 
   protected readonly hasQr = hasQr;
+  /** Ya respondió la encuesta o usó todos los intentos. */
+  protected readonly situacion = computed(() => {
+    const r = this.reto();
+    if (isEncuestaRespondida(r)) return 'Ya respondiste. ¡Gracias!';
+    return isSinIntentos(r) ? 'Ya usaste todos los intentos.' : null;
+  });
+  /** Un cuestionario que se puede responder ya; con candado, después de escanear (T-M405). */
+  protected readonly respondeEnLaApp = computed(() => {
+    const r = this.reto();
+    const c = r.estadoPersona.cuestionario;
+    return !!c && !this.situacion() && (!r.candadoQr || !!c.desbloqueo || !!c.abierto);
+  });
   protected readonly tarjeta = computed((): RetoTarjeta => {
     const r = this.reto();
     const { estado, desde, completadoAt } = r.estadoPersona;

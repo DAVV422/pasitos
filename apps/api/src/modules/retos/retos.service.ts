@@ -5,7 +5,9 @@ import {
   grupos,
   actividades,
   asistentes,
+  desbloqueos,
   eventos,
+  intentosCuestionario,
   lugares,
   outbox,
   pantallas,
@@ -24,6 +26,7 @@ import {
   getMotivoImposible,
   hasQr,
   hasResponsables,
+  isEncuestaCerrada,
   resolveRuta,
   UMBRAL_EVENTO_PEQUENO,
   type ItemRuta,
@@ -35,6 +38,7 @@ import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
+import { checkSePuedeResponder } from '../cuestionarios/activacion';
 
 type Reto = typeof retos.$inferSelect;
 
@@ -58,11 +62,23 @@ function errorDeOtroGrupo(nombre: string): AppError {
   );
 }
 
-function errorFotoOculta(nombre: string): AppError {
+function errorOcultoSinOrden(nombre: string): AppError {
   return errorCampo(
     'config.enOrden',
-    `«${nombre}» pide una foto y es oculto: la ruta tiene que ir en orden para que alguien lo vea.`,
+    `«${nombre}» es oculto y hay que verlo para cumplirlo: la ruta tiene que ir en orden para que alguien lo descubra.`,
   );
+}
+
+/**
+ * Sin escanear nada, un reto oculto no se descubre: hay que verlo antes para mandar la foto o para
+ * responder. Un cuestionario con candado sí se descubre, con su QR.
+ */
+function hayQueVerlo(reto: { readonly tipo: string; readonly candadoQr?: boolean }): boolean {
+  return reto.tipo === 'foto' || (reto.tipo === 'cuestionario' && !reto.candadoQr);
+}
+
+function hasCandado(datos: DatosReto): boolean {
+  return datos.tipo === 'cuestionario' && datos.cuestionario?.candadoQr === true;
 }
 
 /** En *Todos* y *Cualquiera*, los elegidos a mano son los obligatorios. */
@@ -100,6 +116,8 @@ const CAMPOS_PUBLICOS = [
   // T-M403 y HU-M404.
   'oculto',
   'config',
+  // T-M405 y HU-M407 a HU-M409: sin las palabras ni las preguntas, que se piden aparte.
+  'cuestionario',
 ] as const;
 
 /** Lo que, al cambiar en un reto, puede cambiar qué rutas se cumplen (T-M403 §5). */
@@ -167,6 +185,11 @@ export class RetosService {
       const evento = await this.getEvento(tx, contexto.eventoId);
       await this.checkReglas(tx, contexto, evento, datos);
       if (activo && datos.oculto) throw errorOcultoSuelto();
+      if (activo && datos.cuestionario) {
+        throw new AppError('VALIDACION', {
+          detail: 'Crea el cuestionario, escribe su contenido y después actívalo.',
+        });
+      }
       const id = uuidv7();
       const items = getItems(datos);
       if (datos.config) {
@@ -236,6 +259,7 @@ export class RetosService {
       if ((actual.tipo === 'ruta') !== (final.tipo === 'ruta')) {
         throw errorCampo('tipo', 'Una ruta no se convierte en otro tipo de reto, ni al revés.');
       }
+      await this.checkCuestionario(tx, evento.estado, actual, final);
       if (final.oculto && !antes.oculto && (isEnContrato(actual) || actual.entregados > 0)) {
         throw errorCampo('oculto', 'Este reto ya se activó: no se puede ocultar. Crea uno nuevo.');
       }
@@ -268,6 +292,9 @@ export class RetosService {
           id,
           hasResponsables(final.tipo) ? final.responsables : [],
         );
+      }
+      if (activo && final.cuestionario) {
+        await checkSePuedeResponder(tx, await this.getReto(tx, contexto, id));
       }
       const recortado = diff(antes, final);
       if (final.config && recortado.despues['config'] !== undefined) {
@@ -323,7 +350,10 @@ export class RetosService {
         .select({ total: count() })
         .from(participaciones)
         .where(eq(participaciones.retoId, id));
-      if (actual.entregados > 0 || (conParticipaciones?.total ?? 0) > 0) {
+      const respondido =
+        (await tx.$count(intentosCuestionario, eq(intentosCuestionario.retoId, id))) +
+        (await tx.$count(desbloqueos, eq(desbloqueos.retoId, id)));
+      if (actual.entregados > 0 || (conParticipaciones?.total ?? 0) > 0 || respondido > 0) {
         throw new AppError('RETO_CON_PARTICIPACIONES');
       }
       if (
@@ -453,6 +483,15 @@ export class RetosService {
     if ((datos.tipo === 'ruta') !== (datos.config !== null)) {
       throw errorCampo('config', 'Elige qué retos completan la ruta.');
     }
+    if ((datos.tipo === 'cuestionario') !== (datos.cuestionario !== null)) {
+      throw errorCampo('cuestionario', 'Elige qué responde la persona.');
+    }
+    // HU-M407 §3: sin lugar, ninguna pantalla puede avisar que se abrió.
+    if (datos.cuestionario?.variante === 'clave' && datos.cuestionario.aperturaClave === 'manual') {
+      if (!datos.lugarId) {
+        throw errorCampo('lugarId', 'Si la abre el operador, el reto necesita un lugar.');
+      }
+    }
     if (datos.tipo === 'ruta' && datos.oculto) {
       throw errorCampo('oculto', 'Se ocultan los retos de la ruta, no la ruta.');
     }
@@ -482,7 +521,7 @@ export class RetosService {
         }
       }
     }
-    if (hasQr(datos) && !datos.lugarId) {
+    if (hasQr({ tipo: datos.tipo, candadoQr: hasCandado(datos) }) && !datos.lugarId) {
       throw errorCampo(
         'lugarId',
         'Un reto de QR necesita su lugar: las pantallas de ese lugar lo muestran.',
@@ -555,7 +594,7 @@ export class RetosService {
         throw errorCampo('config.retos', `«${reto.nombre}» es oculto y ya está en otra ruta.`);
       }
       // Sin orden solo se descubre al cumplirlo, y para mandar la foto hay que verlo antes.
-      if (reto.tipo === 'foto' && !config.enOrden) throw errorFotoOculta(reto.nombre);
+      if (hayQueVerlo(reto) && !config.enOrden) throw errorOcultoSinOrden(reto.nombre);
     }
     const { sponsorId, lugarIds } = config.filtro;
     if (config.regla !== 'seleccion') {
@@ -608,6 +647,39 @@ export class RetosService {
     }
   }
 
+  /** Lo que ya no se puede cambiar en un cuestionario que alguien respondió (HU-M409). */
+  private async checkCuestionario(
+    tx: Tx,
+    eventoEstado: string,
+    actual: Reto,
+    final: DatosReto,
+  ): Promise<void> {
+    if (actual.tipo !== 'cuestionario' && final.tipo !== 'cuestionario') return;
+    const respondido =
+      (await tx.$count(intentosCuestionario, eq(intentosCuestionario.retoId, actual.id))) > 0;
+    const cambioDeForma =
+      actual.tipo !== final.tipo ||
+      actual.varianteCuestionario !== (final.cuestionario?.variante ?? null);
+    if (cambioDeForma && (respondido || actual.entregados > 0)) {
+      throw errorCampo('tipo', 'Ya hay personas que lo respondieron: no puede cambiar de tipo.');
+    }
+    if (!actual.anonima) return;
+    if (respondido && !final.cuestionario?.anonima) {
+      throw errorCampo(
+        'cuestionario.anonima',
+        'Ya hay respuestas y se dijo que eran sin nombre: tiene que seguir anónima.',
+      );
+    }
+    // Cerrarla es definitivo: con otro horario se podría comparar antes y después.
+    const hasta = final.disponibleHasta ? new Date(final.disponibleHasta).getTime() : null;
+    if (
+      isEncuestaCerrada(actual, eventoEstado, this.reloj.now()) &&
+      hasta !== (actual.disponibleHasta?.getTime() ?? null)
+    ) {
+      throw errorCampo('disponibleHasta', 'La encuesta anónima ya cerró: no se vuelve a abrir.');
+    }
+  }
+
   /** Un reto que está en rutas sigue sirviendo en ellas después de editarlo. */
   private async checkSusRutas(
     tx: Tx,
@@ -625,7 +697,9 @@ export class RetosService {
       if (ruta.regla !== 'seleccion' || suyas.length > 1) {
         throw errorCampo('oculto', 'Un reto oculto va en una sola ruta de «Estos retos».');
       }
-      if (datos.tipo === 'foto' && !ruta.enOrden) throw errorFotoOculta(datos.nombre);
+      if (hayQueVerlo({ tipo: datos.tipo, candadoQr: hasCandado(datos) }) && !ruta.enOrden) {
+        throw errorOcultoSinOrden(datos.nombre);
+      }
     }
   }
 
@@ -719,6 +793,7 @@ export class RetosService {
     estado: 'activo' | 'desactivado',
   ) {
     if (actual.estado === estado) return;
+    if (estado === 'activo') await checkSePuedeResponder(tx, actual);
     await tx
       .update(retos)
       .set({ estado, updatedAt: this.reloj.now() })
@@ -787,19 +862,24 @@ export class RetosService {
   }
 
   private toColumnas(datos: DatosReto) {
+    const { cuestionario } = datos;
+    const conQr = hasQr({ tipo: datos.tipo, candadoQr: hasCandado(datos) });
+    // T-M405: el QR que abre un candado siempre cambia cada pocos segundos.
+    const modoQr = cuestionario ? 'por_tiempo' : datos.modoQr;
+    const evaluado = cuestionario?.variante === 'evaluado';
     return {
       nombre: datos.nombre,
       descripcion: datos.descripcion,
       enlaces: datos.enlaces,
       tipo: datos.tipo,
-      modoQr: datos.modoQr,
+      modoQr,
       rotacionSegundos: datos.rotacionSegundos,
-      usosLimite: datos.modoQr === 'usos_limitados' ? datos.usosLimite : null,
-      codigoCorto: hasQr(datos) && datos.modoQr === 'por_tiempo' && datos.codigoCorto,
+      usosLimite: modoQr === 'usos_limitados' ? datos.usosLimite : null,
+      codigoCorto: conQr && modoQr === 'por_tiempo' && datos.codigoCorto,
       puntos: datos.puntos,
       topeTotal: datos.topeTotal,
       // T-M403: una ruta se gana una vez y no está en ningún lugar.
-      vecesPorPersona: datos.config ? 1 : datos.vecesPorPersona,
+      vecesPorPersona: datos.config || cuestionario ? 1 : datos.vecesPorPersona,
       lugarId: datos.config ? null : datos.lugarId,
       disponibleDesde: datos.disponibleDesde ? new Date(datos.disponibleDesde) : null,
       disponibleHasta: datos.disponibleHasta ? new Date(datos.disponibleHasta) : null,
@@ -814,6 +894,17 @@ export class RetosService {
       minimoRuta: datos.config && datos.config.regla !== 'todos' ? datos.config.minimo : null,
       enOrden: datos.config?.enOrden ?? false,
       filtroRuta: datos.config && datos.config.regla !== 'seleccion' ? datos.config.filtro : null,
+      varianteCuestionario: cuestionario?.variante ?? null,
+      candadoQr: hasCandado(datos),
+      minutosParaResponder: hasCandado(datos) ? (cuestionario?.minutosParaResponder ?? null) : null,
+      aperturaClave:
+        cuestionario?.variante === 'clave' ? cuestionario.aperturaClave : ('horario' as const),
+      esperaEntreIntentosSegundos: cuestionario?.esperaEntreIntentosSegundos ?? 60,
+      preguntasPorIntento: evaluado ? cuestionario.preguntasPorIntento : null,
+      minimoCorrectas: evaluado ? cuestionario.minimoCorrectas : null,
+      tiempoLimiteSegundos: evaluado ? cuestionario.tiempoLimiteSegundos : null,
+      mostrarCorrectas: cuestionario?.mostrarCorrectas ?? 'al_cerrar_el_reto',
+      anonima: cuestionario?.variante === 'encuesta' && cuestionario.anonima,
     };
   }
 
@@ -852,6 +943,20 @@ export class RetosService {
             },
             minimo: reto.minimoRuta,
             enOrden: reto.enOrden,
+          }
+        : null,
+      cuestionario: reto.varianteCuestionario
+        ? {
+            variante: reto.varianteCuestionario,
+            candadoQr: reto.candadoQr,
+            minutosParaResponder: reto.minutosParaResponder,
+            aperturaClave: reto.aperturaClave as 'horario' | 'manual',
+            esperaEntreIntentosSegundos: reto.esperaEntreIntentosSegundos,
+            preguntasPorIntento: reto.preguntasPorIntento,
+            minimoCorrectas: reto.minimoCorrectas,
+            tiempoLimiteSegundos: reto.tiempoLimiteSegundos,
+            mostrarCorrectas: reto.mostrarCorrectas as 'nunca' | 'al_cerrar_el_reto',
+            anonima: reto.anonima,
           }
         : null,
     };
@@ -909,6 +1014,12 @@ export class RetosService {
       registradoEnStellar: reto.registradoEnStellarAt !== null,
       // HU-M404 §4: nunca se activó. Todavía se corrige entero, también el tope hacia abajo.
       nuncaActivado: !isEnContrato(reto) && reto.entregados === 0,
+      ...(reto.varianteCuestionario
+        ? {
+            claveAbiertaHasta: reto.claveAbiertaHasta?.toISOString() ?? null,
+            encuestaCerradaAt: reto.encuestaCerradaAt?.toISOString() ?? null,
+          }
+        : {}),
     };
   }
 

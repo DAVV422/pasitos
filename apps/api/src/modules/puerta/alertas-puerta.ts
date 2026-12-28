@@ -113,6 +113,8 @@ export function describeAlerta(
         'otra persona';
       return `${quien} se registró de nuevo: coincide ${joinLista(coincide.length > 0 ? coincide : ['un dato'])} con ${otro}, a quien sacaron del evento`;
     }
+    case 'A13':
+      return `${String(ctx.datos['personas'] ?? 'Varias')} personas con el mismo tipo de celular acertaron la palabra clave en los primeros 10 segundos: puede haber circulado antes`;
     case 'foto_inapropiada':
       return `Una foto de ${quien} se marcó como inapropiada`;
     case 'no_fui_yo':

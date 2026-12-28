@@ -9,7 +9,8 @@ export interface PantallaEnVivo {
   readonly id: string;
   readonly numero: number;
   readonly nombre: string;
-  readonly estado: 'activa' | 'pausada' | 'agotado' | 'preparando' | 'espera' | 'evento_no_activo';
+  readonly estado:
+    'activa' | 'pausada' | 'agotado' | 'preparando' | 'por_abrir' | 'espera' | 'evento_no_activo';
   readonly conectada: boolean;
   readonly reto: {
     readonly id: string;
@@ -39,8 +40,19 @@ export interface RetoDeLugar {
   readonly agotado: boolean;
 }
 
+export interface ClaveDeSala {
+  readonly id: string;
+  readonly nombre: string;
+  readonly lugarId: string | null;
+  /** Si además muestra un QR, que aparece al abrirla. */
+  readonly conQr: boolean;
+  readonly abiertaHasta: string | null;
+}
+
 /** `GET …/mis-pantallas`: las pantallas y los retos en horario de cada lugar. */
 export interface MisPantallas {
+  /** HU-M407 §3: las palabras clave que abre el operador, en los lugares de sus pantallas. */
+  readonly claves?: readonly ClaveDeSala[];
   readonly items: readonly PantallaEnVivo[];
   readonly retosPorLugar: Readonly<Record<string, readonly RetoDeLugar[]>>;
 }
@@ -67,10 +79,10 @@ export class PantallasControlApi {
   private readonly http = inject(HttpClient);
 
   async list(eventoId: string): Promise<MisPantallas> {
-    const { items, retosPorLugar } = await firstValueFrom(
+    const { items, retosPorLugar, claves } = await firstValueFrom(
       this.http.get<MisPantallas>(`/api/v1/eventos/${eventoId}/mis-pantallas`),
     );
-    return { items, retosPorLugar: retosPorLugar ?? {} };
+    return { items, retosPorLugar: retosPorLugar ?? {}, claves: claves ?? [] };
   }
 
   /** HU-M207: cerrar una pestaña (la desconecta; se oculta). */

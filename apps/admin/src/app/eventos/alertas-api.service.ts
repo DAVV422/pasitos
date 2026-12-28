@@ -28,7 +28,7 @@ export interface RetoCumplido {
   readonly reto: { readonly id: string; readonly nombre: string };
   readonly lugar: string | null;
   readonly at: string;
-  readonly como: 'qr' | 'foto' | 'otorgado' | 'ruta';
+  readonly como: 'qr' | 'foto' | 'otorgado' | 'ruta' | 'cuestionario';
   readonly puntos: number;
   readonly enAlerta: boolean;
   /** HU-M406 §2: las rutas que ganó con este reto y que sin él no cumpliría. */

@@ -14,6 +14,7 @@ import { ActivatedRoute } from '@angular/router';
 import {
   formatComparacionSponsor,
   formatRutaSponsor,
+  getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
   getAlcance,
@@ -23,7 +24,7 @@ import {
   type ReporteSponsor,
   type RetoReporte,
 } from '@pasitos/dominio';
-import { BotonDirective } from '@pasitos/ui';
+import { BotonDirective, ResultadoCuestionarioComponent } from '@pasitos/ui';
 import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 
 interface EstadoSponsor {
@@ -45,7 +46,7 @@ interface BarraSponsor {
 @Component({
   selector: 'sit-reporte-sponsor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective],
+  imports: [BotonDirective, ResultadoCuestionarioComponent],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -179,6 +180,21 @@ interface BarraSponsor {
           </section>
         }
 
+        @if (cuestionarios().length > 0) {
+          <section class="flex flex-col gap-4" aria-labelledby="cuestionarios">
+            <h2 id="cuestionarios" class="text-seccion font-extrabold">
+              Sus cuestionarios y encuestas
+            </h2>
+            @for (c of cuestionarios(); track $index) {
+              <px-resultado-cuestionario
+                class="border-line rounded-2xl border p-4"
+                [nombre]="c.nombre"
+                [cuestionario]="c.cuestionario"
+              />
+            }
+          </section>
+        }
+
         @if (r.datos.rutas; as rutas) {
           <section class="border-line rounded-2xl border p-4">
             <h2 class="mb-1 text-seccion font-extrabold">Sus rutas</h2>
@@ -290,6 +306,9 @@ export class ReporteSponsorPage {
   });
 
   protected readonly formatRuta = formatRutaSponsor;
+  protected readonly cuestionarios = computed(() =>
+    getCuestionariosReporte(this.estado()?.reporte?.datos.porReto ?? []),
+  );
 
   protected readonly comparacion = computed(() => {
     const comp = this.datos()?.comparacion;

@@ -24,6 +24,9 @@ export interface RetoVistaPrevia {
   readonly hasta: string | null;
   readonly sponsor: { readonly nombre: string; readonly logoUrl: string | null } | null;
   readonly grupo: { readonly nombre: string; readonly color: string } | null;
+  /** En los cuestionarios. */
+  readonly variante?: string | null;
+  readonly candadoQr?: boolean;
 }
 
 function formatHora(fecha: string, zona: string): string {
@@ -110,17 +113,26 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             >
               <px-icono nombre="scan" [tamano]="18" />Escanear
             </span>
+          } @else if (r.tipo === 'cuestionario') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="clipboard-list" [tamano]="18" />Responder
+            </span>
           }
         </px-reto-tarjeta>
         @if (pantalla === 'detalle') {
           <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces" />
-          @if (estado() === 'disponible' && r.tipo !== 'otorgado') {
+          @if (estado() === 'disponible' && r.tipo !== 'otorgado' && r.tipo !== 'ruta') {
             <!-- El botón del detalle (HU-M303), solo para verlo. -->
             <span
               class="text-on-points flex min-h-14 items-center justify-center gap-2 rounded-xl bg-(image:--grad) font-bold"
             >
               @if (r.tipo === 'foto') {
                 <px-icono nombre="image" [tamano]="20" />Sacar foto
+              } @else if (r.tipo === 'cuestionario' && !r.candadoQr) {
+                <px-icono nombre="clipboard-list" [tamano]="20" />Responder
               } @else {
                 <px-icono nombre="scan" [tamano]="22" />Escanear código QR
               }

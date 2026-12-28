@@ -760,6 +760,40 @@ export function updateRetoPrueba(
   });
 }
 
+/**
+ * Convierte un reto del evento en una trivia de tres preguntas *Sí o no* (la correcta es *Sí*) con
+ * candado: hay que escanear el QR del lugar (T-M405 y HU-M408). Devuelve su id.
+ */
+export function setTriviaPrueba(eventoId: string, nombre: string): Promise<string> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ id: string }>(
+      `update retos set tipo = 'cuestionario', variante_cuestionario = 'evaluado', candado_qr = true,
+                        minutos_para_responder = 10, tiempo_limite_segundos = 60,
+                        minimo_correctas = 2, intentos_max = 3, version_cuestionario = 1
+        where evento_id = $1 and nombre = $2 returning id`,
+      [eventoId, nombre],
+    );
+    const retoId = rows[0]?.id;
+    if (!retoId) throw new Error('No está el reto de prueba');
+    for (const orden of [1, 2, 3]) {
+      const preguntaId = uuidv7();
+      await cliente.query(
+        `insert into reto_preguntas (id, organizacion_id, reto_id, orden, texto, tipo)
+         select $1, organizacion_id, id, $3, $4, 'si_no' from retos where id = $2`,
+        [preguntaId, retoId, orden, `¿Es verdad lo número ${String(orden)}?`],
+      );
+      for (const [i, texto] of ['Sí', 'No'].entries()) {
+        await cliente.query(
+          `insert into reto_opciones (id, organizacion_id, pregunta_id, orden, texto, es_correcta)
+           select $1, organizacion_id, id, $3, $4, $5 from reto_preguntas where id = $2`,
+          [uuidv7(), preguntaId, i + 1, texto, texto === 'Sí'],
+        );
+      }
+    }
+    return retoId;
+  });
+}
+
 /** Una ruta en orden con esos retos del evento (T-M403). Devuelve su id. */
 export function seedRuta(
   eventoId: string,

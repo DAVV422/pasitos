@@ -50,6 +50,8 @@ export interface VistaRutas {
   readonly rutas: readonly { readonly ruta: RutaDelEvento; readonly regla: ReglaRuta }[];
   readonly retos: readonly RetoConCupo[];
   readonly cumplidos: Cumplidos;
+  /** HU-M409: con las encuestas que respondió y esperan un cupo. Solo para saber si perdió el orden. */
+  readonly hechosEnOrden: Cumplidos;
   /** HU-M404: los que esta persona todavía no puede ver. */
   readonly ocultos: ReadonlySet<string>;
 }
@@ -217,7 +219,12 @@ export class RutasService {
   ): Promise<void> {
     const { eventoId, asistenteId, retoId } = datos;
     if (datos.acepta || !(await this.repositorio.isEnRutaEnOrden(tx, retoId))) return;
-    const suyos = await this.getCumplidosDe(tx, eventoId, asistenteId);
+    const suyos = await this.withEspera(
+      tx,
+      eventoId,
+      asistenteId,
+      await this.getCumplidosDe(tx, eventoId, asistenteId),
+    );
     if (suyos.has(retoId)) return;
     const rutas = (await this.repositorio.listRutas(tx, eventoId)).filter(
       (r) => r.enOrden && r.items.some((i) => i.retoId === retoId),
@@ -305,7 +312,13 @@ export class RutasService {
   async getVista(tx: Tx, eventoId: string, asistenteId: string): Promise<VistaRutas> {
     const delEvento = await this.repositorio.listRutas(tx, eventoId, { soloActivas: false });
     if (delEvento.length === 0 && !(await this.repositorio.hasOcultos(tx, eventoId))) {
-      return { rutas: [], retos: [], cumplidos: SIN_CUMPLIR, ocultos: NINGUNO };
+      return {
+        rutas: [],
+        retos: [],
+        cumplidos: SIN_CUMPLIR,
+        hechosEnOrden: SIN_CUMPLIR,
+        ocultos: NINGUNO,
+      };
     }
     const retos = await this.repositorio.listRetos(tx, eventoId);
     const cumplidos = await this.getCumplidosDe(tx, eventoId, asistenteId);
@@ -315,13 +328,14 @@ export class RutasService {
       .filter((r) => !r.grupoId || grupos.has(r.grupoId))
       .map((ruta) => ({ ruta, regla: resolveRuta(ruta, retos, grupos) }));
     const activas = rutas.filter((r) => r.ruta.estado === 'activo');
+    const hechosEnOrden = await this.withEspera(tx, eventoId, asistenteId, cumplidos);
     const ocultos = retos.filter(
       (r) =>
         r.oculto &&
         !hechos.has(r.id) &&
-        !activas.some(({ regla }) => isOcultoDescubierto(regla, cumplidos, r.id)),
+        !activas.some(({ regla }) => isOcultoDescubierto(regla, hechosEnOrden, r.id)),
     );
-    return { rutas, retos, cumplidos, ocultos: new Set(ocultos.map((r) => r.id)) };
+    return { rutas, retos, cumplidos, hechosEnOrden, ocultos: new Set(ocultos.map((r) => r.id)) };
   }
 
   /** HU-M406 §1: el embudo, sin anulados ni personas sacadas. */
@@ -369,6 +383,17 @@ export class RutasService {
   async getCumplidosDe(tx: Tx, eventoId: string, asistenteId: string): Promise<Cumplidos> {
     const todos = await this.repositorio.listCumplidos(tx, eventoId, asistenteId);
     return todos.get(asistenteId) ?? SIN_CUMPLIR;
+  }
+
+  /** Responder una encuesta agotada cuenta para el orden, aunque los puntos no hayan llegado. */
+  private async withEspera(
+    tx: Tx,
+    eventoId: string,
+    asistenteId: string,
+    cumplidos: Cumplidos,
+  ): Promise<Cumplidos> {
+    const esperando = await this.repositorio.listEsperandoCupo(tx, eventoId, asistenteId);
+    return esperando.size === 0 ? cumplidos : new Map([...cumplidos, ...esperando]);
   }
 
   async getGruposDe(tx: Tx, eventoId: string, asistenteId: string): Promise<ReadonlySet<string>> {

@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { TEXTOS_REPORTE, toReportePublico } from '@pasitos/dominio';
+import { hideCuestionario, TEXTOS_REPORTE, toReportePublico } from '@pasitos/dominio';
 import {
   conCambios,
   datosPequenoV1,
@@ -16,6 +16,19 @@ const ANCHO = 595;
 const ALTO = 842;
 
 describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
+  it('no lleva los resultados de los cuestionarios, tampoco al mostrar las horas (HU-M410)', () => {
+    const porReto = datosPilotoV2.participacion.porReto.map((r) => ({
+      ...r,
+      cuestionario: hideCuestionario('anonima', 'encuesta', 7),
+    }));
+    const datos = {
+      ...datosPilotoV2,
+      participacion: { ...datosPilotoV2.participacion, porReto },
+    };
+    const { textos } = readPdf(renderPdfReporte(datos, stellarPiloto, null, { horas: 'mostrar' }));
+    expect(textos.some((t) => t.texto.includes('Cuestionarios'))).toBe(false);
+  });
+
   it('piloto completo v1: horario, fecha de generación, 12 retos en p1, columnas de horas, balance y página 2 de detalle', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { paginas, textos, porPagina } = readPdf(pdf);

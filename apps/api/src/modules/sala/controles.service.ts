@@ -16,6 +16,8 @@ import {
 import {
   AppError,
   DEMANDA_SEGUNDOS,
+  isEnHorarioDeSala,
+  isRetoSinCupo,
   listRetosElegibles,
   pickRetosDePantallas,
   type AccionPantalla,
@@ -149,7 +151,7 @@ export class ControlesPantallaService {
         ahora,
       ).find((r) => r.id === datos.retoId);
       if (!reto) throw errorRetoNoDisponible();
-      if (reto.entregados >= reto.topeTotal) throw errorRetoAgotado();
+      if (isRetoSinCupo(reto)) throw errorRetoAgotado();
       const id = uuidv7();
       const [nueva] = await tx
         .insert(pantallas)
@@ -233,7 +235,7 @@ export class ControlesPantallaService {
         contexto.rol === 'registrador' ||
         (soloSuyas && contexto.terminales.pantallas.length === 0)
       ) {
-        return { items: [], pagination: { nextCursor: null }, retosPorLugar: {} };
+        return { items: [], pagination: { nextCursor: null }, retosPorLugar: {}, claves: [] };
       }
       const filas = await tx
         .select({
@@ -308,6 +310,27 @@ export class ControlesPantallaService {
         retosPorLugar: Object.fromEntries(
           lugaresVisibles.map((lugarId) => [lugarId, this.getOpciones(filasRetos, lugarId, ahora)]),
         ),
+        // HU-M407 §3: las palabras clave que abre el operador, sin la palabra.
+        claves: filasRetos
+          .filter(
+            (r) =>
+              r.varianteCuestionario === 'clave' &&
+              r.aperturaClave === 'manual' &&
+              r.estado === 'activo' &&
+              r.lugarId !== null &&
+              lugaresVisibles.includes(r.lugarId) &&
+              isEnHorarioDeSala(r, ahora),
+          )
+          .map((r) => ({
+            id: r.id,
+            nombre: r.nombre,
+            lugarId: r.lugarId,
+            conQr: r.candadoQr,
+            abiertaHasta:
+              r.claveAbiertaHasta && r.claveAbiertaHasta > ahora
+                ? r.claveAbiertaHasta.toISOString()
+                : null,
+          })),
       };
     });
   }
@@ -621,6 +644,11 @@ export class ControlesPantallaService {
         entregados: retos.entregados,
         topeTotal: retos.topeTotal,
         topeEnStellar: retos.topeEnStellar,
+        candadoQr: retos.candadoQr,
+        varianteCuestionario: retos.varianteCuestionario,
+        aperturaClave: retos.aperturaClave,
+        claveAbiertaHasta: retos.claveAbiertaHasta,
+        encuestaCerradaAt: retos.encuestaCerradaAt,
       })
       .from(retos)
       .where(eq(retos.eventoId, eventoId));
@@ -635,7 +663,7 @@ export class ControlesPantallaService {
     return listRetosElegibles(filas, lugarId, ahora).map((r) => ({
       id: r.id,
       nombre: r.nombre,
-      agotado: r.entregados >= r.topeTotal,
+      agotado: isRetoSinCupo(r),
     }));
   }
 }

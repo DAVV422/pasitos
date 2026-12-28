@@ -14,10 +14,13 @@ import {
 import {
   AppError,
   listRetosElegibles,
+  isEnHorarioDeSala,
+  isRetoSinCupo,
   pickRetosDePantallas,
   isModoPorFranja,
   type EstadoSala,
   type ModoQr,
+  type RetoDeSala,
 } from '@pasitos/dominio';
 import { getFranjaQr } from '@pasitos/firmas';
 import { uuidv7 } from 'uuidv7';
@@ -48,7 +51,16 @@ export interface EstadoSalaApi {
     readonly tanda: { readonly limite: number; readonly usados: number } | null;
     /** HU-M403: si muestra el código para escribir (se pide a `/sala/codigos`). */
     readonly codigoCorto: boolean;
+    /** T-M405: el QR abre el reto para responder, no da los puntos. */
+    readonly candado: boolean;
+    /** HU-M407 §3: hasta cuándo está abierta, para volver a pedir el estado a esa hora. */
+    readonly claveAbiertaHasta: string | null;
   } | null;
+  /**
+   * HU-M407 §3: un reto del lugar, sin QR, que el operador abrió: *"¡Ya puedes escribir la palabra
+   * clave!"*. Nunca la palabra.
+   */
+  readonly claveAbierta: { readonly nombre: string; readonly hasta: string } | null;
   /** HU-M401: el QR que mostró el operador, mientras vale. */
   readonly demanda: { readonly nonce: string; readonly venceAt: number } | null;
   readonly proximo: { readonly nombre: string; readonly desde: string } | null;
@@ -153,6 +165,11 @@ export class SalaService {
           entregados: retos.entregados,
           topeTotal: retos.topeTotal,
           topeEnStellar: retos.topeEnStellar,
+          candadoQr: retos.candadoQr,
+          varianteCuestionario: retos.varianteCuestionario,
+          aperturaClave: retos.aperturaClave,
+          claveAbiertaHasta: retos.claveAbiertaHasta,
+          encuestaCerradaAt: retos.encuestaCerradaAt,
         })
         .from(retos)
         .where(eq(retos.eventoId, terminal.evento.id));
@@ -231,8 +248,16 @@ export class SalaService {
               tope: reto.topeTotal,
               tanda,
               codigoCorto: reto.codigoCorto && reto.modoQr === 'por_tiempo',
+              candado: reto.candadoQr,
+              claveAbiertaHasta:
+                reto.aperturaClave === 'manual' &&
+                reto.claveAbiertaHasta &&
+                reto.claveAbiertaHasta > ahora
+                  ? reto.claveAbiertaHasta.toISOString()
+                  : null,
             }
           : null,
+        claveAbierta: toClaveAbierta(filas, pantalla, ahora),
         demanda:
           reto?.modoQr === 'bajo_demanda' &&
           pantalla.demandaRetoId === reto.id &&
@@ -256,7 +281,7 @@ export class SalaService {
           id: r.id,
           nombre: r.nombre,
           enPantalla: enPantalla(r.id),
-          agotado: r.entregados >= r.topeTotal,
+          agotado: isRetoSinCupo(r),
         })),
         fijado: pantalla.retoFijadoId !== null,
         pinCambioReto: pantalla.pinCambioReto,
@@ -346,4 +371,27 @@ export class SalaService {
       return { guardados: filas.length };
     });
   }
+}
+
+/** El reto de palabra clave **sin candado** que está abierto ahora en el lugar de la pantalla. */
+function toClaveAbierta(
+  filas: readonly (RetoDeSala & { readonly nombre: string })[],
+  pantalla: { readonly lugarId: string | null; readonly eventoEstado: string },
+  ahora: Date,
+): { nombre: string; hasta: string } | null {
+  if (pantalla.eventoEstado !== 'en_curso' || pantalla.lugarId === null) return null;
+  const reto = filas.find(
+    (r) =>
+      r.varianteCuestionario === 'clave' &&
+      !r.candadoQr &&
+      r.aperturaClave === 'manual' &&
+      r.lugarId === pantalla.lugarId &&
+      r.estado === 'activo' &&
+      isEnHorarioDeSala(r, ahora) &&
+      !!r.claveAbiertaHasta &&
+      r.claveAbiertaHasta > ahora,
+  );
+  return reto?.claveAbiertaHasta
+    ? { nombre: reto.nombre, hasta: reto.claveAbiertaHasta.toISOString() }
+    : null;
 }

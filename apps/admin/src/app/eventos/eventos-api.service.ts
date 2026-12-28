@@ -8,6 +8,7 @@ import type {
   RolEvento,
   TipoReglaRuta,
   TipoReto,
+  VarianteCuestionario,
 } from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
@@ -342,10 +343,29 @@ export interface RetoPanel {
   readonly oculto?: boolean;
   /** La regla, en las rutas. */
   readonly config?: ConfigRutaPanel | null;
+  /** Lo propio de un cuestionario. Sus palabras y preguntas se piden aparte. */
+  readonly cuestionario?: ConfigCuestionarioPanel | null;
+  /** HU-M407 §3: hasta cuándo la abrió el operador. */
+  readonly claveAbiertaHasta?: string | null;
+  readonly encuestaCerradaAt?: string | null;
   /** Las rutas que usan este reto. */
   readonly rutas?: readonly { readonly id: string; readonly nombre: string }[];
   /** Nunca se activó: se corrige entero y se puede borrar. */
   readonly nuncaActivado?: boolean;
+}
+
+export interface ConfigCuestionarioPanel {
+  readonly variante: VarianteCuestionario;
+  readonly candadoQr: boolean;
+  /** Nulo: sin límite, hasta que termine el reto. */
+  readonly minutosParaResponder: number | null;
+  readonly aperturaClave: 'horario' | 'manual';
+  readonly esperaEntreIntentosSegundos: number;
+  readonly preguntasPorIntento: number | null;
+  readonly minimoCorrectas: number | null;
+  readonly tiempoLimiteSegundos: number | null;
+  readonly mostrarCorrectas: 'nunca' | 'al_cerrar_el_reto';
+  readonly anonima: boolean;
 }
 
 export interface ConfigRutaPanel {

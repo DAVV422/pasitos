@@ -1,10 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { getFichaReto, getTextoTopeAlcanzado, hasQr, TEXTOS_LISTA_SORTEO } from '@pasitos/dominio';
+import {
+  getFichaReto,
+  getTextoTopeAlcanzado,
+  NOMBRES_VARIANTE,
+  TEXTOS_LISTA_SORTEO,
+} from '@pasitos/dominio';
 import { MenuAccionesComponent, valorDe } from '@pasitos/panel';
 import { AvisoComponent, ChipComponent, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
-import { describeRutaPanel, toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
+import { describeRutaPanel, isConQr, toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
 
 /** El valor del filtro para los retos sin sponsor (los ids son uuid: no choca). */
 const SIN_SPONSOR = 'sin';
@@ -95,6 +100,11 @@ const SIN_SPONSOR = 'sin';
                   reto.nuncaActivado ? 'Inactivo' : 'Desactivado'
                 }}</px-chip>
               }
+              @if (reto.encuestaCerradaAt) {
+                <px-chip variante="atenuado" data-testid="encuesta-cerrada"
+                  >Encuesta cerrada</px-chip
+                >
+              }
               @if (reto.entregados >= reto.topeTotal) {
                 <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
               }
@@ -107,6 +117,15 @@ const SIN_SPONSOR = 'sin';
             <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
               @if (puedeEditar()) {
                 <button type="button" (click)="editar.emit(reto)">Editar</button>
+                @if (reto.tipo === 'cuestionario') {
+                  <button
+                    type="button"
+                    data-testid="editar-contenido"
+                    (click)="editarContenido.emit(reto)"
+                  >
+                    {{ reto.cuestionario?.variante === 'clave' ? 'Palabra clave' : 'Preguntas' }}
+                  </button>
+                }
                 <button type="button" (click)="verComoAsistente.emit(reto)">
                   Ver como asistente
                 </button>
@@ -117,6 +136,15 @@ const SIN_SPONSOR = 'sin';
               @if (reto.tipo === 'ruta') {
                 <button type="button" data-testid="ver-progreso" (click)="verProgreso.emit(reto)">
                   Progreso
+                </button>
+              }
+              @if (reto.tipo === 'cuestionario') {
+                <button
+                  type="button"
+                  data-testid="ver-resultados"
+                  (click)="verResultados.emit(reto)"
+                >
+                  Resultados
                 </button>
               }
               @if (puedeExportar()) {
@@ -170,7 +198,7 @@ const SIN_SPONSOR = 'sin';
             </p>
           }
         </div>
-        @if (hasQr(reto) && !reto.tienePantalla) {
+        @if (isConQr(reto) && !reto.tienePantalla) {
           <px-aviso class="mt-2" variante="advertencia"
             >Su lugar no tiene pantalla todavía.</px-aviso
           >
@@ -203,10 +231,12 @@ export class RetosListaComponent {
   readonly cambiarActivo = output<RetoPanel>();
   readonly listaSorteo = output<RetoPanel>();
   readonly verProgreso = output<RetoPanel>();
+  readonly editarContenido = output<RetoPanel>();
+  readonly verResultados = output<RetoPanel>();
   readonly borrar = output<RetoPanel>();
   readonly revisarSponsors = output();
 
-  protected readonly hasQr = hasQr;
+  protected readonly isConQr = isConQr;
   protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;
   protected readonly valorDe = valorDe;
   protected readonly sponsors = computed(() => this.contexto().sponsors);
@@ -223,7 +253,11 @@ export class RetosListaComponent {
 
   /** El lugar de un reto con QR; en los demás, su tipo. */
   protected textoTipo(reto: RetoPanel): string {
-    if (hasQr(reto)) return reto.lugar?.nombre ?? 'Sin lugar';
+    if (reto.cuestionario) {
+      const { titulo } = NOMBRES_VARIANTE[reto.cuestionario.variante];
+      return reto.lugar ? `${titulo} · ${reto.lugar.nombre}` : titulo;
+    }
+    if (isConQr(reto)) return reto.lugar?.nombre ?? 'Sin lugar';
     if (reto.tipo === 'otorgado') return 'Otorgado · sin QR, lo da el equipo';
     return getFichaReto(reto.tipo)?.nombre ?? reto.tipo;
   }

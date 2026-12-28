@@ -8,6 +8,7 @@ export * from './eventos/ciclo';
 export * from './contacto/esquemas';
 export * from './eventos/esquemas';
 export * from './retos/esquemas';
+export * from './cuestionarios/esquemas';
 export * from './premios/esquemas';
 export * from './terminales/esquemas';
 export * from './invitados/esquemas';

@@ -36,6 +36,7 @@ async function bootstrap(): Promise<void> {
     apertura: composicion.apertura,
     cierres: composicion.cierres,
     rutas: composicion.rutas,
+    cuposEncuesta: composicion.cuposEncuesta,
     purga: composicion.purga,
     borrado: composicion.borrado,
     alertasDiferidas: composicion.alertasDiferidas,
