@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <strong>Español</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <img alt="Estado" src="https://img.shields.io/badge/estado-pilotos%20con%20comunidades-F59E0B">
   <img alt="Red" src="https://img.shields.io/badge/red-Stellar%20testnet-0B0F19">
   <img alt="Idioma" src="https://img.shields.io/badge/docs-espa%C3%B1ol-EA580C">
@@ -198,7 +202,9 @@ apps/
 └── trabajador/          NestJS · colas y tareas programadas
 libs/
 ├── dominio/             Errores, tipos y esquemas compartidos
+├── libro/               Libro de movimientos: solo se agregan filas
 ├── firmas/              Firmas, QR y Merkle
+├── stellar/             Cliente de Stellar RPC
 ├── db/                  Esquema, migraciones, RLS y semillas
 ├── ui/                  Design system (tokens y componentes px-…)
 ├── web-core/            Interceptores y errores de las apps web
@@ -244,12 +250,59 @@ pnpm semilla minima                   # organización y evento de prueba
 pnpm semilla produccion-demo          # organización demo con sus dos eventos
 ```
 
-### Correr y probar
+### Preparar Stellar testnet y la cuenta demo
+
+Se corre **una sola vez**, en Bash o en PowerShell. Crea una cuenta descartable de testnet, la fondea con Friendbot y agrega al `.env` lo que necesitan el API y el trabajador. No hace falta Stellar CLI.
+
+```bash
+node -e "const fs=require('fs'),{Keypair}=require('@stellar/stellar-sdk');const o=Keypair.random(),a=Keypair.random();fs.mkdirSync('.stellar',{recursive:true});fs.writeFileSync('.stellar/operator.key',o.secret());fs.appendFileSync('.env',['','LLAVE_CIFRADO_DATOS='+require('crypto').randomBytes(32).toString('base64'),'DEMO_DUENOS=judge@example.com','SEGUNDO_FACTOR_ORGANIZACIONES=apagado','STELLAR_RED=testnet','STELLAR_RPC_URL=https://soroban-testnet.stellar.org','STELLAR_WASM_HASH=a19525a85de6ae78a39c5c765e13d1bf77d23f15c7d69f528375bb24cbc68451','STELLAR_OPERADOR_LLAVE_ARCHIVO=.stellar/operator.key','STELLAR_ADMIN_DIRECCION='+a.publicKey(),''].join('\n'));fetch('https://friendbot.stellar.org/?addr='+o.publicKey()).then(r=>console.log('Friendbot:',r.status))"
+```
+
+Tiene que decir `Friendbot: 200`. La llave queda en `.stellar/`, que Git ignora. Después, vuelve a correr `pnpm semilla produccion-demo` para que `judge@example.com` sea dueño de la organización demo.
+
+### Levantar todo
+
+Compila las apps (unos 5 minutos la primera vez):
+
+```bash
+pnpm exec nx run-many -t build -p api trabajador sitio app admin sala mesa plataforma
+```
+
+Arranca cada servicio en su propia terminal, desde la raíz. `pnpm local` solo une las rutas: **sin los otros tres, no funciona**.
+
+```bash
+node --env-file=.env dist/apps/api/main.js          # API
+node --env-file=.env dist/apps/trabajador/main.js   # correos y Stellar
+node dist/apps/sitio/server/server.mjs              # sitio público
+pnpm local                                          # todo junto en http://localhost:8080
+```
+
+Cuando el API diga `API escuchando`:
+
+1. Abre http://localhost:8080/admin/, toca **Olvidé mi contraseña** y escribe `judge@example.com`.
+2. Abre el correo en http://localhost:8025 (llega en cerca de un minuto) y crea la contraseña.
+3. Entra al evento **Demo · En vivo** y crea un reto en **Retos** → **Nuevo reto**. Actívalo con **Activar ahora**: los retos nacen desactivados.
+4. Toca **Publicar**. El trabajador crea el contrato en testnet.
+5. Toca **Abrir ahora**. Si dice que todavía no está en Stellar, espera un momento y prueba de nuevo.
+
+### Probar el sellado sin levantar las apps
+
+Con la base y la cuenta de testnet listas:
+
+```bash
+pnpm semilla:movimientos                                        # 50 asistentes de prueba; imprime el nombre del evento
+pnpm stellar:trabajo deploy-contrato --evento EVENTO --directo  # crea el contrato
+pnpm stellar:trabajo anchor-lote --evento EVENTO --directo      # sella los movimientos
+pnpm stellar:verificar --evento EVENTO                          # recalcula y compara: "Todo coincide"
+```
+
+### Comandos
 
 | Comando | Qué hace |
 |---|---|
 | `nx serve api` · `nx serve app` | Servidor de desarrollo de un proyecto |
-| `pnpm build` y luego `pnpm local` | Todo con las rutas de producción en http://localhost:8080 (`/`, `/app/`, `/admin/`, `/api/v1/…`) |
+| `pnpm local` | Une las rutas de producción en http://localhost:8080 (`/`, `/app/`, `/admin/`, `/api/v1/…`). Necesita el build y los servicios de [Levantar todo](#levantar-todo) |
+| `cargo test` (en `contracts/`) | Pruebas del contrato |
 | `pnpm test` | Tests unitarios y de integración (los de la base levantan PostgreSQL con Docker) |
 | `pnpm e2e` | Pruebas de punta a punta con Playwright (Android, iPhone y escritorio) |
 | `pnpm visual` | Compara las pantallas principales con sus capturas de referencia. Necesita Docker y el build de app, sala, mesa y admin |
