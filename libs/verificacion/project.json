@@ -1,0 +1,9 @@
+{
+  "name": "verificacion",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/verificacion/src",
+  "projectType": "library",
+  "tags": ["scope:compartido"],
+  "// targets": "to see all targets run: nx show project verificacion --web",
+  "targets": {}
+}
