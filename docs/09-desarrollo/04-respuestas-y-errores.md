@@ -201,6 +201,8 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `RETO_NO_DISPONIBLE` | 422 | Este reto no está activo ahora. |
 | `TOPE_ALCANZADO` | 422 | Este reto ya entregó todos sus premios. |
 | `RETO_EN_PREPARACION` | 409 | Este reto se está preparando. Intenta de nuevo en un momento. |
+| `RETO_FUERA_DE_ORDEN` | 409 | Todavía no te toca este reto. Puedes seguir la ruta, o aceptar sus puntos y perderla. `meta`: `puntos`, `rutas` (`nombre`, `puntos`) y, con QR o código, `prueba` y `segundos`: se acepta con `POST /app/reclamos/fuera-de-orden` |
+| `RUTA_EN_USO` | 409 | Ya hay personas que cumplieron retos de esta ruta: no se puede cambiar el orden. Crea otra ruta. |
 | `CUPO_DE_TANDA_LLENO` | 409 | Ya entraron los primeros. ¡Más suerte en la próxima! |
 | `CODIGO_CORTO_INVALIDO` | 422 | Ese código no es correcto. Revisa el que se ve ahora en la pantalla. |
 | `CODIGO_CORTO_REPETIDO` | 409 | Escríbelo de nuevo cuando cambie. |

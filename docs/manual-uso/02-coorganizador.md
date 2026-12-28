@@ -44,7 +44,7 @@ El orden recomendado es el mismo que sigue el organizador. El detalle de cada pa
 | 1. Datos y reglas | **Evento → Configuración** | Fechas, nombre de los puntos, wifi, visibilidad, **Reglas y puerta** (bienvenida, topes, registro en la puerta, carnet) |
 | 2. Lugares y mapa | **Contenido → Lugares**, **Mapa** | Crea los lugares **antes** que los retos y las pantallas. Marca cada lugar en el plano |
 | 3. Agenda, sponsors y preguntas | **Contenido** | Lo que ve la gente en la app |
-| 4. Retos | **Juego → Retos** | Tipo (*Con QR*, *Con foto*, *Otorgado*), puntos, **tope**, horario, lugar, sponsor, grupo |
+| 4. Retos | **Juego → Retos** | Tipo (*Con QR*, *Con foto*, *Otorgado*, *Ruta*), puntos, **tope**, horario, lugar, sponsor, grupo |
 | 5. Premios | **Juego → Catálogo** | Puntos (puede ser 0), stock, máximo por persona, horario, qué reto pide, sponsor, grupo |
 | 6. Pantallas y mesas | **Dispositivos** | Nombre, lugar, PIN de 4 números; **Generar la conexión** con QR (2 min) o enlace (24 h) |
 | 7. Equipo | **Personas → Equipo** | Registradores, operadores con **sus** pantallas o mesas |

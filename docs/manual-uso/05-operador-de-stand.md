@@ -191,6 +191,7 @@ Algunos retos no tienen QR: los das tú cuando la persona cumplió (hizo la demo
 | *Ya tiene este reto* | Nada: cada persona lo gana las veces que el reto permite, normalmente una |
 | *Todavía no marcó su asistencia* | Que pase primero por la puerta y vuelva |
 | *Este reto ya entregó todos sus cupos* | Avisa al organizador si quiere subir el tope |
+| *Todavía no le toca este reto* | Está haciendo una ruta en orden y se adelantó. Pregúntale: **Prefiere los puntos** (gana estos y pierde la ruta) o **Prefiere seguir la ruta** (no se le da ahora) |
 | *Llegó al máximo de puntos por persona* | Nada: el evento tiene un máximo por persona |
 | *Su registro está cancelado* | Que hable con el organizador |
 | *Este reto no está a tu cargo* | El organizador tiene que sumarte como responsable en Retos |

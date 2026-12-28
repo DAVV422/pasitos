@@ -46,7 +46,7 @@ Borrador ──Publicar──▶ Publicado ──llega la hora (o «Abrir ahora�
 
 **Reglas una vez publicado:**
 - Al publicar, el evento y sus retos se registran en Stellar.
-- **El tope de un reto solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto.
+- **El tope de un reto que ya activaste solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto. Uno que nunca activaste se corrige entero y se puede borrar.
 - **Un reto con participaciones no se borra: se desactiva.**
 - Si cambias los puntos de un reto o el precio de un premio, el cambio vale **solo para lo que viene**.
 
@@ -113,6 +113,9 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 | **Con QR** | La persona escanea el QR que muestra la pantalla del lugar del reto | Asistir a una charla, visitar un stand |
 | **Con foto** | La persona saca o sube una foto; alguien del equipo la revisa y la aprueba | *"Una foto tuya con la mascota del stand"* |
 | **Otorgado** | El equipo lo da por cumplido a mano | *"Entregó su proyecto"*, ganador de una trivia |
+| **Ruta** | Se cumple sola cuando la persona completa otros retos | *"Visita los 6 stands y gana 100 puntos extra"* |
+
+**Todo reto nuevo se crea inactivo.** Los asistentes no lo ven, y puedes corregirlo todo, también el tope con el evento ya publicado. Cuando esté listo, toca **Activar ahora** en el aviso que sale al guardarlo, o **Activar** en su menú ⋯. Si quieres que se vea apenas lo guardes, marca **Activo** antes de guardar. El *Resumen* te avisa si quedan retos inactivos; no frena la publicación.
 
 **Datos de cada reto:**
 
@@ -149,6 +152,33 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 - **Quiénes revisan:** las personas del equipo que aprueban esas fotos. Tú y los coorganizadores siempre pueden.
 - **Intentos:** cuántas veces puede reenviarla si se la rechazan (3 por defecto).
 - **Autorización de uso:** *Opcional* (la persona elige si se puede usar en redes, y participa igual) o *Requerida* (solo participa quien autoriza). Úsala requerida solo en retos pensados para difusión.
+
+#### Rutas
+
+Una ruta da puntos extra a quien completa varios retos. Nadie escanea nada para ella: los puntos llegan solos, unos segundos después del último reto. Elige una regla:
+
+| Regla | Cuándo se cumple | Ejemplo |
+|---|---|---|
+| **Estos retos** | Con los retos que eliges, de 2 a 30. Todos, o los que indiques en *Alcanza con completar* (ahí puedes marcar algunos como ★ obligatorios) | *"Visita 4 de los 6 stands; el de Marca Uno es obligatorio"* |
+| **Todos los retos** | Con todos los del sponsor, los lugares o los tipos que elijas. Los que agregues después entran solos | *"Todos los retos de Marca Uno"* |
+| **Cualquier reto** | Con la cantidad que indiques, sin importar cuáles | *"5 retos cualesquiera"* |
+
+- La frase del formulario es la misma que verá la gente. Debajo salen los avisos: por ejemplo, si un reto ya entregó todos sus cupos. **Una ruta que nadie puede completar no se guarda.**
+- Con *Todos los retos*, carga los demás retos **antes** de activarla: quien la complete con los que hay hoy, la conserva.
+- Al **activar** la ruta se activan también sus retos inactivos; te decimos cuáles.
+- Un reto que está en una ruta no se borra: primero quítalo de la ruta.
+- Si cambias la ruta con el evento en marcha, quien ya la ganó la conserva, y quien ahora la cumple la recibe.
+
+**En orden** (solo con *Estos retos* y todos): hay que hacerlos como están en la lista. Si alguien se adelanta, la app le pregunta si prefiere **los puntos de ese reto y perder la ruta**, o **seguir la ruta**. Tiene 2 minutos para decidir y, mientras tanto, no gasta nada. El orden no se cambia cuando ya hay gente que empezó.
+
+**Búsqueda del tesoro, con retos ocultos.** A una ruta le agregas retos de dos formas:
+
+1. **Agregar un reto que ya existe:** sigue a la vista de todos, como hasta ahora.
+2. **Crear un reto para esta ruta:** cargas uno nuevo sin perder lo que llevas de la ruta, y ahí puedes marcar **Ocultar hasta que lo descubran**.
+
+Un reto oculto sale en la ruta como *Reto oculto*. Si la ruta es **en orden**, cada persona lo ve cuando le toca: usa la descripción de un reto como pista del siguiente. Si no es en orden, aparece cuando lo encuentra. Mientras tanto no sale en la app ni en la página pública. Un reto **con foto** solo se puede ocultar en una ruta en orden, porque la foto se manda desde el reto.
+
+> El QR de un reto oculto se ve en su pantalla como cualquier otro: ponla donde quieras que lo busquen.
 
 > ⚠️ **Antes de publicar**, revisa los nombres y los topes. Lo que se publica queda registrado en Stellar.
 
@@ -311,6 +341,7 @@ Ninguna alerta bloquea a nadie por sí sola: solo **Era trampa** lleva a corregi
 **Cuando era trampa.** En una alerta sobre una persona, **Era trampa** abre un panel con su saldo, los **retos que cumplió** (los de la alerta llevan el chip *En la alerta*) y sus **canjes**:
 
 1. Toca **Anular** en cada reto que no ganó. El motivo viene escrito (*"Alerta A5 del 10/12 15:32"*); puedes cambiarlo. La persona pierde esos puntos, **no puede volver a hacer el reto** y el cupo del reto queda libre para otra persona (el tope sube en 1; en el reporte de operación lo ves como *Anulados*).
+   Si con ese reto ganó una ruta que sin él no cumpliría, el diálogo lo dice y ofrece **Anular también la ruta**. Viene sin marcar: si no la marcas, conserva la ruta y sus puntos.
 2. Si ya gastó los puntos, el aviso te lo dice antes de confirmar: se descuenta **hasta dejar su saldo en 0** y ves sus canjes. Si corresponde, toca el comprobante para anular ese canje en **Ajustes** (el premio vuelve al stock y los puntos al saldo). Lo que faltó descontar no se cobra solo después: si amerita, haz un ajuste.
 3. Si hizo trampa a propósito, toca **Sacar del evento** (ver abajo).
 4. Toca **Cerrar la alerta como «Era trampa»**. La nota viene con el resumen (*"Se anularon 2 retos (50 pts)."*). Puedes cerrarla sin anular nada.
@@ -358,13 +389,17 @@ También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un c
 | Tipo de ajuste | Cuándo |
 |---|---|
 | **Ajustar puntos** | Sumar o restar puntos a una persona (*Falló el QR*, *Compensación*, *Corrección*). Positivo suma, negativo resta, con el tope por ajuste |
-| **Dar por cumplido un reto** | A alguien que lo hizo pero no pudo escanear, o en los retos *Otorgados*. Puedes pegar hasta 200 códigos de asistente a la vez. Respeta el tope del reto y el check-in |
+| **Dar por cumplido un reto** | A alguien que lo hizo pero no pudo escanear, o en los retos *Otorgados*. Puedes pegar hasta 200 códigos de asistente a la vez. Respeta el tope del reto y el check-in. **Una ruta queda cumplida sin puntos** y pide el motivo; si le corresponden, dáselos después en *Ajustar puntos*. Si alguien perdería una ruta en orden, no se le da hasta que confirmes que prefiere los puntos |
 | **Canjear un premio** | A mano, para quien no puede escanear el QR de la mesa (por ejemplo, se le apagó el celular) |
 | **Anular un canje** | Con el comprobante (`C-4821`) o el código de asistente. Devuelve los puntos y el stock |
 
 > No puedes ajustarte puntos a ti mismo, aunque también participes.
 
 **Fotos por revisar** (menú *Juego*): una foto a la vez, con **Aprobar** o **Rechazar** con un motivo (*No corresponde al reto*, *No se ve bien*, *Repetida*, *Inapropiada*, *Otro*). Atajos de teclado: `A` aprueba, `R` rechaza. En **Fotos** ves todas, con filtros.
+
+Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, también puedes marcar **Anular también la ruta**.
+
+**Progreso de una ruta** (*Retos → ⋯ de la ruta → Progreso*): cuánta gente la completó, cuánta lleva 1, 2, 3… retos y cuál visitan menos. Sirve para mandar gente a ese stand mientras el evento sigue.
 
 **Puerta:** también puedes atenderla tú, y además deshacer un check-in (resta los puntos de bienvenida). Ver la [guía del registrador](03-registrador.md).
 
@@ -380,7 +415,8 @@ Menú **Evento → Cerrar el evento**. Solo tú lo ves.
    - **Programar el cierre:** elige fecha y hora (Bolivia). Puedes **Quitar** la programación antes de que llegue.
 3. **Al cerrar:**
    - nadie gana ni canjea más puntos;
-   - los puntos sin usar **vencen**;
+   - primero se entregan los puntos de las **rutas** ya completadas; después, los puntos sin usar **vencen**;
+   - las **fotos sin revisar** ya no dan puntos: la pantalla te avisa cuántas quedan. Revísalas antes;
    - se registra el cierre en Stellar y después se genera el reporte.
 
 > ⚠️ **El cierre no se puede deshacer.** Avisa a los asistentes un rato antes para que canjeen sus puntos.
