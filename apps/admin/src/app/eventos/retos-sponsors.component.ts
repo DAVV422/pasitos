@@ -11,13 +11,14 @@ import type { RetoSinAsignar } from './retos-vista';
   host: { class: 'contents' },
   template: `
     <pnl-dialogo
-      titulo="Retos que nombran a un sponsor"
+      titulo="Retos que nombran a una organización"
       [abierto]="abierto()"
       (cerrado)="cerrado.emit()"
     >
       <div class="flex flex-col gap-3" data-testid="dialogo-sponsors">
         <p class="text-muted text-secundario">
-          Marca los que son de ese sponsor. El nombre no cambia: solo se asigna el sponsor.
+          Marca los que son de esa organización. El nombre no cambia: solo se asigna la
+          organización.
         </p>
         @for (item of retos(); track item.reto.id) {
           <label class="flex items-start gap-2">

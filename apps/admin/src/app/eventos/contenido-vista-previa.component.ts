@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
   ActividadTarjetaComponent,
   IconoComponent,
+  PersonaTarjetaComponent,
   SponsorTarjetaComponent,
   type ActividadTarjeta,
+  type PersonaTarjeta,
   type SponsorTarjeta,
 } from '@pasitos/ui';
 import { MarcoCelularComponent } from './marco-celular.component';
@@ -11,7 +13,8 @@ import { MarcoCelularComponent } from './marco-celular.component';
 /** Lo que se ve de una actividad o de un sponsor, sacado del formulario sin guardar. */
 export type ContenidoVistaPrevia =
   | { readonly tipo: 'actividad'; readonly actividad: ActividadTarjeta }
-  | { readonly tipo: 'sponsor'; readonly sponsor: SponsorTarjeta };
+  | { readonly tipo: 'persona'; readonly persona: PersonaTarjeta }
+  | { readonly tipo: 'sponsor'; readonly titulo: string; readonly sponsor: SponsorTarjeta };
 
 /**
  * *Ver como asistente* de la Agenda y de los Sponsors (UI/UX §8.3): la tarjeta de la app en un
@@ -24,6 +27,7 @@ export type ContenidoVistaPrevia =
     ActividadTarjetaComponent,
     IconoComponent,
     MarcoCelularComponent,
+    PersonaTarjetaComponent,
     SponsorTarjetaComponent,
   ],
   template: `
@@ -37,8 +41,12 @@ export type ContenidoVistaPrevia =
           <h2 class="text-seccion font-extrabold">Agenda</h2>
           <px-actividad-tarjeta [actividad]="c.actividad" />
         }
+        @case ('persona') {
+          <h2 class="text-seccion font-extrabold">Personas</h2>
+          <div class="px-filas"><px-persona-tarjeta [persona]="c.persona" /></div>
+        }
         @case ('sponsor') {
-          <h2 class="text-seccion font-extrabold">Sponsors</h2>
+          <h2 class="text-seccion font-extrabold">{{ c.titulo }}</h2>
           <div class="px-filas"><px-sponsor-tarjeta [sponsor]="c.sponsor" /></div>
         }
       }

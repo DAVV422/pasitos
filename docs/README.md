@@ -52,8 +52,8 @@ Pasitos convierte la participación en un evento en **puntos que solo valen dent
 ### 05 · Seguridad y legal
 | Documento | Para qué sirve | Estado |
 |---|---|---|
-| [Términos y condiciones](05-seguridad-legal/03-terminos-y-condiciones.md) | Reglas de uso para asistentes y equipo, y textos cortos para la app | 📝 Borrador · revisión legal 🔍 |
-| [Política de privacidad](05-seguridad-legal/04-politica-de-privacidad.md) | Qué datos se usan, para qué, cuánto tiempo y los derechos de cada persona | 📝 Borrador · revisión legal 🔍 |
+| [Términos y condiciones](05-seguridad-legal/03-terminos-y-condiciones.md) | Reglas de uso para asistentes y equipo, y textos cortos para la app | Vigente · beta 1.5 |
+| [Política de privacidad](05-seguridad-legal/04-politica-de-privacidad.md) | Qué datos se usan, para qué, cuánto tiempo y los derechos de cada persona | Vigente · beta 1.6 |
 
 ### 06 · Diseño
 | Documento | Para qué sirve | Estado |

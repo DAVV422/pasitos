@@ -1,6 +1,6 @@
 # Costos de red
 
-> **Estado:** ✅ vigente para la v1 (D22) · costos medidos en testnet el 2026-11-14 · **Última revisión:** 2026-11-14
+> **Estado:** ✅ vigente para la v1 (D22) · costos medidos en testnet el 2026-12-28 · **Última revisión:** 2026-12-28
 > La cobertura de estos costos con cada plan está en Economía unitaria *(interno)*.
 
 ## 1. Cómo cobra Stellar
@@ -35,41 +35,45 @@ Comparado con el modelo del MVP (unas 4 800 transacciones para 400 asistentes, m
 
 ## 3. Costos medidos en testnet
 
-Medido el **2026-11-14** en testnet con `pnpm stellar:medir --red testnet` (HU-104), contrato versión 1 (WASM de 15 411 bytes). La comisión cobrada incluye la base y la de recursos; la estimada es la que pide la simulación antes de enviar.
+Medido el **2026-12-28** en testnet con `pnpm stellar:medir --red testnet` (HU-104), con el contrato de T-M415 (WASM de 17 658 bytes) y cuentas descartables. La comisión cobrada incluye la base y la de recursos; la estimada es la que pide la simulación antes de enviar. La última columna es la medición anterior.
 
-| Operación | Cobrada (stroops) | Cobrada (XLM) | Estimada (stroops) | ¿Crea datos nuevos (rent)? |
-|---|---|---|---|---|
-| Instalar el WASM (una vez por versión) | 39 310 | 0,0039 | 46 823 | No: el código ya estaba instalado; la primera vez se suma el rent del código |
-| Crear la instancia con 1 reto | 333 006 | 0,0333 | 386 813 | Sí (2 datos) |
-| Crear la instancia con 10 retos | 957 922 | 0,0958 | 1 103 256 | Sí (11) |
-| Crear la instancia con 50 retos | 3 736 144 | 0,3736 | 4 289 197 | Sí (51) |
-| `add_pantallas` con 10 llaves | 1 113 498 | 0,1113 | 1 282 073 | Sí (10) |
-| `anchor` con 1 reto en los conteos | 5 867 | 0,0006 | 10 739 | No |
-| `anchor` con 10 retos en los conteos | 20 725 | 0,0021 | 25 597 | No |
-| `anchor` con 50 retos en los conteos | 87 506 | 0,0088 | 93 231 | No |
-| `close` con 10 retos | 299 436 | 0,0299 | 348 265 | No (actualiza la instancia) |
-| Extender ~6 meses un contrato cerrado (instancia, 10 retos y 10 pantallas) | 11 056 854 | 1,1057 | 12 719 485 | No |
-| Extender ~6 meses el código (WASM) | ~249 000 000 | ~24,9 | | No. Se paga una vez para **todos** los eventos, no por contrato |
+| Operación | Cobrada (stroops) | Cobrada (XLM) | Estimada (stroops) | ¿Crea datos nuevos (rent)? | El 14/11 (XLM) |
+|---|---|---|---|---|---|
+| Instalar el WASM (una vez) | 20 659 704 | 2,0660 | 23 758 645 | Sí (el código) | — (ya estaba) |
+| **Crear la primera instancia del código** (1 reto) | 71 172 499 | 7,1172 | 81 852 034 | Sí (2), y extiende el código ~31 días | — |
+| Crear la instancia con 10 retos | 1 505 701 | 0,1506 | 1 733 199 | Sí (11) | 0,0958 |
+| Crear la instancia con 50 retos | 5 864 246 | 0,5864 | 6 736 505 | Sí (51) | 0,3736 |
+| `add_pantallas` con 10 llaves | 1 754 172 | 0,1754 | 2 018 846 | Sí (10) | 0,1113 |
+| `set_ficha` la primera vez | 110 014 | 0,0110 | 130 784 | No (agranda la instancia) | — |
+| `set_ficha` al corregirla | 3 988 | 0,0004 | 8 853 | No | — |
+| `anchor` con 1 reto en los conteos | 37 482 | 0,0037 | 47 092 | No | 0,0006 |
+| `anchor` con 10 retos en los conteos | 52 431 | 0,0052 | 62 041 | No | 0,0021 |
+| `anchor` con 50 retos en los conteos | 119 215 | 0,0119 | 129 678 | No | 0,0088 |
+| `close` con 10 retos | 516 824 | 0,0517 | 597 936 | No (actualiza la instancia) | 0,0299 |
+| Extender ~6 meses un contrato cerrado (instancia, 10 retos y 10 pantallas) | 18 491 667 | 1,8492 | 21 269 519 | No | 1,1057 |
+| Extender ~6 meses el código (WASM) | 439 318 742 | 43,9319 | 505 220 977 | No. Se paga una vez para **todos** los eventos | ~24,9 |
 
 **Qué se aprende:**
-- **Lo caro es crear datos, no anclar.** Un `anchor` cuesta entre 0,0006 y 0,009 XLM. Crear el contrato y registrar las pantallas cuestan de 15 a 50 veces más porque pagan el rent de cada dato nuevo.
+- **Casi todo subió ~60 %, también lo que no cambió** (`add_pantallas`). La causa no se midió por separado: puede ser la tarifa de la red. Por eso se vuelve a medir antes de mainnet.
+- **Lo caro es crear datos, no anclar.** Crear el contrato y registrar las pantallas pagan el rent de cada dato nuevo.
+- **La primera instancia de un código nuevo paga ~7 XLM** y pasa el tope del trabajador. Se crea una de prueba al instalar ([contracts/README](../../contracts/README.md#instalar-un-cambio)).
 - **El costo de `anchor` crece con los retos que tuvieron movimientos en el lote**, no con los asistentes: con 50 retos escribe unos 8 KB.
-- **Mantener un contrato cerrado** con todos sus datos cuesta ~1,1 XLM cada 6 meses. Sin extenderlo, sus datos se archivan unos 31 días después del último uso. Los eventos reales se extienden 6 meses al cerrar (D59); además, la evidencia del evento se guarda aparte (HU-105).
-- El valor del código sale de restar la extensión de la instancia sola (0,26 XLM) a la primera medición de instancia y código juntos (25,21 XLM).
+- **Sellar la ficha de los retos cuesta centavos:** 0,011 XLM la primera vez y menos de 0,001 cada corrección.
+- **Mantener un contrato cerrado** con todos sus datos cuesta ~1,8 XLM cada 6 meses. Sin extenderlo, sus datos se archivan unos 31 días después del último uso. Los eventos reales se extienden 6 meses al cerrar (D59); además, la evidencia del evento se guarda aparte (HU-105).
 
-**Topes del sellador (HU-104 §2), con esta medición:** `STELLAR_COMISION_MAX_STROOPS` = 1 000 000 para `anchor` (unas 10 veces el más caro medido) y `STELLAR_COMISION_MAX_PREPARACION_STROOPS` = 10 000 000 para crear el contrato, sumar retos y registrar pantallas (2,3 veces la instancia con 50 retos). El cierre no tiene tope: se envía igual y alerta.
+**Topes del sellador (HU-104 §2), con esta medición:** `STELLAR_COMISION_MAX_STROOPS` = 1 000 000 para `anchor` (unas 8 veces el más caro medido) y `STELLAR_COMISION_MAX_PREPARACION_STROOPS` = 10 000 000 para crear el contrato, sumar retos, registrar pantallas y sellar la ficha (1,5 veces la instancia con 50 retos). El cierre y su ficha no tienen tope: se envían igual y el cierre alerta.
 
 **Estimación por evento con estos valores** (10 retos, 10 pantallas, 10 horas con anclaje cada 5 minutos):
 
 | Parte | XLM |
 |---|---|
-| Crear el contrato y registrar las pantallas | 0,21 |
-| 120 `anchor` | 0,25 |
-| Cierre | 0,03 |
-| **Total del evento** | **~0,49** (unos USD 0,15 con el XLM a USD 0,30) |
-| Mantenerlo 6 meses más (D59, solo eventos reales) | +1,11 |
+| Crear el contrato, registrar las pantallas y sellar la ficha | 0,34 |
+| 120 `anchor` | 0,63 |
+| Cierre | 0,05 |
+| **Total del evento** | **~1,02** (unos USD 0,31 con el XLM a USD 0,30) |
+| Mantenerlo 6 meses más (D59, solo eventos reales) | +1,85 |
 
-Queda dentro del escenario bajo de §2. La configuración de comisiones de testnet suele seguir a la de mainnet, pero **se vuelve a medir antes de pasar a mainnet**.
+Queda dentro del rango de §2. La configuración de comisiones de testnet suele seguir a la de mainnet, pero **se vuelve a medir antes de pasar a mainnet**.
 
 ## 4. Cómo controlamos el costo
 

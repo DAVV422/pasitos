@@ -7,3 +7,6 @@ export * from './archivos';
 export * from './contenido';
 export * from './acceso';
 export * from './canjes';
+export * from './cuestionarios';
+export * from './conexiones';
+export * from './personas';

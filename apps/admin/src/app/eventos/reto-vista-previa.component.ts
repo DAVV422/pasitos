@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { getComoSeCompleta, type EnlaceReto } from '@pasitos/dominio';
+import {
+  getComoSeCompleta,
+  getRelacion,
+  hasQr,
+  NOMBRES_RELACION,
+  type EnlaceReto,
+} from '@pasitos/dominio';
 import { PestanasComponent } from '@pasitos/panel';
 import {
   IconoComponent,
@@ -22,8 +28,17 @@ export interface RetoVistaPrevia {
   readonly instruccionFoto: string | null;
   readonly desde: string | null;
   readonly hasta: string | null;
-  readonly sponsor: { readonly nombre: string; readonly logoUrl: string | null } | null;
+  readonly sponsor: {
+    readonly nombre: string;
+    readonly logoUrl: string | null;
+    readonly relacion?: string;
+  } | null;
   readonly grupo: { readonly nombre: string; readonly color: string } | null;
+  /** En los cuestionarios. */
+  readonly variante?: string | null;
+  readonly candadoQr?: boolean;
+  /** HU-M420: a quién escanear. */
+  readonly personas?: readonly string[];
 }
 
 function formatHora(fecha: string, zona: string): string {
@@ -103,24 +118,49 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             >
               <px-icono nombre="image" [tamano]="18" />Sacar foto
             </span>
-          } @else if (r.tipo === 'qr') {
+          } @else if (hasQr(r)) {
             <span
               pxRetoAccion
               class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
             >
               <px-icono nombre="scan" [tamano]="18" />Escanear
             </span>
+          } @else if (r.tipo === 'cuestionario') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="clipboard-list" [tamano]="18" />Responder
+            </span>
+          } @else if (r.tipo === 'conexion') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="users" [tamano]="18" />Conectar
+            </span>
+          } @else if (r.tipo === 'persona') {
+            <span
+              pxRetoAccion
+              class="bg-pts-bg text-points mt-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-3.5 text-secundario font-bold"
+            >
+              <px-icono nombre="scan" [tamano]="18" />Escanear su entrada
+            </span>
           }
         </px-reto-tarjeta>
         @if (pantalla === 'detalle') {
           <px-reto-descripcion [descripcion]="r.descripcion" [enlaces]="r.enlaces" />
-          @if (estado() === 'disponible' && r.tipo !== 'otorgado') {
+          @if (estado() === 'disponible' && r.tipo !== 'otorgado' && r.tipo !== 'ruta') {
             <!-- El botón del detalle (HU-M303), solo para verlo. -->
             <span
               class="text-on-points flex min-h-14 items-center justify-center gap-2 rounded-xl bg-(image:--grad) font-bold"
             >
               @if (r.tipo === 'foto') {
                 <px-icono nombre="image" [tamano]="20" />Sacar foto
+              } @else if (r.tipo === 'cuestionario' && !r.candadoQr) {
+                <px-icono nombre="clipboard-list" [tamano]="20" />Responder
+              } @else if (r.tipo === 'conexion') {
+                <px-icono nombre="users" [tamano]="20" />Conectar
               } @else {
                 <px-icono nombre="scan" [tamano]="22" />Escanear código QR
               }
@@ -131,6 +171,14 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
               <dt class="text-muted text-secundario font-bold uppercase">Cómo se completa</dt>
               <dd>{{ como() }}</dd>
             </div>
+            @if (r.personas?.length) {
+              <div>
+                <dt class="text-muted text-secundario font-bold uppercase">A quién</dt>
+                @for (nombre of r.personas; track $index) {
+                  <dd class="font-semibold underline">{{ nombre }}</dd>
+                }
+              </div>
+            }
             @if (r.lugar) {
               <div>
                 <dt class="text-muted text-secundario font-bold uppercase">Dónde</dt>
@@ -148,7 +196,9 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
             }
             @if (r.sponsor; as s) {
               <div>
-                <dt class="text-muted text-secundario font-bold uppercase">Sponsor</dt>
+                <dt class="text-muted text-secundario font-bold uppercase">
+                  {{ nombresRelacion[getRelacion(s)] }}
+                </dt>
                 <dd>
                   <span class="font-semibold underline">{{ s.nombre }}</span>
                 </dd>
@@ -163,12 +213,15 @@ const ESTADOS: readonly { valor: EstadoVista; texto: string; grupo: string }[] =
 export class RetoVistaPreviaComponent {
   readonly reto = input.required<RetoVistaPrevia>();
   readonly zona = input('America/La_Paz');
+  protected readonly getRelacion = getRelacion;
+  protected readonly nombresRelacion = NOMBRES_RELACION;
 
   protected readonly pestanas: readonly { clave: 'detalle' | 'lista'; texto: string }[] = [
     { clave: 'detalle', texto: 'Al tocarlo' },
     { clave: 'lista', texto: 'En la lista' },
   ];
   /** Primero el detalle: es donde se lee la descripción. */
+  protected readonly hasQr = hasQr;
   protected readonly pantallaActiva = signal<'detalle' | 'lista'>('detalle');
   protected readonly elegido = signal<EstadoVista>('disponible');
   /** Si se borra la hora de inicio mientras se mira *Todavía no empieza*, vuelve a *Por hacer*. */

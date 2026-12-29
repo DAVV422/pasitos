@@ -23,6 +23,9 @@ import { SalaModule } from './modules/sala/sala.module';
 import { RegistroModule } from './modules/registro/registro.module';
 import { GruposModule } from './modules/grupos/grupos.module';
 import { FotosModule } from './modules/fotos/fotos.module';
+import { ConexionesModule } from './modules/conexiones/conexiones.module';
+import { PersonasModule } from './modules/personas/personas.module';
+import { CuestionariosModule } from './modules/cuestionarios/cuestionarios.module';
 import { ReclamosModule } from './modules/reclamos/reclamos.module';
 import { CanjesModule } from './modules/canjes/canjes.module';
 import { AjustesModule } from './modules/movimientos/ajustes.module';
@@ -69,6 +72,9 @@ export class AppModule {
         FotosModule,
         SalaModule,
         ReclamosModule,
+        CuestionariosModule,
+        ConexionesModule,
+        PersonasModule,
         CanjesModule,
         AjustesModule,
         ReportesModule,

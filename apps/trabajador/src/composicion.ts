@@ -16,11 +16,15 @@ import { CostoRedService } from './costo/costo-red.service';
 import { PurgaArchivosService } from './archivos/purga.service';
 import { AperturaEventosService } from './eventos/outbox.service';
 import { CierresEventosService } from './eventos/cierres.service';
+import { EvaluarRutasService } from './eventos/rutas.service';
+import { VencerConexionesService } from './eventos/vencer-conexiones.service';
+import { CuposEncuestaService } from './eventos/cupos-encuesta.service';
 import { InvitacionesCorreoGancho } from './invitados/invitaciones-correo';
 import { OperacionesTrabajoService } from './invitados/operaciones.service';
 import { ProcesarFotosService } from './fotos/procesar-fotos.service';
 import { ExportarFotosService } from './fotos/exportar-fotos.service';
 import { EvidenciaService } from './evidencia/evidencia.service';
+import { LotesPublicosService } from './evidencia/lotes-publicos.service';
 import { SelladorRepository } from './sellador/sellador.repository';
 import { OPCIONES_SELLADOR_POR_DEFECTO, SelladorService } from './sellador/sellador.service';
 
@@ -37,10 +41,13 @@ export interface Composicion {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly rutas: EvaluarRutasService;
+  readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
   readonly vencerCobros: VencerCobrosService;
+  readonly vencerConexiones: VencerConexionesService;
   readonly operaciones: OperacionesTrabajoService;
   readonly fotos: ProcesarFotosService;
   readonly exportarFotos: ExportarFotosService;
@@ -95,6 +102,7 @@ export function buildComposicion(
     archivosDir: config.ARCHIVOS_DIR,
     wasmHash: config.STELLAR_WASM_HASH ?? '',
   });
+  const lotesPublicos = new LotesPublicosService(repositorio, alertas, config.ARCHIVOS_DIR);
   const contrato = new ContratoService(
     repositorio,
     stellar,
@@ -108,6 +116,7 @@ export function buildComposicion(
       comisionMaxPreparacionStroops: config.STELLAR_COMISION_MAX_PREPARACION_STROOPS,
     },
     evidencia,
+    lotesPublicos,
   );
   const costo = new CostoRedService(transacciones, stellar, alertas, reloj, {
     presupuestoMensualStroops: config.STELLAR_PRESUPUESTO_MENSUAL_STROOPS,
@@ -153,9 +162,12 @@ export function buildComposicion(
       { topeDiario: config.CORREO_TOPE_DIARIO, reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD },
       config.PUBLIC_URL,
     ),
+    rutas: new EvaluarRutasService(conexion.db, reloj),
+    cuposEncuesta: new CuposEncuestaService(conexion.db),
     borrado: new BorradoDispositivosService(conexion.db, reloj),
     alertasDiferidas: new AlertasDiferidasService(conexion.db, reloj),
     vencerCobros: new VencerCobrosService(conexion.db, reloj),
+    vencerConexiones: new VencerConexionesService(conexion.db, reloj),
     purga: new PurgaArchivosService(conexion.db, config.ARCHIVOS_DIR, reloj),
     operaciones: new OperacionesTrabajoService(conexion.db, config.ARCHIVOS_DIR, reloj),
     fotos: new ProcesarFotosService(conexion.db, config.ARCHIVOS_DIR, reloj),

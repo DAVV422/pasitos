@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MODOS_QR } from '../retos/tipos';
 import { pickRetoDePantalla, pickRetosDePantallas, type RetoDeSala } from './reto-pantalla';
 
 const AHORA = new Date('2026-11-21T15:00:00Z');
@@ -22,6 +23,63 @@ function reto(id: string, cambios: Partial<RetoDeSala> = {}): RetoDeSala {
 
 const PANTALLA = { estado: 'activa', lugarId: SALA_A, retoFijadoId: null };
 const EN_CURSO = { estado: 'en_curso' };
+
+describe('el reto que todavía no entró en Stellar (T-M402)', () => {
+  const conContrato = { ...EN_CURSO, conContrato: true };
+
+  it('se queda en su pantalla, preparándose, y vuelve solo al QR', () => {
+    const nuevo = pickRetoDePantalla(PANTALLA, [reto('nuevo')], conContrato, AHORA);
+    expect([nuevo.estado, nuevo.reto?.id]).toEqual(['preparando', 'nuevo']);
+    const listo = [reto('nuevo', { topeEnStellar: 100 })];
+    expect(pickRetoDePantalla(PANTALLA, listo, conContrato, AHORA).estado).toBe('activa');
+  });
+
+  it('en pausa gana la pausa, y sin contrato muestra el QR', () => {
+    const pausada = { ...PANTALLA, estado: 'pausada' };
+    expect(pickRetoDePantalla(pausada, [reto('r')], conContrato, AHORA).estado).toBe('pausada');
+    expect(pickRetoDePantalla(PANTALLA, [reto('r')], EN_CURSO, AHORA).estado).toBe('activa');
+  });
+});
+
+describe('cuestionarios con candado (T-M405)', () => {
+  const clave = (cambios: Partial<RetoDeSala> = {}) =>
+    reto('clave', {
+      tipo: 'cuestionario',
+      varianteCuestionario: 'clave',
+      candadoQr: true,
+      aperturaClave: 'manual',
+      claveAbiertaHasta: null,
+      ...cambios,
+    });
+
+  it('sin candado no hay QR que mostrar', () => {
+    const r = pickRetoDePantalla(PANTALLA, [clave({ candadoQr: false })], EN_CURSO, AHORA);
+    expect(r.estado).toBe('espera');
+  });
+
+  it('si la abre el operador, el QR aparece recién ahí y se va al cerrarse', () => {
+    const estado = (claveAbiertaHasta: Date | null) =>
+      pickRetoDePantalla(PANTALLA, [clave({ claveAbiertaHasta })], EN_CURSO, AHORA).estado;
+    expect([estado(null), estado(h('15:05')), estado(h('14:59'))]).toEqual([
+      'por_abrir',
+      'activa',
+      'por_abrir',
+    ]);
+  });
+
+  it('una encuesta agotada sigue mostrando su QR; una cerrada, no', () => {
+    const encuesta = {
+      varianteCuestionario: 'encuesta',
+      aperturaClave: 'horario',
+      entregados: 100,
+    };
+    const estado = (cambios: Partial<RetoDeSala>) =>
+      pickRetoDePantalla(PANTALLA, [clave({ ...encuesta, ...cambios })], EN_CURSO, AHORA).estado;
+    expect(estado({})).toBe('activa');
+    expect(estado({ encuestaCerradaAt: AHORA })).toBe('espera');
+    expect(estado({ varianteCuestionario: 'evaluado' })).toBe('agotado');
+  });
+});
 
 describe('qué reto muestra la pantalla (HU-314 §2)', () => {
   it('el del lugar en horario; con varios, el de inicio más reciente', () => {
@@ -60,7 +118,7 @@ describe('qué reto muestra la pantalla (HU-314 §2)', () => {
     expect([r.estado, r.reto, r.proximo?.id]).toEqual(['espera', null, 'tarde']);
   });
 
-  it('pausada, agotado, evento no activo y los modos que no son del piloto', () => {
+  it('pausada, agotado, evento no activo y los retos sin QR', () => {
     expect(
       pickRetoDePantalla({ ...PANTALLA, estado: 'pausada' }, [reto('a')], EN_CURSO, AHORA).estado,
     ).toBe('pausada');
@@ -70,8 +128,15 @@ describe('qué reto muestra la pantalla (HU-314 §2)', () => {
     expect(pickRetoDePantalla(PANTALLA, [reto('a')], { estado: 'pausado' }, AHORA).estado).toBe(
       'evento_no_activo',
     );
+    // M4: los cuatro modos se muestran (HU-M401 y HU-M402); uno desconocido, no.
+    for (const modoQr of MODOS_QR) {
+      expect(
+        pickRetoDePantalla(PANTALLA, [reto('a', { modoQr })], EN_CURSO, AHORA).estado,
+        modoQr,
+      ).toBe('activa');
+    }
     expect(
-      pickRetoDePantalla(PANTALLA, [reto('a', { modoQr: 'bajo_demanda' })], EN_CURSO, AHORA).estado,
+      pickRetoDePantalla(PANTALLA, [reto('a', { modoQr: 'del_futuro' })], EN_CURSO, AHORA).estado,
     ).toBe('espera');
     expect(
       pickRetoDePantalla(PANTALLA, [reto('a', { tipo: 'otorgado' })], EN_CURSO, AHORA).estado,

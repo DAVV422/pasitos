@@ -153,6 +153,42 @@ export const CATALOGO_ERRORES = {
     title: 'Posible duplicado',
     mensaje: 'Hay alguien con un nombre muy parecido en la lista.',
   },
+  PERSONA_CON_RETO: {
+    status: 409,
+    title: 'Tiene un reto',
+    mensaje: 'Esta persona está en un reto. Sin su entrada, nadie podrá escanearla.',
+  },
+  PERSONA_SIN_RETO: {
+    status: 422,
+    title: 'Sin reto',
+    mensaje: 'Esta persona no tiene un reto.',
+  },
+  PERSONA_YA_ESCANEADA: {
+    status: 409,
+    title: 'Ya la escaneaste',
+    mensaje: 'Ya escaneaste a esta persona.',
+  },
+  ENTRADA_PROPIA: {
+    status: 422,
+    title: 'Es tu propia entrada',
+    mensaje: 'Esa es tu entrada. Escanea la de otra persona.',
+  },
+  ENTRADA_IMPRESA: {
+    status: 422,
+    title: 'Es una tarjeta impresa',
+    mensaje:
+      'La tarjeta impresa no sirve para este reto. Pídele que abra Mi entrada en su celular.',
+  },
+  ENTRADA_YA_VINCULADA: {
+    status: 409,
+    title: 'Entrada ya vinculada',
+    mensaje: 'Esa entrada ya es de otra persona de la lista.',
+  },
+  ENTRADA_NO_SIRVE: {
+    status: 422,
+    title: 'La entrada no sirve',
+    mensaje: 'Esa entrada se quitó de la lista de invitados. Elige otra.',
+  },
   INVITACION_YA_USADA: {
     status: 409,
     title: 'Invitación ya usada',
@@ -304,6 +340,12 @@ export const CATALOGO_ERRORES = {
     title: 'QR vencido',
     mensaje: 'Este QR ya venció. Escanea el que se ve ahora en la pantalla.',
   },
+  // HU-M401: el operador mostró otro, o pausó, generó otro o cambió de reto.
+  QR_ANULADO: {
+    status: 422,
+    title: 'QR cancelado',
+    mensaje: 'Este código fue cancelado. Pide que te muestren uno nuevo.',
+  },
   QR_REGISTRO_INVALIDO: {
     status: 404,
     title: 'QR de registro inválido',
@@ -375,6 +417,85 @@ export const CATALOGO_ERRORES = {
     title: 'Sin intentos',
     mensaje: 'Ya usaste todos los intentos de este reto.',
   },
+  // T-M405: el candado de presencia.
+  DESBLOQUEO_REQUERIDO: {
+    status: 422,
+    title: 'Falta escanear',
+    mensaje: 'Escanea el QR del lugar para responder.',
+  },
+  DESBLOQUEO_VENCIDO: {
+    status: 422,
+    title: 'Se acabó el tiempo',
+    mensaje: 'Se acabó el tiempo para responder. Escanea el QR de nuevo.',
+  },
+  ACTUALIZAR_APP: {
+    status: 409,
+    title: 'Actualiza la app',
+    mensaje: 'Actualiza la app para responder: ciérrala, ábrela y escanea de nuevo.',
+  },
+  // HU-M407 y HU-M408.
+  CLAVE_NO_ABIERTA: {
+    status: 422,
+    title: 'Todavía no',
+    mensaje: 'Todavía no se puede escribir la palabra clave.',
+  },
+  ESPERA_ENTRE_INTENTOS: {
+    status: 422,
+    title: 'Espera un momento',
+    mensaje: 'Todavía no puedes intentarlo de nuevo.',
+  },
+  INTENTO_CERRADO: {
+    status: 409,
+    title: 'Ese intento terminó',
+    mensaje: 'Ese intento ya terminó. Vuelve al reto para empezar de nuevo.',
+  },
+  // T-M406: otra persona del equipo cambió las preguntas.
+  CONTENIDO_CAMBIADO: {
+    status: 409,
+    title: 'Hay cambios nuevos',
+    mensaje: 'Otra persona cambió este cuestionario. Vuelve a cargarlo antes de guardar.',
+  },
+  ENCUESTA_CERRADA: {
+    status: 409,
+    title: 'Encuesta cerrada',
+    mensaje: 'Esta encuesta ya cerró.',
+  },
+  // HU-M418 y HU-M419: las conexiones. Ninguno dice quién es la otra persona.
+  CONEXION_CONSIGO_MISMO: {
+    status: 422,
+    title: 'Es tu propio QR',
+    mensaje: 'Ese es tu QR. Escanea el de otra persona.',
+  },
+  CONEXION_REPETIDA: {
+    status: 409,
+    title: 'Ya están conectadas',
+    mensaje: 'Ya te conectaste con esta persona.',
+  },
+  CONEXION_FUERA_DE_GRUPO: {
+    status: 422,
+    title: 'No vale con esta persona',
+    mensaje: 'Este reto es para conectar con alguien de otro grupo.',
+  },
+  CONEXION_SIN_INTENTOS: {
+    status: 422,
+    title: 'Sin más intentos',
+    mensaje: 'Ya le pediste conectarse dos veces. Si quiere, puede escanear tu QR.',
+  },
+  META_ALCANZADA: {
+    status: 422,
+    title: 'Meta alcanzada',
+    mensaje: 'Una de las dos ya hizo todas las conexiones de este reto.',
+  },
+  DEMASIADO_RAPIDO: {
+    status: 429,
+    title: 'Espera un momento',
+    mensaje: 'Espera unos segundos antes de escanear a otra persona.',
+  },
+  SOLICITUD_NO_DISPONIBLE: {
+    status: 409,
+    title: 'Ya no está disponible',
+    mensaje: 'Esta solicitud ya no está disponible. Pueden volver a escanearse.',
+  },
   AUTORIZACION_REQUERIDA: {
     status: 422,
     title: 'Falta la autorización',
@@ -420,6 +541,29 @@ export const CATALOGO_ERRORES = {
     title: 'Reto no disponible',
     mensaje: 'Este reto no está activo ahora.',
   },
+  // HU-M402: el servicio pone el número (`detail`).
+  CUPO_DE_TANDA_LLENO: {
+    status: 409,
+    title: 'Tanda completa',
+    mensaje: 'Ya entraron los primeros. ¡Más suerte en la próxima!',
+  },
+  // HU-M403: el código para escribir de una pantalla.
+  CODIGO_CORTO_INVALIDO: {
+    status: 422,
+    title: 'Código incorrecto',
+    mensaje: 'Ese código no es correcto. Revisa el que se ve ahora en la pantalla.',
+  },
+  CODIGO_CORTO_REPETIDO: {
+    status: 409,
+    title: 'Código repetido',
+    mensaje: 'Escríbelo de nuevo cuando cambie.',
+  },
+  // T-M402: todavía no entró en el contrato del evento, o espera que suba su tope.
+  RETO_EN_PREPARACION: {
+    status: 409,
+    title: 'Reto en preparación',
+    mensaje: 'Este reto se está preparando. Intenta de nuevo en un momento.',
+  },
   RETO_CON_PARTICIPACIONES: {
     status: 409,
     title: 'Reto con participaciones',
@@ -429,7 +573,19 @@ export const CATALOGO_ERRORES = {
   RETO_EN_USO: {
     status: 409,
     title: 'Reto en uso',
-    mensaje: 'Este reto lo pide un premio. Quítalo del premio antes de borrarlo.',
+    mensaje: 'Este reto lo pide un premio o una ruta. Quítalo de ahí antes de borrarlo.',
+  },
+  // T-M403: falta un reto anterior de una ruta en orden; `detail` dice qué pierde si acepta.
+  RETO_FUERA_DE_ORDEN: {
+    status: 409,
+    title: 'Todavía no te toca',
+    mensaje: 'Todavía no te toca este reto. Si aceptas los puntos ahora, pierdes la ruta.',
+  },
+  RUTA_EN_USO: {
+    status: 409,
+    title: 'Ruta en uso',
+    mensaje:
+      'Ya hay personas que cumplieron retos de esta ruta: no se puede cambiar el orden. Crea otra ruta.',
   },
   TOPE_NO_BAJA: {
     status: 422,
@@ -474,7 +630,7 @@ export const CATALOGO_ERRORES = {
   },
   DEMASIADOS_SPONSORS: {
     status: 409,
-    title: 'Demasiados sponsors',
+    title: 'Demasiadas organizaciones',
     mensaje: 'Baja los PDF de a uno.',
   },
 } as const satisfies Record<string, DefinicionError>;

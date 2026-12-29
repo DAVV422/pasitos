@@ -111,7 +111,9 @@ export class CanjesManualesService {
         const mios = new Set((await listGruposDe(tx, persona.id)).map((g) => g.id));
         // HU-M117: la misma regla que al confirmar en el celular. Si corresponde, el equipo puede
         // dar el reto a mano antes (HU-412).
-        const checkRequisito = await loadCheckRequisito(tx, contexto.eventoId, persona.id, filas);
+        const checkRequisito = await loadCheckRequisito(tx, contexto.eventoId, persona.id, filas, {
+          conOcultos: true,
+        });
         for (const premio of filas) {
           const cantidad = cantidades.get(premio.id) ?? 0;
           if (premio.estado !== 'activo') throw new AppError('NO_ENCONTRADO');

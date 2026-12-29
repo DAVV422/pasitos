@@ -17,6 +17,12 @@ export const qrPublicoSchema = z.union([
 ]);
 
 /**
+ * El QR tal como lo guarda el API en `movimientos.qr` y lo publica el sellador (T-M401): el mismo
+ * tipo en los dos lados, para que no vuelvan a usar nombres distintos.
+ */
+export type QrGuardado = z.infer<typeof qrPublicoSchema>;
+
+/**
  * Lo que se publica y se hashea de cada movimiento (Contrato y sellador §4.1, HU-102 §2).
  * Sin datos personales: `asistente` es el id anónimo del evento. Los campos ausentes no van.
  */

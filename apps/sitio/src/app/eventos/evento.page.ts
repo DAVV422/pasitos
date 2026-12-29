@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   makeStateKey,
   PendingTasks,
@@ -12,6 +13,12 @@ import {
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import {
+  getTextoPapel,
+  getTituloOrganizaciones,
+  groupByPapel,
+  groupByRelacion,
+} from '@pasitos/dominio';
 import { BotonDirective, ChipComponent } from '@pasitos/ui';
 import { FUENTE_EVENTO, type EventoPagina } from './fuente-evento';
 
@@ -180,7 +187,19 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                         }}{{ a.finAt ? ' a ' + horaFin(a.finAt, e.zonaHoraria) : '' }}</span
                       >
                       <b>{{ a.titulo }}</b>
-                      @if (a.expositor || a.lugar) {
+                      @if (a.personas?.length) {
+                        <!-- HU-M421. Con el camino completo: la página tiene <base>. -->
+                        <span class="flex flex-wrap gap-x-3 text-secundario">
+                          @for (p of a.personas; track $index) {
+                            <a
+                              [href]="'/eventos/' + e.slug + '#persona-' + p.posicion"
+                              class="underline"
+                              >{{ p.nombre }}</a
+                            >
+                          }
+                          <span class="text-muted">{{ a.lugar }}</span>
+                        </span>
+                      } @else if (a.expositor || a.lugar) {
                         <span class="text-muted text-secundario"
                           >{{ a.expositor }}{{ a.expositor && a.lugar ? ' · ' : ''
                           }}{{ a.lugar }}</span
@@ -194,6 +213,53 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
                     </li>
                   }
                 </ul>
+              </section>
+            }
+
+            @if (grupos().length > 0) {
+              <!-- HU-M421: por papel; quien tiene varios sale en cada uno. -->
+              <section class="flex flex-col gap-3" aria-labelledby="titulo-personas">
+                <h2 id="titulo-personas" class="text-seccion font-extrabold">Personas</h2>
+                @for (g of grupos(); track g.papel) {
+                  <h3 class="text-muted font-bold">{{ g.titulo }}</h3>
+                  <ul class="grid gap-3 sm:grid-cols-2">
+                    @for (p of g.personas; track $index) {
+                      <li
+                        class="border-line bg-surface flex scroll-mt-24 items-start gap-3 rounded-xl border p-4"
+                        [attr.id]="p.ancla"
+                      >
+                        @if (p.foto) {
+                          <img
+                            [src]="p.foto"
+                            alt=""
+                            width="64"
+                            height="64"
+                            loading="lazy"
+                            class="h-16 w-16 rounded-full object-cover"
+                          />
+                        }
+                        <span class="flex min-w-0 flex-col gap-1 break-words">
+                          <b>{{ p.nombre }}</b>
+                          <span class="text-muted text-secundario">{{ p.detalle }}</span>
+                          @if (p.descripcion) {
+                            <span class="text-secundario whitespace-pre-line">{{
+                              p.descripcion
+                            }}</span>
+                          }
+                          @if (p.enlace) {
+                            <a
+                              [href]="p.enlace"
+                              target="_blank"
+                              rel="noopener"
+                              class="text-secundario underline"
+                              >Ver su página</a
+                            >
+                          }
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                }
               </section>
             }
 
@@ -249,37 +315,47 @@ function formatFecha(inicio: string, fin: string, zona: string): string {
 
             @if (e.sponsors.length > 0) {
               <section class="flex flex-col gap-3" aria-labelledby="titulo-sponsors">
-                <h2 id="titulo-sponsors" class="text-seccion font-extrabold">Sponsors</h2>
-                <ul class="grid gap-3 sm:grid-cols-2">
-                  @for (s of e.sponsors; track $index) {
-                    <li class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
-                      @if (s.logo) {
-                        <img
-                          [src]="s.logo"
-                          alt=""
-                          width="200"
-                          height="100"
-                          loading="lazy"
-                          class="h-12 w-auto self-start"
-                        />
-                      }
-                      @if (s.enlace) {
-                        <a
-                          [href]="s.enlace"
-                          target="_blank"
-                          rel="noopener"
-                          class="font-bold underline"
-                          >{{ s.nombre }}</a
-                        >
-                      } @else {
-                        <b>{{ s.nombre }}</b>
-                      }
-                      @if (s.descripcion) {
-                        <span class="text-muted text-secundario">{{ s.descripcion }}</span>
-                      }
-                    </li>
+                <h2 id="titulo-sponsors" class="text-seccion font-extrabold">
+                  {{ organizaciones().titulo }}
+                </h2>
+                @for (g of organizaciones().grupos; track g.relacion) {
+                  @if (g.titulo !== organizaciones().titulo) {
+                    <h3 class="font-bold">{{ g.titulo }}</h3>
                   }
-                </ul>
+                  <ul class="grid gap-3 sm:grid-cols-2">
+                    @for (s of g.organizaciones; track $index) {
+                      <li class="border-line bg-surface flex flex-col gap-2 rounded-xl border p-4">
+                        @if (s.logo) {
+                          <img
+                            [src]="s.logo"
+                            alt=""
+                            width="200"
+                            height="100"
+                            loading="lazy"
+                            class="h-12 w-auto self-start"
+                          />
+                        }
+                        @if (s.enlace) {
+                          <a
+                            [href]="s.enlace"
+                            target="_blank"
+                            rel="noopener"
+                            class="font-bold underline"
+                            >{{ s.nombre }}</a
+                          >
+                        } @else {
+                          <b>{{ s.nombre }}</b>
+                        }
+                        @if (s.etiqueta) {
+                          <span class="text-secundario">{{ s.etiqueta }}</span>
+                        }
+                        @if (s.descripcion) {
+                          <span class="text-muted text-secundario">{{ s.descripcion }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
               </section>
             }
 
@@ -333,6 +409,32 @@ export class EventoPage {
   protected readonly fecha = formatFecha;
   protected readonly estado = signal<Estado | null>(null);
   protected readonly vinculado = signal(false);
+  /** *Sponsors*, u *Organizaciones* con un título por relación (HU-M422). */
+  protected readonly organizaciones = computed(() => {
+    const sponsors = this.estado()?.evento?.sponsors ?? [];
+    return { titulo: getTituloOrganizaciones(sponsors), grupos: groupByRelacion(sponsors) };
+  });
+
+  protected readonly grupos = computed(() => {
+    const personas = this.estado()?.evento?.personas ?? [];
+    const conAncla = new Set<unknown>();
+    return groupByPapel(personas).map((grupo) => ({
+      ...grupo,
+      personas: grupo.personas.map((p) => {
+        // El enlace de la agenda va a la primera vez que sale: un `id` no se repite.
+        const ancla = conAncla.has(p) ? null : `persona-${String(personas.indexOf(p))}`;
+        conAncla.add(p);
+        const papel = p.papeles.find((x) => x.papel === grupo.papel);
+        return {
+          ...p,
+          ancla,
+          detalle: [papel?.etiqueta ? getTextoPapel(papel) : null, p.cargo, p.organizacion]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      }),
+    }));
+  });
 
   constructor() {
     const clave = makeStateKey<Estado>(`evento-${this.slug}`);

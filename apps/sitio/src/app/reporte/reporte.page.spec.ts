@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { toReportePublico, type DatosReporte, type Reporte } from '@pasitos/dominio';
 import { datosPilotoV1, datosPilotoV2, stellarPiloto } from '@pasitos/dominio/testing';
+import { CARGAR_VERIFICACION } from '@pasitos/ui';
+import { compareConCierre } from '@pasitos/verificacion';
 import { appRoutes } from '../app.routes';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
@@ -136,6 +138,45 @@ describe('reporte compartido (HU-402)', () => {
     const { pagina, respuesta } = await render(null);
     expect(pagina.querySelector('h1')?.textContent).toContain('Este reporte no está disponible');
     expect(respuesta.status).toBe(404);
+  });
+
+  it('Comprobar en Stellar compara todos los retos y los puntos de la página (HU-M427)', async () => {
+    const { ganados, canjeados, ajustados, vencidos } = datosPilotoV1.puntos;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CARGAR_VERIFICACION,
+          useValue: async () => ({
+            compareConCierre,
+            readCierre: async () => ({
+              estado: 'leido',
+              fuente: 'contrato',
+              codigoConocido: true,
+              cierre: {
+                cerradoAt: '2026-11-22T23:30:00.000Z',
+                lotes: 1,
+                huellaFinal: stellarPiloto.huellaFinal,
+                participaciones: new Map(
+                  datosPilotoV1.participacion.porReto.map((r) => [r.numero, r.participaciones]),
+                ),
+                puntos: { ganados, canjeados, ajustados, vencidos },
+              },
+            }),
+          }),
+        },
+      ],
+    });
+    const { pagina } = await render({ datos: datosPilotoV1, stellar: stellarPiloto });
+    pagina.querySelector<HTMLButtonElement>('[data-testid="comprobar"]')?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    TestBed.inject(ApplicationRef).tick();
+    const seccion = pagina.querySelector('[data-testid="stellar"]');
+    expect(seccion?.textContent).toContain('Los números coinciden con Stellar');
+    expect(seccion?.querySelectorAll('tbody tr')).toHaveLength(
+      datosPilotoV1.participacion.porReto.length + 4,
+    );
+    expect(seccion?.querySelector('[data-testid="sellos-evento"]')?.textContent).toContain('sello');
+    expect(seccion?.textContent).not.toMatch(/lote/i);
   });
 
   it('sin lista de invitados (piloto) muestra Hicieron al menos un reto en vez de Tasa de asistencia (HU-M102)', async () => {

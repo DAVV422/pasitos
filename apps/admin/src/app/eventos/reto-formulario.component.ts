@@ -6,14 +6,19 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import { findSponsorEnNombre } from '@pasitos/dominio';
+import { FICHAS_RETO, findSponsorEnNombre, TIPOS_RETO_CREABLES } from '@pasitos/dominio';
 import { PanelLateralComponent, SeccionComponent, valorDe } from '@pasitos/panel';
-import { BotonDirective, CampoComponent, FechaHoraDirective } from '@pasitos/ui';
+import { AvisoComponent, BotonDirective, CampoComponent, FechaHoraDirective } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
 import { RetoComoSeCompletaComponent } from './reto-como-se-completa.component';
+import { RetoConexionComponent } from './reto-conexion.component';
+import { RetoCuestionarioComponent } from './reto-cuestionario.component';
 import { RetoEnlacesComponent } from './reto-enlaces.component';
+import { RetoPersonaComponent } from './reto-persona.component';
+import { RetoRutaComponent } from './reto-ruta.component';
 import { RetoVistaPreviaComponent, type RetoVistaPrevia } from './reto-vista-previa.component';
 import {
+  hasCodigoCorto,
   toDatosReto,
   toFormularioReto,
   toSponsorsPorNombre,
@@ -28,19 +33,24 @@ import {
   selector: 'adm-reto-formulario',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AvisoComponent,
     BotonDirective,
     CampoComponent,
     FechaHoraDirective,
     PanelLateralComponent,
     RetoComoSeCompletaComponent,
+    RetoConexionComponent,
+    RetoCuestionarioComponent,
     RetoEnlacesComponent,
+    RetoPersonaComponent,
+    RetoRutaComponent,
     RetoVistaPreviaComponent,
     SeccionComponent,
   ],
   host: { class: 'contents' },
   template: `
     <pnl-panel-lateral
-      [titulo]="editando() === 'nuevo' ? 'Nuevo reto' : 'Editar reto'"
+      [titulo]="titulo()"
       [abierto]="editando() !== null"
       [guardando]="guardando()"
       (guardar)="save($event)"
@@ -68,6 +78,11 @@ import {
         }
       </div>
       @if (editando() !== null) {
+        @if (paraRuta()) {
+          <px-aviso data-testid="para-la-ruta">
+            Este reto es para la ruta que estás armando. Al guardarlo, vuelves a ella.
+          </px-aviso>
+        }
         <pnl-seccion titulo="Básico">
           <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #f1="pxCampo">
             <input
@@ -80,9 +95,9 @@ import {
           </px-campo>
           <!-- HU-M116: a la vista (en Avanzado terminaba escrito en el nombre). -->
           <px-campo
-            etiqueta="Sponsor"
+            etiqueta="Organización"
             [opcional]="true"
-            ayuda="Así sale en la app y en el reporte. No hace falta escribirlo en el nombre."
+            ayuda="Así sale en la app y en el reporte. No hace falta escribirla en el nombre."
             [error]="errores()['sponsorId'] ?? null"
             #f10="pxCampo"
           >
@@ -92,7 +107,7 @@ import {
               data-testid="reto-sponsor"
               (change)="set('sponsorId', valorDe($event))"
             >
-              <option value="">Ninguno</option>
+              <option value="">Ninguna</option>
               @for (s of contexto().sponsors; track s.id) {
                 <option [value]="s.id" [selected]="form().sponsorId === s.id">
                   {{ s['nombre'] }}
@@ -135,47 +150,42 @@ import {
           <fieldset class="flex flex-col gap-2">
             <legend class="mb-1 font-semibold">Tipo</legend>
             <div class="pnl-opciones">
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'qr'"
-                  (change)="set('tipo', 'qr')"
-                />
-                <span class="pnl-opcion__titulo">Con QR</span>
-                <span class="pnl-opcion__detalle"
-                  >La persona escanea el QR que muestran las pantallas del lugar del reto.</span
-                >
-              </label>
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'otorgado'"
-                  (change)="set('tipo', 'otorgado')"
-                />
-                <span class="pnl-opcion__titulo">Otorgado</span>
-                <span class="pnl-opcion__detalle"
-                  >Sin QR: no aparece en las pantallas. Lo dan sus responsables desde el celular
-                  (Dar un reto), o el organizador en Ajustes.</span
-                >
-              </label>
-              <label class="pnl-opcion">
-                <input
-                  type="radio"
-                  name="tipo"
-                  [checked]="form().tipo === 'foto'"
-                  (change)="set('tipo', 'foto')"
-                />
-                <span class="pnl-opcion__titulo">Con foto</span>
-                <span class="pnl-opcion__detalle">
-                  La persona manda una foto y el equipo la revisa.
-                </span>
-              </label>
+              @for (tipo of tipos(); track tipo) {
+                <label class="pnl-opcion">
+                  <input
+                    type="radio"
+                    name="tipo"
+                    [checked]="form().tipo === tipo"
+                    (change)="set('tipo', tipo)"
+                  />
+                  <span class="pnl-opcion__titulo">{{ fichas[tipo].nombre }}</span>
+                  <span class="pnl-opcion__detalle">{{ fichas[tipo].detalle }}</span>
+                </label>
+              }
             </div>
           </fieldset>
         </pnl-seccion>
-        <adm-reto-como-se-completa [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        @if (form().tipo === 'ruta') {
+          <adm-reto-ruta
+            [(form)]="form"
+            [contexto]="contexto()"
+            [errores]="errores()"
+            [rutaId]="guardado()?.id ?? null"
+            (crearReto)="crearParaRuta.emit(form())"
+          />
+        } @else if (form().tipo === 'cuestionario') {
+          <adm-reto-cuestionario [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        } @else if (form().tipo === 'conexion') {
+          <adm-reto-conexion [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        } @else if (form().tipo === 'persona') {
+          <adm-reto-persona [(form)]="form" [contexto]="contexto()" [errores]="errores()" />
+        } @else {
+          <adm-reto-como-se-completa
+            [(form)]="form"
+            [contexto]="contexto()"
+            [errores]="errores()"
+          />
+        }
         <pnl-seccion titulo="Recompensa">
           <px-campo
             etiqueta="Puntos"
@@ -209,18 +219,78 @@ import {
               (input)="set('topeTotal', valorDe($event))"
             />
           </px-campo>
-          <px-campo etiqueta="Veces por persona" #f7="pxCampo">
-            <input
-              [id]="f7.idControl"
-              [attr.aria-describedby]="f7.idDescripcion"
-              type="number"
-              min="1"
-              max="10"
-              [value]="form().vecesPorPersona"
-              (input)="set('vecesPorPersona', valorDe($event))"
-            />
-          </px-campo>
+          @if (!sinVeces.has(form().tipo)) {
+            <px-campo etiqueta="Veces por persona" #f7="pxCampo">
+              <input
+                [id]="f7.idControl"
+                [attr.aria-describedby]="f7.idDescripcion"
+                type="number"
+                min="1"
+                max="10"
+                [value]="form().vecesPorPersona"
+                (input)="set('vecesPorPersona', valorDe($event))"
+              />
+            </px-campo>
+          }
         </pnl-seccion>
+        @if (sePuedeOcultar() || editando() === 'nuevo') {
+          <pnl-seccion titulo="Quién lo ve">
+            @if (sePuedeOcultar()) {
+              <label class="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  class="mt-1"
+                  data-testid="reto-oculto"
+                  aria-describedby="ayuda-oculto"
+                  [checked]="form().oculto"
+                  (change)="toggle('oculto')"
+                />
+                <span>
+                  <span class="font-semibold">Ocultar hasta que lo descubran</span>
+                  <span id="ayuda-oculto" class="text-muted block text-secundario">
+                    Sirve para una búsqueda del tesoro. En la ruta se ve como «Reto oculto». Si va
+                    en orden, aparece cuando le toca a cada persona; si no, cuando lo encuentra.
+                  </span>
+                </span>
+              </label>
+              @if (errores()['oculto']; as e) {
+                <p class="text-danger text-secundario" role="alert">{{ e }}</p>
+              }
+            }
+            @if (paraRuta()) {
+              <p class="text-muted text-secundario">Se activa junto con la ruta.</p>
+            } @else if (form().tipo === 'cuestionario') {
+              <p class="text-muted text-secundario">
+                Se crea inactivo. Actívalo cuando esté escrito lo que se responde.
+              </p>
+            } @else if (editando() === 'nuevo') {
+              <!-- HU-M404 §4: nace inactivo. -->
+              <label class="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  class="mt-1"
+                  data-testid="reto-activo"
+                  aria-describedby="ayuda-activo"
+                  [checked]="form().activo"
+                  (change)="toggle('activo')"
+                />
+                <span>
+                  <span class="font-semibold">Activo</span>
+                  <span id="ayuda-activo" class="text-muted block text-secundario">
+                    @if (!form().activo) {
+                      Se crea inactivo: los asistentes no lo ven y puedes corregir todo. Actívalo
+                      cuando esté listo.
+                    } @else if (form().tipo === 'ruta') {
+                      Los asistentes lo ven apenas lo guardes. También se activan sus retos.
+                    } @else {
+                      Los asistentes lo ven apenas lo guardes.
+                    }
+                  </span>
+                </span>
+              </label>
+            }
+          </pnl-seccion>
+        }
         <pnl-seccion titulo="Cuándo">
           <div class="grid gap-4 @sm:grid-cols-2">
             <px-campo
@@ -252,7 +322,11 @@ import {
             </px-campo>
           </div>
         </pnl-seccion>
-        <pnl-seccion titulo="Avanzado" [plegable]="true" [abierta]="!!form().grupoId">
+        <pnl-seccion
+          titulo="Avanzado"
+          [plegable]="true"
+          [abierta]="!!form().grupoId || form().codigoCorto"
+        >
           <px-campo
             etiqueta="Solo para el grupo"
             [opcional]="true"
@@ -271,6 +345,26 @@ import {
               }
             </select>
           </px-campo>
+          @if (hasCodigoCorto(form())) {
+            <!-- HU-M403 -->
+            <label class="flex items-start gap-2">
+              <input
+                type="checkbox"
+                class="mt-1"
+                data-testid="codigo-corto"
+                aria-describedby="ayuda-codigo-corto"
+                [checked]="form().codigoCorto"
+                (change)="toggleCodigoCorto()"
+              />
+              <span>
+                <span class="font-semibold">Mostrar un código para escribir</span>
+                <span id="ayuda-codigo-corto" class="text-muted block text-secundario">
+                  Un código se comparte por mensaje más fácil que una foto. Úsalo solo si hace
+                  falta.
+                </span>
+              </span>
+            </label>
+          }
         </pnl-seccion>
       }
     </pnl-panel-lateral>
@@ -284,15 +378,44 @@ export class RetoFormularioComponent {
   readonly publicado = input(false);
   readonly guardando = input(false);
   readonly errores = input.required<Readonly<Record<string, string | null>>>();
-  readonly guardar = output<DatosRetoPanel>();
+  /** HU-M404: se está creando un reto para una ruta a medio armar. */
+  readonly paraRuta = input(false);
+  /** Con qué se abre, si no es con lo guardado (la ruta a la que se vuelve). */
+  readonly inicial = input<FormularioReto | null>(null);
+  readonly guardar = output<DatosRetoPanel & { activo: boolean }>();
+  readonly crearParaRuta = output<FormularioReto>();
   readonly cerrado = output();
   readonly verComoAsistente = output<RetoVistaPrevia>();
 
   /** Se llena de nuevo cada vez que se abre. */
   protected readonly form = linkedSignal<FormularioReto>(() => {
     const editando = this.editando();
-    return toFormularioReto(editando === 'nuevo' ? null : editando);
+    return this.inicial() ?? toFormularioReto(editando === 'nuevo' ? null : editando);
   });
+  protected readonly guardado = computed(() => {
+    const editando = this.editando();
+    return editando === 'nuevo' ? null : editando;
+  });
+  protected readonly titulo = computed(() => {
+    if (this.paraRuta()) return 'Nuevo reto de la ruta';
+    return this.guardado() ? 'Editar reto' : 'Nuevo reto';
+  });
+  /** Una ruta no se convierte en otro tipo, ni al revés; tampoco va dentro de otra. */
+  protected readonly tipos = computed(() => {
+    const guardado = this.guardado();
+    if (guardado?.tipo === 'ruta') return TIPOS_RETO_CREABLES.filter((t) => t === 'ruta');
+    return guardado || this.paraRuta()
+      ? TIPOS_RETO_CREABLES.filter((t) => t !== 'ruta')
+      : TIPOS_RETO_CREABLES;
+  });
+  /** Ocultar es solo de un reto creado para una ruta. */
+  protected readonly puedeOcultar = computed(
+    () => this.paraRuta() || (this.guardado()?.oculto ?? false),
+  );
+  /** HU-M418: uno de conexiones no se descubre. */
+  protected readonly sePuedeOcultar = computed(
+    () => this.puedeOcultar() && this.form().tipo !== 'conexion',
+  );
   /** HU-M116: el sponsor que nombra el reto que se edita, si todavía no tiene uno. */
   protected readonly sugerencia = computed(() =>
     this.form().sponsorId
@@ -300,12 +423,21 @@ export class RetoFormularioComponent {
       : findSponsorEnNombre(this.form().nombre, toSponsorsPorNombre(this.contexto().sponsors)),
   );
   protected readonly ayudaTope = computed(() => {
-    const editando = this.editando();
-    return this.publicado() && editando && editando !== 'nuevo'
+    const editando = this.guardado();
+    return this.publicado() && editando && !editando.nuncaActivado
       ? `Solo puede subir. Hoy: ${editando.topeTotal}`
       : 'Cuántas veces se puede completar en total. Va al contrato en Stellar.';
   });
   protected readonly valorDe = valorDe;
+  protected readonly hasCodigoCorto = hasCodigoCorto;
+  protected readonly fichas = FICHAS_RETO;
+  /** Se cumplen una vez, o las veces salen de su meta. */
+  protected readonly sinVeces: ReadonlySet<string> = new Set([
+    'ruta',
+    'cuestionario',
+    'conexion',
+    'persona',
+  ]);
 
   protected readonly vistaFormulario = computed(() =>
     toVistaFormulario(this.form(), this.contexto()),
@@ -315,8 +447,19 @@ export class RetoFormularioComponent {
     this.form.set({ ...this.form(), [campo]: valor } as FormularioReto);
   }
 
+  protected toggle(campo: 'oculto' | 'activo'): void {
+    this.form.set({ ...this.form(), [campo]: !this.form()[campo] });
+  }
+
+  protected toggleCodigoCorto(): void {
+    this.form.set({ ...this.form(), codigoCorto: !this.form().codigoCorto });
+  }
+
   protected save(evento: Event): void {
     evento.preventDefault();
-    this.guardar.emit(toDatosReto(this.form()));
+    const form = this.form();
+    // Un cuestionario recién creado no tiene qué responder.
+    const activo = form.activo && form.tipo !== 'cuestionario';
+    this.guardar.emit({ ...toDatosReto(form), activo });
   }
 }

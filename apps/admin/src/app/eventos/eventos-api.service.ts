@@ -1,6 +1,17 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EnlaceReto, ResumenEnVivo, RevisionNombres, RolEvento } from '@pasitos/dominio';
+import type {
+  ConQuienConectar,
+  FormaPuntosConexion,
+  EnlaceReto,
+  ModoQr,
+  ResumenEnVivo,
+  RevisionNombres,
+  RolEvento,
+  TipoReglaRuta,
+  TipoReto,
+  VarianteCuestionario,
+} from '@pasitos/dominio';
 import type { ItemChequeo } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
 
@@ -57,6 +68,8 @@ export interface VistaPreviaCierre {
   readonly personasConSaldo: number;
   readonly puntosSinUsar: number;
   readonly cobrosPendientes: number;
+  /** Las que nadie revisó: después del cierre no dan puntos. */
+  readonly fotosSinRevisar: number;
   readonly programadoAt: string | null;
   readonly automaticoAt: string;
 }
@@ -150,7 +163,12 @@ export interface MiembroEquipo {
 }
 
 /** Una fila de lugares, agenda, sponsors o preguntas: campos según el recurso. */
-export type FilaContenido = { readonly id: string } & Readonly<Record<string, unknown>>;
+export type FilaContenido = {
+  readonly id: string;
+  /** Solo en las organizaciones (HU-M422). */
+  readonly relacion?: string;
+  readonly etiqueta?: string | null;
+} & Readonly<Record<string, unknown>>;
 
 /** Una fila de la lista de invitados (HU-210 §3). */
 export interface AsistentePanel {
@@ -301,8 +319,12 @@ export interface RetoPanel {
   readonly nombre: string;
   readonly descripcion: string | null;
   readonly enlaces?: readonly EnlaceReto[];
-  readonly tipo: 'qr' | 'otorgado' | 'foto' | 'verificacion_ci';
-  readonly modoQr: 'por_tiempo' | 'un_uso';
+  readonly tipo: TipoReto;
+  readonly modoQr: ModoQr;
+  /** HU-M402: cuántos entran por tanda, en `usos_limitados`. */
+  readonly usosLimite?: number | null;
+  /** HU-M403: si la pantalla muestra un código para escribir. */
+  readonly codigoCorto?: boolean;
   readonly rotacionSegundos: 15 | 30 | 60;
   readonly puntos: number;
   readonly topeTotal: number;
@@ -324,6 +346,83 @@ export interface RetoPanel {
   readonly autorizacionUso?: 'opcional' | 'requerida';
   readonly intentosMax?: number;
   readonly responsables?: readonly string[];
+  /** HU-M404: solo se ve cuando la persona lo descubre en su ruta. */
+  readonly oculto?: boolean;
+  /** La regla, en las rutas. */
+  readonly config?: ConfigRutaPanel | null;
+  /** Lo propio de un cuestionario. Sus palabras y preguntas se piden aparte. */
+  readonly cuestionario?: ConfigCuestionarioPanel | null;
+  readonly conexion?: ConfigConexionPanel | null;
+  /** HU-M420: a quién hay que escanear. */
+  readonly persona?: ConfigPersonaPanel | null;
+  /** HU-M407 §3: hasta cuándo la abrió el operador. */
+  readonly claveAbiertaHasta?: string | null;
+  readonly encuestaCerradaAt?: string | null;
+  /** Las rutas que usan este reto. */
+  readonly rutas?: readonly { readonly id: string; readonly nombre: string }[];
+  /** Nunca se activó: se corrige entero y se puede borrar. */
+  readonly nuncaActivado?: boolean;
+}
+
+/** HU-M418 §3 y HU-M419. */
+export interface ConfigConexionPanel {
+  readonly forma: FormaPuntosConexion;
+  readonly meta: number;
+  readonly conQuien: ConQuienConectar;
+  readonly grupoOrigenId: string | null;
+  readonly grupoDestinoId: string | null;
+}
+
+/** HU-M420 §1. */
+export interface ConfigPersonaPanel {
+  readonly personaIds: readonly string[];
+  readonly cuantas: number;
+}
+
+/** Solo totales. */
+export interface ResumenConexionesPanel {
+  readonly conexiones: number;
+  readonly personas: number;
+  readonly llegaronALaMeta: number;
+  readonly entreGrupos: number;
+}
+
+export interface ConfigCuestionarioPanel {
+  readonly variante: VarianteCuestionario;
+  readonly candadoQr: boolean;
+  /** Nulo: sin límite, hasta que termine el reto. */
+  readonly minutosParaResponder: number | null;
+  readonly aperturaClave: 'horario' | 'manual';
+  readonly esperaEntreIntentosSegundos: number;
+  readonly preguntasPorIntento: number | null;
+  readonly minimoCorrectas: number | null;
+  readonly tiempoLimiteSegundos: number | null;
+  readonly mostrarCorrectas: 'nunca' | 'al_cerrar_el_reto';
+  readonly anonima: boolean;
+}
+
+export interface ConfigRutaPanel {
+  readonly regla: TipoReglaRuta;
+  readonly retos: readonly { readonly retoId: string; readonly obligatorio: boolean }[];
+  readonly filtro: {
+    readonly sponsorId: string | null;
+    readonly lugarIds: readonly string[];
+    readonly tipos: readonly string[];
+  };
+  readonly minimo: number | null;
+  readonly enOrden: boolean;
+}
+
+/** HU-M406: el embudo de una ruta. `reservado`: un sponsor en un evento chico no ve cantidades. */
+export interface ProgresoRutaPanel {
+  readonly reservado: boolean;
+  readonly completaron: number | null;
+  readonly embudo: readonly { readonly sellos: number; readonly personas: number }[];
+  readonly retos: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly personas: number | null;
+  }[];
 }
 
 export type TransicionPanel = 'publicar' | 'abrir' | 'pausar' | 'reanudar';
@@ -447,6 +546,16 @@ export class EventosApi {
     return firstValueFrom(
       this.http.post<RetoPanel>(`${BASE}/retos/${id}/${activo ? 'activar' : 'desactivar'}`, {}),
     );
+  }
+
+  getResumenConexiones(id: string): Promise<ResumenConexionesPanel> {
+    return firstValueFrom(
+      this.http.get<ResumenConexionesPanel>(`${BASE}/retos/${id}/conexiones/resumen`),
+    );
+  }
+
+  getProgresoRuta(id: string): Promise<ProgresoRutaPanel> {
+    return firstValueFrom(this.http.get<ProgresoRutaPanel>(`${BASE}/retos/${id}/progreso`));
   }
 
   async listPremios(eventoId: string): Promise<readonly PremioPanel[]> {

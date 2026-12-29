@@ -19,6 +19,7 @@ import type {
   CierreContrato,
   EstadoContrato,
   EventoContrato,
+  FichaContrato,
   LlamadaContrato,
   ParNumerico,
   RecursosTx,
@@ -199,6 +200,18 @@ export class RpcStellar implements StellarPort {
     return respuesta.entries.length > 0;
   }
 
+  async getFicha(contratoId: string): Promise<FichaContrato | null> {
+    const valor = (await this.read(contratoId, 'get_ficha')) as
+      { raiz: Buffer; version: number; sellada_at: bigint } | undefined | null;
+    return valor
+      ? {
+          raiz: new Uint8Array(valor.raiz),
+          version: Number(valor.version),
+          selladaAt: new Date(Number(valor.sellada_at) * 1000),
+        }
+      : null;
+  }
+
   async getUltimo(contratoId: string): Promise<UltimoLoteContrato> {
     const valor = (await this.read(contratoId, 'get_ultimo')) as { n: number; huella: Buffer };
     return { n: Number(valor.n), huella: new Uint8Array(valor.huella) };
@@ -245,6 +258,7 @@ export class RpcStellar implements StellarPort {
           n_final: number;
           huella_final: Buffer;
           cerrado_at: bigint;
+          reporte?: Buffer;
           totales: {
             participaciones: [number, number][];
             ganados: bigint;
@@ -261,6 +275,7 @@ export class RpcStellar implements StellarPort {
       nFinal: Number(valor.n_final),
       huellaFinal: new Uint8Array(valor.huella_final),
       cerradoAt: Number(valor.cerrado_at),
+      reporte: valor.reporte ? new Uint8Array(valor.reporte) : null,
       totales: {
         participaciones: valor.totales.participaciones.map(
           ([numero, total]) => [Number(numero), Number(total)] as const,
@@ -381,6 +396,8 @@ export class RpcStellar implements StellarPort {
             llamada.pantallas.map(([n, llave]) => xdr.ScVal.scvVec([u32(n), bytes(llave)])),
           ),
         );
+      case 'set_ficha':
+        return contrato.call('set_ficha', bytes(llamada.raiz));
       case 'close':
         return contrato.call(
           'close',
@@ -393,6 +410,7 @@ export class RpcStellar implements StellarPort {
             ajustados: i128(llamada.totales.ajustados),
             vencidos: i128(llamada.totales.vencidos),
           }),
+          bytes(llamada.reporte),
         );
     }
   }

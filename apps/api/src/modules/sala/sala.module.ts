@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import type { Cifrador } from '@pasitos/db';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { DbService } from '../../infra/db/db.module';
-import { AuthModule } from '../auth/auth.module';
+import { AuthModule, CIFRADOR } from '../auth/auth.module';
 import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { TerminalesModule } from '../terminales/terminales.module';
 import { TerminalesService } from '../terminales/terminales.service';
@@ -17,8 +18,9 @@ import { SalaService } from './sala.service';
   providers: [
     {
       provide: SalaService,
-      inject: [DbService, RELOJ],
-      useFactory: (db: DbService, reloj: Reloj) => new SalaService(db.db, reloj),
+      inject: [DbService, RELOJ, CIFRADOR],
+      useFactory: (db: DbService, reloj: Reloj, cifrador: Cifrador) =>
+        new SalaService(db.db, reloj, cifrador),
     },
     {
       provide: ControlesPantallaService,

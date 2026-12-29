@@ -72,6 +72,13 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./eventos/contenido.page').then((m) => m.ContenidoPage),
       })),
       {
+        // HU-M421.
+        path: 'personas',
+        canActivate: [canDoActivate('contenido.read')],
+        title: 'Personas · Pasitos',
+        loadComponent: () => import('./eventos/personas.page').then((m) => m.PersonasPage),
+      },
+      {
         // HU-414: marcar los lugares en el plano.
         path: 'mapa',
         canActivate: [canDoActivate('contenido.read')],
@@ -148,7 +155,7 @@ export const appRoutes: Route[] = [
         // HU-M113: reporte individual de cada sponsor.
         path: 'reporte/sponsor/:sponsorId',
         canActivate: [canDoActivate('reporte.read')],
-        title: 'Reporte del sponsor · Pasitos',
+        title: 'Reporte de una organización · Pasitos',
         loadComponent: () =>
           import('./eventos/reporte-sponsor.page').then((m) => m.ReporteSponsorPage),
       },

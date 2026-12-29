@@ -78,6 +78,16 @@ import { getLugaresAgenda, groupAgenda } from './agenda-vista';
           </h2>
           @for (a of dia.actividades; track a.id) {
             <px-actividad-tarjeta [actividad]="tarjeta(a)">
+              @if (a.personas?.length) {
+                <!-- HU-M421: cada nombre abre su ficha. -->
+                <p class="flex flex-wrap gap-x-3 text-secundario" data-testid="personas-actividad">
+                  @for (p of a.personas; track p.id) {
+                    <a [routerLink]="['/personas', p.id]" class="font-semibold underline">{{
+                      p.nombre
+                    }}</a>
+                  }
+                </p>
+              }
               @if (a.puntos && a.retoId) {
                 <a
                   [routerLink]="['/retos', a.retoId]"
@@ -133,6 +143,7 @@ export class AgendaPage {
     finAt: string | null;
     lugar: string | null;
     expositor: string | null;
+    personas?: readonly unknown[];
     descripcion?: string | null;
     ahora: boolean;
     terminada: boolean;
@@ -142,7 +153,7 @@ export class AgendaPage {
       inicio: this.hora(a.inicioAt),
       fin: a.finAt ? this.hora(a.finAt) : null,
       lugar: a.lugar,
-      expositor: a.expositor,
+      expositor: a.personas?.length ? null : a.expositor,
       descripcion: a.descripcion ?? null,
       ahora: a.ahora,
       terminada: a.terminada,

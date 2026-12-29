@@ -19,9 +19,6 @@ export type OrigenMovimiento = (typeof ORIGENES_MOVIMIENTO)[number];
 export const ESTADOS_ASISTENTE = ['invitado', 'registrado', 'presente', 'cancelado'] as const;
 export type EstadoAsistente = (typeof ESTADOS_ASISTENTE)[number];
 
-export const TIPOS_RETO = ['qr', 'otorgado', 'encuesta', 'verificacion_ci', 'foto'] as const;
-export type TipoReto = (typeof TIPOS_RETO)[number];
-
 export const ESTADOS_RETO = ['activo', 'desactivado'] as const;
 export type EstadoReto = (typeof ESTADOS_RETO)[number];
 
@@ -47,8 +44,9 @@ export function isSignoValido(tipo: TipoMovimiento, puntos: number): boolean {
   switch (tipo) {
     case 'checkin':
       return puntos >= 0;
+    // HU-M406: 0 en una ruta dada por cumplida a mano.
     case 'reto':
-      return puntos > 0;
+      return puntos >= 0;
     // HU-325: un souvenir de 0 puntos deja un canje de 0 en el libro.
     case 'canje':
       return puntos <= 0;

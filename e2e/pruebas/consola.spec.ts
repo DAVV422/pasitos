@@ -130,6 +130,9 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await page.getByLabel('Tope de participaciones').fill('150');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('0 de 150 participaciones')).toBeVisible();
+  // Nace inactivo: el chequeo solo mira los activos.
+  await page.getByTestId('creado-inactivo').getByRole('button', { name: 'Activar ahora' }).click();
+  await expect(page.getByText('Inactivo', { exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Resumen', exact: true }).click();
   await expect(page.getByText('El reto «Charla de apertura» no tiene pantalla')).toBeVisible();
   await expect(page.getByText('Crea al menos un reto')).toHaveCount(0);
@@ -369,6 +372,7 @@ test('Eventos: el menú de una fila cambia el intervalo y descarga las fotos (HU
   const nombre = `Encuentro consola ${Date.now()}`;
   await seedEventoPublico(nombre);
   await addAutenticadorVirtual(page);
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
   await page.goto('/plataforma/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);

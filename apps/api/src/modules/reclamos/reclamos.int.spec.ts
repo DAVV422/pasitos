@@ -579,6 +579,41 @@ describe('Pantalla de sala y reclamos (HU-314, HU-310)', () => {
       expect(cuerpo.qr.length).toBeGreaterThan(0);
     });
   });
+  it('T-M402: el reto que no entró en Stellar no da puntos; el que sube su tope, hasta el anterior', async () => {
+    const db = base.sistema.db;
+    await db.update(eventos).set({ contratoId: 'C-PRUEBA' }).where(eq(eventos.id, evento.eventoId));
+    try {
+      const [propia] = await db
+        .select({ epoca: pantallas.epoca })
+        .from(pantallas)
+        .where(eq(pantallas.id, pantallaId));
+      const epoca = propia?.epoca ?? 0;
+      const reto = await newReto({ topeTotal: 2 });
+      const ana = await newCelular();
+      const espera = await reclamar(ana, await qrPorTiempo(reto.numero, { epoca }));
+      expect(espera.statusCode).toBe(409);
+      expect(espera.json()).toMatchObject({
+        code: 'RETO_EN_PREPARACION',
+        detail: 'Este reto se está preparando. Intenta de nuevo en un momento.',
+      });
+      // No cuenta como intento fallido.
+      expect(await getResultados(ana.asistenteId)).toEqual([]);
+
+      // Entró con tope 1 y ahora espera que suba a 2.
+      await db.update(retos).set({ topeEnStellar: 1 }).where(eq(retos.id, reto.id));
+      const entra = await reclamar(ana, await qrPorTiempo(reto.numero, { epoca }));
+      expect(entra.statusCode).toBe(201);
+      const beto = await newCelular();
+      const otra = await reclamar(beto, await qrPorTiempo(reto.numero, { epoca }));
+      expect(otra.json().code).toBe('RETO_EN_PREPARACION');
+      await db.update(retos).set({ topeEnStellar: 2 }).where(eq(retos.id, reto.id));
+      const ahora = await reclamar(beto, await qrPorTiempo(reto.numero, { epoca }));
+      expect(ahora.statusCode).toBe(201);
+    } finally {
+      await db.update(eventos).set({ contratoId: null }).where(eq(eventos.id, evento.eventoId));
+    }
+  });
+
   it('A5 (HU-M201): dos lugares seguidos no son alerta; el tercer escaneo en 10 s sí, sin bloquear', async () => {
     const otroLugar = uuidv7();
     await base.sistema.db.insert(lugares).values({

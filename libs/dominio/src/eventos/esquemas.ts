@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { RELACIONES } from '../organizaciones/relaciones';
 import { MODOS_CELULAR } from '../registro/celular';
 import { MODOS_CORREO } from '../registro/correo';
 
@@ -12,6 +13,8 @@ export const SECCIONES_PUBLICAS = [
   'lugar',
   'agenda',
   'sponsors',
+  // HU-M421: apagada por defecto.
+  'personas',
   'preguntas',
   'retos',
   'catalogo',
@@ -34,7 +37,8 @@ export const NOMBRES_SECCION: Readonly<Record<SeccionPublica, string>> = {
   fecha: 'Fecha y hora',
   lugar: 'Lugar y mapa',
   agenda: 'Agenda',
-  sponsors: 'Sponsors',
+  sponsors: 'Organizaciones (sponsors, aliados y apoyos)',
+  personas: 'Personas (speakers, mentores y jurado)',
   preguntas: 'Preguntas frecuentes',
   retos: 'Retos',
   catalogo: 'Catálogo de premios',
@@ -146,6 +150,8 @@ export const ESQUEMAS_CONTENIDO = {
   }),
   sponsors: z.object({
     nombre: z.string().trim().min(2).max(80),
+    relacion: z.enum(RELACIONES).default('sponsor'),
+    etiqueta: textoOpcional(40).default(null),
     logoArchivoId: uuidONulo.default(null),
     descripcion: textoOpcional(500).default(null),
     enlace: z

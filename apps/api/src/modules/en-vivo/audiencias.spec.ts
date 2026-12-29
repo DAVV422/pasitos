@@ -115,6 +115,18 @@ describe('Audiencias de los avisos en vivo (T-301)', () => {
     expect(toAvisoEnVivo(contador, mesa())).toBeNull();
   });
 
+  it('el contador de un cuestionario, sin pantalla, va a todas las pantallas', () => {
+    const contador = aviso('contador.actualizado', { retoId: 'r-1', entregados: 3 });
+    expect(toAvisoEnVivo(contador, pantalla('p-1'))).toMatchObject({ agrupar: 'contador:r-1' });
+    expect(toAvisoEnVivo(contador, pantalla('p-2'))).not.toBeNull();
+    expect(toAvisoEnVivo(contador, equipo('coorganizador'))).not.toBeNull();
+    expect(
+      toAvisoEnVivo(contador, equipo('operador_stand', { pantallas: ['p-9'] })),
+    ).not.toBeNull();
+    expect(toAvisoEnVivo(contador, equipo('registrador'))).toBeNull();
+    expect(toAvisoEnVivo(contador, asistente())).toBeNull();
+  });
+
   it('un canje confirmado llega a su mesa y no a las otras', () => {
     const canje = aviso('canje.confirmado', { mesaId: 'm-1', comprobante: 'C-4821' });
     expect(toAvisoEnVivo(canje, mesa('m-1'))?.datos).toEqual({

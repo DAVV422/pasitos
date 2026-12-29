@@ -23,6 +23,7 @@ import {
   type CanjeDeLaPersona,
   type RetoCumplido,
 } from './alertas-api.service';
+import { AlertaConexionesComponent } from './alerta-conexiones.component';
 import { PuertaApi, type Sacada } from './puerta-api.service';
 import { SacarDelEventoComponent, type PersonaASacar } from './sacar-del-evento.component';
 
@@ -30,6 +31,10 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
   qr: 'QR',
   foto: 'Foto',
   otorgado: 'Otorgado',
+  ruta: 'Ruta',
+  cuestionario: 'Cuestionario',
+  conexion: 'Conexión',
+  persona: 'Persona',
 };
 
 /**
@@ -41,6 +46,7 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
   selector: 'adm-era-trampa',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AlertaConexionesComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -124,6 +130,14 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
               <px-estado tipo="cargando" />
             }
           </section>
+
+          @if (a.tipo === 'A17') {
+            <adm-alerta-conexiones
+              [alertaId]="a.id"
+              [zonaHoraria]="zonaHoraria()"
+              (anulada)="onConexionAnulada()"
+            />
+          }
 
           <section class="flex flex-col gap-2" aria-labelledby="titulo-canjes">
             <h3 id="titulo-canjes" class="font-semibold">Canjes</h3>
@@ -244,6 +258,27 @@ const COMO: Readonly<Record<RetoCumplido['como'], string>> = {
             </p>
           }
         }
+        @if (r.deConexion) {
+          <!-- HU-M418 §5: sin nombrar a la otra persona. -->
+          <px-aviso variante="advertencia" data-testid="aviso-conexion">
+            Se anula la conexión entera: la otra persona también pierde esos puntos.
+          </px-aviso>
+        }
+        @if (rutasDelReto(); as rutas) {
+          <!-- HU-M406 §2 -->
+          <px-aviso variante="advertencia" data-testid="rutas-dependientes">
+            {{ nombre() }} ganó {{ rutas }} con este reto.
+          </px-aviso>
+          <label class="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              data-testid="anular-ruta"
+              [checked]="anularRuta()"
+              (change)="anularRuta.set(!anularRuta())"
+            />
+            Anular también la ruta
+          </label>
+        }
         <px-campo #cMotivo="pxCampo" etiqueta="Motivo" ayuda="Queda en el libro y en la bitácora.">
           <input
             [id]="cMotivo.idControl"
@@ -289,6 +324,10 @@ export class EraTrampaComponent {
   // Anular un reto.
   protected readonly anulando = signal<RetoCumplido | null>(null);
   protected readonly motivo = signal('');
+  protected readonly anularRuta = signal(false);
+  protected readonly rutasDelReto = computed(() =>
+    (this.anulando()?.rutas ?? []).map((r) => `«${r}»`).join(' y '),
+  );
   protected readonly enviando = signal(false);
   /** Una clave por diálogo: dos clics seguidos son una sola anulación. */
   private clave = '';
@@ -339,6 +378,7 @@ export class EraTrampaComponent {
     const alerta = this.alerta();
     this.clave = crypto.randomUUID();
     this.motivo.set(alerta ? `Alerta ${alerta.tipo} del ${this.hora(alerta.at)}` : '');
+    this.anularRuta.set(false);
     this.anulando.set(reto);
   }
 
@@ -350,11 +390,20 @@ export class EraTrampaComponent {
     try {
       const hecho = await this.api.cancelReto(
         reto.movimientoId,
-        { motivo: this.motivo().trim(), alertaId: alerta.id },
+        {
+          motivo: this.motivo().trim(),
+          alertaId: alerta.id,
+          ...(this.anularRuta() ? { anularRuta: true } : {}),
+        },
         this.clave,
       );
       this.saldo.set(hecho.saldo);
-      this.anulados.update((lista) => [...lista, hecho.descontados]);
+      this.anulados.update((lista) => [
+        ...lista,
+        hecho.descontados,
+        // Cada ruta anulada cuenta como un reto más; sus puntos ya van en `descontados`.
+        ...(hecho.rutasAnuladas ?? []).map(() => 0),
+      ]);
       const total = this.anulados().reduce((suma, p) => suma + p, 0);
       const n = this.anulados().length;
       this.nota.set(
@@ -391,6 +440,22 @@ export class EraTrampaComponent {
     this.sacadaAqui.set(`${this.nombre()} ya no participa en el evento${retos}.`);
     this.nota.set([this.nota().trim(), `Se sacó del evento${retos}.`].filter(Boolean).join(' '));
     if (alerta) await this.loadRetos(alerta);
+  }
+
+  /** La nota queda escrita; el saldo y los retos cambiaron. */
+  protected async onConexionAnulada(): Promise<void> {
+    const alerta = this.alerta();
+    if (!alerta) return;
+    this.nota.set([this.nota().trim(), 'Se anuló una conexión.'].filter(Boolean).join(' '));
+    try {
+      const [, ficha] = await Promise.all([
+        this.loadRetos(alerta),
+        this.puerta.getFicha(alerta.asistente?.id ?? ''),
+      ]);
+      this.saldo.set(ficha.saldo);
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    }
   }
 
   /** Cierra la alerta como *Era trampa* (`revisada`), con la nota. */

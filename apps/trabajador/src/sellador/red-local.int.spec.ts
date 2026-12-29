@@ -1,8 +1,18 @@
 import { readFileSync } from 'node:fs';
+import { eq } from 'drizzle-orm';
+import { reportesSellados } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
-import { buildEventoIdHash, buildGenesis, buildHuella, equalBytes } from '@pasitos/firmas';
+import {
+  buildEventoIdHash,
+  buildGenesis,
+  buildHuella,
+  equalBytes,
+  toHex,
+  type PasoPrueba,
+} from '@pasitos/firmas';
 import { seedMovimientosPrueba } from '@pasitos/libro';
 import { RpcStellar, TransaccionesStellarRepository } from '@pasitos/stellar';
+import { verifyReporteSellado } from '@pasitos/verificacion';
 import { AlertasEnLogs } from '../comun/alertas-operacion';
 import { RELOJ_SISTEMA } from '../comun/reloj';
 import { ContratoService } from '../contrato/contrato.service';
@@ -102,10 +112,29 @@ describe.runIf(RPC && LLAVE && ADMIN && WASM)('sellador con la red local de Stel
     expect(ultimo.n).toBeGreaterThanOrEqual(3);
     expect(equalBytes(ultimo.huella, anterior)).toBe(true);
 
+    // T-M416 y T-M417: la ficha y el reporte que guarda la red son los de la base.
+    const ficha = await stellar.getFicha(contratoId);
+    const anotada = await repositorio.getUltimaFicha(eventoId);
+    expect(ficha?.version).toBe(1);
+    expect(toHex(ficha?.raiz ?? new Uint8Array())).toBe(toHex(anotada?.raiz ?? new Uint8Array(1)));
+    const cierre = await stellar.getCierre(contratoId);
+    const sellados = await base.sistema.db
+      .select()
+      .from(reportesSellados)
+      .where(eq(reportesSellados.eventoId, eventoId));
+    expect(sellados.length).toBeGreaterThanOrEqual(1);
+    for (const { datos, sal, prueba } of sellados) {
+      const raiz = toHex(cierre?.reporte ?? new Uint8Array(32));
+      expect(
+        await verifyReporteSellado({ datos, sal, prueba: prueba as readonly PasoPrueba[] }, raiz),
+      ).toBe(true);
+    }
+
     // HU-104: cada transacción quedó registrada con lo que cobró la red.
     const costo = await transacciones.getCostoRed({ eventoId });
     expect(costo.porOperacion.deploy.cantidad).toBe(1);
     expect(costo.porOperacion.anchor.cantidad).toBeGreaterThanOrEqual(3);
+    expect(costo.porOperacion.set_ficha.cantidad).toBe(1);
     expect(costo.porOperacion.close.cantidad).toBe(1);
     expect(costo.comisionStroops).toBeGreaterThan(0n);
   }, 300_000);

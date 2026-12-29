@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
-import type { EnlaceReto } from '@pasitos/dominio';
+import type {
+  ConQuienConectar,
+  EnlaceReto,
+  FiltroRuta,
+  FormaPuntosConexion,
+  TipoReglaRuta,
+  VarianteCuestionario,
+} from '@pasitos/dominio';
 import {
   bigint,
   boolean,
@@ -140,11 +147,17 @@ export const retos = pgTable(
     entregados: integer('entregados').notNull().default(0),
     estado: text('estado').notNull().default('activo'),
     registradoEnStellarAt: timestamp('registrado_en_stellar_at', { withTimezone: true }),
+    // T-M402: el tope que conoce el contrato. Nulo = nunca entró.
+    topeEnStellar: integer('tope_en_stellar'),
     // HU-207: cómo se completa y dónde. Los modos de P2 quedan en el CHECK para después.
     descripcion: text('descripcion'),
     enlaces: jsonb('enlaces').$type<readonly EnlaceReto[]>().notNull().default([]),
     modoQr: text('modo_qr').notNull().default('por_tiempo'),
     rotacionSegundos: integer('rotacion_segundos').notNull().default(30),
+    // HU-M402: cuántas personas entran por tanda, en `usos_limitados`.
+    usosLimite: integer('usos_limite'),
+    // HU-M403: si la pantalla muestra también un código para escribir (solo `por_tiempo`).
+    codigoCorto: boolean('codigo_corto').notNull().default(false),
     // Las pantallas de este lugar lo muestran (HU-209). Sin FK aquí: `lugares` está en contenido.ts.
     lugarId: uuid('lugar_id'),
     disponibleDesde: timestamp('disponible_desde', { withTimezone: true }),
@@ -158,6 +171,36 @@ export const retos = pgTable(
     intentosMax: integer('intentos_max').notNull().default(3),
     // HU-325: solo lo ven y lo usan las personas de este grupo.
     grupoId: uuid('grupo_id').references((): AnyPgColumn => grupos.id),
+    // T-M403: la regla de una ruta; sus retos, en `ruta_retos`.
+    reglaRuta: text('regla_ruta').$type<TipoReglaRuta>(),
+    minimoRuta: integer('minimo_ruta'),
+    enOrden: boolean('en_orden').notNull().default(false),
+    filtroRuta: jsonb('filtro_ruta').$type<FiltroRuta>(),
+    // HU-M404: solo se ve cuando la persona lo descubre en su ruta.
+    oculto: boolean('oculto').notNull().default(false),
+    // T-M405 y HU-M407 a HU-M409: los cuestionarios. Sus palabras y preguntas, en cuestionarios.ts.
+    varianteCuestionario: text('variante_cuestionario').$type<VarianteCuestionario>(),
+    candadoQr: boolean('candado_qr').notNull().default(false),
+    // Desde que escaneó; nulo = sin límite.
+    minutosParaResponder: integer('minutos_para_responder'),
+    aperturaClave: text('apertura_clave').notNull().default('horario'),
+    claveAbiertaDesde: timestamp('clave_abierta_desde', { withTimezone: true }),
+    claveAbiertaHasta: timestamp('clave_abierta_hasta', { withTimezone: true }),
+    esperaEntreIntentosSegundos: integer('espera_entre_intentos_segundos').notNull().default(60),
+    preguntasPorIntento: integer('preguntas_por_intento'),
+    minimoCorrectas: integer('minimo_correctas'),
+    tiempoLimiteSegundos: integer('tiempo_limite_segundos'),
+    mostrarCorrectas: text('mostrar_correctas').notNull().default('al_cerrar_el_reto'),
+    anonima: boolean('anonima').notNull().default(false),
+    encuestaCerradaAt: timestamp('encuesta_cerrada_at', { withTimezone: true }),
+    // Sube con cada cambio de palabras o preguntas (T-M406): dos personas no se pisan.
+    versionCuestionario: integer('version_cuestionario').notNull().default(0),
+    // HU-M418 y HU-M419: las conexiones. Los pares, en conexiones.ts.
+    formaPuntos: text('forma_puntos').$type<FormaPuntosConexion>(),
+    metaConexiones: integer('meta_conexiones'),
+    conQuien: text('con_quien').$type<ConQuienConectar>(),
+    grupoOrigenId: uuid('grupo_origen_id').references((): AnyPgColumn => grupos.id),
+    grupoDestinoId: uuid('grupo_destino_id').references((): AnyPgColumn => grupos.id),
     createdBy: uuid('created_by'),
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
@@ -166,7 +209,7 @@ export const retos = pgTable(
     unique('retos_numero').on(t.eventoId, t.numero),
     check(
       'retos_tipo',
-      sql`${t.tipo} in ('qr', 'otorgado', 'encuesta', 'verificacion_ci', 'foto')`,
+      sql`${t.tipo} in ('qr', 'otorgado', 'verificacion_ci', 'foto', 'ruta', 'cuestionario', 'conexion', 'persona')`,
     ),
     check('retos_autorizacion_uso', sql`${t.autorizacionUso} in ('opcional', 'requerida')`),
     check('retos_intentos_max', sql`${t.intentosMax} between 1 and 10`),
@@ -184,12 +227,90 @@ export const retos = pgTable(
       'retos_modo_qr',
       sql`${t.modoQr} in ('por_tiempo', 'un_uso', 'bajo_demanda', 'usos_limitados')`,
     ),
+    check('retos_usos_limite', sql`${t.usosLimite} is null or ${t.usosLimite} between 1 and 1000`),
+    check(
+      'retos_usos_limite_modo',
+      sql`${t.modoQr} <> 'usos_limitados' or ${t.usosLimite} is not null`,
+    ),
     check('retos_rotacion', sql`${t.rotacionSegundos} in (15, 30, 60)`),
     check(
       'retos_horario',
       sql`${t.disponibleDesde} is null or ${t.disponibleHasta} is null or ${t.disponibleDesde} < ${t.disponibleHasta}`,
     ),
     check('retos_enlaces', sql`jsonb_typeof(${t.enlaces}) = 'array'`),
+    check(
+      'retos_regla_ruta',
+      sql`(${t.tipo} = 'ruta') = (${t.reglaRuta} is not null) and (${t.reglaRuta} is null or ${t.reglaRuta} in ('seleccion', 'todos', 'cualquiera'))`,
+    ),
+    check('retos_minimo_ruta', sql`${t.minimoRuta} is null or ${t.minimoRuta} between 1 and 50`),
+    check(
+      'retos_en_orden',
+      sql`not ${t.enOrden} or (${t.reglaRuta} = 'seleccion' and ${t.minimoRuta} is null)`,
+    ),
+    check(
+      'retos_variante_cuestionario',
+      sql`(${t.tipo} = 'cuestionario') = (${t.varianteCuestionario} is not null) and (${t.varianteCuestionario} is null or ${t.varianteCuestionario} in ('clave', 'evaluado', 'encuesta'))`,
+    ),
+    check('retos_candado', sql`not ${t.candadoQr} or ${t.lugarId} is not null`),
+    check(
+      'retos_minutos_para_responder',
+      sql`${t.minutosParaResponder} is null or ${t.minutosParaResponder} between 1 and 60`,
+    ),
+    check('retos_apertura_clave', sql`${t.aperturaClave} in ('horario', 'manual')`),
+    check('retos_espera_intentos', sql`${t.esperaEntreIntentosSegundos} between 0 and 600`),
+    check(
+      'retos_preguntas_por_intento',
+      sql`${t.preguntasPorIntento} is null or ${t.preguntasPorIntento} between 1 and 20`,
+    ),
+    check(
+      'retos_minimo_correctas',
+      sql`${t.minimoCorrectas} is null or ${t.minimoCorrectas} between 1 and 20`,
+    ),
+    check(
+      'retos_tiempo_limite',
+      sql`${t.tiempoLimiteSegundos} is null or ${t.tiempoLimiteSegundos} between 30 and 900`,
+    ),
+    check('retos_mostrar_correctas', sql`${t.mostrarCorrectas} in ('nunca', 'al_cerrar_el_reto')`),
+    check(
+      'retos_conexion',
+      sql`(${t.tipo} = 'conexion') = (${t.formaPuntos} is not null) and (${t.tipo} = 'conexion') = (${t.metaConexiones} is not null) and (${t.tipo} = 'conexion') = (${t.conQuien} is not null)`,
+    ),
+    check(
+      'retos_forma_puntos',
+      sql`${t.formaPuntos} is null or (${t.formaPuntos} = 'por_conexion' and ${t.metaConexiones} between 1 and 10) or (${t.formaPuntos} = 'al_completar' and ${t.metaConexiones} between 1 and 50)`,
+    ),
+    check(
+      'retos_con_quien',
+      sql`${t.conQuien} is null or ${t.conQuien} in ('cualquiera', 'fuera_de_mi_grupo') or (${t.conQuien} = 'de_otro_grupo' and ${t.grupoOrigenId} is not null and ${t.grupoDestinoId} is not null and ${t.grupoOrigenId} <> ${t.grupoDestinoId})`,
+    ),
+    check('retos_oculto', sql`not ${t.oculto} or ${t.tipo} <> 'ruta'`),
+    index('retos_rutas_activas')
+      .on(t.eventoId)
+      .where(sql`${t.tipo} = 'ruta' and ${t.estado} = 'activo'`),
+  ],
+);
+
+/**
+ * T-M403: los retos de una ruta. En *Estos retos*, la lista en su orden; en las otras reglas, solo
+ * los obligatorios. Un reto que usa una ruta no se borra (`RETO_EN_USO`).
+ */
+export const rutaRetos = pgTable(
+  'ruta_retos',
+  {
+    organizacionId: organizacion(),
+    rutaId: uuid('ruta_id')
+      .notNull()
+      .references(() => retos.id, { onDelete: 'cascade' }),
+    retoId: uuid('reto_id')
+      .notNull()
+      .references(() => retos.id),
+    obligatorio: boolean('obligatorio').notNull().default(false),
+    orden: integer('orden').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.rutaId, t.retoId] }),
+    index('ruta_retos_reto').on(t.retoId),
+    check('ruta_retos_otra', sql`${t.rutaId} <> ${t.retoId}`),
   ],
 );
 
@@ -215,6 +336,14 @@ export const pantallas = pgTable(
     controlesBloqueadosHasta: timestamp('controles_bloqueados_hasta', { withTimezone: true }),
     estado: text('estado').notNull().default('desconectada'),
     retoActualId: uuid('reto_actual_id').references((): AnyPgColumn => retos.id),
+    // HU-M401: el QR que mostró el operador, el reto para el que vale y hasta cuándo.
+    demandaNonce: text('demanda_nonce'),
+    demandaRetoId: uuid('demanda_reto_id').references((): AnyPgColumn => retos.id, {
+      onDelete: 'set null',
+    }),
+    demandaVenceAt: timestamp('demanda_vence_at', { withTimezone: true }),
+    // HU-M403: con este secreto (cifrado) el servidor calcula los códigos para escribir.
+    codigoSecretoCifrado: bytea('codigo_secreto_cifrado'),
     sessionTokenHash: bytea('session_token_hash').unique(),
     conectadaPor: uuid('conectada_por').references(() => usuarios.id),
     conectadaAt: timestamp('conectada_at', { withTimezone: true }),
@@ -279,7 +408,7 @@ export const movimientos = pgTable(
     check(
       'movimientos_signo',
       sql`(${t.tipo} = 'checkin' and ${t.puntos} >= 0)
-        or (${t.tipo} = 'reto' and ${t.puntos} > 0)
+        or (${t.tipo} = 'reto' and ${t.puntos} >= 0)
         or (${t.tipo} = 'canje' and ${t.puntos} <= 0)
         or (${t.tipo} = 'vencimiento' and ${t.puntos} < 0)
         or (${t.tipo} = 'ajuste' and ${t.puntos} <> 0)
@@ -358,6 +487,8 @@ export const lotes = pgTable(
     huella: bytea('huella').notNull(),
     cantidadMovimientos: integer('cantidad_movimientos').notNull(),
     conteosPorReto: jsonb('conteos_por_reto').notNull(),
+    // T-M401: 1 = sin el QR firmado (los lotes de antes); 2 = con el QR. La verificación rearma con esta.
+    versionContenido: integer('version_contenido').notNull().default(1),
     esCierre: boolean('es_cierre').notNull().default(false),
     estado: text('estado').notNull().default('armado'),
     txHash: text('tx_hash'),
@@ -366,7 +497,9 @@ export const lotes = pgTable(
     ultimoError: text('ultimo_error'),
     comisionEstimadaStroops: bigint('comision_estimada_stroops', { mode: 'bigint' }),
     comisionStroops: bigint('comision_stroops', { mode: 'bigint' }),
+    // T-M412: el archivo público del lote, desde la carpeta de archivos, y su SHA-256.
     archivoRuta: text('archivo_ruta'),
+    archivoSha256: text('archivo_sha256'),
     armadoAt: timestamp('armado_at', { withTimezone: true }).notNull().defaultNow(),
     enviadoAt: timestamp('enviado_at', { withTimezone: true }),
     confirmadoAt: timestamp('confirmado_at', { withTimezone: true }),
@@ -375,10 +508,60 @@ export const lotes = pgTable(
     unique('lotes_numero').on(t.eventoId, t.numero),
     check('lotes_estado', sql`${t.estado} in ('armado', 'enviado', 'confirmado', 'rechazado')`),
     check('lotes_numero_positivo', sql`${t.numero} >= 1`),
+    check('lotes_archivo_sha256', sql`${t.archivoSha256} ~ '^[0-9a-f]{64}$'`),
+    check('lotes_version_contenido', sql`${t.versionContenido} in (1, 2, 3)`),
     check(
       'lotes_hashes',
       sql`octet_length(${t.huellaAnterior}) = 32 and octet_length(${t.raiz}) = 32 and octet_length(${t.huella}) = 32`,
     ),
+  ],
+);
+
+/**
+ * T-M416: cada versión de la ficha de los retos que se selló en Stellar. Solo se agregan filas. `hojas`
+ * tiene la sal de cada reto: a un sponsor se le entregan solo las suyas.
+ */
+export const fichasRetos = pgTable(
+  'fichas_retos',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: organizacion(),
+    eventoId: evento(),
+    version: integer('version').notNull(),
+    raiz: bytea('raiz').notNull(),
+    hojas: jsonb('hojas').notNull(),
+    // Nulo si el trabajador se cayó después de enviarla: la ficha está igual en la red.
+    txHash: text('tx_hash'),
+    selladaAt: timestamp('sellada_at', { withTimezone: true }).notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    unique('fichas_retos_version').on(t.eventoId, t.version),
+    check('fichas_retos_raiz', sql`octet_length(${t.raiz}) = 32`),
+  ],
+);
+
+/**
+ * T-M417: los reportes tal como estaban al cerrar, con lo que hace falta para comprobarlos contra el
+ * contrato. Solo se agregan filas. Vale la última `raiz`: las anteriores son de un cierre que no entró.
+ */
+export const reportesSellados = pgTable(
+  'reportes_sellados',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: organizacion(),
+    eventoId: evento(),
+    // Nulo: el del evento completo. La clave foránea está en la migración, como `retos.sponsor_id`.
+    sponsorId: uuid('sponsor_id'),
+    datos: jsonb('datos').notNull(),
+    sal: text('sal').notNull(),
+    prueba: jsonb('prueba').notNull(),
+    raiz: bytea('raiz').notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    unique('reportes_sellados_unico').on(t.eventoId, t.sponsorId, t.raiz).nullsNotDistinct(),
+    check('reportes_sellados_raiz', sql`octet_length(${t.raiz}) = 32`),
   ],
 );
 

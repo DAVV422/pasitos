@@ -2,11 +2,13 @@ import { uuidv7 } from 'uuidv7';
 import type { Tx } from '@pasitos/db';
 import {
   AppError,
+  isEnPreparacion,
   isSignoValido,
   isTipoGanancia,
   validateMovimiento,
   type CodigoError,
   type OrigenMovimiento,
+  type QrGuardado,
   type TipoMovimiento,
 } from '@pasitos/dominio';
 import { LibroRepository, type FilaMovimiento } from './libro.repository';
@@ -23,7 +25,7 @@ export interface NuevoMovimiento {
   readonly canjeId?: string;
   readonly pantallaId?: string;
   readonly anulaMovimientoId?: string;
-  readonly qr?: Readonly<Record<string, unknown>>;
+  readonly qr?: QrGuardado;
   readonly firmaDispositivo?: Uint8Array;
   readonly autorId?: string;
   readonly motivo?: string;
@@ -101,6 +103,7 @@ export class LibroService {
 
     let puntos = nuevo.puntos;
     let contextoReto;
+    let avisaRutas = false;
     if (nuevo.tipo === 'reto') {
       if (!nuevo.retoId) {
         throw new Error('Un movimiento de reto necesita retoId');
@@ -109,12 +112,16 @@ export class LibroService {
       if (!reto || reto.eventoId !== nuevo.eventoId) {
         throw new AppError('NO_ENCONTRADO');
       }
-      puntos = reto.puntos;
+      // HU-M406 §3: una ruta dada a mano queda cumplida sin puntos; esos van como ajuste.
+      puntos = reto.tipo === 'ruta' && nuevo.origen === 'equipo' ? 0 : reto.puntos;
+      // Una ruta no dispara otras rutas.
+      avisaRutas = reto.conRutas && reto.tipo !== 'ruta';
       contextoReto = {
         activo: reto.estado === 'activo',
         topeTotal: reto.topeTotal,
         entregados: reto.entregados,
         vecesPorPersona: reto.vecesPorPersona,
+        enPreparacion: isEnPreparacion(reto, reto.contratoId !== null),
         completadas: await this.repositorio.countParticipaciones(
           tx,
           nuevo.retoId,
@@ -175,6 +182,18 @@ export class LibroService {
         movimientoId: movimiento.id,
       });
       await this.repositorio.incrementEntregados(tx, nuevo.retoId);
+      if (avisaRutas) {
+        await this.repositorio.insertOutbox(tx, {
+          id: uuidv7(),
+          tipo: 'reto.cumplido',
+          eventoId: nuevo.eventoId,
+          payload: {
+            eventoId: nuevo.eventoId,
+            retoId: nuevo.retoId,
+            asistenteId: nuevo.asistenteId,
+          },
+        });
+      }
       // HU-M209: con este llegó a su tope. Un aviso para el equipo y las pantallas del lugar.
       if (contextoReto.entregados + 1 >= contextoReto.topeTotal) {
         const reto = await this.repositorio.getRetoParaAviso(tx, nuevo.retoId);

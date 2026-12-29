@@ -28,7 +28,7 @@ import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
-import { renderPdfSponsor } from './pdf/sponsor-pdf';
+import { renderPdfSponsor, type EnlacePdfSponsor } from './pdf/sponsor-pdf';
 import { getTokenReporte, hashTokenReporte, type OpcionesReportes } from './reportes.service';
 import { buildZip, type EntradaZip } from '../../common/archivos/zip';
 
@@ -116,7 +116,12 @@ export class ReportesSponsorService {
       const { evento, datosEvento } = await this.loadEventoYDatos(tx, contexto);
       const datos = await buildDatosSponsor(tx, evento.id, sponsorId, datosEvento);
       if (!datos) throw new AppError('NO_ENCONTRADO');
-      const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
+      const stellar = await getStellarReporte(
+        tx,
+        evento.id,
+        this.opciones.red,
+        datos.porReto.map((r) => r.numero),
+      );
       const [enlaceFila] = await tx
         .select()
         .from(reportesSponsor)
@@ -147,8 +152,10 @@ export class ReportesSponsorService {
       if (!datosBase) throw new AppError('NO_ENCONTRADO');
       const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
       const datosPdf = modoHoras === 'ocultar' ? toReporteSponsorPublico(datosBase) : datosBase;
-      const enlaceEvento = this.getEnlaceEvento(filaReporte);
-      const contenido = renderPdfSponsor(datosPdf, stellar, enlaceEvento, { horas: modoHoras });
+      const enlaces = await this.getEnlacesPdf(tx, evento.id, filaReporte);
+      const contenido = renderPdfSponsor(datosPdf, stellar, enlaces(sponsorId), {
+        horas: modoHoras,
+      });
 
       await this.bitacora.record(tx, {
         actor: toActor(contexto),
@@ -182,7 +189,7 @@ export class ReportesSponsorService {
       }
 
       const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
-      const enlaceEvento = this.getEnlaceEvento(filaReporte);
+      const enlaces = await this.getEnlacesPdf(tx, evento.id, filaReporte);
       const usados = new Map<string, number>();
       const entradas: EntradaZip[] = [];
 
@@ -190,7 +197,7 @@ export class ReportesSponsorService {
         const datosBase = await buildDatosSponsor(tx, evento.id, s.id, datosEvento);
         if (!datosBase) continue;
         const datosPdf = modoHoras === 'ocultar' ? toReporteSponsorPublico(datosBase) : datosBase;
-        const pdf = renderPdfSponsor(datosPdf, stellar, enlaceEvento, { horas: modoHoras });
+        const pdf = renderPdfSponsor(datosPdf, stellar, enlaces(s.id), { horas: modoHoras });
         const base = toSlugArchivoSponsor(s.nombre);
         const cuenta = (usados.get(base) ?? 0) + 1;
         usados.set(base, cuenta);
@@ -212,7 +219,7 @@ export class ReportesSponsorService {
 
       return {
         contenido: buildZip(entradas, this.reloj.now()),
-        archivo: `reportes-sponsors-${evento.slug}.zip`,
+        archivo: `reportes-organizaciones-${evento.slug}.zip`,
       };
     });
   }
@@ -317,6 +324,28 @@ export class ReportesSponsorService {
   private getEnlaceSponsor(fila: FilaReporteSponsor): string {
     const token = getTokenReporteSponsor(this.opciones.llaveDatos, fila.id, fila.enlaceVersion);
     return `${this.opciones.publicUrl}/reporte/sponsor/${token}`;
+  }
+
+  /**
+   * El enlace y el QR del PDF de cada sponsor (HU-M427 §1): su propio reporte si está compartido,
+   * donde puede comprobar sus números; si no, el del evento.
+   */
+  private async getEnlacesPdf(
+    tx: Tx,
+    eventoId: string,
+    filaReporte: typeof reportes.$inferSelect,
+  ): Promise<(sponsorId: string) => EnlacePdfSponsor | null> {
+    const compartidos = await tx
+      .select()
+      .from(reportesSponsor)
+      .where(and(eq(reportesSponsor.eventoId, eventoId), eq(reportesSponsor.publico, true)));
+    const propios = new Map(compartidos.map((f) => [f.sponsorId, this.getEnlaceSponsor(f)]));
+    const delEvento = this.getEnlaceEvento(filaReporte);
+    return (sponsorId) => {
+      const propio = propios.get(sponsorId);
+      if (propio) return { de: 'sponsor', url: propio };
+      return delEvento ? { de: 'evento', url: delEvento } : null;
+    };
   }
 
   private getEnlaceEvento(fila: typeof reportes.$inferSelect): string | null {

@@ -10,6 +10,9 @@ import { VENCER_COBROS_CADA_MS, type VencerCobrosService } from '../canjes/vence
 import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.service';
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
+import type { EvaluarRutasService } from '../eventos/rutas.service';
+import type { VencerConexionesService } from '../eventos/vencer-conexiones.service';
+import type { CuposEncuestaService } from '../eventos/cupos-encuesta.service';
 import type { CostoRedService } from '../costo/costo-red.service';
 import type { OperacionesTrabajoService } from '../invitados/operaciones.service';
 import type { SelladorService } from '../sellador/sellador.service';
@@ -38,6 +41,7 @@ export const TRABAJOS_STELLAR = [
   'anchor-lote',
   'deploy-contrato',
   'sync-retos',
+  'sync-ficha',
   'register-pantallas',
   'close-contrato',
   'extend-contrato',
@@ -109,10 +113,13 @@ export interface DependenciasColas {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly rutas: EvaluarRutasService;
+  readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
   readonly borrado: BorradoDispositivosService;
   readonly alertasDiferidas: AlertasDiferidasService;
   readonly vencerCobros: VencerCobrosService;
+  readonly vencerConexiones: VencerConexionesService;
   readonly operaciones: OperacionesTrabajoService;
   readonly fotos: ProcesarFotosService;
   readonly exportarFotos: ExportarFotosService;
@@ -128,10 +135,13 @@ export async function startColas({
   envios,
   apertura,
   cierres,
+  rutas,
+  cuposEncuesta,
   purga,
   borrado,
   alertasDiferidas,
   vencerCobros,
+  vencerConexiones,
   operaciones,
   fotos,
   exportarFotos,
@@ -229,6 +239,31 @@ export async function startColas({
       });
   }, OUTBOX_CADA_MS);
 
+  // T-M403 §3: evaluar-rutas, cada 5 s y de a un proceso (candado). Antes, los cupos que se
+  // sumaron a una encuesta (HU-M409).
+  let evaluando = false;
+  const intervaloRutas = setInterval(() => {
+    if (evaluando) return;
+    evaluando = true;
+    void withCandado(pool, 'evaluar-rutas', async () => ({
+      cupos: await cuposEncuesta.processPendientes(),
+      rutas: await rutas.processPendientes(),
+    }))
+      .then((vuelta) => {
+        if (vuelta && vuelta.cupos.dadas > 0) logger.log(vuelta.cupos, 'Cupos de encuestas dados');
+        if (vuelta && vuelta.rutas.dadas > 0) logger.log(vuelta.rutas, 'Rutas acreditadas');
+      })
+      .catch((error: unknown) =>
+        logger.error(
+          { err: error instanceof Error ? error.message : String(error) },
+          'Error en evaluar-rutas',
+        ),
+      )
+      .finally(() => {
+        evaluando = false;
+      });
+  }, OUTBOX_CADA_MS);
+
   // HU-210: process-operaciones, cada 2 s y de a un proceso (candado).
   let operando = false;
   const intervaloOperaciones = setInterval(() => {
@@ -272,7 +307,11 @@ export async function startColas({
   const intervaloCobros = setInterval(() => {
     if (venciendo) return;
     venciendo = true;
-    void withCandado(pool, 'vencer-cobros', () => vencerCobros.expire())
+    void withCandado(pool, 'vencer-cobros', async () => {
+      await vencerCobros.expire();
+      // HU-M418: las solicitudes de conexión sin respuesta.
+      await vencerConexiones.expire();
+    })
       .catch((error: unknown) =>
         logger.error(
           { err: error instanceof Error ? error.message : String(error) },
@@ -297,6 +336,10 @@ export async function startColas({
   await boss.work(COLA_TICK, { localConcurrency: 1 }, async () => {
     for (const eventoId of await sellador.listEventosParaSellar()) {
       await sendTrabajoStellar(boss, { trabajo: 'anchor-lote', eventoId });
+    }
+    // T-M416 §2: una vez por minuto, y así los cambios seguidos van en una sola transacción.
+    for (const eventoId of await contrato.listFichasPendientes()) {
+      await sendTrabajoStellar(boss, { trabajo: 'sync-ficha', eventoId });
     }
     await sellador.checkAtrasos();
     await costo.checkPresupuesto();
@@ -334,6 +377,7 @@ export async function startColas({
   );
   return () => {
     clearInterval(intervalo);
+    clearInterval(intervaloRutas);
     clearInterval(intervaloOperaciones);
     clearInterval(intervaloCobros);
     clearInterval(intervaloFotos);
@@ -353,6 +397,8 @@ export async function runTrabajoStellar(
       return contrato.deployContrato(eventoId);
     case 'sync-retos':
       return contrato.syncRetos(eventoId);
+    case 'sync-ficha':
+      return contrato.syncFicha(eventoId);
     case 'register-pantallas':
       return contrato.registerPantallas(eventoId);
     case 'close-contrato':

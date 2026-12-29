@@ -8,11 +8,9 @@ const VIGENCIA_MS = 30_000;
 
 /** Los avisos de `outbox` que cambian el contenido de la app. */
 function isCambioDeContenido(tipo: string): boolean {
-  return (
-    tipo === 'evento.contenido_actualizado' ||
-    tipo.startsWith('reto.') ||
-    tipo.startsWith('evento.')
-  );
+  // T-M403: uno por reto cumplido, solo para el evaluador de rutas; no cambia lo que se ve.
+  if (tipo === 'reto.cumplido') return false;
+  return tipo.startsWith('reto.') || tipo.startsWith('evento.');
 }
 
 interface Entrada {

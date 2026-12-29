@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
-import { MODOS_QR, NOMBRES_MODO_QR, ROTACIONES_QR } from '@pasitos/dominio/esquemas';
+import { hasQr, isModoPorFranja, MODOS_QR } from '@pasitos/dominio';
+import { NOMBRES_MODO_QR, ROTACIONES_QR } from '@pasitos/dominio/esquemas';
 import { SeccionComponent, valorDe } from '@pasitos/panel';
 import { AvisoComponent, CampoComponent } from '@pasitos/ui';
 import type { ContextoRetos, FormularioReto } from './retos-vista';
@@ -121,7 +122,7 @@ import type { ContextoRetos, FormularioReto } from './retos-vista';
         </fieldset>
       </pnl-seccion>
     }
-    @if (form().tipo === 'qr') {
+    @if (hasQr(form())) {
       <pnl-seccion titulo="El QR">
         <fieldset class="flex flex-col gap-2">
           <legend class="mb-1 font-semibold">Modo del QR</legend>
@@ -140,7 +141,31 @@ import type { ContextoRetos, FormularioReto } from './retos-vista';
             }
           </div>
         </fieldset>
-        @if (form().modoQr === 'por_tiempo') {
+        @if (form().modoQr === 'usos_limitados') {
+          <!-- HU-M402 -->
+          <px-campo
+            etiqueta="Cuántos entran por tanda"
+            ayuda="De 1 a 1000. Una tanda nueva empieza con Generar otro o al reanudar. Si el reto se usa una sola vez, alcanza con el tope de participaciones."
+            [error]="errores()['usosLimite'] ?? null"
+            #fu="pxCampo"
+          >
+            <input
+              [id]="fu.idControl"
+              [attr.aria-describedby]="fu.idDescripcion"
+              type="number"
+              min="1"
+              max="1000"
+              data-testid="usos-limite"
+              [value]="form().usosLimite"
+              (input)="set('usosLimite', valorDe($event))"
+            />
+          </px-campo>
+          <px-aviso>
+            Si el lugar tiene varias pantallas, cada una lleva su propia cuenta: con 2 pantallas
+            entran hasta el doble.
+          </px-aviso>
+        }
+        @if (isModoPorFranja(form().modoQr)) {
           <px-campo etiqueta="Cambia cada" #f3="pxCampo">
             <select
               [id]="f3.idControl"
@@ -183,6 +208,8 @@ export class RetoComoSeCompletaComponent {
   readonly contexto = input.required<ContextoRetos>();
   readonly errores = input.required<Readonly<Record<string, string | null>>>();
 
+  protected readonly hasQr = hasQr;
+  protected readonly isModoPorFranja = isModoPorFranja;
   protected readonly modos = MODOS_QR;
   protected readonly rotaciones = ROTACIONES_QR;
   protected readonly valorDe = valorDe;

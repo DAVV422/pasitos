@@ -1,6 +1,5 @@
 import {
-  formatComparacionSponsor,
-  getComparacionSponsor,
+  formatRutaSponsor,
   toReporteSponsorPublico,
   toGruposSponsor,
   toSlugArchivoSponsor,
@@ -8,64 +7,6 @@ import {
 } from './sponsor';
 
 describe('reporte por sponsor (HU-M113, HU-M114)', () => {
-  it('getComparacionSponsor: puesto, empate, menos de 3 sponsors y v1 sin personas', () => {
-    // Menos de 3 sponsors -> null.
-    expect(
-      getComparacionSponsor(
-        [
-          { id: 's1', nombre: 'Marca Uno', participaciones: 10, personas: 10 },
-          { id: 's2', nombre: 'Marca Dos', participaciones: 8, personas: 8 },
-        ],
-        's1',
-        'Marca Uno',
-        32,
-      ),
-    ).toBeNull();
-
-    // 3 sponsors con empate en el 2.º puesto.
-    const comp = getComparacionSponsor(
-      [
-        { id: 's1', nombre: 'Marca Uno', participaciones: 15, personas: 15 },
-        { id: 's2', nombre: 'Marca Dos', participaciones: 12, personas: 9 },
-        { id: 's3', nombre: 'Marca Tres', participaciones: 10, personas: 9 },
-      ],
-      's2',
-      'Marca Dos',
-      32,
-    );
-    expect(comp).toEqual({
-      puesto: 2,
-      totalSponsors: 3,
-      compartido: true,
-      promedio: 11,
-      promedioPorcentaje: 34,
-      criterio: 'personas',
-    });
-    expect(formatComparacionSponsor(comp!)).toEqual({
-      puesto: '2.º de 3 sponsors, compartido',
-      promedio: 'El promedio de los sponsors fue de 11 personas (34 %).',
-    });
-
-    // Reporte v1 (sin personas): cae a participaciones.
-    const v1 = getComparacionSponsor(
-      [
-        { nombre: 'Marca Uno', participaciones: 15 },
-        { nombre: 'Marca Dos', participaciones: 9 },
-        { nombre: 'Marca Tres', participaciones: 6 },
-      ],
-      's1',
-      'Marca Uno',
-      32,
-    );
-    expect(v1).toMatchObject({
-      puesto: 1,
-      compartido: false,
-      promedio: 10,
-      criterio: 'participaciones',
-    });
-    expect(formatComparacionSponsor(v1!).puesto).toContain('(por participaciones)');
-  });
-
   it('toSlugArchivoSponsor quita tildes, espacios y mayúsculas', () => {
     expect(toSlugArchivoSponsor('Café & Nutrición S.A.')).toBe('cafe-nutricion-s-a');
     expect(toSlugArchivoSponsor('   ')).toBe('sponsor');
@@ -112,7 +53,6 @@ describe('reporte por sponsor (HU-M113, HU-M114)', () => {
         { hora: '2026-11-22T14:00:00.000Z', checkIns: 0, activos: 2 },
         { hora: '2026-11-22T15:00:00.000Z', checkIns: 0, activos: 6 },
       ],
-      comparacion: null,
       fotos: { enviadas: 5, aprobadas: 4, conAutorizacion: 3 },
       premios: [{ nombre: 'Botella', entregados: 3, stockTotal: 10 }],
       porGrupo: null,
@@ -152,5 +92,17 @@ describe('reporte por sponsor (HU-M113, HU-M114)', () => {
     ).toEqual([{ nombre: 'VIP', presentes: 6 }]);
     expect(toGruposSponsor(porGrupo, [reto])).toEqual([]);
     expect(toGruposSponsor(null, [{ ...reto, grupo: 'VIP' }])).toBeNull();
+  });
+
+  it('formatRutaSponsor (HU-M406)', () => {
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 0 })).toBe(
+      'Nadie completó «Ruta» todavía.',
+    );
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 1 })).toBe(
+      '1 persona completó «Ruta».',
+    );
+    expect(formatRutaSponsor({ nombre: 'Ruta', completaron: 62 })).toBe(
+      '62 personas completaron «Ruta».',
+    );
   });
 });

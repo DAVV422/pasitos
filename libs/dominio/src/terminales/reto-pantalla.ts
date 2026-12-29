@@ -1,3 +1,7 @@
+import { isClaveAbierta } from '../cuestionarios/claves';
+import { isEnPreparacion } from '../retos/preparacion';
+import { hasQr, MODOS_QR } from '../retos/tipos';
+
 /**
  * Qué reto muestra una pantalla (HU-314 §2 y HU-M205). Puro: lo usan `GET /sala/estado` y *Mis
  * pantallas*.
@@ -12,10 +16,16 @@
  *
  * El tope no cuenta para el reparto: un reto agotado se queda en su pantalla (HU-M209).
  */
-export type EstadoSala = 'activa' | 'pausada' | 'agotado' | 'espera' | 'evento_no_activo';
-
-/** Los modos de QR del piloto: *bajo demanda* y *usos limitados* son P2. */
-export const MODOS_QR_PILOTO = ['por_tiempo', 'un_uso'] as const;
+export type EstadoSala =
+  | 'activa'
+  | 'pausada'
+  | 'agotado'
+  /** T-M402: el reto todavía no entró en el contrato, o espera que suba su tope. */
+  | 'preparando'
+  /** HU-M407 §3: con candado, el QR aparece cuando el operador abre la palabra clave. */
+  | 'por_abrir'
+  | 'espera'
+  | 'evento_no_activo';
 
 export interface RetoDeSala {
   readonly id: string;
@@ -29,6 +39,19 @@ export interface RetoDeSala {
   readonly disponibleHasta: Date | null;
   readonly entregados: number;
   readonly topeTotal: number;
+  readonly topeEnStellar?: number | null;
+  /** T-M405 y HU-M407 a HU-M409, en los cuestionarios. */
+  readonly candadoQr?: boolean;
+  readonly varianteCuestionario?: string | null;
+  readonly aperturaClave?: string;
+  readonly claveAbiertaHasta?: Date | null;
+  readonly encuestaCerradaAt?: Date | null;
+}
+
+/** El evento de la pantalla. */
+export interface EventoDeSala {
+  readonly estado: string;
+  readonly conContrato?: boolean;
 }
 
 export interface PantallaParaReto {
@@ -55,16 +78,22 @@ export interface RetoElegido<T extends RetoDeSala> {
 function isMostrable(reto: RetoDeSala): boolean {
   return (
     reto.estado === 'activo' &&
-    reto.tipo === 'qr' &&
-    (MODOS_QR_PILOTO as readonly string[]).includes(reto.modoQr)
+    hasQr(reto) &&
+    !reto.encuestaCerradaAt &&
+    (MODOS_QR as readonly string[]).includes(reto.modoQr)
   );
 }
 
-function isEnHorario(reto: RetoDeSala, ahora: Date): boolean {
+export function isEnHorarioDeSala(reto: RetoDeSala, ahora: Date): boolean {
   return (
     (reto.disponibleDesde === null || reto.disponibleDesde <= ahora) &&
     (reto.disponibleHasta === null || reto.disponibleHasta > ahora)
   );
+}
+
+/** Ya no da puntos. Una encuesta agotada se sigue respondiendo (HU-M409): su QR no se quita. */
+export function isRetoSinCupo(reto: RetoDeSala): boolean {
+  return reto.varianteCuestionario !== 'encuesta' && reto.entregados >= reto.topeTotal;
 }
 
 /** Los que se pueden elegir con *Cambiar de reto* (HU-315): con QR, del lugar y en horario. */
@@ -74,7 +103,8 @@ export function listRetosElegibles<T extends RetoDeSala>(
   ahora: Date,
 ): T[] {
   return retos.filter(
-    (r) => lugarId !== null && r.lugarId === lugarId && isMostrable(r) && isEnHorario(r, ahora),
+    (r) =>
+      lugarId !== null && r.lugarId === lugarId && isMostrable(r) && isEnHorarioDeSala(r, ahora),
   );
 }
 
@@ -89,7 +119,7 @@ function compareAgenda(a: RetoDeSala, b: RetoDeSala): number {
 export function pickRetoDePantalla<T extends RetoDeSala>(
   pantalla: PantallaParaReto,
   retos: readonly T[],
-  evento: { readonly estado: string },
+  evento: EventoDeSala,
   ahora: Date,
   hermanas: readonly PantallaHermana[] = [],
 ): RetoElegido<T> {
@@ -97,9 +127,9 @@ export function pickRetoDePantalla<T extends RetoDeSala>(
   const delLugar = mostrables.filter(
     (r) => pantalla.lugarId !== null && r.lugarId === pantalla.lugarId,
   );
-  const enHorario = delLugar.filter((r) => isEnHorario(r, ahora)).sort(compareAgenda);
+  const enHorario = delLugar.filter((r) => isEnHorarioDeSala(r, ahora)).sort(compareAgenda);
   const getFijado = (retoFijadoId: string | null) =>
-    mostrables.find((r) => r.id === retoFijadoId && isEnHorario(r, ahora));
+    mostrables.find((r) => r.id === retoFijadoId && isEnHorarioDeSala(r, ahora));
   const fijado = getFijado(pantalla.retoFijadoId);
   const reto = fijado ?? pickDelReparto(pantalla, enHorario, hermanas, getFijado) ?? null;
   const proximo =
@@ -112,7 +142,16 @@ export function pickRetoDePantalla<T extends RetoDeSala>(
   if (evento.estado !== 'en_curso') return { estado: 'evento_no_activo', reto, proximo };
   if (pantalla.estado === 'pausada') return { estado: 'pausada', reto, proximo };
   if (!reto) return { estado: 'espera', reto: null, proximo };
-  if (reto.entregados >= reto.topeTotal) return { estado: 'agotado', reto, proximo };
+  if (isRetoSinCupo(reto)) return { estado: 'agotado', reto, proximo };
+  const enRed = { ...reto, topeEnStellar: reto.topeEnStellar ?? null };
+  if (isEnPreparacion(enRed, evento.conContrato ?? false)) {
+    return { estado: 'preparando', reto, proximo };
+  }
+  const apertura = {
+    aperturaClave: reto.aperturaClave ?? 'horario',
+    claveAbiertaHasta: reto.claveAbiertaHasta ?? null,
+  };
+  if (!isClaveAbierta(apertura, ahora)) return { estado: 'por_abrir', reto, proximo };
   return { estado: 'activa', reto, proximo };
 }
 
@@ -148,7 +187,7 @@ export function pickRetosDePantallas<
 >(
   pantallas: readonly P[],
   retos: readonly T[],
-  evento: { readonly estado: string },
+  evento: EventoDeSala,
   ahora: Date,
 ): Map<string, RetoElegido<T>> {
   return new Map(

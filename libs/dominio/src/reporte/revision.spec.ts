@@ -76,7 +76,7 @@ describe('Revisar los nombres antes de cerrar (HU-M108)', () => {
         { id: 'r3', nombre: 'Trivia', avisos: [] },
       ]);
       expect(getTextoAvisoNombre('NOMBRE_DE_SPONSOR', revision.retos[0]!)).toBe(
-        'Nombra a Marca Tres pero no lo tiene asignado: no va a sumar en Por sponsor.',
+        'Nombra a Marca Tres pero no la tiene asignada: no va a sumar en el reporte por organización.',
       );
     });
 

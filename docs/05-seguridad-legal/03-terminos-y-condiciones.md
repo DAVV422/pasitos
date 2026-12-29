@@ -1,15 +1,6 @@
 # Términos y condiciones de Pasitos
 
-> **Estado:** 📝 versión beta, **antes de constituir la empresa** · ✅ 1.4 vigente · 🔍 conviene una revisión legal antes de los eventos con público abierto y al constituirse · **Última revisión:** 2026-12-27
-> ✅ **1.4 vigente desde el 27/12/2026** (`VERSION_TERMINOS = 'beta-2026-12-27'`): el menú de la app que se llamaba *Mi cuenta* ahora dice **Perfil** (§2 y §5). No cambia ninguna regla. Va junto con la [política 1.5](04-politica-de-privacidad.md).
-> ✅ **1.3 vigente desde el 11/12/2026** (HU-M210, `VERSION_TERMINOS = 'beta-2026-12-11'`): suma los **sorteos**. §4: qué es un sorteo en Pasitos, quién entra (quien cumplió un reto o canjeó un premio, sin trampa) y que las reglas, el premio y los permisos son del organizador. §7: cómo usa el equipo una lista para sorteo. §10: Pasitos no organiza los sorteos. Va junto con la [política 1.4](04-politica-de-privacidad.md). Se publicó en el mismo commit que HU-M210, sin aviso aparte a los asistentes.
-> ✅ **1.2 aprobada el 02/12/2026:** Pasitos pasa de **piloto a beta** (el piloto fue la Expo Fitness); para los asistentes sigue siendo gratis y las condiciones con cada organizador se acuerdan con el equipo (§1 y §10). §5: las fotos se ven y se descargan en *Mis fotos* y ya no se borran a los 30 o 90 días (solo las inapropiadas). Va junto con la [política 1.3](04-politica-de-privacidad.md).
-> ✅ **1.1 aprobada el 19/11/2026.** Escrita para que **no dependa de una razón social ni de una dirección**: el responsable es el equipo del proyecto, y el §13 dice qué pasa cuando Pasitos se constituya. La [sección final](#textos-cortos-para-la-app) tiene los textos que se muestran en la app.
-> **Lo que va entre llaves** (`{correoContacto}`, `{sitio}`, `{vigenteDesde}`) se completa solo con [`libs/dominio/src/legal/config.ts`](../../libs/dominio/src/legal/config.ts): para cambiar el correo o la fecha no hace falta tocar este texto ni las páginas. Después de cambiar este texto: `pnpm legal`.
-
----
-
-**Versión:** beta 1.4 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.5 · **Vigente desde:** {vigenteDesde}
 
 Estos términos explican las reglas para usar Pasitos. Al vincular tu celular a un evento, al registrarte con el QR de un evento o al aceptar una invitación para formar parte de su equipo, los aceptas junto con la [Política de privacidad](04-politica-de-privacidad.md).
 
@@ -17,8 +8,8 @@ Estos términos explican las reglas para usar Pasitos. Al vincular tu celular a 
 
 Pasitos es una plataforma web para eventos. En ella:
 - los **organizadores** arman su evento, sus retos y su catálogo de premios;
-- los **asistentes** ganan **puntos** por participar (por ejemplo, escaneando el QR de una charla o mandando una foto) y los canjean por productos dentro del evento;
-- los **sponsors y financiadores** reciben un reporte de la participación.
+- los **asistentes** ganan **puntos** por participar (por ejemplo, escaneando el QR de una charla, mandando una foto, respondiendo una encuesta o conociendo a otra persona) y los canjean por productos dentro del evento;
+- los **sponsors, los financiadores y otras organizaciones del evento** reciben un reporte de la participación.
 
 **Pasitos es un proyecto en etapa beta:** ya se usa en eventos reales y sigue en desarrollo. Lo hace un equipo de personas en Bolivia y **todavía no es una empresa constituida.** Mientras dure la beta, quien presta el servicio es **el equipo del proyecto Pasitos** ("Pasitos" o "nosotros"), al que puedes escribir a **{correoContacto}**.
 
@@ -42,6 +33,9 @@ Pasitos es la herramienta. **Cada evento lo organiza y lo controla su organizado
 - **Son personales:** no se pueden transferir a otra persona.
 - **Valen solo en el evento** que los entregó y **vencen al cierre del evento**. Los puntos sin canjear se pierden.
 - Cada reto tiene sus reglas (horario, cuántas veces se puede completar, cupo, si es solo para un grupo), que define el organizador.
+- **En los cuestionarios** cuentan los intentos y el tiempo que marca el servidor. Una encuesta se responde una sola vez y no se cambia después de enviarla. Si el reto ya entregó todos sus puntos, puedes responder igual, sin sumar.
+- **En los retos de conexión** los puntos se ganan cuando la otra persona acepta, y solo una vez con cada una. Aceptar es voluntario: nadie está obligado a conectarse. Si el organizador anula una conexión por trampa, **las dos personas pierden esos puntos**.
+- **En los retos con una persona invitada** (un mentor o una speaker, por ejemplo) escaneas la entrada que ella abre en su app en ese momento. Una captura o una tarjeta impresa no valen, y cada persona cuenta una sola vez.
 - **Los premios dependen del stock** que puso el organizador. Si un producto se agota, no se puede reclamar después.
 - El organizador puede **corregir** puntos por errores, o **anular** puntos y canjes obtenidos con trampa. Cada corrección queda registrada con su motivo.
 
@@ -92,7 +86,7 @@ Si el organizador te invita como coorganizador, registrador, operador de mesa, o
 - **No te des puntos a ti mismo** ni a conocidos fuera de las reglas del evento.
 - El organizador o Pasitos pueden quitarte el acceso en cualquier momento.
 
-**El organizador** es responsable de tener permiso para cargar los datos de sus invitados (por ejemplo, que se inscribieron a su evento) y de cómo usa el reporte, las fotos y las listas para sorteos.
+**El organizador** es responsable de tener permiso para cargar los datos de sus invitados (por ejemplo, que se inscribieron a su evento), para **publicar el nombre y la foto de sus speakers, mentores y jurado**, y de cómo usa el reporte, las fotos y las listas para sorteos.
 
 ## 8. El registro en Stellar
 

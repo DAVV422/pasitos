@@ -197,7 +197,7 @@ describe('Catálogo de canje (HU-208)', () => {
       expect(creado.statusCode).toBe(400);
       expect(creado.json()).toMatchObject({
         code: 'VALIDACION',
-        errors: [{ field: 'sponsorId', message: 'El sponsor no es de este evento.' }],
+        errors: [{ field: 'sponsorId', message: 'La organización no es de este evento.' }],
       });
       const premio = (await pedir('POST', `/eventos/${evento.eventoId}/premios`, gorra())).json();
       const editado = await pedir('PATCH', `/premios/${premio.id}`, { sponsorId: ajeno });

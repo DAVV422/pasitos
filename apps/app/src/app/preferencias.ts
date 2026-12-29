@@ -10,6 +10,7 @@ interface Guardadas {
   readonly tema?: Tema;
   readonly textoGrande?: boolean;
   readonly ordenRetos?: OrdenRetos;
+  readonly avisoConectar?: boolean;
 }
 
 function read(): Guardadas {
@@ -31,6 +32,9 @@ export class PreferenciasService {
     ORDENES_RETOS.find((o) => o === read().ordenRetos) ?? 'vence',
   );
 
+  /** HU-M418: ya leyó qué verá quien escanee su QR. */
+  readonly avisoConectar = signal(read().avisoConectar ?? false);
+
   constructor() {
     this.apply();
   }
@@ -50,6 +54,11 @@ export class PreferenciasService {
     this.save();
   }
 
+  closeAvisoConectar(): void {
+    this.avisoConectar.set(true);
+    this.save();
+  }
+
   private save(): void {
     try {
       localStorage.setItem(
@@ -58,6 +67,7 @@ export class PreferenciasService {
           tema: this.tema(),
           textoGrande: this.textoGrande(),
           ordenRetos: this.ordenRetos(),
+          avisoConectar: this.avisoConectar(),
         }),
       );
     } catch {

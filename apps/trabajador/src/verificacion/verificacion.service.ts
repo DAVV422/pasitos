@@ -100,6 +100,7 @@ export class VerificacionService {
           huellaAnterior: anterior,
           movimientos: await this.repositorio.listMovimientosDeLote(tx, lote.id),
           autores: await this.repositorio.listAutores(tx, eventoId),
+          version: lote.versionContenido,
         }),
       );
       for (const [reto, conteo] of contenido.conteos) {

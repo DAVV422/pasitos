@@ -2,11 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import {
   getAgrupadoVista,
+  formatConexionesReporte,
+  getConexionesReporte,
+  getCuestionariosReporte,
   getDescripcionRetos,
   type DatosReporte,
   type ResumenSponsorLista,
 } from '@pasitos/dominio';
-import { BotonDirective, TarjetaComponent } from '@pasitos/ui';
+import { BotonDirective, ResultadoCuestionarioComponent, TarjetaComponent } from '@pasitos/ui';
 import { BarrasReporteComponent } from './barras-reporte.component';
 import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './reporte-vista';
 
@@ -14,7 +17,13 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
 @Component({
   selector: 'adm-reporte-participacion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BarrasReporteComponent, BotonDirective, RouterLink, TarjetaComponent],
+  imports: [
+    BarrasReporteComponent,
+    BotonDirective,
+    ResultadoCuestionarioComponent,
+    RouterLink,
+    TarjetaComponent,
+  ],
   host: { class: 'contents' },
   template: `
     @let d = datos();
@@ -37,7 +46,7 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
       }
       @if (porSponsor().filas.length > 0) {
         <div class="mt-3 mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold">Por sponsor</h3>
+          <h3 class="font-bold">{{ porSponsor().titulo }}</h3>
           @if (sponsors().length > 0) {
             <button type="button" pxBoton="fantasma" [chico]="true" (click)="descargarZip.emit()">
               Bajar los PDF de todos (ZIP)
@@ -68,6 +77,28 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
       }
     </px-tarjeta>
 
+    @if (cuestionarios().length > 0) {
+      <px-tarjeta data-testid="cuestionarios-reporte">
+        <h2 class="mb-2 text-destacado font-bold">Cuestionarios y encuestas</h2>
+        <div class="flex flex-col gap-5">
+          @for (c of cuestionarios(); track $index) {
+            <px-resultado-cuestionario [nombre]="c.nombre" [cuestionario]="c.cuestionario" />
+          }
+        </div>
+      </px-tarjeta>
+    }
+
+    @if (conexiones().length > 0) {
+      <px-tarjeta data-testid="conexiones-reporte">
+        <h2 class="mb-2 text-destacado font-bold">Conexiones entre asistentes</h2>
+        @for (c of conexiones(); track $index) {
+          <p>
+            <b>{{ c.nombre }}</b>: {{ formatConexiones(c.conexiones) }}
+          </p>
+        }
+      </px-tarjeta>
+    }
+
     <px-tarjeta>
       <h2 class="mb-2 text-destacado font-bold">Fotos y grupos</h2>
       <p class="text-secundario">
@@ -95,6 +126,13 @@ export class ReporteParticipacionComponent {
   protected readonly toBarras = toBarras;
   protected readonly porcentaje = formatPorcentaje;
   protected readonly descripcionRetos = computed(() => getDescripcionRetos(this.datos()));
+  protected readonly cuestionarios = computed(() =>
+    getCuestionariosReporte(this.datos().participacion.porReto),
+  );
+  protected readonly formatConexiones = formatConexionesReporte;
+  protected readonly conexiones = computed(() =>
+    getConexionesReporte(this.datos().participacion.porReto),
+  );
   protected readonly porReto = computed(() => getBarrasReto(this.datos()));
   protected readonly porLugar = computed(() => {
     const { participacion: p, asistencia: a } = this.datos();

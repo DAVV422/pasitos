@@ -12,11 +12,12 @@ export const PREFIJO_ENTRADA = 'PXE1';
 export const FRANJA_ENTRADA_MS = 30_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function toBytesUuid(uuid: string): Buffer {
+/** Los 16 bytes de un UUID, como viajan en los QR de las personas. */
+export function toBytesUuid(uuid: string): Buffer {
   return Buffer.from(uuid.replace(/-/g, ''), 'hex');
 }
 
-function fromBytesUuid(bytes: Buffer): string {
+export function fromBytesUuid(bytes: Buffer): string {
   const hex = bytes.toString('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { EncabezadoPaginaComponent, AvisoComponent, LectorQrComponent } from '@pasitos/ui';
 import { SesionAsistente } from '../sesion-asistente';
 import { Router } from '@angular/router';
+import { ConectarService, isQrConexion, isQrEntrada } from '../conectar/conectar.service';
+import { IngresarCodigoComponent } from './ingresar-codigo.component';
 import { getTokenCobro, isQrReto, ReclamoService } from './reclamo.service';
 import { ResultadoReclamoComponent } from './resultado-reclamo.component';
 
@@ -15,6 +17,7 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
   imports: [
     EncabezadoPaginaComponent,
     AvisoComponent,
+    IngresarCodigoComponent,
     LectorQrComponent,
     ResultadoReclamoComponent,
   ],
@@ -31,11 +34,14 @@ import { ResultadoReclamoComponent } from './resultado-reclamo.component';
         <p class="text-muted">Abriendo la cámara…</p>
       }
       <p class="text-muted text-center">
-        Apunta al QR de la pantalla de la sala, del stand o de la mesa de canje.
+        Apunta al QR de la pantalla de la sala, del stand o de la mesa de canje, o a la entrada de
+        una persona invitada.
       </p>
       @if (ajeno()) {
         <px-aviso variante="advertencia">Este código no es de Pasitos.</px-aviso>
       }
+      <!-- HU-M403: no depende del permiso de la cámara. -->
+      <app-ingresar-codigo (codigo)="onCodigo($event)" />
     }
   `,
 })
@@ -43,6 +49,7 @@ export class EscanearPage {
   protected readonly reclamos = inject(ReclamoService);
   private readonly sesion = inject(SesionAsistente);
   private readonly router = inject(Router);
+  private readonly conectar = inject(ConectarService);
   protected readonly ajeno = signal(false);
   private quitarAjeno: ReturnType<typeof setTimeout> | undefined;
 
@@ -68,6 +75,18 @@ export class EscanearPage {
       void this.router.navigate(['/cobro', cobro]);
       return;
     }
+    // HU-M418: el QR de otra persona; lo que sigue pasa en *Conectar*.
+    if (isQrConexion(texto)) {
+      void this.conectar.scan(texto.trim());
+      void this.router.navigate(['/conectar']);
+      return;
+    }
+    // HU-M420: la entrada de un mentor o una speaker.
+    if (isQrEntrada(texto)) {
+      this.ajeno.set(false);
+      void this.reclamos.scanPersona(texto.trim());
+      return;
+    }
     if (!isQrReto(texto)) {
       this.ajeno.set(true);
       clearTimeout(this.quitarAjeno);
@@ -76,6 +95,10 @@ export class EscanearPage {
     }
     this.ajeno.set(false);
     void this.reclamos.claim(texto);
+  }
+
+  protected onCodigo(codigo: string): void {
+    void this.reclamos.claimConCodigo(codigo);
   }
 
   protected reset(): void {

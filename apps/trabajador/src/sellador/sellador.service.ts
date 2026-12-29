@@ -10,7 +10,7 @@ import {
 import { uuidv7 } from 'uuidv7';
 import type { AlertasOperacionPort } from '../comun/alertas-operacion';
 import type { Reloj } from '../comun/reloj';
-import { buildContenidoLote } from './contenido-lote';
+import { buildContenidoLote, sortParaLote, VERSION_CONTENIDO_LOTE } from './contenido-lote';
 import type { FilaLote, SelladorRepository } from './sellador.repository';
 
 export interface OpcionesSellador {
@@ -188,13 +188,14 @@ export class SelladorService {
         ? new Uint8Array(anterior.huella)
         : await buildGenesis(eventoIdHash);
       const numero = (anterior?.numero ?? 0) + 1;
-      const conN = movimientos.map((m, i) => ({ ...m, n: ultimoN + i + 1 }));
+      const conN = sortParaLote(movimientos).map((m, i) => ({ ...m, n: ultimoN + i + 1 }));
       const contenido = await buildContenidoLote({
         eventoIdHash,
         numero,
         huellaAnterior,
         movimientos: conN,
         autores: await this.repositorio.listAutores(tx, eventoId),
+        version: VERSION_CONTENIDO_LOTE,
       });
 
       const lote = await this.repositorio.insertLote(tx, {
@@ -207,6 +208,7 @@ export class SelladorService {
         huella: Buffer.from(contenido.huella),
         cantidadMovimientos: conN.length,
         conteosPorReto: contenido.conteos,
+        versionContenido: VERSION_CONTENIDO_LOTE,
         estado: 'armado',
         armadoAt: ahora,
       });
@@ -442,6 +444,7 @@ export class SelladorService {
           huellaAnterior,
           movimientos: await this.repositorio.listMovimientosDeLote(tx, actual.id),
           autores: await this.repositorio.listAutores(tx, eventoId),
+          version: actual.versionContenido,
         });
       });
       await this.repositorio.updateLote(actual.id, {

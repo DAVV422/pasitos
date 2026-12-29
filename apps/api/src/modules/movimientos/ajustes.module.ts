@@ -58,5 +58,6 @@ import { RetosOtorgadosService } from './retos-otorgados.service';
         new RetosOtorgadosService(db.db, libro, reloj),
     },
   ],
+  exports: [RetosCumplidosService],
 })
 export class AjustesModule {}

@@ -6,7 +6,7 @@ import {
   hashCuerpo,
   signPedido,
 } from '@pasitos/firmas';
-import { isCodigoError } from '@pasitos/dominio';
+import { describeFueraDeOrden, isCodigoError } from '@pasitos/dominio';
 import { ErrorApi, getParLlaves } from '@pasitos/web-core';
 import { loadCopia, saveCopia } from '../copia-local';
 import { SesionAsistente } from '../sesion-asistente';
@@ -25,6 +25,8 @@ interface FotoPendiente {
   readonly foto: Blob;
   readonly origen: 'camara' | 'galeria';
   readonly autorizaUso: boolean;
+  /** T-M403 §6: ya dijo que prefiere los puntos. */
+  readonly aceptaPerderRuta?: boolean;
   readonly clave: string;
   readonly hash: string;
   timestamp: number;
@@ -34,7 +36,8 @@ interface FotoPendiente {
 /** Cómo va el envío de la foto de un reto. */
 export interface EstadoEnvio {
   readonly retoId: string;
-  readonly fase: 'enviando' | 'sin_conexion' | 'error';
+  /** `fuera_de_orden`: espera que la persona decida; la foto no se mandó. */
+  readonly fase: 'enviando' | 'sin_conexion' | 'error' | 'fuera_de_orden';
   readonly progreso: number;
   readonly error?: string;
 }
@@ -48,6 +51,8 @@ export interface EstadoEnvio {
 export class FotosService {
   private readonly sesion = inject(SesionAsistente);
   readonly envios = signal<Readonly<Record<string, EstadoEnvio>>>({});
+  /** Las fotos que esperan que la persona decida si pierde la ruta. */
+  private readonly porDecidir = new Map<string, FotoPendiente>();
   private espera = ESPERA_INICIAL_MS;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private enviando = false;
@@ -68,13 +73,16 @@ export class FotosService {
     foto: Blob,
     origen: 'camara' | 'galeria',
     autorizaUso: boolean,
+    aceptaPerderRuta = false,
   ): Promise<void> {
+    this.porDecidir.delete(retoId);
     const bytes = new Uint8Array(await foto.arrayBuffer());
     const pendiente: FotoPendiente = {
       retoId,
       foto,
       origen,
       autorizaUso,
+      aceptaPerderRuta,
       clave: crypto.randomUUID(),
       hash: await hashCuerpo(bytes),
       timestamp: 0,
@@ -84,6 +92,18 @@ export class FotosService {
     await this.save([...(await this.load()).filter((p) => p.retoId !== retoId), pendiente]);
     this.setEstado(retoId, { retoId, fase: 'enviando', progreso: 0 });
     await this.flush();
+  }
+
+  /** Acepta los puntos y pierde la ruta: manda la misma foto. */
+  async acceptFueraDeOrden(retoId: string): Promise<void> {
+    const p = this.porDecidir.get(retoId);
+    if (p) await this.send(retoId, p.foto, p.origen, p.autorizaUso, true);
+  }
+
+  /** Sigue la ruta: la foto se descarta y no gasta un intento. */
+  followRuta(retoId: string): void {
+    this.porDecidir.delete(retoId);
+    this.clearEstado(retoId);
   }
 
   /** Envía lo que esté en cola, de a una foto. */
@@ -118,6 +138,20 @@ export class FotosService {
           }
           // El servidor la rechazó: no se reintenta (otra foto empieza de nuevo).
           await this.save((await this.load()).filter((p) => p.clave !== pendiente.clave));
+          if (error instanceof ErrorApi && error.code === 'RETO_FUERA_DE_ORDEN') {
+            this.porDecidir.set(pendiente.retoId, pendiente);
+            this.setEstado(pendiente.retoId, {
+              retoId: pendiente.retoId,
+              fase: 'fuera_de_orden',
+              progreso: 0,
+              error: describeFueraDeOrden(
+                Number(error.meta['puntos']),
+                this.sesion.estado()?.evento.nombrePuntos ?? 'puntos',
+                (error.meta['rutas'] ?? []) as { nombre: string; puntos: number }[],
+              ),
+            });
+            continue;
+          }
           this.setEstado(pendiente.retoId, {
             retoId: pendiente.retoId,
             fase: 'error',
@@ -165,6 +199,8 @@ export class FotosService {
       const formulario = new FormData();
       formulario.append('origen', pendiente.origen);
       formulario.append('autorizaUso', String(pendiente.autorizaUso));
+      // Antes de la foto: el servidor lee los campos que llegan primero.
+      if (pendiente.aceptaPerderRuta) formulario.append('aceptaPerderRuta', 'true');
       formulario.append('foto', pendiente.foto, 'foto.jpg');
       const pedido = new XMLHttpRequest();
       pedido.open('POST', `${BASE}/app/retos/${pendiente.retoId}/fotos`);
@@ -186,7 +222,7 @@ export class FotosService {
           listo();
           return;
         }
-        let cuerpo: { code?: string; detail?: string } = {};
+        let cuerpo: { code?: string; detail?: string; meta?: Record<string, unknown> } = {};
         try {
           cuerpo = JSON.parse(pedido.responseText) as typeof cuerpo;
         } catch {
@@ -200,6 +236,8 @@ export class FotosService {
                 pedido.status,
                 cuerpo.detail ?? 'No pudimos enviar la foto.',
                 null,
+                [],
+                cuerpo.meta ?? {},
               ),
         );
       };

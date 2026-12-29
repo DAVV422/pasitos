@@ -1,6 +1,6 @@
 # Cómo explicar Pasitos
 
-> **Estado:** vigente · **Última revisión:** 2026-11-03
+> **Estado:** vigente · **Última revisión:** 2026-12-28
 
 ## En 10 segundos
 
@@ -8,7 +8,7 @@
 
 ## En 30 segundos
 
-> En los eventos, la gente se va antes del cierre y el sponsor nunca sabe qué logró su apoyo: solo recibe fotos. Con Pasitos, los asistentes cumplen retos y ganan puntos que canjean por café o merch dentro del evento. Al final, el organizador comparte un reporte con datos que el sponsor puede verificar, porque quedan registrados en la red Stellar y nadie los puede alterar.
+> En los eventos, la gente se va antes del cierre y el sponsor nunca sabe qué logró su apoyo: solo recibe fotos. Con Pasitos, los asistentes cumplen retos y ganan puntos que canjean por café o merch dentro del evento. Al final, el organizador comparte un reporte con datos que el sponsor puede verificar, porque quedan sellados en la red Stellar y nadie los puede cambiar sin que se note.
 
 ## En 2 minutos (para un posible cliente)
 
@@ -29,11 +29,19 @@
 - ❌ "Programa de puntos de lealtad con blockchain."
 - ✅ "Quien financia un evento no puede comprobar qué logró su aporte. Con Pasitos, los asistentes participan más y el organizador entrega un reporte que el sponsor verifica por sí mismo."
 
+## Qué se puede prometer
+
+- ✅ "Números que nadie puede cambiar **sin que se note**."
+- ✅ "Comprueba con un botón que tu reporte es, completo, el mismo que se selló al cerrar." Los primeros eventos piloto comprueban sus participaciones y sus puntos, no el reporte completo.
+- ❌ "Nadie puede inflar los números" o "imposible de falsear". El sello prueba que nada cambió **después**. Las firmas de las pantallas, el check-in y los topes ayudan a detectar lo anterior.
+- ❌ "Cada punto es una transacción en Stellar" o "todo el reporte está en Stellar". Están las huellas y los totales.
+- Mientras usemos la **red de pruebas**, se dice.
+
 ## Preguntas difíciles: respuestas cortas
 
 | Pregunta | Respuesta |
 |---|---|
-| ¿Por qué blockchain y no una base de datos? | Con una base de datos, el sponsor tiene que confiar en nosotros. En Stellar, los números están en un registro público que nadie puede alterar, y el sponsor los comprueba por sí mismo. Cada 5 minutos sellamos en Stellar una huella del libro de movimientos: si alguien cambiara un número después, no coincidiría. Y el contrato rechaza cualquier sello que entregue más premios que el tope de un reto. |
+| ¿Por qué blockchain y no una base de datos? | Con una base de datos, el sponsor tiene que confiar en nosotros. Cada 5 minutos sellamos una huella del libro de movimientos en Stellar, una red pública que no controlamos: si alguien cambiara un número después, no coincidiría. El sponsor comprueba con un botón que su reporte es, completo, el mismo que se selló al cerrar. Y el contrato rechaza cualquier sello que entregue más premios que el tope de un reto. |
 | ¿No es lo mismo que Stellar Passport? | Passport crea wallets en eventos. Nosotros agregamos la economía del evento (puntos, canje, retención) y el reporte para financiadores. Queremos integrarnos con ellos. |
 | ¿Quién paga si las comunidades no tienen dinero? | Las comunidades usan Pasitos gratis. Pagan los financiadores que necesitan reportar, y las comunidades pueden cobrarle al sponsor las estadísticas avanzadas dentro del patrocinio. |
 | ¿Cuánto les cuesta la red? | Unos pocos dólares por un evento de 300 personas (ver [costos de red](../04-tecnico/04-costos-de-red.md)). Lo cubrimos con un presupuesto mensual fijo. |

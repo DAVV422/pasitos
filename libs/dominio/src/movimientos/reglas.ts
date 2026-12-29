@@ -9,6 +9,8 @@ export interface ContextoReto {
   readonly vecesPorPersona: number;
   /** Veces que este asistente ya completó el reto. */
   readonly completadas: number;
+  /** T-M402: la red todavía no acepta otra entrega (`isEnPreparacion`). */
+  readonly enPreparacion?: boolean;
 }
 
 /** Lo que hay que saber antes de agregar un movimiento. Lo arma el servicio con las filas bloqueadas. */
@@ -41,6 +43,9 @@ export function validateMovimiento(
     }
     if (reto.entregados >= reto.topeTotal) {
       return 'TOPE_ALCANZADO';
+    }
+    if (reto.enPreparacion) {
+      return 'RETO_EN_PREPARACION';
     }
   }
 

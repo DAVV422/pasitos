@@ -58,6 +58,7 @@ export const lugares = pgTable(
   ],
 );
 
+/** Las organizaciones del evento (HU-M422): sponsors, aliados, apoyos… según su `relacion`. */
 export const sponsors = pgTable(
   'sponsors',
   {
@@ -69,8 +70,18 @@ export const sponsors = pgTable(
     // Su stand.
     lugarId: uuid('lugar_id').references(() => lugares.id),
     orden: integer('orden').notNull().default(0),
+    relacion: text('relacion').notNull().default('sponsor'),
+    etiqueta: text('etiqueta'),
   },
   (t) => [
+    check(
+      'sponsors_relacion',
+      sql`${t.relacion} in ('sponsor', 'financiador', 'coorganiza', 'aliado', 'apoyo', 'comunidad', 'medio', 'proveedor')`,
+    ),
+    check(
+      'sponsors_etiqueta',
+      sql`${t.etiqueta} is null or char_length(${t.etiqueta}) between 1 and 40`,
+    ),
     check('sponsors_enlace', sql`${t.enlace} is null or ${t.enlace} like 'https://%'`),
     index('sponsors_evento').on(t.eventoId, t.orden),
   ],

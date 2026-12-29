@@ -44,6 +44,10 @@ export const TABLAS_RECURSO = {
   fotos: 'envios_foto',
   // HU-M203: anular un reto cumplido (`/movimientos/:id/anular`).
   movimientos: 'movimientos',
+  // HU-M418: anular una conexión al revisar una alerta.
+  conexiones: 'conexiones',
+  // HU-M421.
+  personas: 'personas_evento',
 } as const;
 export type RecursoEvento = keyof typeof TABLAS_RECURSO;
 

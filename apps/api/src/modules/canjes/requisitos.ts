@@ -8,6 +8,7 @@ import {
   toRequisitoPremio,
   type RequisitoPremio,
 } from '@pasitos/dominio';
+import { RutasService } from '@pasitos/libro';
 
 /** Lo que hace falta de cada premio del canje (las columnas de `premios`). */
 export interface PremioConRequisito {
@@ -20,6 +21,7 @@ export interface PremioConRequisito {
 /** Revisa un premio: termina si la persona lo puede canjear, o lanza `RETO_REQUERIDO`. */
 export type CheckRequisito = (premio: PremioConRequisito) => Promise<void>;
 
+const rutas = new RutasService();
 const SIN_REQUISITO: CheckRequisito = async () => undefined;
 
 /**
@@ -28,12 +30,16 @@ const SIN_REQUISITO: CheckRequisito = async () => undefined;
  * que la persona cumplió (un movimiento `reto` sin anular, como las participaciones del reporte),
  * los retos del evento con su sponsor y los que pide cada premio. Va dentro de la transacción del
  * canje: se mira al momento de canjear.
+ *
+ * HU-M404: el nombre de un reto oculto que la persona no descubrió no sale en el mensaje, salvo
+ * para el equipo (`conOcultos`).
  */
 export async function loadCheckRequisito(
   tx: Tx,
   eventoId: string,
   asistenteId: string,
   premios: readonly PremioConRequisito[],
+  { conOcultos = false }: { conOcultos?: boolean } = {},
 ): Promise<CheckRequisito> {
   const conRequisito = premios.filter((p) => p.requisito !== 'ninguno');
   if (conRequisito.length === 0) return SIN_REQUISITO;
@@ -49,10 +55,20 @@ export async function loadCheckRequisito(
         sql`not exists (select 1 from movimientos x where x.anula_movimiento_id = ${movimientos.id})`,
       ),
     );
-  const delEvento = await tx
-    .select({ id: retos.id, nombre: retos.nombre, sponsorId: retos.sponsorId })
+  const filas = await tx
+    .select({
+      id: retos.id,
+      nombre: retos.nombre,
+      sponsorId: retos.sponsorId,
+      oculto: retos.oculto,
+    })
     .from(retos)
     .where(eq(retos.eventoId, eventoId));
+  const ocultos =
+    !conOcultos && filas.some((r) => r.oculto)
+      ? (await rutas.getVista(tx, eventoId, asistenteId)).ocultos
+      : new Set<string>();
+  const delEvento = filas.map((r) => ({ ...r, oculto: ocultos.has(r.id) }));
   const pedidos = await tx
     .select({ premioId: premioRetos.premioId, retoId: premioRetos.retoId })
     .from(premioRetos)

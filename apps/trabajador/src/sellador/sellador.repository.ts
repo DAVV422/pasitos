@@ -1,15 +1,21 @@
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
   bitacora,
   eventos,
+  fichasRetos,
   lotes,
   movimientosLote,
   outbox,
   pantallas,
+  reportes,
+  reportesSellados,
   retos,
   type Db,
   type Tx,
 } from '@pasitos/db';
+import { VERSION_REPORTE } from '@pasitos/dominio';
+import { buildReportesSellados, listHojasFicha, type ReportesParaSellar } from '@pasitos/libro';
+import type { HojaFicha } from '@pasitos/verificacion';
 import { uuidv7 } from 'uuidv7';
 
 export type FilaLote = typeof lotes.$inferSelect;
@@ -20,6 +26,10 @@ export interface MovimientoParaLote {
   readonly tipo: string;
   readonly puntos: number;
   readonly idAnonimo: Buffer;
+  /** HU-M418 §7: un movimiento de una conexión, o su anulación. */
+  readonly deConexion: boolean;
+  /** Un identificador de un solo uso: solo sirve para ese movimiento. */
+  readonly idUnico: Buffer;
   readonly retoNumero: number | null;
   readonly pantallaNumero: number | null;
   readonly qr: unknown;
@@ -85,6 +95,7 @@ export class SelladorRepository {
         evidenciaSha256: eventos.evidenciaSha256,
         tipo: eventos.tipo,
         enRedHasta: eventos.enRedHasta,
+        lotesPublicados: eventos.lotesPublicados,
       })
       .from(eventos)
       .where(eq(eventos.id, eventoId));
@@ -104,6 +115,87 @@ export class SelladorRepository {
       .update(eventos)
       .set({ contratoId, updatedAt: sql`now()` })
       .where(eq(eventos.id, eventoId));
+  }
+
+  listHojasFicha(eventoId: string): Promise<HojaFicha[]> {
+    return listHojasFicha(this.db, eventoId);
+  }
+
+  /** Los eventos abiertos que ya tienen contrato: sus retos pueden cambiar (T-M416). */
+  async listEventosAbiertos(): Promise<string[]> {
+    const filas = await this.db
+      .select({ id: eventos.id })
+      .from(eventos)
+      .where(
+        and(
+          sql`${eventos.contratoId} is not null`,
+          inArray(eventos.estado, ['publicado', 'en_curso', 'pausado']),
+        ),
+      )
+      .orderBy(asc(eventos.id));
+    return filas.map((f) => f.id);
+  }
+
+  async getUltimaFicha(eventoId: string): Promise<{ version: number; raiz: Buffer } | null> {
+    const [fila] = await this.db
+      .select({ version: fichasRetos.version, raiz: fichasRetos.raiz })
+      .from(fichasRetos)
+      .where(eq(fichasRetos.eventoId, eventoId))
+      .orderBy(desc(fichasRetos.version))
+      .limit(1);
+    return fila ?? null;
+  }
+
+  /** Repetirla no hace nada: la versión la cuenta el contrato. */
+  async insertFicha(fila: Omit<typeof fichasRetos.$inferInsert, 'id'>): Promise<void> {
+    await this.db
+      .insert(fichasRetos)
+      .values({ id: uuidv7(), ...fila })
+      .onConflictDoNothing({ target: [fichasRetos.eventoId, fichasRetos.version] });
+  }
+
+  buildReportesSellados(eventoId: string, ahora: Date): Promise<ReportesParaSellar> {
+    // Una sola foto de la base para todos los reportes.
+    return this.db.transaction((tx) => buildReportesSellados(tx, eventoId, ahora), {
+      isolationLevel: 'repeatable read',
+      accessMode: 'read only',
+    });
+  }
+
+  /**
+   * T-M417: guarda los reportes que se van a sellar. El del evento queda también como el que se muestra,
+   * para que el que se abre por primera vez sea el mismo.
+   */
+  async saveReportesSellados(
+    evento: { readonly id: string; readonly organizacionId: string },
+    { raiz, reportes: filas, datosEvento }: ReportesParaSellar,
+    ahora: Date,
+  ): Promise<void> {
+    const { id: eventoId, organizacionId } = evento;
+    await this.db.transaction(async (tx) => {
+      const mostrado = { version: VERSION_REPORTE, datos: datosEvento, generadoAt: ahora };
+      await tx
+        .insert(reportes)
+        .values({ id: uuidv7(), organizacionId, eventoId, ...mostrado })
+        .onConflictDoUpdate({ target: reportes.eventoId, set: { ...mostrado, updatedAt: ahora } });
+      // Si es un reintento con los mismos datos, ya están.
+      await tx
+        .insert(reportesSellados)
+        .values(
+          filas.map(({ sponsorId, datos, sal, prueba }) => ({
+            id: uuidv7(),
+            organizacionId,
+            eventoId,
+            sponsorId,
+            datos,
+            sal,
+            prueba,
+            raiz: Buffer.from(raiz, 'hex'),
+            createdAt: ahora,
+          })),
+        )
+        .onConflictDoNothing();
+    });
   }
 
   async setEvidenciaSha256(eventoId: string, sha256: string): Promise<void> {
@@ -136,6 +228,33 @@ export class SelladorRepository {
         });
       }
     });
+  }
+
+  /** Los eventos cerrados en Stellar, para publicar los lotes de los que cerraron antes (T-M412). */
+  listEventosSellados(): Promise<{ id: string; slug: string }[]> {
+    return this.db
+      .select({ id: eventos.id, slug: eventos.slug })
+      .from(eventos)
+      .where(and(eq(eventos.cierreEstado, 'listo'), sql`${eventos.contratoId} is not null`))
+      .orderBy(asc(eventos.id));
+  }
+
+  /**
+   * D60: con menos de 30 personas se publican solo los hashes. Se decide una vez y queda guardado:
+   * anular un check-in después no cambia lo publicado.
+   */
+  async decideLotesPublicados(eventoId: string, umbral: number): Promise<'completo' | 'hojas'> {
+    const filas = await this.db.execute<{ detalle: 'completo' | 'hojas' }>(sql`
+      update eventos e
+         set lotes_publicados = coalesce(e.lotes_publicados, case when (
+               select count(distinct c.asistente_id) from check_ins c
+                where c.evento_id = e.id and c.anulado_at is null) < ${umbral}
+             then 'hojas' else 'completo' end)
+       where e.id = ${eventoId}
+       returning lotes_publicados as detalle`);
+    const detalle = filas.rows[0]?.detalle;
+    if (!detalle) throw new Error(`Evento inexistente: ${eventoId}`);
+    return detalle;
   }
 
   /** Lotes confirmados del evento, en orden (verificación, HU-105 §3). */
@@ -234,6 +353,8 @@ export class SelladorRepository {
       tipo: string;
       puntos: number;
       id_anonimo: Buffer;
+      de_conexion: boolean;
+      id_unico: Buffer;
       reto_numero: number | null;
       pantalla_numero: number | null;
       qr: unknown;
@@ -244,9 +365,14 @@ export class SelladorRepository {
       created_at: Date | string;
     }>(sql`
       select m.id, m.tipo, m.puntos, a.id_anonimo, r.numero as reto_numero, p.numero as pantalla_numero,
-             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at
+             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at,
+             coalesce(ro.tipo, r.tipo) is not distinct from 'conexion' as de_conexion,
+             sha256(e.sal_anonima || convert_to('movimiento:' || m.id::text, 'UTF8')) as id_unico
         from movimientos m
         join asistentes a on a.id = m.asistente_id
+        join eventos e on e.id = m.evento_id
+        left join movimientos mo on mo.id = m.anula_movimiento_id
+        left join retos ro on ro.id = mo.reto_id
         left join retos r on r.id = m.reto_id
         left join pantallas p on p.id = m.pantalla_id
         left join movimientos_lote mla on mla.movimiento_id = m.anula_movimiento_id
@@ -260,6 +386,8 @@ export class SelladorRepository {
       tipo: f.tipo,
       puntos: f.puntos,
       idAnonimo: f.id_anonimo,
+      deConexion: f.de_conexion,
+      idUnico: f.id_unico,
       retoNumero: f.reto_numero,
       pantallaNumero: f.pantalla_numero,
       qr: f.qr,
@@ -328,6 +456,8 @@ export class SelladorRepository {
       tipo: string;
       puntos: number;
       id_anonimo: Buffer;
+      de_conexion: boolean;
+      id_unico: Buffer;
       reto_numero: number | null;
       pantalla_numero: number | null;
       qr: unknown;
@@ -338,10 +468,15 @@ export class SelladorRepository {
       created_at: Date | string;
     }>(sql`
       select m.id, ml.n, m.tipo, m.puntos, a.id_anonimo, r.numero as reto_numero, p.numero as pantalla_numero,
-             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at
+             m.qr, m.anula_movimiento_id, mla.n as anula_n, m.autor_id, m.motivo, m.created_at,
+             coalesce(ro.tipo, r.tipo) is not distinct from 'conexion' as de_conexion,
+             sha256(e.sal_anonima || convert_to('movimiento:' || m.id::text, 'UTF8')) as id_unico
         from movimientos_lote ml
         join movimientos m on m.id = ml.movimiento_id
         join asistentes a on a.id = m.asistente_id
+        join eventos e on e.id = m.evento_id
+        left join movimientos mo on mo.id = m.anula_movimiento_id
+        left join retos ro on ro.id = mo.reto_id
         left join retos r on r.id = m.reto_id
         left join pantallas p on p.id = m.pantalla_id
         left join movimientos_lote mla on mla.movimiento_id = m.anula_movimiento_id
@@ -353,6 +488,8 @@ export class SelladorRepository {
       tipo: f.tipo,
       puntos: f.puntos,
       idAnonimo: f.id_anonimo,
+      deConexion: f.de_conexion,
+      idUnico: f.id_unico,
       retoNumero: f.reto_numero,
       pantallaNumero: f.pantalla_numero,
       qr: f.qr,
@@ -389,12 +526,40 @@ export class SelladorRepository {
       .orderBy(asc(retos.numero));
   }
 
-  async markRetosRegistrados(eventoId: string, numeros: readonly number[]): Promise<void> {
-    if (numeros.length === 0) return;
-    await this.db
-      .update(retos)
-      .set({ registradoEnStellarAt: sql`now()` })
-      .where(and(eq(retos.eventoId, eventoId), inArray(retos.numero, [...numeros])));
+  /**
+   * Deja anotado el tope con el que está cada reto en la red (`[número, tope]`). Los que ya estaban
+   * anotados así no se tocan. Si el tope volvió a subir mientras tanto, sigue esperando (T-M402).
+   */
+  async markRetosRegistrados(
+    eventoId: string,
+    enRed: readonly (readonly [numero: number, tope: number])[],
+  ): Promise<void> {
+    if (enRed.length === 0) return;
+    await this.db.transaction(async (tx) => {
+      for (const [numero, tope] of enRed) {
+        const [cambiado] = await tx
+          .update(retos)
+          .set({
+            topeEnStellar: tope,
+            registradoEnStellarAt: sql`case when ${retos.topeTotal} <= ${tope} then now() end`,
+          })
+          .where(
+            and(
+              eq(retos.eventoId, eventoId),
+              eq(retos.numero, numero),
+              sql`(${retos.registradoEnStellarAt} is null or ${retos.topeEnStellar} is distinct from ${tope})`,
+            ),
+          )
+          .returning({ id: retos.id });
+        if (!cambiado) continue;
+        await tx.insert(outbox).values({
+          id: uuidv7(),
+          tipo: 'reto.registrado',
+          eventoId,
+          payload: { eventoId, retoId: cambiado.id },
+        });
+      }
+    });
   }
 
   listPantallasSinRegistrar(eventoId: string) {

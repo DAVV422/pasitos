@@ -166,7 +166,7 @@ export class EquipoService {
         throw errorCampo('email', 'Esa persona es la dueña de la organización: ya tiene acceso.');
       }
       if (datos.sponsorId && datos.rol !== 'financiador') {
-        throw errorCampo('sponsorId', 'Solo un financiador se limita a un sponsor.');
+        throw errorCampo('sponsorId', 'Solo un financiador se limita a una organización.');
       }
       const sponsor =
         datos.rol === 'financiador' && datos.sponsorId
@@ -272,7 +272,7 @@ export class EquipoService {
             : datos.topeRegistrosPuerta
           : null;
       if (rolNuevo !== 'financiador' && datos.sponsorId) {
-        throw errorCampo('sponsorId', 'Solo un financiador se limita a un sponsor.');
+        throw errorCampo('sponsorId', 'Solo un financiador se limita a una organización.');
       }
       const sponsorNuevo =
         rolNuevo === 'financiador'
@@ -471,7 +471,7 @@ export class EquipoService {
       .from(sponsors)
       .where(and(eq(sponsors.id, sponsorId), eq(sponsors.eventoId, eventoId)));
     if (!sponsor) {
-      throw errorCampo('sponsorId', 'Este sponsor no es de este evento.');
+      throw errorCampo('sponsorId', 'Esta organización no es de este evento.');
     }
     return sponsor;
   }

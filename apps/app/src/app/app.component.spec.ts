@@ -2,15 +2,20 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
-import type { EstadoApp } from './asistente-api.service';
+import type { EstadoApp, EventoApp } from './asistente-api.service';
 import { SinAccesoPage } from './avisos.pages';
 import { SesionAsistente } from './sesion-asistente';
 
 describe('AppComponent', () => {
+  const rutasCompletadas = signal<readonly { id: string; puntos: number | null }[]>([]);
   const sesion = {
+    closeRutaCompletada: () => rutasCompletadas.set([]),
+    rutasCompletadas,
+    solicitudes: signal<readonly { id: string; de: string }[]>([]),
     estado: signal<EstadoApp | null>(null),
     sinConexion: signal(false),
     actualizadoAt: signal<number | null>(null),
+    evento: signal<EventoApp | null>(null),
   };
 
   beforeEach(async () => {
@@ -50,5 +55,24 @@ describe('AppComponent', () => {
     expect(escanear?.getAttribute('aria-label')).toBe('Escanear no disponible: Necesitas conexión');
     // Apagado igual lleva a Escanear, que explica el motivo.
     expect(escanear?.getAttribute('href')).toBe('/escanear');
+  });
+
+  it('HU-M405: avisa que completó una ruta hasta que lo cierra', async () => {
+    sesion.sinConexion.set(false);
+    sesion.estado.set({
+      evento: { estado: 'en_curso', nombrePuntos: 'puntos' },
+    } as unknown as EstadoApp);
+    sesion.evento.set({ retos: [{ id: 'ruta', nombre: 'Ruta sponsor' }] } as unknown as EventoApp);
+    sesion.rutasCompletadas.set([{ id: 'ruta', puntos: 100 }]);
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const aviso = html.querySelector('[data-testid="ruta-completada"]');
+    expect(aviso?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '¡Completaste «Ruta sponsor»! +100 puntos.',
+    );
+    aviso?.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(html.querySelector('[data-testid="ruta-completada"]')).toBeNull();
   });
 });

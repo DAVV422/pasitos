@@ -2,7 +2,6 @@ import { getFranjasVista } from '@pasitos/dominio';
 import { conCambios, datosPilotoV1, datosPilotoV2 } from '@pasitos/dominio/testing';
 import {
   formatAjuste,
-  formatHashCorto,
   formatPorcentaje,
   getAtajosTramo,
   getBarrasForma,
@@ -76,13 +75,11 @@ describe('reglas de vista del reporte (T-M309)', () => {
     );
   });
 
-  it('formatos: porcentaje sin dividir por cero, signo del ajuste y huella corta', () => {
+  it('formatos: porcentaje sin dividir por cero y signo del ajuste', () => {
     expect(formatPorcentaje(1, 3)).toBe('33 %');
     expect(formatPorcentaje(1, 0)).toBe('0 %');
     expect(formatAjuste(1500)).toBe('+1.500');
     expect(formatAjuste(-20)).toBe('-20');
-    expect(formatHashCorto(null)).toBe('sin transacción');
-    expect(formatHashCorto('0123456789abcdef')).toBe('01234567…abcdef');
     expect(toBarras([{ nombre: 'Ana', total: 3 }], 'total')).toEqual([{ nombre: 'Ana', valor: 3 }]);
   });
 });

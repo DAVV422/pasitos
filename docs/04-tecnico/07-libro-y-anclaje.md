@@ -80,11 +80,27 @@ AL CIERRE
 
 ## 5. Cómo se verifica
 
-La página **Verificar este reporte** (y un script abierto que hace lo mismo) sigue estos pasos:
-1. Lee del contrato las huellas, los topes y las llaves públicas de las pantallas.
-2. Descarga los lotes públicos y **recalcula cada huella**. Tienen que coincidir con las de Stellar.
-3. Revisa la **firma de la pantalla** en cada movimiento con QR.
-4. Comprueba que **ningún ID anónimo repita un reto** más veces de las permitidas, y que **las sumas den los totales del reporte**.
+El botón **Comprobar en Stellar** del reporte (y el programa abierto [`pasitos-verificar`](../../tools/pasitos-verificar/README.md), que usa el mismo código, `libs/verificacion`) sigue estos pasos, sin la base de Pasitos:
+1. Lee el contrato: que esté cerrado y que su código sea uno de los publicados.
+2. Descarga los lotes públicos y **recalcula la raíz** de cada uno.
+3. Encadena las huellas desde la génesis hasta la **huella final** del contrato.
+4. Compara cada lote con lo que recibió **su transacción** en Stellar, según Horizon.
+5. Revisa la **firma de la pantalla** en cada movimiento con QR, con las llaves del contrato.
+6. Comprueba los topes, las **veces por persona** (salvo en los retos de conexión) y el check-in.
+7. Comprueba que **las sumas den los totales** del cierre y los del reporte más las anuladas.
+
+**Y dos pasos más**, si el evento cerró con el reporte sellado (HU-M431). Los eventos piloto no los tienen:
+
+8. **¿Estos retos eran de esta marca?** Cada reto (nombre, tipo, marca y lugar) es una hoja de la **ficha**, cuya raíz guarda el contrato desde que se publica. Si algo se corrigió, dice cuándo y cuántas participaciones tenía.
+9. **¿El reporte es el mismo del cierre?** El reporte público del evento y el de cada sponsor se guardan al cerrar en `reportes_sellados`, y su raíz va en `close`. Si después se volvió a armar, sale *corregido*, con lo que cambió.
+
+A cada quien se le entregan **solo sus hojas**, con una sal secreta y la prueba de que están en la raíz: no se deduce cuántas hay ni de quién son. No se sellan los logos, el plano ni las fotos con autorización, porque pueden cambiar. **Sellado prueba que no cambió, no que se contó bien.**
+
+Cada paso *coincide*, *no coincide*, *no se publica* o *no se pudo revisar*. En el 9 también puede salir *corregido*. Solo *no coincide* es una falla.
+
+**Los lotes se publican al cerrar** (T-M412), en `publicos/<organización>/<evento>/lotes/`. Los entrega el API a quien tiene el enlace del reporte, mientras se comparta y con `LOTES_PUBLICOS=si`. Los de eventos ya cerrados se escriben con `pnpm lotes:publicar`, que se puede repetir. Un lote que no da su raíz, o con un motivo de ajuste fuera de la lista, no se publica y avisa (`LOTE_NO_PUBLICABLE`).
+
+**La copia de Pasitos** (`evidencia-stellar.json`) se usa solo si la red ya no tiene el contrato. El resultado queda incompleto y lo dice: no es una comprobación independiente.
 
 **Prueba de inclusión:** el celular de cada asistente guarda una prueba corta (unos 10 hashes) de que su movimiento está en un lote sellado. Con ella, la app muestra *"Tu participación está en el reporte ✓"*.
 
@@ -93,6 +109,7 @@ La página **Verificar este reporte** (y un script abierto que hace lo mismo) si
 | Intento | Resultado |
 |---|---|
 | Editar o borrar un movimiento ya sellado | La huella deja de coincidir con la de Stellar: **se detecta** |
+| Cambiar el nombre o la marca de un reto, o cualquier número del reporte, después del cierre | Deja de coincidir con la ficha o con el reporte sellado: **se detecta** |
 | Agregar movimientos a un lote viejo | **No se puede:** el contrato solo acepta el lote siguiente |
 | Entregar más premios que el tope de un reto | **El contrato rechaza el lote** |
 | Inventar firmas de una pantalla | **Imposible sin la tablet:** su llave pública se registró antes del evento |
@@ -104,6 +121,12 @@ La página **Verificar este reporte** (y un script abierto que hace lo mismo) si
 
 - Los lotes no llevan nombres, correos, códigos de entrada ni direcciones IP.
 - El ID anónimo usa una **sal propia de cada evento**. La misma persona tiene un ID distinto en cada evento, así que no se la puede seguir entre eventos.
+- **Conexiones entre asistentes** (lotes de la versión 3, HU-M418). Dos personas ganan puntos a la vez: con su identificador de siempre y la misma hora se sabría quién se conectó con quién. En esos movimientos y en sus anulaciones:
+  - el identificador es **de un solo uso**: una huella del movimiento con la sal secreta del evento. No se repite ni coincide con otro de la misma persona;
+  - la hora se redondea al inicio del período de 5 minutos;
+  - van al final del lote.
+
+  A cambio, desde afuera no se puede comprobar que nadie pasó su meta en esos retos. Lo comprueba el libro, y el tope total, el contrato. Los lotes de las versiones 1 y 2 se rearman igual que antes.
 - En eventos de **menos de 30 personas** se publican solo los totales por reto y las huellas, sin el detalle de cada movimiento. Con tan poca gente, los horarios podrían identificar a alguien.
 
 ## 8. Qué tendrá que hacer el contrato

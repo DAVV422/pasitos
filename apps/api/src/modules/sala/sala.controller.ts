@@ -40,6 +40,12 @@ export class SalaController {
     return this.sala.getEstado(await this.conexion.beatRequest(request));
   }
 
+  /** HU-M403: los códigos para escribir de las próximas franjas. */
+  @Get('codigos')
+  async getCodigos(@Req() request: FastifyRequest) {
+    return this.sala.getCodigos(await this.conexion.beatRequest(request));
+  }
+
   @Post('qr-emitidos')
   @HttpCode(200)
   async recordEmitidos(@Req() request: FastifyRequest, @Body() cuerpo: unknown) {

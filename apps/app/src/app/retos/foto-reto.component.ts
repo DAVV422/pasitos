@@ -48,6 +48,31 @@ import { FotosService } from './fotos.service';
             Enviando… (sin conexión). La mandamos sola cuando vuelva la señal.
           </px-aviso>
         }
+        @case ('fuera_de_orden') {
+          <!-- T-M403 §6 -->
+          <div class="flex flex-col gap-3" role="alert" data-testid="fuera-de-orden">
+            <px-aviso variante="advertencia">{{ envio()?.error }}</px-aviso>
+            <button
+              type="button"
+              pxBoton
+              class="min-h-14 whitespace-normal"
+              (click)="fotos.followRuta(r.id)"
+            >
+              Seguir la ruta
+            </button>
+            <button
+              type="button"
+              pxBoton="secundario"
+              class="min-h-14 whitespace-normal"
+              (click)="fotos.acceptFueraDeOrden(r.id)"
+            >
+              Mandar la foto y perder la ruta
+            </button>
+            <p class="text-muted text-secundario">
+              Si sigues la ruta, la foto no se manda y no gastas un intento.
+            </p>
+          </div>
+        }
         @case ('en_revision') {
           <p class="flex items-center gap-2 font-semibold" role="status">
             <px-icono nombre="clock" [tamano]="18" />En revisión
@@ -102,7 +127,7 @@ import { FotosService } from './fotos.service';
                 <button
                   type="button"
                   pxBoton
-                  [disabled]="r.autorizacionUso === 'requerida' && !autoriza()"
+                  [deshabilitado]="r.autorizacionUso === 'requerida' && !autoriza()"
                   (click)="send()"
                 >
                   Enviar
@@ -157,7 +182,7 @@ export class FotoRetoComponent {
   readonly reto = input.required<RetoVista>();
   readonly accion = input(true);
 
-  private readonly fotos = inject(FotosService);
+  protected readonly fotos = inject(FotosService);
   private readonly sesion = inject(SesionAsistente);
   protected readonly vista = signal<{
     url: string;

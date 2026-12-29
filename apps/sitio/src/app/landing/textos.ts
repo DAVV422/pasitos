@@ -69,9 +69,9 @@ export const TEXTOS_LANDING = {
     ],
   },
   verificable: {
-    titulo: 'Números que nadie puede inflar',
+    titulo: 'Números que nadie puede cambiar sin que se note',
     texto:
-      'Cada participación queda sellada en Stellar, una red pública que nadie controla ni puede modificar. Por eso cualquiera puede comprobar, con un botón, que el reporte del evento es el mismo que se registró en el momento.',
+      'Durante el evento, Pasitos sella cada pocos minutos lo que va pasando en Stellar, una red pública que no controlamos. Si alguien cambiara un número después, ya no coincidiría con el sello. Compruébalo con un botón desde tu reporte.',
     nota: 'Durante la beta usamos la red de pruebas de Stellar.',
   },
   preguntas: {

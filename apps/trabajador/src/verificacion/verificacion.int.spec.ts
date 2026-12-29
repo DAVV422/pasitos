@@ -2,10 +2,30 @@ import { readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
-import { eventos, lotes, movimientos, movimientosLote, withOrganizacion } from '@pasitos/db';
+import {
+  asistentes,
+  eventos,
+  lotes,
+  movimientos,
+  movimientosLote,
+  pantallas,
+  retos,
+  withOrganizacion,
+} from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
-import { encodeUtf8, sha256, toHex } from '@pasitos/firmas';
+import {
+  buildQrReto,
+  encodeUtf8,
+  parseQrReto,
+  sha256,
+  toHex,
+  verifyQrReto,
+  type DatosQrReto,
+} from '@pasitos/firmas';
+import { LibroService } from '@pasitos/libro';
+import { uuidv7 } from 'uuidv7';
 import { parseEvidencia } from '../evidencia/evidencia';
+import { buildContenidoLote } from '../sellador/contenido-lote';
 import { addMovimientos, createEntorno, createEventoConContrato } from '../pruebas/entorno';
 import {
   formatVerificacion,
@@ -106,7 +126,7 @@ describe('intervalo, evidencia y verificación', () => {
       version: 1,
       red: 'local',
       contrato: contratoId,
-      versionContrato: 1,
+      versionContrato: 2,
     });
     expect(evidencia.incompleta).toBeUndefined();
     const operaciones = evidencia.transacciones.map((t) => t.operacion);
@@ -194,6 +214,145 @@ describe('intervalo, evidencia y verificación', () => {
     );
     expect(contraEvidencia.coincide).toBe(true);
     expect(contraEvidencia.fuente).toBe('evidencia');
+  });
+
+  describe('T-M401: el QR firmado en los lotes', () => {
+    /** Una pantalla con su llave y un reto nuevo, para reclamar como lo hace el API. */
+    async function createPantallaConReto(eventoId: string) {
+      const [evento] = await base.sistema.db.select().from(eventos).where(eq(eventos.id, eventoId));
+      const organizacionId = evento?.organizacionId ?? '';
+      const llaves = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+        'sign',
+        'verify',
+      ]);
+      const [pantalla] = await base.sistema.db
+        .insert(pantallas)
+        .values({
+          id: uuidv7(),
+          organizacionId,
+          eventoId,
+          nombre: 'Pantalla con QR',
+          llavePublica: Buffer.from(await crypto.subtle.exportKey('raw', llaves.publicKey)),
+        })
+        .returning();
+      const [reto] = await base.sistema.db
+        .insert(retos)
+        .values({
+          id: uuidv7(),
+          organizacionId,
+          eventoId,
+          nombre: 'Reto con QR firmado',
+          puntos: 10,
+          topeTotal: 100,
+        })
+        .returning();
+      if (!pantalla || !reto) throw new Error('No se creó la pantalla o el reto');
+      return { organizacionId, llaves, pantalla, reto };
+    }
+
+    /** Lo que deja `ReclamosService` en el libro. */
+    async function claim(
+      eventoId: string,
+      datos: Awaited<ReturnType<typeof createPantallaConReto>>,
+      asistente: number,
+      qr: { f: number } | { u: string },
+    ): Promise<void> {
+      const { organizacionId, llaves, pantalla, reto } = datos;
+      const leido = parseQrReto(
+        await buildQrReto(llaves.privateKey, { p: pantalla.numero, r: reto.numero, e: 3, ...qr }),
+      );
+      const [persona] = await base.sistema.db
+        .select({ id: asistentes.id })
+        .from(asistentes)
+        .where(eq(asistentes.eventoId, eventoId))
+        .orderBy(asistentes.id)
+        .offset(asistente)
+        .limit(1);
+      await withOrganizacion(base.sistema.db, organizacionId, (tx) =>
+        new LibroService().addMovimiento(tx, {
+          eventoId,
+          asistenteId: persona?.id ?? '',
+          tipo: 'reto',
+          origen: 'asistente',
+          retoId: reto.id,
+          pantallaId: pantalla.id,
+          qr: { e: 3, ...qr, firma: leido?.firma ?? '' },
+        }),
+      );
+    }
+
+    it('publica el QR por tiempo y el de un solo uso, y su firma se comprueba con la llave', async () => {
+      const entorno = createEntorno(base, { archivosDir });
+      const { eventoId } = await createEventoConContrato(base, entorno.contrato);
+      const datos = await createPantallaConReto(eventoId);
+      await entorno.contrato.syncRetos(eventoId);
+      await claim(eventoId, datos, 0, { f: 59_000_000 });
+      await claim(eventoId, datos, 1, { u: 'AbCdEfGhIjKlMnOpQrStUv' });
+      expect(await entorno.sellador.processEvento(eventoId, { forzar: true })).toBe('al_dia');
+
+      const { repositorio } = entorno;
+      const [lote] = await repositorio.listLotesConfirmados(eventoId);
+      expect(lote?.versionContenido).toBe(3);
+      const { publicos } = await repositorio.transaction(async (tx) =>
+        buildContenidoLote({
+          eventoIdHash: new Uint8Array(32),
+          numero: 1,
+          huellaAnterior: new Uint8Array(32),
+          movimientos: await repositorio.listMovimientosDeLote(tx, lote?.id ?? ''),
+          autores: new Map(),
+          version: lote?.versionContenido ?? 0,
+        }),
+      );
+      const conQr = publicos.filter((m) => m.qr);
+      expect(conQr).toHaveLength(2);
+      expect(conQr[0]?.qr).toMatchObject({ e: 3, f: 59_000_000 });
+      expect(conQr[1]?.qr).toMatchObject({ e: 3, u: 'AbCdEfGhIjKlMnOpQrStUv' });
+      // Solo con lo publicado: la pantalla, el reto y el QR.
+      for (const publico of conQr) {
+        const { firma, ...qr } = publico.qr ?? { firma: '', e: 0, f: 0 };
+        const firmados = { p: publico.pantalla, r: publico.reto, ...qr } as DatosQrReto;
+        const texto = await buildQrReto(datos.llaves.privateKey, firmados);
+        const leido = parseQrReto(texto);
+        if (!leido) throw new Error('El QR publicado no se puede leer');
+        expect(await verifyQrReto(datos.llaves.publicKey, { ...leido, firma })).toBe(true);
+      }
+      // Los que no salen de un QR se publican como siempre, sin el campo.
+      expect(publicos.filter((m) => m.tipo === 'checkin').every((m) => !('qr' in m))).toBe(true);
+    });
+
+    it('un evento con lotes de las dos versiones se verifica completo', async () => {
+      const entorno = createEntorno(base, { archivosDir });
+      const { eventoId, contratoId } = await createEventoConContrato(base, entorno.contrato);
+      const datos = await createPantallaConReto(eventoId);
+      await entorno.contrato.syncRetos(eventoId);
+      await claim(eventoId, datos, 0, { f: 59_000_000 });
+      // Un lote como los de antes: con la versión 1, el QR no está en la raíz.
+      const armado = await entorno.sellador.armLote(eventoId);
+      await entorno.repositorio.updateLote(armado?.lote.id ?? '', {
+        versionContenido: 1,
+        estado: 'rechazado',
+      });
+      await entorno.sellador.rearmLote(eventoId, 1, 'Lote de la versión 1 para la prueba');
+      const [viejo] = await entorno.repositorio.listLotesPendientes(eventoId);
+      expect(viejo?.raiz.equals(armado?.lote.raiz ?? Buffer.alloc(0))).toBe(false);
+
+      await claim(eventoId, datos, 1, { f: 59_000_001 });
+      entorno.reloj.adelantar(6 * 60_000);
+      expect(await entorno.sellador.processEvento(eventoId, { forzar: true })).toBe('al_dia');
+      const confirmados = await entorno.repositorio.listLotesConfirmados(eventoId);
+      expect(confirmados.map((l) => l.versionContenido)).toEqual([1, 3]);
+
+      const resultado = await new VerificacionService(entorno.repositorio).verifyEvento(
+        eventoId,
+        await readEstadoDeRed(
+          entorno.stellar,
+          contratoId,
+          await entorno.repositorio.listNumerosRetosRegistrados(eventoId),
+        ),
+      );
+      expect(resultado.problemas).toEqual([]);
+      expect(resultado.coincide).toBe(true);
+    });
   });
 
   it('V10: un movimiento alterado después de anclar hace fallar su lote y los siguientes', async () => {

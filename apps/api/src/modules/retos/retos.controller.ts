@@ -9,7 +9,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { esquemaReto, type DatosReto } from '@pasitos/dominio/esquemas';
+import { esquemaCrearReto, esquemaReto, type DatosReto } from '@pasitos/dominio/esquemas';
 import {
   AlcanceSponsor,
   Contexto,
@@ -42,7 +42,7 @@ export class RetosController {
   @Permiso('contenido.update')
   @AccionBitacoraDe('reto.create')
   create(@Contexto() contexto: ContextoEvento, @Body() cuerpo: unknown) {
-    return this.retos.create(contexto, esquemaReto.parse(cuerpo));
+    return this.retos.create(contexto, esquemaCrearReto.parse(cuerpo));
   }
 
   @Patch('retos/:id')
@@ -63,6 +63,14 @@ export class RetosController {
   @HttpCode(200)
   delete(@Contexto() contexto: ContextoEvento, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.retos.delete(contexto, id);
+  }
+
+  /** HU-M406 §1: cuántas personas van por cada sello de una ruta. */
+  @Get('retos/:id/progreso')
+  @Permiso('reporte.read', { recurso: 'retos' })
+  @AlcanceSponsor('permitido')
+  getProgreso(@Contexto() contexto: ContextoEvento, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.retos.getProgreso(contexto, id);
   }
 
   @Post('retos/:id/desactivar')

@@ -26,18 +26,18 @@ const SIN_SPONSOR = 'sin';
     @if (sponsors().length > 0 && premios().length > 0) {
       <div class="mb-4 flex flex-wrap gap-2">
         <select
-          aria-label="Sponsor"
+          aria-label="Organización"
           data-testid="filtro-sponsor"
           (change)="filtroSponsor.set(valorDe($event))"
         >
-          <option value="">Todos los sponsors</option>
+          <option value="">Todas las organizaciones</option>
           @for (s of sponsors(); track s.id) {
             <option [value]="s.id" [selected]="filtroSponsor() === s.id">
               {{ s['nombre'] }}
             </option>
           }
           <option [value]="sinSponsor" [selected]="filtroSponsor() === sinSponsor">
-            Sin sponsor
+            Sin organización
           </option>
         </select>
       </div>
@@ -153,8 +153,8 @@ const SIN_SPONSOR = 'sin';
         </article>
       } @empty {
         @if (premios().length > 0) {
-          <px-estado class="col-span-full" tipo="vacio" titulo="Ningún premio con ese sponsor"
-            >Elige otro sponsor o «Todos los sponsors».</px-estado
+          <px-estado class="col-span-full" tipo="vacio" titulo="Ningún premio con esa organización"
+            >Elige otra o «Todas las organizaciones».</px-estado
           >
         } @else {
           <px-estado class="col-span-full" tipo="vacio" titulo="Todavía no hay premios"

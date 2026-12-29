@@ -11,7 +11,7 @@ export interface FilaDetallePdf {
 }
 
 export interface SeccionDetallePdf {
-  readonly clave: 'retos' | 'sponsors' | 'premios' | 'lugares';
+  readonly clave: 'retos' | 'sponsors' | 'premios' | 'lugares' | 'cuestionarios';
   readonly titulo: string;
   readonly filas: readonly FilaDetallePdf[];
 }
@@ -331,6 +331,7 @@ export function buildPagina(
   const ordenDetalle: readonly SeccionDetallePdf['clave'][] = [
     'retos',
     'sponsors',
+    'cuestionarios',
     'premios',
     'lugares',
   ];

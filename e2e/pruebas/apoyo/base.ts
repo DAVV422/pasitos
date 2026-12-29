@@ -712,3 +712,117 @@ export function seedEventoConPantalla(
     return { eventoId, token, retos: [...retos] };
   });
 }
+
+/** Una persona invitada y presente en ese evento. Devuelve el token de su enlace. */
+export function seedInvitado(eventoId: string): Promise<string> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ organizacion_id: string }>(
+      'select organizacion_id from eventos where id = $1',
+      [eventoId],
+    );
+    const organizacionId = rows[0]?.organizacion_id;
+    if (!organizacionId) throw new Error('El evento no existe');
+    const asistenteId = uuidv7();
+    await cliente.query(
+      `insert into asistentes (id, organizacion_id, evento_id, codigo_asistente, nombre, estado)
+       values ($1, $2, $3, 'A-0001', 'Valeria Quispe', 'presente')`,
+      [asistenteId, organizacionId, eventoId],
+    );
+    const token = randomBytes(32).toString('base64url');
+    await cliente.query(
+      `insert into invitaciones (id, organizacion_id, evento_id, asistente_id, token_hash,
+                                 token_cifrado, estado)
+       values ($1, $2, $3, $4, $5, $6, 'enviada')`,
+      [
+        uuidv7(),
+        organizacionId,
+        eventoId,
+        asistenteId,
+        createHash('sha256').update(token, 'utf8').digest(),
+        Buffer.from('cifrado-de-prueba'),
+      ],
+    );
+    return token;
+  });
+}
+
+/** Cambia el modo del QR de un reto de la prueba (HU-M401 y HU-M403). */
+export function updateRetoPrueba(
+  eventoId: string,
+  nombre: string,
+  datos: { modo: 'por_tiempo' | 'bajo_demanda'; codigoCorto?: boolean },
+): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      'update retos set modo_qr = $3, codigo_corto = $4 where evento_id = $1 and nombre = $2',
+      [eventoId, nombre, datos.modo, datos.codigoCorto ?? false],
+    );
+  });
+}
+
+/**
+ * Convierte un reto del evento en una trivia de tres preguntas *Sí o no* (la correcta es *Sí*) con
+ * candado: hay que escanear el QR del lugar (T-M405 y HU-M408). Devuelve su id.
+ */
+export function setTriviaPrueba(eventoId: string, nombre: string): Promise<string> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ id: string }>(
+      `update retos set tipo = 'cuestionario', variante_cuestionario = 'evaluado', candado_qr = true,
+                        minutos_para_responder = 10, tiempo_limite_segundos = 60,
+                        minimo_correctas = 2, intentos_max = 3, version_cuestionario = 1
+        where evento_id = $1 and nombre = $2 returning id`,
+      [eventoId, nombre],
+    );
+    const retoId = rows[0]?.id;
+    if (!retoId) throw new Error('No está el reto de prueba');
+    for (const orden of [1, 2, 3]) {
+      const preguntaId = uuidv7();
+      await cliente.query(
+        `insert into reto_preguntas (id, organizacion_id, reto_id, orden, texto, tipo)
+         select $1, organizacion_id, id, $3, $4, 'si_no' from retos where id = $2`,
+        [preguntaId, retoId, orden, `¿Es verdad lo número ${String(orden)}?`],
+      );
+      for (const [i, texto] of ['Sí', 'No'].entries()) {
+        await cliente.query(
+          `insert into reto_opciones (id, organizacion_id, pregunta_id, orden, texto, es_correcta)
+           select $1, organizacion_id, id, $3, $4, $5 from reto_preguntas where id = $2`,
+          [uuidv7(), preguntaId, i + 1, texto, texto === 'Sí'],
+        );
+      }
+    }
+    return retoId;
+  });
+}
+
+/** Una ruta en orden con esos retos del evento (T-M403). Devuelve su id. */
+export function seedRuta(
+  eventoId: string,
+  nombre: string,
+  retos: readonly string[],
+): Promise<string> {
+  return withCliente(async (cliente) => {
+    const rutaId = uuidv7();
+    await cliente.query(
+      `insert into retos (id, organizacion_id, evento_id, numero, nombre, tipo, puntos, tope_total,
+                          regla_ruta, en_orden)
+       select $1, organizacion_id, id, 50, $3, 'ruta', 100, 100, 'seleccion', true
+         from eventos where id = $2`,
+      [rutaId, eventoId, nombre],
+    );
+    await cliente.query(
+      `insert into ruta_retos (organizacion_id, ruta_id, reto_id, orden)
+       select r.organizacion_id, $1, r.id, array_position($3::text[], r.nombre::text)
+         from retos r where r.evento_id = $2 and r.nombre = any($3::text[])`,
+      [rutaId, eventoId, retos],
+    );
+    return rutaId;
+  });
+}
+
+/** Acredita una vez las rutas completadas, como el trabajador (que en estas pruebas no corre). */
+export function processRutas(): void {
+  execSync(
+    'npx tsx --env-file=../.env --tsconfig ../tsconfig.base.json ../apps/trabajador/src/cli/evaluar-rutas.ts',
+    { cwd: resolve(__dirname, '../..'), stdio: 'pipe' },
+  );
+}

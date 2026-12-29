@@ -11,6 +11,7 @@ import type { Reloj } from '../comun/reloj';
 import { ContratoService } from '../contrato/contrato.service';
 import { CostoRedService } from '../costo/costo-red.service';
 import { EvidenciaService } from '../evidencia/evidencia.service';
+import { LotesPublicosService } from '../evidencia/lotes-publicos.service';
 import { SelladorRepository } from '../sellador/sellador.repository';
 import { SelladorService } from '../sellador/sellador.service';
 
@@ -66,10 +67,12 @@ export function createEntorno(base: BaseDePrueba, opciones: OpcionesEntorno = {}
       comisionMaxStroops,
     });
   const sellador = crearSellador();
+  const archivosDir = opciones.archivosDir ?? join(tmpdir(), 'pasitos-archivos-prueba');
   const evidencia = new EvidenciaService(repositorio, stellar, transacciones, reloj, {
-    archivosDir: opciones.archivosDir ?? join(tmpdir(), 'pasitos-archivos-prueba'),
+    archivosDir,
     wasmHash: 'ab'.repeat(32),
   });
+  const lotesPublicos = new LotesPublicosService(repositorio, alertas, archivosDir);
   const contrato = new ContratoService(
     repositorio,
     stellar,
@@ -83,6 +86,7 @@ export function createEntorno(base: BaseDePrueba, opciones: OpcionesEntorno = {}
       comisionMaxPreparacionStroops: opciones.comisionMaxPreparacionStroops ?? 10_000_000n,
     },
     evidencia,
+    lotesPublicos,
   );
   const costo = new CostoRedService(transacciones, stellar, alertas, reloj, {
     presupuestoMensualStroops: opciones.presupuestoMensualStroops,
@@ -98,6 +102,7 @@ export function createEntorno(base: BaseDePrueba, opciones: OpcionesEntorno = {}
     contrato,
     costo,
     evidencia,
+    lotesPublicos,
     crearSellador,
   };
 }

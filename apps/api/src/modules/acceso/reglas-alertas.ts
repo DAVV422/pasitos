@@ -1,8 +1,9 @@
-import { and, asc, count, eq, gte, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, count, eq, gte, isNotNull, ne, notIlike } from 'drizzle-orm';
 import {
   asistentes,
   dispositivos,
   escaneos,
+  intentosCuestionario,
   pantallas,
   registrosTecnicos,
   vinculaciones,
@@ -11,6 +12,7 @@ import {
 } from '@pasitos/db';
 import {
   getVentana,
+  isA13,
   isA3,
   isA4,
   isA5,
@@ -232,6 +234,55 @@ export async function checkA9(
     dispositivoId: datos.dispositivoId,
     datos: { qrRegistroId: datos.qrRegistroId, cuentas },
     clave: `A9:${datos.qrRegistroId}:${getVentana(datos.ahora, UMBRALES_ALERTAS.a9VentanaMs)}`,
+  });
+}
+
+/**
+ * A13 (HU-M407 §5): más de 5 personas con la misma huella aciertan la palabra clave en los primeros
+ * 10 s desde que se abrió. Los iPhone no cuentan: el navegador no dice el modelo y comparten la
+ * huella. Una por apertura; en `datos`, cuántas, nunca la huella ni la palabra.
+ */
+export async function checkA13(
+  tx: Tx,
+  datos: {
+    organizacionId: string;
+    eventoId: string;
+    asistenteId: string;
+    dispositivoId: string;
+    retoId: string;
+    /** Desde cuándo se puede escribir la palabra. */
+    desde: Date | null;
+    ahora: Date;
+  },
+): Promise<void> {
+  const { desde } = datos;
+  if (!desde || datos.ahora.getTime() - desde.getTime() > UMBRALES_ALERTAS.a13VentanaMs) return;
+  const [celular] = await tx
+    .select({ huella: dispositivos.huella, modelo: dispositivos.modelo })
+    .from(dispositivos)
+    .where(eq(dispositivos.id, datos.dispositivoId));
+  if (!celular?.huella || /iphone|ipad/i.test(celular.modelo)) return;
+  const filas = await tx
+    .selectDistinct({ id: intentosCuestionario.asistenteId })
+    .from(intentosCuestionario)
+    .innerJoin(dispositivos, eq(dispositivos.id, intentosCuestionario.dispositivoId))
+    .where(
+      and(
+        eq(intentosCuestionario.retoId, datos.retoId),
+        eq(intentosCuestionario.aprobado, true),
+        gte(intentosCuestionario.enviadoAt, desde),
+        eq(dispositivos.huella, celular.huella),
+        notIlike(dispositivos.modelo, '%iphone%'),
+      ),
+    );
+  if (!isA13(filas.length)) return;
+  await raiseAlerta(tx, datos.organizacionId, {
+    eventoId: datos.eventoId,
+    tipo: 'A13',
+    asistenteId: datos.asistenteId,
+    dispositivoId: datos.dispositivoId,
+    datos: { retoId: datos.retoId, personas: filas.length },
+    clave: `A13:${datos.retoId}:${String(desde.getTime())}`,
   });
 }
 

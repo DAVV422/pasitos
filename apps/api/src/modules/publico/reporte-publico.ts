@@ -4,6 +4,7 @@ import {
   toReportePublico,
   toReporteSponsorPublico,
   type DatosReporte,
+  type DatosSponsor,
   type Reporte,
   type ReporteSponsor,
 } from '@pasitos/dominio';
@@ -23,6 +24,19 @@ export async function getReportePublico(
   token: string,
   red: 'local' | 'testnet',
 ): Promise<Reporte | null> {
+  const fila = await findReporteCompartido(sistema, token);
+  if (!fila) return null;
+  return {
+    datos: toReportePublico(fila.datos),
+    stellar: await getStellarReporte(sistema, fila.eventoId, red),
+  };
+}
+
+/** De qué evento es el enlace, si todavía se comparte. */
+export async function findReporteCompartido(
+  sistema: Db,
+  token: string,
+): Promise<{ eventoId: string; datos: DatosReporte } | null> {
   if (!FORMATO_TOKEN_REPORTE.test(token)) return null;
   const [fila] = await sistema
     .select({ eventoId: reportes.eventoId, datos: reportes.datos })
@@ -35,11 +49,7 @@ export async function getReportePublico(
         ne(eventos.tipo, 'demo'),
       ),
     );
-  if (!fila) return null;
-  return {
-    datos: toReportePublico(fila.datos as DatosReporte),
-    stellar: await getStellarReporte(sistema, fila.eventoId, red),
-  };
+  return fila ? { eventoId: fila.eventoId, datos: fila.datos as DatosReporte } : null;
 }
 
 /** El camino del reporte público de un evento (`/reporte/<token>`), si se comparte. */
@@ -64,6 +74,27 @@ export async function getReporteSponsorPublico(
   token: string,
   red: 'local' | 'testnet',
 ): Promise<ReporteSponsor | null> {
+  const fila = await findReporteSponsorCompartido(sistema, token);
+  if (!fila) return null;
+  const datosSponsor = await loadDatosSponsor(sistema, fila);
+  if (!datosSponsor) return null;
+
+  return {
+    datos: toReporteSponsorPublico(datosSponsor),
+    stellar: await getStellarReporte(
+      sistema,
+      fila.eventoId,
+      red,
+      datosSponsor.porReto.map((r) => r.numero),
+    ),
+  };
+}
+
+/** De qué evento y de qué sponsor es el enlace, si todavía se comparte. */
+export async function findReporteSponsorCompartido(
+  sistema: Db,
+  token: string,
+): Promise<{ eventoId: string; sponsorId: string } | null> {
   if (!FORMATO_TOKEN_REPORTE.test(token)) return null;
   const [fila] = await sistema
     .select({
@@ -80,8 +111,13 @@ export async function getReporteSponsorPublico(
         ne(eventos.tipo, 'demo'),
       ),
     );
-  if (!fila) return null;
+  return fila ?? null;
+}
 
+export async function loadDatosSponsor(
+  sistema: Db,
+  fila: { readonly eventoId: string; readonly sponsorId: string },
+): Promise<DatosSponsor | null> {
   const [reporteEvento] = await sistema
     .select({ datos: reportes.datos })
     .from(reportes)
@@ -91,11 +127,5 @@ export async function getReporteSponsorPublico(
     (await buildDatosReporte(sistema, fila.eventoId, null));
   if (!datosEvento) return null;
 
-  const datosSponsor = await buildDatosSponsor(sistema, fila.eventoId, fila.sponsorId, datosEvento);
-  if (!datosSponsor) return null;
-
-  return {
-    datos: toReporteSponsorPublico(datosSponsor),
-    stellar: await getStellarReporte(sistema, fila.eventoId, red),
-  };
+  return buildDatosSponsor(sistema, fila.eventoId, fila.sponsorId, datosEvento);
 }

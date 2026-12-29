@@ -1,21 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import type { AccionPantalla } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
-export type AccionPantalla = 'generar_otro' | 'pausar' | 'reanudar' | 'cambiar_reto';
+export type { AccionPantalla };
 
 export interface PantallaEnVivo {
   readonly id: string;
   readonly numero: number;
   readonly nombre: string;
-  readonly estado: 'activa' | 'pausada' | 'agotado' | 'espera' | 'evento_no_activo';
+  readonly estado:
+    'activa' | 'pausada' | 'agotado' | 'preparando' | 'por_abrir' | 'espera' | 'evento_no_activo';
   readonly conectada: boolean;
   readonly reto: {
     readonly id: string;
     readonly nombre: string;
     readonly entregados: number;
     readonly tope: number;
+    readonly modo: string;
   } | null;
+  /** HU-M401: hasta cuándo vale el QR que mostró el operador. */
+  readonly demandaVenceAt: string | null;
   readonly fijado: boolean;
   readonly opciones: readonly RetoDeLugar[];
   /** HU-M208: para agrupar por lugar (en el orden del mapa). */
@@ -35,8 +40,19 @@ export interface RetoDeLugar {
   readonly agotado: boolean;
 }
 
+export interface ClaveDeSala {
+  readonly id: string;
+  readonly nombre: string;
+  readonly lugarId: string | null;
+  /** Si además muestra un QR, que aparece al abrirla. */
+  readonly conQr: boolean;
+  readonly abiertaHasta: string | null;
+}
+
 /** `GET …/mis-pantallas`: las pantallas y los retos en horario de cada lugar. */
 export interface MisPantallas {
+  /** HU-M407 §3: las palabras clave que abre el operador, en los lugares de sus pantallas. */
+  readonly claves?: readonly ClaveDeSala[];
   readonly items: readonly PantallaEnVivo[];
   readonly retosPorLugar: Readonly<Record<string, readonly RetoDeLugar[]>>;
 }
@@ -52,6 +68,8 @@ export interface HistorialPantalla {
     readonly invalidadoPor: string | null;
   }[];
   readonly aceptados: number;
+  /** HU-M403: de los aceptados, cuántos escribieron el código. */
+  readonly conCodigo: number;
   readonly rechazos: readonly { readonly resultado: string; readonly total: number }[];
 }
 
@@ -61,10 +79,10 @@ export class PantallasControlApi {
   private readonly http = inject(HttpClient);
 
   async list(eventoId: string): Promise<MisPantallas> {
-    const { items, retosPorLugar } = await firstValueFrom(
+    const { items, retosPorLugar, claves } = await firstValueFrom(
       this.http.get<MisPantallas>(`/api/v1/eventos/${eventoId}/mis-pantallas`),
     );
-    return { items, retosPorLugar: retosPorLugar ?? {} };
+    return { items, retosPorLugar: retosPorLugar ?? {}, claves: claves ?? [] };
   }
 
   /** HU-M207: cerrar una pestaña (la desconecta; se oculta). */

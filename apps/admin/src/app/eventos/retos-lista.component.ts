@@ -1,10 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { getTextoTopeAlcanzado, TEXTOS_LISTA_SORTEO } from '@pasitos/dominio';
+import {
+  getFichaReto,
+  getTextoTopeAlcanzado,
+  NOMBRES_VARIANTE,
+  TEXTOS_LISTA_SORTEO,
+} from '@pasitos/dominio';
 import { MenuAccionesComponent, valorDe } from '@pasitos/panel';
 import { AvisoComponent, ChipComponent, EstadoComponent, TarjetaComponent } from '@pasitos/ui';
 import type { RetoPanel } from './eventos-api.service';
-import { toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
+import { describeRutaPanel, isConQr, toSponsorsPorNombre, type ContextoRetos } from './retos-vista';
 
 /** El valor del filtro para los retos sin sponsor (los ids son uuid: no choca). */
 const SIN_SPONSOR = 'sin';
@@ -27,8 +32,8 @@ const SIN_SPONSOR = 'sin';
       <px-aviso variante="advertencia" data-testid="aviso-sin-sponsor">
         {{
           sinAsignar().length === 1
-            ? '1 reto nombra a un sponsor y no lo tiene asignado.'
-            : sinAsignar().length + ' retos nombran a un sponsor y no lo tienen asignado.'
+            ? '1 reto nombra a una organización y no la tiene asignada.'
+            : sinAsignar().length + ' retos nombran a una organización y no la tienen asignada.'
         }}
         <button type="button" class="underline" (click)="revisarSponsors.emit()">Revisar</button>
       </px-aviso>
@@ -36,18 +41,18 @@ const SIN_SPONSOR = 'sin';
     @if (sponsors().length > 0 && retos().length > 0) {
       <div class="flex flex-wrap gap-2">
         <select
-          aria-label="Sponsor"
+          aria-label="Organización"
           data-testid="filtro-sponsor"
           (change)="filtroSponsor.set(valorDe($event))"
         >
-          <option value="">Todos los sponsors</option>
+          <option value="">Todas las organizaciones</option>
           @for (s of sponsors(); track s.id) {
             <option [value]="s.id" [selected]="filtroSponsor() === s.id">
               {{ s['nombre'] }}
             </option>
           }
           <option [value]="sinSponsor" [selected]="filtroSponsor() === sinSponsor">
-            Sin sponsor
+            Sin organización
           </option>
         </select>
       </div>
@@ -68,25 +73,37 @@ const SIN_SPONSOR = 'sin';
                 }}</span>
               }
               <span class="text-muted block text-secundario">
-                {{
-                  reto.tipo === 'qr'
-                    ? (reto.lugar?.nombre ?? 'Sin lugar')
-                    : reto.tipo === 'foto'
-                      ? 'Con foto'
-                      : reto.tipo === 'verificacion_ci'
-                        ? 'Verificación de carnet'
-                        : 'Otorgado · sin QR, lo da el equipo'
-                }}
+                {{ textoTipo(reto) }}
                 @if (reto.disponibleDesde) {
                   · {{ reto.disponibleDesde | date: 'dd/MM HH:mm' }}–{{
                     reto.disponibleHasta | date: 'HH:mm'
                   }}
                 }
               </span>
+              @if (frase(reto); as f) {
+                <span class="text-muted block text-secundario" data-testid="frase-ruta">{{
+                  f
+                }}</span>
+              }
+              @if (reto.rutas?.length) {
+                <span class="text-muted block text-secundario"
+                  >En la ruta {{ nombresRutas(reto) }}</span
+                >
+              }
             </span>
             <span class="flex min-h-8 flex-wrap items-center gap-2 empty:hidden">
+              @if (reto.oculto) {
+                <px-chip variante="puntos" data-testid="reto-oculto">Oculto</px-chip>
+              }
               @if (reto.estado === 'desactivado') {
-                <px-chip variante="atenuado">Desactivado</px-chip>
+                <px-chip variante="atenuado">{{
+                  reto.nuncaActivado ? 'Inactivo' : 'Desactivado'
+                }}</px-chip>
+              }
+              @if (reto.encuestaCerradaAt) {
+                <px-chip variante="atenuado" data-testid="encuesta-cerrada"
+                  >Encuesta cerrada</px-chip
+                >
               }
               @if (reto.entregados >= reto.topeTotal) {
                 <px-chip variante="peligro" data-testid="reto-agotado">Agotado</px-chip>
@@ -100,11 +117,43 @@ const SIN_SPONSOR = 'sin';
             <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
               @if (puedeEditar()) {
                 <button type="button" (click)="editar.emit(reto)">Editar</button>
+                @if (reto.tipo === 'cuestionario') {
+                  <button
+                    type="button"
+                    data-testid="editar-contenido"
+                    (click)="editarContenido.emit(reto)"
+                  >
+                    {{ reto.cuestionario?.variante === 'clave' ? 'Palabra clave' : 'Preguntas' }}
+                  </button>
+                }
                 <button type="button" (click)="verComoAsistente.emit(reto)">
                   Ver como asistente
                 </button>
                 <button type="button" (click)="cambiarActivo.emit(reto)">
                   {{ reto.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+                </button>
+              }
+              @if (reto.tipo === 'ruta') {
+                <button type="button" data-testid="ver-progreso" (click)="verProgreso.emit(reto)">
+                  Progreso
+                </button>
+              }
+              @if (reto.tipo === 'conexion') {
+                <button
+                  type="button"
+                  data-testid="ver-conexiones"
+                  (click)="verConexiones.emit(reto)"
+                >
+                  Conexiones
+                </button>
+              }
+              @if (reto.tipo === 'cuestionario') {
+                <button
+                  type="button"
+                  data-testid="ver-resultados"
+                  (click)="verResultados.emit(reto)"
+                >
+                  Resultados
                 </button>
               }
               @if (puedeExportar()) {
@@ -158,7 +207,7 @@ const SIN_SPONSOR = 'sin';
             </p>
           }
         </div>
-        @if (reto.tipo === 'qr' && !reto.tienePantalla) {
+        @if (isConQr(reto) && !reto.tienePantalla) {
           <px-aviso class="mt-2" variante="advertencia"
             >Su lugar no tiene pantalla todavía.</px-aviso
           >
@@ -166,8 +215,8 @@ const SIN_SPONSOR = 'sin';
       </px-tarjeta>
     } @empty {
       @if (retos().length > 0) {
-        <px-estado tipo="vacio" titulo="Ningún reto con ese sponsor"
-          >Elige otro sponsor o «Todos los sponsors».</px-estado
+        <px-estado tipo="vacio" titulo="Ningún reto con esa organización"
+          >Elige otra o «Todas las organizaciones».</px-estado
         >
       } @else {
         <px-estado tipo="vacio" titulo="Todavía no hay retos"
@@ -181,7 +230,7 @@ export class RetosListaComponent {
   readonly retos = input.required<readonly RetoPanel[]>();
   readonly contexto = input.required<ContextoRetos>();
   readonly nombrePuntos = input.required<string>();
-  /** HU-M116: cuántos retos nombran a un sponsor y no lo tienen asignado. */
+  /** HU-M116: cuántos retos nombran a una organización y no la tienen asignada. */
   readonly sinAsignar = input.required<readonly unknown[]>();
   readonly publicado = input(false);
   readonly puedeEditar = input(false);
@@ -190,9 +239,14 @@ export class RetosListaComponent {
   readonly verComoAsistente = output<RetoPanel>();
   readonly cambiarActivo = output<RetoPanel>();
   readonly listaSorteo = output<RetoPanel>();
+  readonly verConexiones = output<RetoPanel>();
+  readonly verProgreso = output<RetoPanel>();
+  readonly editarContenido = output<RetoPanel>();
+  readonly verResultados = output<RetoPanel>();
   readonly borrar = output<RetoPanel>();
   readonly revisarSponsors = output();
 
+  protected readonly isConQr = isConQr;
   protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;
   protected readonly valorDe = valorDe;
   protected readonly sponsors = computed(() => this.contexto().sponsors);
@@ -206,6 +260,25 @@ export class RetosListaComponent {
     const sponsorId = filtro === SIN_SPONSOR ? null : filtro;
     return this.retos().filter((r) => r.sponsorId === sponsorId);
   });
+
+  /** El lugar de un reto con QR; en los demás, su tipo. */
+  protected textoTipo(reto: RetoPanel): string {
+    if (reto.cuestionario) {
+      const { titulo } = NOMBRES_VARIANTE[reto.cuestionario.variante];
+      return reto.lugar ? `${titulo} · ${reto.lugar.nombre}` : titulo;
+    }
+    if (isConQr(reto)) return reto.lugar?.nombre ?? 'Sin lugar';
+    if (reto.tipo === 'otorgado') return 'Otorgado · sin QR, lo da el equipo';
+    return getFichaReto(reto.tipo)?.nombre ?? reto.tipo;
+  }
+
+  protected frase(reto: RetoPanel): string {
+    return describeRutaPanel(reto, this.retos());
+  }
+
+  protected nombresRutas(reto: RetoPanel): string {
+    return (reto.rutas ?? []).map((r) => `«${r.nombre}»`).join(', ');
+  }
 
   /** HU-M209: *"Llegó a su tope: 100 de 100."*. */
   protected textoTope(reto: RetoPanel): string {

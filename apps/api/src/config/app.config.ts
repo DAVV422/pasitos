@@ -47,6 +47,9 @@ const esquemaConfig = z.object({
     .or(z.literal('').transform(() => undefined)),
   // Solo para el enlace al explorador (stellar.expert); el API no habla con Stellar.
   STELLAR_RED: z.enum(['local', 'testnet']).default('local'),
+  // T-M412: publicar el detalle de los lotes, sin nombres, a quien tiene el enlace de un reporte.
+  // Apagado hasta la revisión legal: *Comprobar en Stellar* compara solo los totales.
+  LOTES_PUBLICOS: z.enum(['si', 'no']).default('no'),
   CORREO_TOPE_DIARIO: z.coerce.number().int().min(1).default(80),
   CORREO_RESERVA_SEGURIDAD: z.coerce.number().int().min(0).default(10),
   SENTRY_DSN: z.string().url().optional().or(z.literal('')),

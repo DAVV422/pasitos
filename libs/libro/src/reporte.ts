@@ -11,6 +11,8 @@ import {
   type StellarReporte,
   type TramoReporte,
 } from '@pasitos/dominio';
+import { buildConexionesReporte } from './reporte-conexiones';
+import { buildCuestionariosReporte } from './reporte-cuestionarios';
 
 /**
  * Los indicadores del reporte (HU-402 §3 y §3.1), con consultas de solo lectura. Sirve con la
@@ -290,19 +292,29 @@ export async function buildDatosReporte(
          where r.evento_id = ${eventoId}
          order by participaciones desc, r.numero`,
   );
-  const porReto = retos.map((r) => ({
-    numero: n(r.numero),
-    nombre: r.nombre,
-    tipo: r.tipo,
-    participaciones: n(r.participaciones),
-    tope: n(r.tope),
-    lugar: r.lugar,
-    sponsor: r.sponsor,
-    personas: n(r.personas),
-    grupo: r.grupo,
-    sponsorId: r.sponsor_id,
-    lugarId: r.lugar_id,
-  }));
+  // HU-M410: nunca en un tramo. Con dos tramos seguidos se sabría qué respondió cada persona.
+  const cuestionarios =
+    tramo === null && !pequeno ? await buildCuestionariosReporte(tx, eventoId, ahora) : null;
+  const conexiones = tramo === null && !pequeno ? await buildConexionesReporte(tx, eventoId) : null;
+  const porReto = retos.map((r) => {
+    const suyas = conexiones?.get(n(r.numero));
+    const cuestionario = cuestionarios?.get(n(r.numero));
+    return {
+      numero: n(r.numero),
+      nombre: r.nombre,
+      tipo: r.tipo,
+      participaciones: n(r.participaciones),
+      tope: n(r.tope),
+      lugar: r.lugar,
+      sponsor: r.sponsor,
+      personas: n(r.personas),
+      grupo: r.grupo,
+      sponsorId: r.sponsor_id,
+      lugarId: r.lugar_id,
+      ...(cuestionario ? { cuestionario } : {}),
+      ...(suyas ? { conexiones: suyas } : {}),
+    };
+  });
 
   // Personas distintas por lugar y por sponsor (sin doble conteo entre retos).
   const personasPorLugarFilas = await filas<{
@@ -328,11 +340,12 @@ export async function buildDatosReporte(
   const personasPorSponsorFilas = await filas<{
     id: string;
     lugar_id: string | null;
+    relacion: string;
     personas: number;
     retos: number;
   }>(
     tx,
-    sql`select r.sponsor_id as id, s.lugar_id,
+    sql`select r.sponsor_id as id, s.lugar_id, s.relacion,
                count(distinct m.asistente_id)::int as personas,
                count(distinct r.id)::int as retos
           from retos r
@@ -340,7 +353,7 @@ export async function buildDatosReporte(
           left join movimientos m on m.reto_id = r.id and m.evento_id = ${eventoId}
                                  and m.tipo = 'reto' and ${noAnulado} ${enTramo(sql`m.created_at`, tramo)}
          where r.evento_id = ${eventoId} and r.sponsor_id is not null
-         group by r.sponsor_id, s.lugar_id`,
+         group by r.sponsor_id, s.lugar_id, s.relacion`,
   );
   const infoSponsor = new Map(personasPorSponsorFilas.map((f) => [f.id, f]));
 
@@ -385,6 +398,7 @@ export async function buildDatosReporte(
       participaciones: s.participaciones,
       personas: n(info?.personas),
       retos: n(info?.retos),
+      relacion: info?.relacion ?? 'sponsor',
       lugarId: info?.lugar_id ?? null,
     };
   });
@@ -610,16 +624,20 @@ export async function getStellarReporte(
   tx: ConsultaReporte,
   eventoId: string,
   red: 'local' | 'testnet',
+  /** En el reporte de un sponsor, los números de sus retos: de los otros no sale nada. */
+  soloRetos: readonly number[] | null = null,
 ): Promise<StellarReporte> {
   const [evento] = await filas<{
     contrato_id: string | null;
+    reporte_sellado: boolean;
     cierre_estado: string | null;
     cerrado_at: string | null;
     en_red_hasta: string | null;
     evidencia_sha256: string | null;
   }>(
     tx,
-    sql`select contrato_id, cierre_estado, cerrado_at, en_red_hasta, evidencia_sha256
+    sql`select contrato_id, cierre_estado, cerrado_at, en_red_hasta, evidencia_sha256,
+               exists (select 1 from reportes_sellados s where s.evento_id = eventos.id) as reporte_sellado
           from eventos where id = ${eventoId}`,
   );
   const lotes = await filas<{
@@ -632,11 +650,30 @@ export async function getStellarReporte(
     sql`select numero, tx_hash, confirmado_at, encode(huella, 'hex') as huella
           from lotes where evento_id = ${eventoId} and estado = 'confirmado' order by numero`,
   );
+  const contrato = await filas<{ operacion: string; tx_hash: string; fecha: string | null }>(
+    tx,
+    sql`select operacion, tx_hash, fecha from transacciones_de_contrato(${eventoId})`,
+  );
+  // Se cuentan al pedirlo: el evento cerrado ya no cambia, y así sirven los reportes ya guardados.
+  const anuladas = await filas<{ numero: number; total: number }>(
+    tx,
+    sql`select r.numero, count(*)::int as total
+          from movimientos m join retos r on r.id = m.reto_id
+         where m.evento_id = ${eventoId} and m.tipo = 'reto' and not (${noAnulado})
+         group by r.numero order by r.numero`,
+  );
   const enlace = (camino: string) => (red === 'testnet' ? `${EXPLORADOR}/${camino}` : null);
   const contratoId = evento?.contrato_id ?? null;
+  const getSello = (operacion: 'deploy' | 'close') => {
+    const fila = contrato.findLast((c) => c.operacion === operacion);
+    return fila
+      ? { txHash: fila.tx_hash, enlace: enlace(`tx/${fila.tx_hash}`), fecha: iso(fila.fecha) }
+      : null;
+  };
   return {
     red,
     contratoId,
+    reporteSellado: evento?.reporte_sellado ?? false,
     enlaceContrato: contratoId ? enlace(`contract/${contratoId}`) : null,
     estado: evento?.cierre_estado === 'listo' ? 'registrado' : 'pendiente',
     lotes: lotes.map((l) => ({
@@ -649,5 +686,10 @@ export async function getStellarReporte(
     cerradoAt: iso(evento?.cerrado_at),
     enRedHasta: iso(evento?.en_red_hasta),
     evidenciaSha256: evento?.evidencia_sha256 ?? null,
+    creacion: getSello('deploy'),
+    cierre: getSello('close'),
+    anuladas: anuladas
+      .map((a) => ({ numero: n(a.numero), total: n(a.total) }))
+      .filter((a) => soloRetos === null || soloRetos.includes(a.numero)),
   };
 }

@@ -28,14 +28,36 @@ export interface RetoCumplido {
   readonly reto: { readonly id: string; readonly nombre: string };
   readonly lugar: string | null;
   readonly at: string;
-  readonly como: 'qr' | 'foto' | 'otorgado';
+  readonly como: 'qr' | 'foto' | 'otorgado' | 'ruta' | 'cuestionario' | 'conexion' | 'persona';
   readonly puntos: number;
   readonly enAlerta: boolean;
+  /** HU-M406 §2: las rutas que ganó con este reto y que sin él no cumpliría. */
+  readonly rutas?: readonly string[];
+  /** HU-M418 §5: anularlo también les quita los puntos a las personas con las que se conectó. */
+  readonly deConexion?: boolean;
   readonly anulado: {
     readonly at: string;
     readonly por: string | null;
     readonly descontados: number;
   } | null;
+}
+
+/** HU-M418 §5: se ve solo al revisar una alerta A17. */
+export interface ConexionDeAlerta {
+  readonly id: string;
+  readonly reto: string;
+  readonly con: string | null;
+  readonly at: string;
+  readonly anulada: boolean;
+}
+
+export interface ConexionesDeAlerta {
+  readonly items: readonly ConexionDeAlerta[];
+  readonly solicitudes: {
+    readonly recibidas: number;
+    readonly enviadas: number;
+    readonly sinAceptar: number;
+  };
 }
 
 export interface CanjeDeLaPersona {
@@ -52,6 +74,7 @@ export interface RetoAnulado {
   readonly descontados: number;
   readonly faltaron: number;
   readonly saldo: number;
+  readonly rutasAnuladas?: readonly string[];
 }
 
 /** El API de las alertas (HU-318): ningún componente usa HttpClient directo. */
@@ -110,11 +133,30 @@ export class AlertasApi {
    */
   cancelReto(
     movimientoId: string,
-    datos: { motivo: string; alertaId: string },
+    datos: { motivo: string; alertaId: string; anularRuta?: boolean },
     clave: string,
   ): Promise<RetoAnulado> {
     return firstValueFrom(
       this.http.post<RetoAnulado>(`/api/v1/movimientos/${movimientoId}/anular`, datos, {
+        headers: new HttpHeaders({ 'Idempotency-Key': clave }),
+      }),
+    );
+  }
+
+  listConexiones(alertaId: string): Promise<ConexionesDeAlerta> {
+    return firstValueFrom(
+      this.http.get<ConexionesDeAlerta>(`/api/v1/alertas/${alertaId}/conexiones`),
+    );
+  }
+
+  /** Mueve puntos de las dos personas: la clave la da quien llama. */
+  cancelConexion(
+    id: string,
+    datos: { motivo: string; alertaId: string },
+    clave: string,
+  ): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/v1/conexiones/${id}/anular`, datos, {
         headers: new HttpHeaders({ 'Idempotency-Key': clave }),
       }),
     );

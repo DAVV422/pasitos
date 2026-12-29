@@ -1,10 +1,12 @@
-import { RESPONSE_INIT } from '@angular/core';
+import { ApplicationRef, RESPONSE_INIT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { ReporteSponsor } from '@pasitos/dominio';
 import { stellarPiloto } from '@pasitos/dominio/testing';
+import { CARGAR_VERIFICACION } from '@pasitos/ui';
+import { compareConCierre } from '@pasitos/verificacion';
 import { appRoutes } from '../app.routes';
 import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 
@@ -42,14 +44,6 @@ const REPORTE_SPONSOR: ReporteSponsor = {
       { hora: '2026-11-22T14:00:00.000Z', checkIns: 0, activos: 0, reservada: true },
       { hora: '2026-11-22T15:00:00.000Z', checkIns: 0, activos: 6 },
     ],
-    comparacion: {
-      puesto: 2,
-      totalSponsors: 6,
-      compartido: false,
-      promedio: 8,
-      promedioPorcentaje: 25,
-      criterio: 'personas',
-    },
     fotos: { enviadas: 10, aprobadas: 8, conAutorizacion: 5 },
     premios: [{ nombre: 'Gorra', entregados: 4, stockTotal: 10 }],
     porGrupo: null,
@@ -79,13 +73,50 @@ describe('reporte público por sponsor (HU-M114)', () => {
     expect(pagina.querySelector('h1')?.textContent).toContain('Marca Tres en Feria de Ejemplo');
     expect(pagina.textContent).toContain('38 %');
     expect(pagina.textContent).toContain('menos de 5');
-    expect(pagina.textContent).toContain('2.º de 6 sponsors');
+    expect(pagina.textContent).not.toContain('Frente a los demás');
     expect(pagina.textContent).toContain('4 de 10 entregados');
     expect(pagina.textContent).toContain('5 con autorización de uso');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
     expect(TestBed.inject(Meta).getTag('property="og:title"')?.content).toBe(
       'Marca Tres en Feria de Ejemplo · 12 personas alcanzadas',
     );
+  });
+
+  it('Comprobar en Stellar compara solo sus retos y no menciona los de otros (HU-M427)', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CARGAR_VERIFICACION,
+          useValue: async () => ({
+            compareConCierre,
+            readCierre: async () => ({
+              estado: 'leido',
+              fuente: 'contrato',
+              codigoConocido: true,
+              cierre: {
+                cerradoAt: '2026-11-22T23:30:00.000Z',
+                lotes: 1,
+                huellaFinal: stellarPiloto.huellaFinal,
+                participaciones: new Map([
+                  [1, 10],
+                  [2, 99],
+                ]),
+                puntos: { ganados: 1, canjeados: 1, ajustados: 0, vencidos: 0 },
+              },
+            }),
+          }),
+        },
+      ],
+    });
+    const { pagina } = await render(REPORTE_SPONSOR);
+    pagina.querySelector<HTMLButtonElement>('[data-testid="comprobar"]')?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    TestBed.inject(ApplicationRef).tick();
+    const seccion = pagina.querySelector('[data-testid="stellar"]');
+    expect(seccion?.textContent).toContain('Los números coinciden con Stellar');
+    expect(seccion?.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(seccion?.textContent).not.toContain('99');
+    expect(seccion?.querySelector('[data-testid="sellos-evento"] details')).not.toBeNull();
   });
 
   it('un enlace que no sirve responde 404 de verdad', async () => {

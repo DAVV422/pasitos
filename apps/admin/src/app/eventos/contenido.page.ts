@@ -8,7 +8,14 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { canDo } from '@pasitos/dominio';
+import {
+  canDo,
+  getRelacion,
+  groupByRelacion,
+  NOMBRES_RELACION,
+  RELACIONES,
+  TITULOS_RELACION,
+} from '@pasitos/dominio';
 import { NOMBRES_TIPO_LUGAR, TIPOS_LUGAR } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
@@ -38,9 +45,18 @@ import {
 } from './contenido-vista-previa.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type FilaContenido } from './eventos-api.service';
+import { PersonasApi, type PersonaPanel } from './personas-api.service';
 
 type TipoCampo =
-  'texto' | 'textarea' | 'numero' | 'tipoLugar' | 'fechaHora' | 'lugar' | 'sponsor' | 'logoSponsor';
+  | 'texto'
+  | 'textarea'
+  | 'numero'
+  | 'tipoLugar'
+  | 'fechaHora'
+  | 'lugar'
+  | 'sponsor'
+  | 'logoSponsor'
+  | 'relacion';
 
 interface Campo {
   readonly clave: string;
@@ -95,19 +111,32 @@ export const CONTENIDOS: Readonly<Record<string, ConfigContenido>> = {
       { clave: 'finAt', etiqueta: 'Termina', tipo: 'fechaHora', opcional: true },
       { clave: 'lugarId', etiqueta: 'Lugar', tipo: 'lugar', opcional: true },
       { clave: 'expositor', etiqueta: 'Expositor', tipo: 'texto', opcional: true },
-      { clave: 'sponsorId', etiqueta: 'Sponsor', tipo: 'sponsor', opcional: true },
+      { clave: 'sponsorId', etiqueta: 'Organización', tipo: 'sponsor', opcional: true },
       { clave: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea', opcional: true },
     ],
   },
   sponsors: {
     recurso: 'sponsors',
-    titulo: 'Sponsors',
-    singular: 'sponsor',
-    vacio: 'Agrega a quienes apoyan el evento.',
+    titulo: 'Organizaciones',
+    singular: 'organización',
+    vacio: 'Agrega a los sponsors, aliados y a todos los que apoyan el evento.',
     principal: 'nombre',
     ordenable: true,
     campos: [
       { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto' },
+      {
+        clave: 'relacion',
+        etiqueta: 'Qué es para el evento',
+        tipo: 'relacion',
+        ayuda: 'Es el título con el que sale. No le da acceso al panel a nadie.',
+      },
+      {
+        clave: 'etiqueta',
+        etiqueta: 'Etiqueta',
+        tipo: 'texto',
+        opcional: true,
+        ayuda: 'El detalle, hasta 40 letras: «Sponsor Oro», «Sede del evento».',
+      },
       { clave: 'logoArchivoId', etiqueta: 'Logo', tipo: 'logoSponsor', opcional: true },
       {
         clave: 'enlace',
@@ -139,7 +168,7 @@ function toLocal(iso: unknown): string {
   return new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 16);
 }
 
-/** Lugares, Agenda, Sponsors y Preguntas (O4, HU-206 §4): lista, crear y editar en un panel. */
+/** Lugares, Agenda, Organizaciones y Preguntas (O4, HU-206 §4): lista, crear y editar en un panel. */
 @Component({
   selector: 'adm-contenido-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -199,6 +228,12 @@ function toLocal(iso: unknown): string {
             <adm-contenido-vista-previa [contenido]="vista" />
           }
         </div>
+        @if (nombresPersonas(editando()); as nombres) {
+          <!-- HU-M421: reemplazan al expositor. -->
+          <px-aviso data-testid="personas-de-la-actividad">
+            Se muestra a {{ nombres }}, en lugar del expositor. Se cambia en <b>Personas</b>.
+          </px-aviso>
+        }
         @if (editando() !== null) {
           @for (campo of c.campos; track campo.clave) {
             @switch (campo.tipo) {
@@ -242,6 +277,20 @@ function toLocal(iso: unknown): string {
                         }
                       </select>
                     }
+                    @case ('relacion') {
+                      <select
+                        [id]="pc.idControl"
+                        [attr.aria-describedby]="pc.idDescripcion"
+                        data-testid="relacion"
+                        (change)="set(campo.clave, valorDe($event))"
+                      >
+                        @for (r of relaciones; track r) {
+                          <option [value]="r" [selected]="valorTexto(campo.clave) === r">
+                            {{ nombresRelacion[r] }}
+                          </option>
+                        }
+                      </select>
+                    }
                     @case ('lugar') {
                       <select
                         [id]="pc.idControl"
@@ -262,7 +311,7 @@ function toLocal(iso: unknown): string {
                         [attr.aria-describedby]="pc.idDescripcion"
                         (change)="set(campo.clave, valorDe($event))"
                       >
-                        <option value="">Ninguno</option>
+                        <option value="">Ninguna</option>
                         @for (s of sponsorsLista(); track s.id) {
                           <option [value]="s.id" [selected]="valorTexto(campo.clave) === s.id">
                             {{ s['nombre'] }}
@@ -328,7 +377,12 @@ function toLocal(iso: unknown): string {
           />
         }
         @default {
-          @for (fila of filas(); track fila.id; let i = $index; let ultimo = $last) {
+          @for (fila of filas(); track fila.id; let i = $index) {
+            @if (tituloGrupo(i); as titulo) {
+              <h2 class="mt-2 text-destacado font-bold" data-testid="grupo-relacion">
+                {{ titulo }}
+              </h2>
+            }
             <px-tarjeta>
               <div class="flex items-start justify-between gap-2">
                 <span class="min-w-0 wrap-anywhere">
@@ -344,11 +398,10 @@ function toLocal(iso: unknown): string {
                       @case ('actividades') {
                         {{ $any(fila['inicioAt']) | date: 'dd/MM HH:mm'
                         }}{{ fila['finAt'] ? '–' + ($any(fila['finAt']) | date: 'HH:mm') : ''
-                        }}{{ nombreLugar(fila['lugarId'])
-                        }}{{ fila['expositor'] ? ' · ' + fila['expositor'] : '' }}
+                        }}{{ nombreLugar(fila['lugarId']) }}{{ expositor(fila) }}
                       }
                       @case ('sponsors') {
-                        {{ fila['enlace'] ?? '' }}{{ nombreLugar(fila['lugarId']) }}
+                        {{ detalleOrganizacion(fila) }}
                       }
                       @case ('preguntas') {
                         {{ fila['respuesta'] }}
@@ -363,7 +416,7 @@ function toLocal(iso: unknown): string {
                         type="button"
                         pxBoton="secundario"
                         [chico]="true"
-                        [deshabilitado]="i === 0"
+                        [deshabilitado]="!canMove(i, -1)"
                         [attr.aria-label]="'Subir ' + fila[c.principal]"
                         (click)="move(i, -1)"
                       >
@@ -373,7 +426,7 @@ function toLocal(iso: unknown): string {
                         type="button"
                         pxBoton="secundario"
                         [chico]="true"
-                        [deshabilitado]="ultimo"
+                        [deshabilitado]="!canMove(i, 1)"
                         [attr.aria-label]="'Bajar ' + fila[c.principal]"
                         (click)="move(i, 1)"
                       >
@@ -403,6 +456,7 @@ function toLocal(iso: unknown): string {
 })
 export class ContenidoPage implements OnInit {
   private readonly api = inject(EventosApi);
+  private readonly personasApi = inject(PersonasApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
@@ -417,11 +471,15 @@ export class ContenidoPage implements OnInit {
     return !!e && canDo(e.miRol, 'contenido.update') && e.estado !== 'cerrado';
   });
   protected readonly tiposLugar = TIPOS_LUGAR;
+  protected readonly relaciones = RELACIONES;
+  protected readonly nombresRelacion = NOMBRES_RELACION;
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
   protected readonly filas = signal<readonly FilaContenido[]>([]);
   protected readonly lugares = signal<readonly FilaContenido[]>([]);
   protected readonly sponsorsLista = signal<readonly FilaContenido[]>([]);
+  /** Quiénes están en cada actividad (HU-M421). */
+  private readonly personas = signal<readonly PersonaPanel[]>([]);
   protected readonly editando = signal<'nuevo' | string | null>(null);
   protected readonly formulario = signal<Record<string, string>>({});
   protected readonly guardando = signal(false);
@@ -429,7 +487,7 @@ export class ContenidoPage implements OnInit {
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
   protected readonly valorDe = valorDe;
 
-  // ── Ver como asistente (Agenda y Sponsors) ─────────────────────────────
+  // ── Ver como asistente (Agenda y Organizaciones) ─────────────────────────────
 
   protected readonly viendo = signal(false);
   protected readonly tieneVista = computed(() =>
@@ -452,7 +510,7 @@ export class ContenidoPage implements OnInit {
             inicio: f['inicioAt']?.slice(11, 16) || '--:--',
             fin: f['finAt']?.slice(11, 16) || null,
             lugar: nombreLugar,
-            expositor: texto('expositor'),
+            expositor: this.nombresPersonas(this.editando()) ?? texto('expositor'),
             descripcion: texto('descripcion'),
             ahora: false,
             terminada: false,
@@ -463,8 +521,10 @@ export class ContenidoPage implements OnInit {
         const enlace = texto('enlace');
         return {
           tipo: 'sponsor',
+          titulo: TITULOS_RELACION[getRelacion({ relacion: texto('relacion') })],
           sponsor: {
             nombre: texto('nombre') ?? 'Sin nombre todavía',
+            etiqueta: texto('etiqueta'),
             logoUrl: logo ? getUrlArchivo(logo, '400') : null,
             lugar: nombreLugar,
             descripcion: texto('descripcion'),
@@ -490,6 +550,49 @@ export class ContenidoPage implements OnInit {
     return lugar ? ` · ${String(lugar['nombre'])}` : '';
   }
 
+  /** *Sponsor Oro · https://… · Stand 4* (la relación ya la dice el título del grupo). */
+  protected detalleOrganizacion(fila: FilaContenido): string {
+    const lugar = this.lugares().find((l) => l.id === fila['lugarId']);
+    return [fila['etiqueta'], fila['enlace'], lugar?.['nombre']].filter(Boolean).join(' · ');
+  }
+
+  private relacionDe(indice: number): string | null {
+    const fila = this.filas()[indice];
+    if (!fila) return null;
+    return this.config()?.recurso === 'sponsors' ? getRelacion(fila) : '';
+  }
+
+  /** Las flechas ordenan dentro del grupo: el orden de los grupos es siempre el mismo (HU-M422). */
+  protected canMove(indice: number, paso: number): boolean {
+    return this.relacionDe(indice) === this.relacionDe(indice + paso);
+  }
+
+  /** En la primera de cada grupo, el título del grupo. */
+  protected tituloGrupo(indice: number): string | null {
+    const fila = this.filas()[indice];
+    if (!fila || this.config()?.recurso !== 'sponsors') return null;
+    return this.relacionDe(indice) === this.relacionDe(indice - 1)
+      ? null
+      : TITULOS_RELACION[getRelacion(fila)];
+  }
+
+  private sortFilas(filas: readonly FilaContenido[]): readonly FilaContenido[] {
+    return this.config()?.recurso === 'sponsors'
+      ? groupByRelacion(filas).flatMap((g) => g.organizaciones)
+      : filas;
+  }
+
+  /** Las personas de esa actividad, o `null` si no tiene. */
+  protected nombresPersonas(actividadId: string | null): string | null {
+    const suyas = this.personas().filter((p) => p.actividadIds.includes(actividadId ?? ''));
+    return suyas.length > 0 ? suyas.map((p) => p.nombre).join(', ') : null;
+  }
+
+  protected expositor(fila: FilaContenido): string {
+    const texto = this.nombresPersonas(fila.id) ?? fila['expositor'];
+    return texto ? ` · ${String(texto)}` : '';
+  }
+
   protected valorTexto(clave: string): string {
     return this.formulario()[clave] ?? '';
   }
@@ -509,6 +612,7 @@ export class ContenidoPage implements OnInit {
           const valor = fila?.[campo.clave];
           if (campo.tipo === 'fechaHora') return [campo.clave, toLocal(valor)];
           if (campo.tipo === 'tipoLugar') return [campo.clave, String(valor ?? 'sala')];
+          if (campo.tipo === 'relacion') return [campo.clave, String(valor ?? 'sponsor')];
           return [campo.clave, valor === null || valor === undefined ? '' : String(valor)];
         }),
       ),
@@ -595,7 +699,9 @@ export class ContenidoPage implements OnInit {
     if (!movido) return;
     ids.splice(indice + paso, 0, movido);
     try {
-      this.filas.set(await this.api.reorderContenido(this.eventoId(), c.recurso, ids));
+      this.filas.set(
+        this.sortFilas(await this.api.reorderContenido(this.eventoId(), c.recurso, ids)),
+      );
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
@@ -605,7 +711,7 @@ export class ContenidoPage implements OnInit {
     const c = this.config();
     if (!c || !this.eventoId()) return;
     try {
-      const [filas, lugares, sponsorsLista] = await Promise.all([
+      const [filas, lugares, sponsorsLista, personas] = await Promise.all([
         this.api.listContenido(this.eventoId(), c.recurso),
         c.campos.some((campo) => campo.tipo === 'lugar')
           ? this.api.listContenido(this.eventoId(), 'lugares')
@@ -613,10 +719,12 @@ export class ContenidoPage implements OnInit {
         c.campos.some((campo) => campo.tipo === 'sponsor')
           ? this.api.listContenido(this.eventoId(), 'sponsors')
           : [],
+        c.recurso === 'actividades' ? this.personasApi.list(this.eventoId()).catch(() => []) : [],
       ]);
-      this.filas.set(filas);
+      this.filas.set(this.sortFilas(filas));
       this.lugares.set(lugares);
       this.sponsorsLista.set(sponsorsLista);
+      this.personas.set(personas);
       this.estado.set('listo');
     } catch (error) {
       this.traceId.set(error instanceof ErrorApi ? error.traceId : null);

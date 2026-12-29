@@ -4,6 +4,7 @@ import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { ROLES_EVENTO } from '@pasitos/dominio';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
+  addConexionDePrueba,
   addInvitado,
   addMovimientoDePrueba,
   createRecursoDePrueba,
@@ -242,10 +243,13 @@ describe('Eventos (HU-205)', () => {
         miembros: await addInvitado(base, evento),
         // HU-M203: `/movimientos/:id/anular`.
         movimientos: await addMovimientoDePrueba(base, evento),
+        conexiones: await addConexionDePrueba(base, evento),
+        personas: await createRecursoDePrueba(base, evento, 'personas'),
       },
       parametros: {
         asistenteId: evento.recursos.asistentes,
         sponsorId: evento.recursos.sponsors,
+        numero: '1',
         variante: '400',
       },
       recrear: (recurso) => createRecursoDePrueba(base, evento, recurso),

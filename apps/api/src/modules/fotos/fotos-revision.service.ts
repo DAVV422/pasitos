@@ -34,7 +34,7 @@ import {
   type MotivoRechazoFoto,
   type VarianteImagen,
 } from '@pasitos/dominio';
-import type { LibroService } from '@pasitos/libro';
+import { RutasService, type LibroService } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { FirmaVerificada } from '../../common/sesion/asistente';
@@ -81,6 +81,7 @@ export type ResultadoRevision =
  */
 export class FotosRevisionService {
   private readonly bitacora = new BitacoraService();
+  private readonly rutas = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -292,7 +293,27 @@ export class FotosRevisionService {
   }
 
   /** Deshacer una aprobación (D y C): anula el movimiento (HU-317). */
-  cancel(contexto: ContextoEvento, id: string, motivo: string, pedido: Pedido) {
+  /** HU-M406 §2: las rutas que ganó con esta foto y que sin ella no cumpliría. */
+  listRutasDependientes(contexto: ContextoEvento, id: string) {
+    return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      const [envio] = await tx
+        .select({ movimientoId: enviosFoto.movimientoId })
+        .from(enviosFoto)
+        .where(and(eq(enviosFoto.id, id), eq(enviosFoto.eventoId, contexto.eventoId)));
+      if (!envio) throw new AppError('NO_ENCONTRADO');
+      const rutas = envio.movimientoId
+        ? await this.rutas.listDependientes(tx, envio.movimientoId)
+        : [];
+      return { rutas: rutas.map((r) => r.nombre) };
+    });
+  }
+
+  cancel(
+    contexto: ContextoEvento,
+    id: string,
+    { motivo, anularRuta }: { motivo: string; anularRuta: boolean },
+    pedido: Pedido,
+  ) {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       runIdempotente(
         tx,
@@ -308,12 +329,15 @@ export class FotosRevisionService {
           if (envio.estado !== 'aprobada' || !envio.movimientoId) {
             throw new AppError('VALIDACION', { detail: 'Solo se deshace una foto aprobada.' });
           }
-          await this.anulaciones.cancelMovimiento(tx, {
-            movimientoId: envio.movimientoId,
-            autorId: contexto.usuarioId,
-            actor: toActor(contexto),
-            motivo,
-          });
+          const rutas = anularRuta ? await this.rutas.listDependientes(tx, envio.movimientoId) : [];
+          for (const movimientoId of [envio.movimientoId, ...rutas.map((r) => r.movimientoId)]) {
+            await this.anulaciones.cancelMovimiento(tx, {
+              movimientoId,
+              autorId: contexto.usuarioId,
+              actor: toActor(contexto),
+              motivo,
+            });
+          }
           await tx
             .update(enviosFoto)
             .set({ estado: 'anulada', updatedAt: this.reloj.now() })
@@ -329,9 +353,12 @@ export class FotosRevisionService {
               id,
               nombre: await this.getNombre(tx, envio.asistenteId),
             },
-            despues: { motivo },
+            despues: {
+              motivo,
+              ...(rutas.length > 0 ? { rutas: rutas.map((r) => r.nombre) } : {}),
+            },
           });
-          return { estado: 'anulada' as const };
+          return { estado: 'anulada' as const, rutasAnuladas: rutas.map((r) => r.nombre) };
         },
         200,
       ),

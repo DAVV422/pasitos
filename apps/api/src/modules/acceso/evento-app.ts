@@ -1,23 +1,106 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import {
   actividades,
   eventos,
+  grupos,
   lugares,
+  personasEvento,
   preguntasFrecuentes,
   premios,
+  retoPersonas,
   retos,
   sponsors,
   type Tx,
 } from '@pasitos/db';
-import { AppError, type EnlaceReto, type RequisitoPremio } from '@pasitos/dominio';
+import {
+  AppError,
+  type EnlaceReto,
+  type PapelPersona,
+  type RequisitoPremio,
+  type ConQuienConectar,
+  type FormaPuntosConexion,
+  type VarianteCuestionario,
+} from '@pasitos/dominio';
 import { getUrlArchivo } from '../archivos/archivos.service';
 import { mapRequisitos } from '../canjes/requisitos';
 import { mapGruposDelEvento, whereParaLaPersona } from '../grupos/grupos-de';
+import {
+  getTextoExpositor,
+  listPersonasPublicas,
+  mapPersonasPorActividad,
+  type PersonaDeActividad,
+} from '../personas/personas.repository';
 
 /** HU-325: el grupo de un reto o premio exclusivo (*VIP*). */
 export interface GrupoApp {
   readonly nombre: string;
   readonly color: string;
+}
+
+export interface CuestionarioApp {
+  readonly variante: VarianteCuestionario;
+  readonly candadoQr: boolean;
+  readonly minutosParaResponder: number | null;
+  readonly aperturaClave: string;
+  /** Cuántas preguntas le tocan; 0 en la palabra clave. */
+  readonly preguntas: number;
+  readonly minimoCorrectas: number | null;
+  readonly tiempoLimiteSegundos: number | null;
+  readonly mostrarCorrectas: string;
+  readonly anonima: boolean;
+}
+
+/** HU-M418 y HU-M419: cómo se dan los puntos y con quién vale. */
+export interface ConexionApp {
+  readonly forma: FormaPuntosConexion;
+  readonly meta: number;
+  readonly conQuien: ConQuienConectar;
+  /** En `de_otro_grupo`, los dos grupos que se conectan. */
+  readonly grupos: readonly string[];
+}
+
+/** HU-M420: a quién hay que escanear y cuántas dan puntos. */
+export interface RetoPersonaApp {
+  readonly personas: readonly PersonaDeActividad[];
+  readonly cuantas: number;
+}
+
+/** HU-M421: una persona invitada, solo con lo que es público. */
+export interface PersonaApp {
+  readonly id: string;
+  readonly nombre: string;
+  readonly cargo: string | null;
+  readonly descripcion: string | null;
+  readonly fotoUrl: string | null;
+  readonly enlace: string | null;
+  readonly organizacion: string | null;
+  readonly papeles: readonly PapelPersona[];
+}
+
+/** La definición de un reto: la app la junta con su estado de `GET /app/estado`. */
+export interface RetoApp {
+  readonly id: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly enlaces: readonly EnlaceReto[];
+  readonly puntos: number;
+  readonly tipo: string;
+  readonly lugar: string | null;
+  readonly lugarId: string | null;
+  readonly sponsorId: string | null;
+  readonly grupo: GrupoApp | null;
+  /** HU-322: en los retos con foto. */
+  readonly instruccionFoto: string | null;
+  readonly permiteGaleria: boolean;
+  readonly autorizacionUso: string;
+  readonly intentosMax: number;
+  /** HU-M407 a HU-M409: cómo se responde. Nunca las palabras ni las preguntas. */
+  readonly cuestionario: CuestionarioApp | null;
+  readonly conexion: ConexionApp | null;
+  readonly persona: RetoPersonaApp | null;
+  readonly disponibleDesde: string | null;
+  readonly disponibleHasta: string | null;
 }
 
 /**
@@ -58,29 +141,14 @@ export interface EventoApp {
     readonly descripcion: string | null;
     readonly enlace: string | null;
     readonly lugar: string | null;
+    /** HU-M422: sponsor, aliado, apoyo… y cómo lo precisa el organizador. */
+    readonly relacion: string;
+    readonly etiqueta: string | null;
     /** HU-414: para mostrar el sponsor al tocar su lugar en el mapa. */
     readonly lugarId: string | null;
   }[];
   readonly preguntas: readonly { readonly pregunta: string; readonly respuesta: string }[];
-  readonly retos: readonly {
-    readonly id: string;
-    readonly nombre: string;
-    readonly descripcion: string | null;
-    readonly enlaces: readonly EnlaceReto[];
-    readonly puntos: number;
-    readonly tipo: string;
-    readonly lugar: string | null;
-    readonly lugarId: string | null;
-    readonly sponsorId: string | null;
-    readonly grupo: GrupoApp | null;
-    /** HU-322: en los retos con foto. */
-    readonly instruccionFoto: string | null;
-    readonly permiteGaleria: boolean;
-    readonly autorizacionUso: string;
-    readonly intentosMax: number;
-    readonly disponibleDesde: string | null;
-    readonly disponibleHasta: string | null;
-  }[];
+  readonly retos: readonly RetoApp[];
   readonly premios: readonly {
     readonly id: string;
     readonly nombre: string;
@@ -104,10 +172,147 @@ export interface EventoApp {
     readonly inicioAt: string;
     readonly finAt: string | null;
     readonly lugar: string | null;
+    /** Si la actividad tiene personas, sus nombres. */
     readonly expositor: string | null;
+    /** Con ficha (HU-M421): su nombre abre la ficha. */
+    readonly personas: readonly PersonaDeActividad[];
     readonly retoId: string | null;
     readonly descripcion: string | null;
   }[];
+  readonly personas: readonly PersonaApp[];
+}
+
+const grupoOrigen = alias(grupos, 'grupo_origen');
+const grupoDestino = alias(grupos, 'grupo_destino');
+
+/**
+ * HU-M404 §4: un reto que nunca se activó no llega a ningún celular. Uno que se desactivó después,
+ * sí: la app lo muestra como no disponible.
+ */
+export const seActivoAlgunaVez = sql`(${retos.estado} = 'activo' or ${retos.entregados} > 0 or ${retos.topeEnStellar} is not null)`;
+
+async function mapPersonasDeRetos(
+  tx: Tx,
+  retoIds: readonly string[],
+): Promise<ReadonlyMap<string, readonly PersonaDeActividad[]>> {
+  const porReto = new Map<string, PersonaDeActividad[]>();
+  if (retoIds.length === 0) return porReto;
+  const filas = await tx
+    .select({
+      retoId: retoPersonas.retoId,
+      id: personasEvento.id,
+      nombre: personasEvento.nombre,
+    })
+    .from(retoPersonas)
+    .innerJoin(personasEvento, eq(personasEvento.id, retoPersonas.personaId))
+    .where(inArray(retoPersonas.retoId, [...retoIds]))
+    .orderBy(asc(personasEvento.orden), asc(personasEvento.id));
+  for (const { retoId, ...persona } of filas) {
+    porReto.set(retoId, [...(porReto.get(retoId) ?? []), persona]);
+  }
+  return porReto;
+}
+
+/** La definición de los retos del evento que cumplen `filtro`. */
+export async function listRetosApp(
+  tx: Tx,
+  eventoId: string,
+  filtro: SQL | undefined,
+): Promise<RetoApp[]> {
+  const filas = await tx
+    .select({
+      id: retos.id,
+      nombre: retos.nombre,
+      descripcion: retos.descripcion,
+      enlaces: retos.enlaces,
+      puntos: retos.puntos,
+      tipo: retos.tipo,
+      lugar: lugares.nombre,
+      lugarId: retos.lugarId,
+      sponsorId: retos.sponsorId,
+      grupo: { nombre: grupos.nombre, color: grupos.color },
+      instruccionFoto: retos.instruccionFoto,
+      permiteGaleria: retos.permiteGaleria,
+      autorizacionUso: retos.autorizacionUso,
+      intentosMax: retos.intentosMax,
+      variante: retos.varianteCuestionario,
+      candadoQr: retos.candadoQr,
+      minutosParaResponder: retos.minutosParaResponder,
+      aperturaClave: retos.aperturaClave,
+      preguntasPorIntento: retos.preguntasPorIntento,
+      preguntas: sql<number>`(select count(*)::int from reto_preguntas p where p.reto_id = ${retos.id} and p.activa)`,
+      minimoCorrectas: retos.minimoCorrectas,
+      tiempoLimiteSegundos: retos.tiempoLimiteSegundos,
+      mostrarCorrectas: retos.mostrarCorrectas,
+      anonima: retos.anonima,
+      formaPuntos: retos.formaPuntos,
+      metaConexiones: retos.metaConexiones,
+      conQuien: retos.conQuien,
+      grupoOrigen: grupoOrigen.nombre,
+      grupoDestino: grupoDestino.nombre,
+      disponibleDesde: retos.disponibleDesde,
+      disponibleHasta: retos.disponibleHasta,
+      cuantas: retos.vecesPorPersona,
+    })
+    .from(retos)
+    .leftJoin(lugares, eq(lugares.id, retos.lugarId))
+    .leftJoin(grupos, eq(grupos.id, retos.grupoId))
+    .leftJoin(grupoOrigen, eq(grupoOrigen.id, retos.grupoOrigenId))
+    .leftJoin(grupoDestino, eq(grupoDestino.id, retos.grupoDestinoId))
+    .where(and(eq(retos.eventoId, eventoId), seActivoAlgunaVez, filtro))
+    .orderBy(retos.numero);
+  const personas = await mapPersonasDeRetos(
+    tx,
+    filas.filter((f) => f.tipo === 'persona').map((f) => f.id),
+  );
+  return filas.map(
+    ({
+      cuantas,
+      variante,
+      candadoQr,
+      minutosParaResponder,
+      aperturaClave,
+      preguntasPorIntento,
+      preguntas,
+      minimoCorrectas,
+      tiempoLimiteSegundos,
+      mostrarCorrectas,
+      anonima,
+      formaPuntos,
+      metaConexiones,
+      conQuien,
+      grupoOrigen: origen,
+      grupoDestino: destino,
+      ...reto
+    }) => ({
+      ...reto,
+      cuestionario: variante
+        ? {
+            variante,
+            candadoQr,
+            minutosParaResponder,
+            aperturaClave,
+            preguntas: preguntasPorIntento ?? preguntas,
+            minimoCorrectas,
+            tiempoLimiteSegundos,
+            mostrarCorrectas,
+            anonima,
+          }
+        : null,
+      conexion:
+        formaPuntos && metaConexiones && conQuien
+          ? {
+              forma: formaPuntos,
+              meta: metaConexiones,
+              conQuien,
+              grupos: origen && destino ? [origen, destino] : [],
+            }
+          : null,
+      persona: reto.tipo === 'persona' ? { personas: personas.get(reto.id) ?? [], cuantas } : null,
+      disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
+      disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
+    }),
+  );
 }
 
 /**
@@ -142,29 +347,12 @@ export async function getEventoApp(
   }
   const [filasRetos, filasPremios, filasAgenda, filasLugares, filasSponsors, filasPreguntas] =
     await Promise.all([
-      tx
-        .select({
-          id: retos.id,
-          nombre: retos.nombre,
-          descripcion: retos.descripcion,
-          enlaces: retos.enlaces,
-          puntos: retos.puntos,
-          tipo: retos.tipo,
-          lugar: lugares.nombre,
-          lugarId: retos.lugarId,
-          sponsorId: retos.sponsorId,
-          grupoId: retos.grupoId,
-          instruccionFoto: retos.instruccionFoto,
-          permiteGaleria: retos.permiteGaleria,
-          autorizacionUso: retos.autorizacionUso,
-          intentosMax: retos.intentosMax,
-          disponibleDesde: retos.disponibleDesde,
-          disponibleHasta: retos.disponibleHasta,
-        })
-        .from(retos)
-        .leftJoin(lugares, eq(lugares.id, retos.lugarId))
-        .where(and(eq(retos.eventoId, eventoId), whereParaLaPersona(retos.grupoId, grupoIds)))
-        .orderBy(retos.numero),
+      // HU-M404: los ocultos van por persona, en `GET /app/estado`; esta respuesta es de todos.
+      listRetosApp(
+        tx,
+        eventoId,
+        and(whereParaLaPersona(retos.grupoId, grupoIds), eq(retos.oculto, false)),
+      ),
       tx
         .select({
           id: premios.id,
@@ -197,10 +385,14 @@ export async function getEventoApp(
           finAt: actividades.finAt,
           lugar: lugares.nombre,
           expositor: actividades.expositor,
-          retoId: actividades.retoId,
+          // El reto de una actividad, si se puede ver.
+          retoId: sql<
+            string | null
+          >`case when not coalesce(${retos.oculto}, false) then ${actividades.retoId} end`,
           descripcion: actividades.descripcion,
         })
         .from(actividades)
+        .leftJoin(retos, eq(retos.id, actividades.retoId))
         .leftJoin(lugares, eq(lugares.id, actividades.lugarId))
         .where(eq(actividades.eventoId, eventoId))
         .orderBy(actividades.inicioAt, actividades.id),
@@ -226,6 +418,8 @@ export async function getEventoApp(
           enlace: sponsors.enlace,
           lugar: lugares.nombre,
           lugarId: sponsors.lugarId,
+          relacion: sponsors.relacion,
+          etiqueta: sponsors.etiqueta,
         })
         .from(sponsors)
         .leftJoin(lugares, eq(lugares.id, sponsors.lugarId))
@@ -243,6 +437,8 @@ export async function getEventoApp(
   const delEvento = await mapGruposDelEvento(tx, eventoId);
   // HU-M117: sin premios con requisito, no consulta nada.
   const requisitos = await mapRequisitos(tx, filasPremios);
+  const personas = await listPersonasPublicas(tx, eventoId);
+  const porActividad = await mapPersonasPorActividad(tx, eventoId);
   const toGrupo = (id: string | null): GrupoApp | null => {
     const grupo = id ? delEvento.get(id) : undefined;
     return grupo ? { nombre: grupo.nombre, color: grupo.color } : null;
@@ -270,12 +466,7 @@ export async function getEventoApp(
       logoUrl: logoArchivoId ? getUrlArchivo(logoArchivoId, '400') : null,
     })),
     preguntas: filasPreguntas,
-    retos: filasRetos.map(({ grupoId, ...reto }) => ({
-      ...reto,
-      grupo: toGrupo(grupoId),
-      disponibleDesde: reto.disponibleDesde?.toISOString() ?? null,
-      disponibleHasta: reto.disponibleHasta?.toISOString() ?? null,
-    })),
+    retos: filasRetos,
     premios: filasPremios.map(({ imagenArchivoId, grupoId, ...premio }) => ({
       ...premio,
       requisito: requisitos.get(premio.id) ?? { tipo: 'ninguno' },
@@ -286,8 +477,14 @@ export async function getEventoApp(
     })),
     agenda: filasAgenda.map((actividad) => ({
       ...actividad,
+      expositor: getTextoExpositor(actividad.expositor, porActividad.get(actividad.id) ?? []),
+      personas: porActividad.get(actividad.id) ?? [],
       inicioAt: actividad.inicioAt.toISOString(),
       finAt: actividad.finAt?.toISOString() ?? null,
+    })),
+    personas: personas.map(({ fotoArchivoId, ...p }) => ({
+      ...p,
+      fotoUrl: fotoArchivoId ? getUrlArchivo(fotoArchivoId, '400') : null,
     })),
   };
 }

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import type { AccionPantalla, ModoQr } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
 
 /** `GET /sala/estado` (HU-314 §2). */
@@ -10,17 +11,30 @@ export interface EstadoSala {
     readonly nombre: string;
     readonly lugar: string | null;
   };
-  readonly estado: 'activa' | 'pausada' | 'agotado' | 'espera' | 'evento_no_activo';
+  readonly estado:
+    'activa' | 'pausada' | 'agotado' | 'preparando' | 'por_abrir' | 'espera' | 'evento_no_activo';
   readonly reto: {
     readonly id: string;
     readonly numero: number;
     readonly nombre: string;
     readonly puntos: number;
-    readonly modo: 'por_tiempo' | 'un_uso';
+    readonly modo: ModoQr;
     readonly rotacionSegundos: number;
     readonly entregados: number;
     readonly tope: number;
+    /** HU-M402: cuántos entran en esta tanda y cuántos ya entraron. */
+    readonly tanda: { readonly limite: number; readonly usados: number } | null;
+    /** HU-M403: si muestra el código para escribir. */
+    readonly codigoCorto: boolean;
+    /** T-M405: el QR abre el reto para responder, no da los puntos. */
+    readonly candado?: boolean;
+    /** HU-M407 §3: a esa hora se cierra y el QR se va. */
+    readonly claveAbiertaHasta?: string | null;
   } | null;
+  /** HU-M407 §3: una palabra clave del lugar, sin QR, que está abierta. Nunca la palabra. */
+  readonly claveAbierta?: { readonly nombre: string; readonly hasta: string } | null;
+  /** HU-M401: el QR que mostró el operador, mientras vale (hora del servidor). */
+  readonly demanda: { readonly nonce: string; readonly venceAt: number } | null;
   readonly proximo: { readonly nombre: string; readonly desde: string } | null;
   readonly epoca: number;
   readonly horaServidor: number;
@@ -56,12 +70,19 @@ export interface FranjaRegistro {
 }
 
 /** HU-315: los controles de la pantalla. */
-export type AccionPantalla = 'generar_otro' | 'pausar' | 'reanudar' | 'cambiar_reto';
+export type { AccionPantalla };
+
+/** `GET /sala/codigos` (HU-M403): los códigos para escribir de las próximas franjas. */
+export interface CodigosSala {
+  readonly reto: string | null;
+  readonly epoca: number;
+  readonly items: readonly { readonly franja: number; readonly codigo: string }[];
+}
 
 /** Un QR que mostró la pantalla (HU-314 §3.6). */
 export interface QrEmitido {
   reto: string;
-  modo: 'por_tiempo' | 'un_uso';
+  modo: ModoQr;
   epoca: number;
   franja?: number;
   nonce?: string;
@@ -109,6 +130,10 @@ export class SalaApi {
         ...(pin !== null ? { pin } : {}),
       }),
     );
+  }
+
+  getCodigos(): Promise<CodigosSala> {
+    return firstValueFrom(this.http.get<CodigosSala>('/api/v1/sala/codigos'));
   }
 
   recordEmitidos(items: readonly QrEmitido[]): Promise<unknown> {

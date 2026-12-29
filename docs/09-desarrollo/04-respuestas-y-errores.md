@@ -193,12 +193,27 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `ARCHIVO_CORRUPTO` | 422 | No pudimos abrir el archivo. Puede estar dañado. |
 | `ARCHIVO_INVALIDO` | 400 | El archivo no cumple los requisitos. |
 | **Retos y puntos** | | |
-| `QR_VENCIDO` | 422 | Este QR ya venció. Escanea el que se ve ahora en la pantalla. |
+| `QR_VENCIDO` | 422 | Este QR ya venció. Escanea el que se ve ahora en la pantalla. Bajo demanda (`meta.bajoDemanda`): Se acabó el tiempo de este código. Pide que te muestren uno nuevo. |
+| `QR_ANULADO` | 422 | Este código fue cancelado. Pide que te muestren uno nuevo. |
 | `QR_INVALIDO` | 422 | Este QR no es de Pasitos o no es de este evento. |
 | `RETO_YA_COMPLETADO` | 409 | Ya completaste este reto. |
 | `QR_YA_USADO` | 409 | Este código ya fue usado. |
 | `RETO_NO_DISPONIBLE` | 422 | Este reto no está activo ahora. |
 | `TOPE_ALCANZADO` | 422 | Este reto ya entregó todos sus premios. |
+| `RETO_EN_PREPARACION` | 409 | Este reto se está preparando. Intenta de nuevo en un momento. |
+| `RETO_FUERA_DE_ORDEN` | 409 | Todavía no te toca este reto. Puedes seguir la ruta, o aceptar sus puntos y perderla. `meta`: `puntos`, `rutas` (`nombre`, `puntos`) y, con QR o código, `prueba` y `segundos`: se acepta con `POST /app/reclamos/fuera-de-orden` |
+| `RUTA_EN_USO` | 409 | Ya hay personas que cumplieron retos de esta ruta: no se puede cambiar el orden. Crea otra ruta. |
+| `CUPO_DE_TANDA_LLENO` | 409 | Ya entraron los primeros. ¡Más suerte en la próxima! |
+| `CODIGO_CORTO_INVALIDO` | 422 | Ese código no es correcto. Revisa el que se ve ahora en la pantalla. |
+| `CODIGO_CORTO_REPETIDO` | 409 | Escríbelo de nuevo cuando cambie. |
+| `DESBLOQUEO_REQUERIDO` | 422 | Escanea el QR del lugar para responder. |
+| `DESBLOQUEO_VENCIDO` | 422 | Se acabó el tiempo para responder. Escanea el QR de nuevo. |
+| `ACTUALIZAR_APP` | 409 | Actualiza la app para responder: ciérrala, ábrela y escanea de nuevo. Es para una app vieja que escanea un reto con candado: no manda `conCandado: true` |
+| `CLAVE_NO_ABIERTA` | 422 | Todavía no se puede escribir la palabra clave. |
+| `ESPERA_ENTRE_INTENTOS` | 422 | Todavía no puedes intentarlo de nuevo. |
+| `INTENTO_CERRADO` | 409 | Ese intento ya terminó. Vuelve al reto para empezar de nuevo. |
+| `CONTENIDO_CAMBIADO` | 409 | Otra persona cambió este cuestionario. Vuelve a cargarlo antes de guardar. |
+| `ENCUESTA_CERRADA` | 409 | Esta encuesta ya cerró. |
 | `RETO_CON_PARTICIPACIONES` | 409 | Este reto ya tiene participaciones. Puedes desactivarlo. |
 | `TOPE_NO_BAJA` | 422 | Una vez publicado, el tope de un reto solo puede subir. |
 | `TOPE_PUNTOS_PERSONA` | 422 | Llegaste al máximo de puntos de este evento. |

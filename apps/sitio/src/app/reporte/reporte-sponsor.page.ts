@@ -12,17 +12,25 @@ import {
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import {
-  formatComparacionSponsor,
+  formatRutaSponsor,
+  getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
   getAlcance,
+  getDetalleRelacion,
+  getNoSelladoSponsor,
   getSelloCupo,
   UMBRAL_EVENTO_PEQUENO,
   UMBRAL_FRANJA,
   type ReporteSponsor,
   type RetoReporte,
 } from '@pasitos/dominio';
-import { BotonDirective } from '@pasitos/ui';
+import {
+  BotonDirective,
+  ComprobarStellarComponent,
+  ResultadoCuestionarioComponent,
+  SellosEventoComponent,
+} from '@pasitos/ui';
 import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 
 interface EstadoSponsor {
@@ -44,7 +52,12 @@ interface BarraSponsor {
 @Component({
   selector: 'sit-reporte-sponsor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective],
+  imports: [
+    BotonDirective,
+    ComprobarStellarComponent,
+    ResultadoCuestionarioComponent,
+    SellosEventoComponent,
+  ],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -60,7 +73,7 @@ interface BarraSponsor {
             />
           }
           <div class="flex flex-col gap-1">
-            <p class="text-muted text-secundario font-bold">Reporte del sponsor</p>
+            <p class="text-muted text-secundario font-bold">Reporte de participación</p>
             <h1 class="text-titulo font-extrabold tracking-tight">
               {{ r.datos.sponsor.nombre }} en {{ r.datos.evento.nombre }}
             </h1>
@@ -77,7 +90,7 @@ interface BarraSponsor {
           </p>
         }
 
-        <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Los números del sponsor">
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Sus números">
           <div class="border-line bg-surface rounded-2xl border p-4">
             <p class="text-titulo font-extrabold tabular-nums">
               {{ r.datos.resumen.personas !== null ? miles(r.datos.resumen.personas) : '—' }}
@@ -133,7 +146,7 @@ interface BarraSponsor {
               }
             </ul>
           } @else {
-            <p class="text-muted text-secundario">Este sponsor no tuvo retos en el evento.</p>
+            <p class="text-muted text-secundario">No tuvo retos en el evento.</p>
           }
         </section>
 
@@ -170,11 +183,27 @@ interface BarraSponsor {
           </section>
         }
 
-        @if (comparacion(); as comp) {
+        @if (cuestionarios().length > 0) {
+          <section class="flex flex-col gap-4" aria-labelledby="cuestionarios">
+            <h2 id="cuestionarios" class="text-seccion font-extrabold">
+              Sus cuestionarios y encuestas
+            </h2>
+            @for (c of cuestionarios(); track $index) {
+              <px-resultado-cuestionario
+                class="border-line rounded-2xl border p-4"
+                [nombre]="c.nombre"
+                [cuestionario]="c.cuestionario"
+              />
+            }
+          </section>
+        }
+
+        @if (r.datos.rutas; as rutas) {
           <section class="border-line rounded-2xl border p-4">
-            <h2 class="mb-1 text-seccion font-extrabold">Frente a los demás sponsors</h2>
-            <p class="text-destacado font-bold">{{ comp.puesto }}</p>
-            <p class="text-muted text-secundario">{{ comp.promedio }}</p>
+            <h2 class="mb-1 text-seccion font-extrabold">Sus rutas</h2>
+            @for (ruta of rutas; track ruta.nombre) {
+              <p>{{ formatRuta(ruta) }}</p>
+            }
           </section>
         }
 
@@ -230,6 +259,14 @@ interface BarraSponsor {
           } @else {
             <p>El cierre del evento en Stellar todavía está pendiente.</p>
           }
+          <px-comprobar-stellar
+            [stellar]="r.stellar"
+            [retos]="r.datos.porReto"
+            [noSellado]="noSellado()"
+            [zona]="r.datos.evento.zonaHoraria"
+            [base]="base"
+            [datos]="r.datos"
+          />
           @if (r.stellar.enlaceContrato; as enlace) {
             <div>
               <a pxBoton="secundario" [href]="enlace" target="_blank" rel="noopener"
@@ -237,6 +274,7 @@ interface BarraSponsor {
               >
             </div>
           }
+          <px-sellos-evento [stellar]="r.stellar" [zona]="r.datos.evento.zonaHoraria" />
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
@@ -257,9 +295,16 @@ export class ReporteSponsorPage {
   private readonly titulo = inject(Title);
   private readonly meta = inject(Meta);
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
+  /** De aquí se descargan los datos sellados (HU-M430). */
+  protected readonly base = `/api/v1/publico/reportes-sponsor/${this.token}`;
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<EstadoSponsor | null>(null);
+  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  protected readonly noSellado = computed(() => {
+    const r = this.estado()?.reporte;
+    return r ? getNoSelladoSponsor(r.datos) : [];
+  });
   private readonly datos = computed(() => this.estado()?.reporte?.datos ?? null);
 
   protected readonly subtitulo = computed(() => {
@@ -276,13 +321,15 @@ export class ReporteSponsorPage {
         ? `${d.sponsor.stand.nombre} (#${d.sponsor.stand.numeroMapa})`
         : d.sponsor.stand.nombre
       : null;
-    return [d.evento.organizacion, fecha, stand ?? d.evento.lugar].filter(Boolean).join(' · ');
+    return [d.evento.organizacion, fecha, stand ?? d.evento.lugar, getDetalleRelacion(d.sponsor)]
+      .filter(Boolean)
+      .join(' · ');
   });
 
-  protected readonly comparacion = computed(() => {
-    const comp = this.datos()?.comparacion;
-    return comp ? formatComparacionSponsor(comp) : null;
-  });
+  protected readonly formatRuta = formatRutaSponsor;
+  protected readonly cuestionarios = computed(() =>
+    getCuestionariosReporte(this.estado()?.reporte?.datos.porReto ?? []),
+  );
 
   protected readonly porReto = computed<BarraSponsor[]>(() => {
     const d = this.datos();

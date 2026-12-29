@@ -173,7 +173,3 @@ export function formatAjuste(valor: number): string {
 export function formatPorcentaje(parte: number, total: number): string {
   return total > 0 ? `${Math.round((parte / total) * 100)} %` : '0 %';
 }
-
-export function formatHashCorto(hash: string | null): string {
-  return hash ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : 'sin transacción';
-}

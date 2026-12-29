@@ -11,6 +11,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   canDo,
   getMapaCalor,
+  getNoSellado,
+  toReportePublico,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
@@ -86,7 +88,7 @@ import { ReportesApi } from './reportes-api.service';
     </px-encabezado-pagina>
     @if (esperandoSponsor()) {
       <px-estado tipo="vacio" titulo="Reporte en espera">
-        El reporte de tu sponsor va a estar cuando termine el evento.
+        El reporte de tu organización va a estar cuando termine el evento.
       </px-estado>
     } @else {
       @if (puedeVerOperacion()) {
@@ -156,7 +158,15 @@ import { ReportesApi } from './reportes-api.service';
               <adm-mapa-calor [mapa]="mapa" [eventoId]="eventoId()" />
             }
 
-            <adm-reporte-stellar [stellar]="r.stellar" />
+            <adm-reporte-stellar
+              [stellar]="r.stellar"
+              [retos]="r.datos.participacion.porReto"
+              [puntos]="r.datos.puntos"
+              [noSellado]="noSellado()"
+              [zona]="r.datos.evento.zonaHoraria"
+              [base]="'/api/v1/eventos/' + eventoId() + '/reporte'"
+              [datos]="datosPublicos()"
+            />
             <adm-reporte-descargas
               [sinQr]="!r.publico && r.compartible"
               [puedeCompartir]="puedeCompartir()"
@@ -205,6 +215,17 @@ export class ReportePage implements OnInit {
   protected readonly vista = signal<VistaReporte>('reporte');
   protected readonly esperandoSponsor = signal(false);
   protected readonly reporte = signal<ReportePanel | null>(null);
+  /** Lo que se comparte, y se sella al cerrar (T-M417). */
+  protected readonly datosPublicos = computed(() => {
+    const r = this.reporte();
+    return r ? toReportePublico(r.datos) : null;
+  });
+  /** Lo que no sale de los sellos (HU-M427 §3). Si el reporte se selló, solo lo que va en él. */
+  protected readonly noSellado = computed(() => {
+    const r = this.reporte();
+    const datos = r?.stellar.reporteSellado ? this.datosPublicos() : r?.datos;
+    return datos ? getNoSellado(datos) : [];
+  });
   protected readonly tramoDatos = signal<DatosReporte | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly desde = signal('');
@@ -331,7 +352,7 @@ export class ReportePage implements OnInit {
   protected async downloadSponsorsZip(): Promise<void> {
     await this.saveDescarga(
       (horas) => this.api.downloadSponsorsZip(this.eventoId(), horas),
-      `reportes-sponsors-${this.slug()}.zip`,
+      `reportes-organizaciones-${this.slug()}.zip`,
     );
   }
 

@@ -253,16 +253,20 @@ fn cierra_y_despues_todo_lo_que_escribe_falla() {
         .cliente
         .anchor(&1, &genesis, &raiz(&e.env, 1), &vec![&e.env, (1, 3)]);
     assert_eq!(
-        e.cliente.try_close(&0, &genesis, &totales(&e.env)),
+        e.cliente
+            .try_close(&0, &genesis, &totales(&e.env), &raiz(&e.env, 9)),
         Err(Ok(Error::LoteFueraDeOrden))
     );
     assert_eq!(
-        e.cliente.try_close(&1, &genesis, &totales(&e.env)),
+        e.cliente
+            .try_close(&1, &genesis, &totales(&e.env), &raiz(&e.env, 9)),
         Err(Ok(Error::HuellaAnteriorNoCoincide))
     );
-    e.cliente.close(&1, &h1, &totales(&e.env));
+    e.cliente.close(&1, &h1, &totales(&e.env), &raiz(&e.env, 9));
     assert_eq!(e.cliente.get_estado(), Estado::Cerrado);
-    assert_eq!(e.cliente.get_cierre().unwrap().huella_final, h1);
+    let cierre = e.cliente.get_cierre().unwrap();
+    assert_eq!(cierre.huella_final, h1);
+    assert_eq!(cierre.reporte, raiz(&e.env, 9));
 
     let llave = BytesN::from_array(&e.env, &[4; 65]);
     let sin = Vec::new(&e.env);
@@ -274,10 +278,16 @@ fn cierra_y_despues_todo_lo_que_escribe_falla() {
     )));
     assert!(is_cerrado(e.cliente.try_add_retos(&vec![&e.env, (3, 5)])));
     assert!(is_cerrado(e.cliente.try_raise_tope(&1, &50)));
+    assert!(is_cerrado(e.cliente.try_set_ficha(&raiz(&e.env, 8))));
     assert!(is_cerrado(
         e.cliente.try_add_pantallas(&vec![&e.env, (1, llave)])
     ));
-    assert!(is_cerrado(e.cliente.try_close(&1, &h1, &totales(&e.env))));
+    assert!(is_cerrado(e.cliente.try_close(
+        &1,
+        &h1,
+        &totales(&e.env),
+        &raiz(&e.env, 9)
+    )));
     assert!(is_cerrado(e.cliente.try_pause(&e.operador)));
     assert!(is_cerrado(e.cliente.try_unpause()));
     assert!(is_cerrado(
@@ -302,6 +312,79 @@ fn emite_lote_anclado() {
     assert!(!e.env.events().all().events().is_empty());
 }
 
+// ── La ficha y el reporte (T-M415) ──────────────────────────────────────
+
+#[test]
+fn la_ficha_sube_de_version_y_guarda_la_hora_del_ledger() {
+    let e = crear(RETOS_BASE);
+    assert_eq!(e.cliente.version(), 2);
+    assert_eq!(e.cliente.get_ficha(), None);
+    e.env.ledger().with_mut(|l| l.timestamp = 100);
+    e.cliente.set_ficha(&raiz(&e.env, 1));
+    e.env.ledger().with_mut(|l| l.timestamp = 200);
+    e.cliente.set_ficha(&raiz(&e.env, 2));
+    let ficha = e.cliente.get_ficha().unwrap();
+    assert_eq!(ficha.raiz, raiz(&e.env, 2));
+    assert_eq!((ficha.version, ficha.sellada_at), (2, 200));
+}
+
+#[test]
+fn close_rechaza_participaciones_distintas_de_las_selladas() {
+    let e = crear(RETOS_BASE);
+    let genesis = e.cliente.get_ultimo().huella;
+    let h1 = e.cliente.anchor(
+        &1,
+        &genesis,
+        &raiz(&e.env, 1),
+        &vec![&e.env, (1, 3), (2, 1)],
+    );
+    let h2 = e
+        .cliente
+        .anchor(&2, &h1, &raiz(&e.env, 2), &vec![&e.env, (1, 2)]);
+    let try_close = |participaciones: Vec<(u32, u32)>| {
+        let totales = Totales {
+            participaciones,
+            ..totales(&e.env)
+        };
+        e.cliente.try_close(&2, &h2, &totales, &raiz(&e.env, 9))
+    };
+    let malas = [
+        vec![&e.env, (1, 6), (2, 1)],
+        vec![&e.env, (1, 4), (2, 1)],
+        // Un reto con participaciones que no se informa.
+        vec![&e.env, (1, 5)],
+        Vec::new(&e.env),
+    ];
+    for participaciones in malas {
+        assert_eq!(
+            try_close(participaciones),
+            Err(Ok(Error::TotalesNoCoinciden))
+        );
+    }
+    assert_eq!(
+        try_close(vec![&e.env, (1, 5), (2, 1), (9, 0)]),
+        Err(Ok(Error::RetoDesconocido))
+    );
+    assert_eq!(
+        try_close(vec![&e.env, (2, 1), (1, 5)]),
+        Err(Ok(Error::ConteosInvalidos))
+    );
+    assert_eq!(e.cliente.get_estado(), Estado::Activo);
+    assert_eq!(try_close(vec![&e.env, (1, 5), (2, 1)]), Ok(Ok(())));
+}
+
+#[test]
+fn close_sin_participaciones_en_un_evento_vacio() {
+    let e = crear(RETOS_BASE);
+    let genesis = e.cliente.get_ultimo().huella;
+    let vacios = Totales {
+        participaciones: Vec::new(&e.env),
+        ..totales(&e.env)
+    };
+    e.cliente.close(&0, &genesis, &vacios, &raiz(&e.env, 9));
+    assert_eq!(e.cliente.get_estado(), Estado::Cerrado);
+}
+
 // ── Permisos ────────────────────────────────────────────────────────────────
 
 /// Quién firmó la última llamada.
@@ -316,7 +399,9 @@ fn las_funciones_del_operador_exigen_su_firma() {
     let e = crear(RETOS_BASE);
     let genesis = e.cliente.get_ultimo().huella;
     e.cliente
-        .anchor(&1, &genesis, &raiz(&e.env, 1), &Vec::new(&e.env));
+        .anchor(&1, &genesis, &raiz(&e.env, 1), &vec![&e.env, (1, 3)]);
+    assert_eq!(firmante(&e), e.operador);
+    e.cliente.set_ficha(&raiz(&e.env, 8));
     assert_eq!(firmante(&e), e.operador);
     e.cliente.add_retos(&vec![&e.env, (3, 5)]);
     assert_eq!(firmante(&e), e.operador);
@@ -326,7 +411,8 @@ fn las_funciones_del_operador_exigen_su_firma() {
         .add_pantallas(&vec![&e.env, (1, BytesN::from_array(&e.env, &[4; 65]))]);
     assert_eq!(firmante(&e), e.operador);
     let ultima = e.cliente.get_ultimo().huella;
-    e.cliente.close(&1, &ultima, &totales(&e.env));
+    e.cliente
+        .close(&1, &ultima, &totales(&e.env), &raiz(&e.env, 9));
     assert_eq!(firmante(&e), e.operador);
 }
 
@@ -368,6 +454,7 @@ fn sin_la_firma_correcta_nada_funciona() {
         .is_err());
     e.env.set_auths(&[]);
     assert!(e.cliente.try_unpause().is_err());
+    assert!(e.cliente.try_set_ficha(&raiz(&e.env, 8)).is_err());
     assert!(e.cliente.try_set_operador(&otro).is_err());
     assert!(e.cliente.try_add_retos(&vec![&e.env, (3, 5)]).is_err());
     assert_eq!(e.cliente.get_ultimo().n, 0);

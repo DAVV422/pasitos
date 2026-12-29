@@ -7,7 +7,7 @@
 
 Pasitos convierte la participación en un evento en **puntos**. La gente gana puntos al escanear los QR de las charlas y los stands, al mandar una foto o al cumplir algo que el equipo le reconoce, y los cambia por **premios** en la mesa de canje.
 
-Cada movimiento de puntos queda registrado y, cada pocos minutos, se guarda una huella en la red **Stellar**. Así, al final, el **reporte** del evento se puede verificar: nadie puede inflar los números después.
+Cada movimiento de puntos queda registrado y, cada pocos minutos, se guarda una huella en la red **Stellar**. Así, al final, el **reporte** del evento se puede verificar: nadie puede cambiar los números después sin que se note.
 
 Los asistentes **no instalan nada ni crean contraseña**: su celular queda vinculado a su entrada y ese navegador es su llave.
 

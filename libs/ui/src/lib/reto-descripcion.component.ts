@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import {
   detectRedEnlace,
   getEtiquetaEnlace,
+  getFichaReto,
   splitTextoConEnlaces,
   type EnlaceReto,
   type RedEnlaceReto,
@@ -19,10 +20,7 @@ const ICONO_POR_RED: Readonly<Record<RedEnlaceReto, NombreIcono>> = {
 
 /** El ícono de *cómo se completa* según el tipo del reto. */
 export function getIconoTipoReto(tipo: string): NombreIcono {
-  if (tipo === 'foto') return 'image';
-  if (tipo === 'verificacion_ci') return 'badge';
-  if (tipo === 'otorgado') return 'user';
-  return 'scan';
+  return getFichaReto(tipo)?.icono ?? 'scan';
 }
 
 /**

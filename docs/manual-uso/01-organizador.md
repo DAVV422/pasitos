@@ -46,7 +46,7 @@ Borrador ──Publicar──▶ Publicado ──llega la hora (o «Abrir ahora�
 
 **Reglas una vez publicado:**
 - Al publicar, el evento y sus retos se registran en Stellar.
-- **El tope de un reto solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto.
+- **El tope de un reto que ya activaste solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto. Uno que nunca activaste se corrige entero y se puede borrar.
 - **Un reto con participaciones no se borra: se desactiva.**
 - Si cambias los puntos de un reto o el precio de un premio, el cambio vale **solo para lo que viene**.
 
@@ -98,9 +98,31 @@ Grupo **Contenido** del menú. Es lo que la gente ve en la app.
 |---|---|
 | **Lugares** | Salas, stands, la mesa de canje, baños, salida. **Créalos primero**: los retos, las pantallas y el mapa se apoyan en ellos |
 | **Mapa** | **Sube el plano** y marca en él dónde está cada lugar. Si dos stands están pegados, el mapa te avisa (*Muy cerca*) para que los marques con precisión |
-| **Agenda** | Las actividades con hora, lugar, expositor y sponsor |
-| **Sponsors** | Logo, descripción y enlace de cada sponsor |
+| **Agenda** | Las actividades con hora, lugar, expositor y organización |
+| **Personas** | Speakers, mentores y jurado, con su foto, sus papeles y sus actividades. Está explicado [abajo](#personas-invitadas) |
+| **Organizaciones** | Los sponsors, aliados y quienes apoyan el evento: logo, descripción, enlace y qué son. Está explicado [abajo](#organizaciones) |
 | **Preguntas** | Las preguntas frecuentes |
+
+#### Organizaciones
+
+En **Preparar → Organizaciones** cargas a los sponsors y a todos los que acompañan el evento.
+
+- **Qué es para el evento:** Sponsor, Financiador, Coorganizador, Aliado, Apoyo, Comunidad, Medio o Proveedor. En la app y en la página pública salen agrupados por ese nombre (*Sponsors*, *Aliados*, *Con el apoyo de*…). Si todos son sponsors, se ve solo *Sponsors*, como siempre.
+- **Etiqueta** (opcional): el detalle, por ejemplo *"Sponsor Oro"*. Quien presta el espacio va como *Apoyo* con la etiqueta *"Sede del evento"*.
+- **Las flechas** ordenan dentro de cada grupo.
+- **No da acceso al panel.** *Financiador* y *Coorganizador* aquí son solo un título. Para que una persona entre al panel, invítala desde *Equipo*.
+- **Todas pueden tener** retos, premios, stand y su propio reporte.
+
+#### Personas invitadas
+
+En **Preparar → Personas** cargas una sola vez a cada speaker, mentor o jurado. **No les da acceso al panel**: es información del evento.
+
+- **Papeles:** la misma persona puede tener varios (speaker, mentoría y jurado). En la app sale en cada grupo. *Cómo se muestra* precisa el papel, por ejemplo *"Jurado de innovación"*.
+- **En la agenda:** marca sus actividades. Su nombre reemplaza al *Expositor* y lleva a su ficha. Si no cargas personas, la agenda se ve como siempre.
+- **Permiso:** antes de guardar confirmas que está de acuerdo en aparecer. Queda quién lo confirmó y cuándo. Si cambias la foto, se confirma otra vez.
+- **Página pública:** la sección *Personas* viene **apagada**. Se prende en *Configuración*, con las demás secciones públicas.
+
+**Su entrada.** Para que use la app y puedan escanearla, en su menú ⋯ toca **Vincular o crear su entrada**. Puedes buscarla en la lista de invitados o crearla ahí. **Crearla no envía nada:** la invitación se envía desde *Invitados*. También puedes tocar **Ver su QR de acceso** y que lo escanee con la cámara de su celular. Verlo queda en la bitácora. Si la sacas del evento, el panel avisa *"Su entrada ya no sirve"*.
 
 ### Paso 4 · Retos
 
@@ -113,18 +135,24 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 | **Con QR** | La persona escanea el QR que muestra la pantalla del lugar del reto | Asistir a una charla, visitar un stand |
 | **Con foto** | La persona saca o sube una foto; alguien del equipo la revisa y la aprueba | *"Una foto tuya con la mascota del stand"* |
 | **Otorgado** | El equipo lo da por cumplido a mano | *"Entregó su proyecto"*, ganador de una trivia |
+| **Cuestionario** | La persona escribe una palabra clave, contesta preguntas o responde una encuesta en la app | *"¿Cuál fue la palabra de la charla?"*, una trivia, *"¿Qué te pareció el evento?"* |
+| **Conexión** | Dos personas se conectan: una escanea el QR que la otra muestra en la app, y esta acepta | *"Conoce a 5 personas"*, *"Estudiantes con empresas"* |
+| **Persona** | La persona encuentra a un mentor o a una speaker y escanea la entrada que abre en su app | *"Conoce a la speaker Ana"*, *"Habla con 3 mentores"* |
+| **Ruta** | Se cumple sola cuando la persona completa otros retos | *"Visita los 6 stands y gana 100 puntos extra"* |
+
+**Todo reto nuevo se crea inactivo.** Los asistentes no lo ven, y puedes corregirlo todo, también el tope con el evento ya publicado. Cuando esté listo, toca **Activar ahora** en el aviso que sale al guardarlo, o **Activar** en su menú ⋯. Si quieres que se vea apenas lo guardes, marca **Activo** antes de guardar. El *Resumen* te avisa si quedan retos inactivos; no frena la publicación.
 
 **Datos de cada reto:**
 
 | Campo | Qué es |
 |---|---|
-| **Nombre** | Cómo sale en la app y en el reporte. **Escríbelo bien**: queda sellado así. No hace falta poner el sponsor en el nombre |
+| **Nombre** | Cómo sale en la app y en el reporte. **Escríbelo bien**: queda sellado así. No hace falta poner la organización en el nombre |
 | **Puntos** | Lo que gana la persona |
 | **Tope de participaciones** | Cuántas personas, como máximo, lo pueden completar. Pon un número realista: después de publicar, solo puede subir |
 | **Veces por persona** | Normalmente 1 |
 | **Disponible desde / Hasta** | Su horario. Sin horario: todo el evento |
 | **Lugar** | Para los retos con QR: las pantallas de ese lugar muestran su QR |
-| **Sponsor** | Así sale en la app y en el reporte por sponsor |
+| **Organización** | De quién es. Así sale en la app y en el reporte |
 | **Solo para el grupo** | Solo lo ven y lo completan las personas de ese grupo |
 | **Enlace y texto del botón** | Por ejemplo, el Instagram del sponsor para un reto *"Síguenos en redes"* |
 
@@ -134,6 +162,14 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 |---|---|---|
 | **Por tiempo** (recomendado) | El QR cambia cada 15, 30 o 60 segundos. Mucha gente puede escanear el mismo mientras está vigente. Una foto del QR deja de servir enseguida | Charlas, todo un público |
 | **De un solo uso** | Gana el primero que lo escanea; la pantalla muestra uno nuevo al instante | Un stand con fila, una demo uno a uno |
+| **Bajo demanda** | La pantalla no muestra ningún QR hasta que el operador toca **Mostrar QR**. Vale para una persona y dura 60 segundos | Quien ganó una trivia en voz alta o terminó un taller |
+| **Para los primeros en llegar** | El QR cambia como el *por tiempo* y deja de valer cuando entran los primeros de la tanda (de 1 a 1000) | *"Los primeros 10 de cada taller"* |
+
+**Para los primeros en llegar:** una **tanda** nueva empieza cuando el operador toca **Generar otro** o reanuda la pantalla. No es lo mismo que el tope: el tope es el total del reto en todo el evento. Si el reto se usa una sola vez, alcanza con el tope. Si el lugar tiene varias pantallas, **cada una lleva su propia cuenta**: con 2 pantallas entran hasta el doble.
+
+**Código para escribir** (en *Avanzado*, solo en el modo *por tiempo*): **Mostrar un código para escribir** agrega debajo del QR un código de 6 letras y números que cambia junto con él, para quien no puede usar la cámara. Viene apagado: un código se comparte por mensaje más fácil que una foto. Úsalo solo si hace falta.
+
+> **Un reto nuevo con el evento ya publicado** tarda un momento en quedar registrado en Stellar. Mientras tanto no da puntos: la pantalla y la app dicen *"Este reto se está preparando"*, y el QR aparece solo cuando termina.
 
 **Retos con foto**, además:
 - **Qué foto pedir:** la instrucción que ve la persona.
@@ -141,6 +177,101 @@ Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para g
 - **Quiénes revisan:** las personas del equipo que aprueban esas fotos. Tú y los coorganizadores siempre pueden.
 - **Intentos:** cuántas veces puede reenviarla si se la rechazan (3 por defecto).
 - **Autorización de uso:** *Opcional* (la persona elige si se puede usar en redes, y participa igual) o *Requerida* (solo participa quien autoriza). Úsala requerida solo en retos pensados para difusión.
+
+#### Cuestionarios y encuestas
+
+Elige **qué responde la persona**:
+
+| Qué | Cómo da puntos | Para qué |
+|---|---|---|
+| **Palabra clave** | Al acertar la palabra | Que presten atención hasta el final de una charla |
+| **Preguntas con respuesta correcta** | Al acertar el mínimo que pongas | Una trivia, o ver si se entendió |
+| **Encuesta** | Al enviarla: no hay correctas | Saber qué piensa la gente |
+
+**Primero se guarda el reto y después se escribe el contenido**, en *⋯ → Palabra clave* o *⋯ → Preguntas*. Sin contenido no se puede activar.
+
+- **Palabra clave:** hasta 3 formas de escribirla (por ejemplo *"Colibrí"* y *"picaflor"*). No importan las mayúsculas, las tildes ni los signos. Solo tú y los coorganizadores la ven.
+- **Preguntas:** hasta 20, con hasta 8 opciones cada una. Si pones *Preguntas por intento*, a cada persona le tocan algunas al azar.
+- **Tiempo límite:** corre desde que la persona toca *Empezar*. Quien lo necesite toca **Necesito más tiempo** antes de empezar y tiene el doble. Tú ves cuántas personas lo pidieron, no quiénes.
+- **Pausar el evento** anula lo que se estaba respondiendo, sin gastar el intento.
+
+**¿Cómo sé que la persona estuvo ahí?** Una palabra clave se manda por WhatsApp en un segundo. En *Dónde se responde* puedes marcar:
+
+| Opción | Qué hace | Ejemplo |
+|---|---|---|
+| **Pedir que escaneen el QR del lugar** | Antes de responder hay que escanear el QR de la pantalla. Ese QR no da puntos: abre el reto | Solo responde quien está en el salón |
+| **Tiempo para responder después de escanear** | De 1 a 60 minutos (te proponemos 10), o sin límite. Sin límite, se puede escanear en el salón y responder desde casa | 10 minutos para una trivia de 5 preguntas |
+| **La abre el operador** (solo palabra clave) | La palabra se puede escribir recién cuando el operador toca **Abrir**, por 5 minutos. Con el QR marcado, el QR también aparece recién ahí | El operador la abre cuando el orador la dice |
+
+**Encuesta anónima.** Nadie del equipo ve quién respondió qué, tampoco tú. Mientras está abierta solo ves **cuántas respuestas van**. Los resultados aparecen al tocar **Cerrar encuesta y ver resultados**, al terminar su horario o al cerrar el evento.
+- **Cerrarla es definitivo:** no se vuelve a abrir, ni cambiando el horario. Desactivar el reto no la cierra.
+- Con menos de 5 respuestas, el panel no muestra a quién se le dieron los puntos.
+- La app no pide nombres, pero alguien puede escribir el suyo en una respuesta de texto.
+
+**Si una encuesta llega a su tope,** se puede seguir respondiendo sin sumar puntos; la app lo avisa antes. Si después subes el tope, los puntos se entregan solos, **por orden de respuesta**. La palabra clave y las preguntas sí se cierran al llegar al tope.
+
+**Resultados** (*Retos → ⋯ → Resultados*): cuántas personas acertaron, la pregunta más fallada, el promedio y las barras de cada pregunta. **Sacar las apuradas** quita de los números a quien respondió muy rápido o siempre lo mismo; sus puntos no cambian. **Descargar Excel** trae cada respuesta y queda en la bitácora.
+
+> Dar por cumplido un cuestionario a mano da los puntos, pero no cuenta como respuesta.
+
+#### Conexiones entre asistentes
+
+En la app aparece **Conectar** mientras haya un reto de conexión activo. Una persona muestra **Mi QR**, la otra lo escanea y la primera toca **Aceptar**. Las dos ven el nombre de pila y la inicial de la otra, nada más.
+
+| Campo | Qué es |
+|---|---|
+| **Cuándo se ganan los puntos** | *Por cada conexión* (las dos ganan cada vez, hasta su meta) o *Al llegar a la meta* (una sola vez) |
+| **Meta por persona** | Cuántas conexiones. Hasta 10 si se gana por cada una; hasta 50 si se gana al llegar |
+| **Con quién vale** | Cualquier persona, entre dos grupos (por ejemplo *Estudiantes* y *Empresas*) o alguien que no sea de su grupo |
+
+- **El tope cuenta entregas de puntos:** por cada conexión, una conexión usa **dos**, una por persona. El formulario te dice para cuántas alcanza.
+- La solicitud vence a los 2 minutos. Con la misma persona se conecta una sola vez por reto.
+- Quien ya llegó a su meta puede seguir aceptando, sin ganar más, para ayudar a otra persona.
+- Con conexiones hechas ya no se cambia cómo se ganan los puntos.
+- **Resultados** (*Retos → ⋯ → Conexiones*): cuántas hubo, cuántas personas participaron y cuántas llegaron a la meta. **Son solo totales:** quién se conectó con quién lo ven solo tú y los coorganizadores, y solo al revisar una alerta A17.
+- **Anular el reto de una persona anula la conexión entera:** la otra también pierde esos puntos. El panel te avisa antes. Si *sacas* a alguien del evento, la otra persona conserva los suyos.
+
+#### Retos con una persona invitada
+
+La persona invitada abre **Perfil → Mi entrada** en su app y el asistente la escanea con **Escanear**, dentro de Pasitos. No hace falta crear un lugar ni una pantalla.
+
+1. Carga a la persona en **Personas** y vincula su entrada.
+2. En su menú ⋯ toca **Crear un reto con esta persona**, o elige el tipo **Persona** en un reto nuevo. Quien no tiene entrada sale apagado: *"Falta vincular su entrada"*.
+3. Elige de 1 a 20 personas y **cuántas dan puntos**, hasta 10. Con 5 mentores y *3*, se ganan los puntos por cada uno de los tres primeros.
+
+- **Cada persona cuenta una vez** por asistente.
+- **No valen** una captura (el QR cambia cada 30 segundos), la tarjeta impresa ni la entrada propia.
+- Si la persona está en varios retos, la app pregunta para cuál es.
+- **Si no puede mostrar su entrada** (sin batería o sin internet), usa un reto **Otorgado**.
+- En *Personas* ves cuántas la escanearon, sin nombres.
+- Al desvincular su entrada o borrar su ficha, el panel te avisa en qué retos está. No se puede borrar si el reto quedaría sin las personas que pide.
+
+#### Rutas
+
+Una ruta da puntos extra a quien completa varios retos. Nadie escanea nada para ella: los puntos llegan solos, unos segundos después del último reto. Elige una regla:
+
+| Regla | Cuándo se cumple | Ejemplo |
+|---|---|---|
+| **Estos retos** | Con los retos que eliges, de 2 a 30. Todos, o los que indiques en *Alcanza con completar* (ahí puedes marcar algunos como ★ obligatorios) | *"Visita 4 de los 6 stands; el de Marca Uno es obligatorio"* |
+| **Todos los retos** | Con todos los de la organización, los lugares o los tipos que elijas. Los que agregues después entran solos | *"Todos los retos de Marca Uno"* |
+| **Cualquier reto** | Con la cantidad que indiques, sin importar cuáles | *"5 retos cualesquiera"* |
+
+- La frase del formulario es la misma que verá la gente. Debajo salen los avisos: por ejemplo, si un reto ya entregó todos sus cupos. **Una ruta que nadie puede completar no se guarda.**
+- Con *Todos los retos*, carga los demás retos **antes** de activarla: quien la complete con los que hay hoy, la conserva.
+- Al **activar** la ruta se activan también sus retos inactivos; te decimos cuáles.
+- Un reto que está en una ruta no se borra: primero quítalo de la ruta.
+- Si cambias la ruta con el evento en marcha, quien ya la ganó la conserva, y quien ahora la cumple la recibe.
+
+**En orden** (solo con *Estos retos* y todos): hay que hacerlos como están en la lista. Si alguien se adelanta, la app le pregunta si prefiere **los puntos de ese reto y perder la ruta**, o **seguir la ruta**. Tiene 2 minutos para decidir y, mientras tanto, no gasta nada. El orden no se cambia cuando ya hay gente que empezó.
+
+**Búsqueda del tesoro, con retos ocultos.** A una ruta le agregas retos de dos formas:
+
+1. **Agregar un reto que ya existe:** sigue a la vista de todos, como hasta ahora.
+2. **Crear un reto para esta ruta:** cargas uno nuevo sin perder lo que llevas de la ruta, y ahí puedes marcar **Ocultar hasta que lo descubran**.
+
+Un reto oculto sale en la ruta como *Reto oculto*. Si la ruta es **en orden**, cada persona lo ve cuando le toca: usa la descripción de un reto como pista del siguiente. Si no es en orden, aparece cuando lo encuentra. Mientras tanto no sale en la app ni en la página pública. Un reto **con foto** solo se puede ocultar en una ruta en orden, porque la foto se manda desde el reto.
+
+> El QR de un reto oculto se ve en su pantalla como cualquier otro: ponla donde quieras que lo busquen.
 
 > ⚠️ **Antes de publicar**, revisa los nombres y los topes. Lo que se publica queda registrado en Stellar.
 
@@ -155,8 +286,8 @@ Menú **Juego → Catálogo → Nuevo premio**.
 | **Stock total** | Cuántos hay. La app avisa *"Quedan pocos"* y la mesa, *Pocos* o *Agotado* |
 | **Máximo por persona** | Vacío: sin máximo |
 | **Cuándo se puede canjear** | Desde / hasta. Sin horario: todo el evento |
-| **Sponsor** | Así sale en la app, en la mesa y en el reporte del sponsor |
-| **Qué pide para canjearlo** | *No pide nada*, *Haber cumplido un reto de su sponsor* o *Haber cumplido estos retos* (hay que cumplirlos todos) |
+| **Organización** | De quién es. Así sale en la app, en la mesa y en su reporte |
+| **Qué pide para canjearlo** | *No pide nada*, *Haber cumplido un reto de su organización* o *Haber cumplido estos retos* (hay que cumplirlos todos) |
 | **Pide el carnet al entregar** | La mesa ve un aviso para pedir el carnet antes de entregar |
 | **Solo para el grupo** | Solo lo ven y lo canjean las personas de ese grupo |
 
@@ -303,6 +434,7 @@ Ninguna alerta bloquea a nadie por sí sola: solo **Era trampa** lleva a corregi
 **Cuando era trampa.** En una alerta sobre una persona, **Era trampa** abre un panel con su saldo, los **retos que cumplió** (los de la alerta llevan el chip *En la alerta*) y sus **canjes**:
 
 1. Toca **Anular** en cada reto que no ganó. El motivo viene escrito (*"Alerta A5 del 10/12 15:32"*); puedes cambiarlo. La persona pierde esos puntos, **no puede volver a hacer el reto** y el cupo del reto queda libre para otra persona (el tope sube en 1; en el reporte de operación lo ves como *Anulados*).
+   Si con ese reto ganó una ruta que sin él no cumpliría, el diálogo lo dice y ofrece **Anular también la ruta**. Viene sin marcar: si no la marcas, conserva la ruta y sus puntos.
 2. Si ya gastó los puntos, el aviso te lo dice antes de confirmar: se descuenta **hasta dejar su saldo en 0** y ves sus canjes. Si corresponde, toca el comprobante para anular ese canje en **Ajustes** (el premio vuelve al stock y los puntos al saldo). Lo que faltó descontar no se cobra solo después: si amerita, haz un ajuste.
 3. Si hizo trampa a propósito, toca **Sacar del evento** (ver abajo).
 4. Toca **Cerrar la alerta como «Era trampa»**. La nota viene con el resumen (*"Se anularon 2 retos (50 pts)."*). Puedes cerrarla sin anular nada.
@@ -341,6 +473,7 @@ En una alerta sin persona (A3, A6), **Era trampa** solo pide la nota.
 | A10 | Intentaron verificar un carnet que ya está verificado en otra cuenta | Un error al escribir el carnet | Compara las dos cuentas en *Puerta* |
 | A11 | Dos personas mandaron la misma foto (o casi) en un reto | Fotos grupales en el mismo stand | Mira las dos fotos |
 | A12 | Alguien se registró de nuevo con el correo, el teléfono o el carnet de una persona que sacaste del evento (prioridad alta). La frase dice qué coincide, nunca el dato | Dos personas de la misma familia con el mismo teléfono | Compara las dos cuentas en *Puerta*; si es la misma persona, *Era trampa* → *Sacar del evento* |
+| A17 | A una persona le llegaron 5 solicitudes de conexión, o se le aceptaron 5, en un segundo; o se conectaron dos cuentas con celulares idénticos | Dos personas con el mismo modelo de celular | En *Era trampa* ves con quién se conectó y puedes anular cada conexión |
 | No fui yo | La persona no reconoce un dispositivo, un intento o un canje | — | Atiéndela en la puerta |
 
 También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un coorganizador.
@@ -350,13 +483,19 @@ También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un c
 | Tipo de ajuste | Cuándo |
 |---|---|
 | **Ajustar puntos** | Sumar o restar puntos a una persona (*Falló el QR*, *Compensación*, *Corrección*). Positivo suma, negativo resta, con el tope por ajuste |
-| **Dar por cumplido un reto** | A alguien que lo hizo pero no pudo escanear, o en los retos *Otorgados*. Puedes pegar hasta 200 códigos de asistente a la vez. Respeta el tope del reto y el check-in |
+| **Dar por cumplido un reto** | A alguien que lo hizo pero no pudo escanear, o en los retos *Otorgados*. Puedes pegar hasta 200 códigos de asistente a la vez. Respeta el tope del reto y el check-in. **Una ruta queda cumplida sin puntos** y pide el motivo; si le corresponden, dáselos después en *Ajustar puntos*. Si alguien perdería una ruta en orden, no se le da hasta que confirmes que prefiere los puntos |
 | **Canjear un premio** | A mano, para quien no puede escanear el QR de la mesa (por ejemplo, se le apagó el celular) |
 | **Anular un canje** | Con el comprobante (`C-4821`) o el código de asistente. Devuelve los puntos y el stock |
 
 > No puedes ajustarte puntos a ti mismo, aunque también participes.
 
 **Fotos por revisar** (menú *Juego*): una foto a la vez, con **Aprobar** o **Rechazar** con un motivo (*No corresponde al reto*, *No se ve bien*, *Repetida*, *Inapropiada*, *Otro*). Atajos de teclado: `A` aprueba, `R` rechaza. En **Fotos** ves todas, con filtros.
+
+Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, también puedes marcar **Anular también la ruta**.
+
+**Progreso de una ruta** (*Retos → ⋯ de la ruta → Progreso*): cuánta gente la completó, cuánta lleva 1, 2, 3… retos y cuál visitan menos. Sirve para mandar gente a ese stand mientras el evento sigue.
+
+**Abrir la palabra clave** (*Mis pantallas*): si el reto la abre el operador, ahí están **Abrir por 5 minutos**, **Dar 5 minutos más** y **Cerrar**.
 
 **Puerta:** también puedes atenderla tú, y además deshacer un check-in (resta los puntos de bienvenida). Ver la [guía del registrador](03-registrador.md).
 
@@ -366,13 +505,14 @@ También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un c
 
 Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
-1. **Revisa los nombres.** Antes de cerrar, el panel revisa los nombres de los retos y premios y te muestra *Así van a salir en el reporte*. Si sugiere sponsors, puedes tocar **Asignar los sponsors sugeridos**, o **Corregir** cada uno. Si todo está bien, dice *Todo en orden*. (Puedes cerrar igual, pero lo que se cierra queda sellado tal cual.)
+1. **Revisa los nombres.** Antes de cerrar, el panel revisa los nombres de los retos y premios y te muestra *Así van a salir en el reporte*. Si sugiere organizaciones, puedes tocar **Asignar las organizaciones sugeridas**, o **Corregir** cada uno. Si todo está bien, dice *Todo en orden*. (Puedes cerrar igual, pero lo que se cierra queda sellado tal cual.)
 2. Elige:
    - **Cerrar ahora:** escribe `CERRAR` para confirmar.
    - **Programar el cierre:** elige fecha y hora (Bolivia). Puedes **Quitar** la programación antes de que llegue.
 3. **Al cerrar:**
    - nadie gana ni canjea más puntos;
-   - los puntos sin usar **vencen**;
+   - primero se entregan los puntos de las **rutas** ya completadas; después, los puntos sin usar **vencen**;
+   - las **fotos sin revisar** ya no dan puntos: la pantalla te avisa cuántas quedan. Revísalas antes;
    - se registra el cierre en Stellar y después se genera el reporte.
 
 > ⚠️ **El cierre no se puede deshacer.** Avisa a los asistentes un rato antes para que canjeen sus puntos.
@@ -381,7 +521,7 @@ Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
 Menú **Evento → Reporte** (aparece con el evento cerrado).
 
-**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor, premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
+**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
 **Qué puedes hacer:**
 - **Ver un tramo:** filtrar por un rango de horas.
@@ -390,7 +530,31 @@ Menú **Evento → Reporte** (aparece con el evento cerrado).
 - **Regenerar:** vuelve a armar el reporte desde los datos guardados.
 - Invitar a un **financiador** desde *Equipo*: ve el reporte en el panel, sin poder cambiar nada.
 
-**Verificar este reporte:** cualquiera con el enlace público puede comprobar que los números coinciden con lo registrado en Stellar.
+**Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada organización ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así ninguna ve los de otra. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
+
+**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y lo compara, fila por fila, con las participaciones de cada reto. En el reporte del evento, también con los puntos. En el panel lo haces igual.
+
+- **Coincide, con anuladas:** Stellar cuenta todas las participaciones y el reporte descuenta las que anulaste. La fila lo explica.
+- **La red no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
+- **No coincide:** la fila queda marcada. Escríbenos.
+- **No todo está en Stellar:** debajo de la tabla dice qué se comprobó con los sellos y qué se selló al cerrar, junto con el reporte. En los primeros eventos piloto, esto último lo registró solo Pasitos.
+- **Ver los sellos del evento:** cuándo se selló cada parte y su enlace. Se sella cada pocos minutos, no por persona ni por punto.
+
+El botón aparece cuando el cierre ya está en Stellar.
+
+**La revisión completa:** si los datos sellados del evento están publicados, sigue sola después de los totales. Descarga los movimientos **sin nombres** y comprueba que son los que se sellaron, que los QR los firmaron las pantallas del evento, que se respetaron los límites y que los números del reporte salen de ahí. Tarda unos segundos y se puede **Detener**.
+
+- **Todo coincide:** nadie agregó, borró ni cambió una participación después de su sello.
+- **Menos de 30 personas:** también sale en verde, sin el detalle. Con tan poca gente, un horario alcanzaría para reconocer a alguien.
+- **Verificación incompleta:** la red no respondió por una parte. Toca **Revisar de nuevo**.
+- **Sin QR:** las participaciones dadas a mano, con foto, clave o código están selladas, pero no llevan la firma de una pantalla. No es un error.
+
+**Dos preguntas más,** en los eventos que cierran con el reporte sellado (los primeros eventos piloto no las tienen):
+
+- **¿Estos retos eran de esta marca?** El nombre, la marca, el tipo y el lugar de cada reto se sellan al publicar. Si corriges uno durante el evento, se sella de nuevo y la verificación dice **a qué hora y cuántas participaciones tenía**. Por eso conviene revisar los nombres antes de publicar.
+- **¿El reporte es el mismo del cierre?** El reporte que compartes se sella **completo** al cerrar, y el de cada organización también. Si después se corrige, dice *Este reporte se corrigió después del cierre*, qué cambió, y deja ver los datos sellados. No se sellan los logos ni las fotos con autorización, porque pueden cambiar.
+
+**Si una organización te pregunta qué prueba:** que los datos no cambiaron después de sellarse, cada pocos minutos durante el evento. No prueba lo que pasó antes de cada sello, ni que las fotos o los invitados se contaron bien: solo que no cambiaron. Si quiere comprobarlo sin usar nuestra página, puede correr el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md).
 
 ## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
 
@@ -423,6 +587,10 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **Los datos técnicos del celular** (para detectar trampas) se borran solos **30 días después del cierre**.
 - **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
 - **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Perfil → Mis fotos*.
+- **Las respuestas de cuestionarios y encuestas** se conservan. Si una persona pide borrar las suyas, que escriba a Pasitos: los totales y sus puntos no cambian.
+- **Las conexiones entre asistentes** también se conservan. Si una persona pide borrarlas, dejan de verse para las dos; los totales y los puntos no cambian.
+- **A qué mentor o speaker escaneó cada persona** se conserva para no dar los puntos dos veces. También se borra si lo pide.
+- **Las fichas de Personas son públicas.** Cárgalas solo con su permiso, y bórralas o corrígelas si te lo piden.
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
@@ -430,6 +598,9 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 
 **Un asistente dice que escaneó y no le dio puntos.**
 Revisa si tiene check-in y si el reto no estaba agotado o fuera de horario. Si de verdad falló, usa *Ajustes → Dar por cumplido un reto*.
+
+**Alguien dice que no puede responder un cuestionario.**
+La app le dice por qué: le falta escanear el QR del lugar, se le acabó el tiempo desde que escaneó (que escanee de nuevo), la palabra todavía no está abierta o ya usó sus intentos.
 
 **Un asistente cambió de celular o borró el navegador.**
 Sus puntos están a salvo en el servidor. Que vaya a la puerta: el registrador le genera un acceso nuevo.

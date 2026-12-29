@@ -11,11 +11,21 @@ import { ReportesController } from './reportes.controller';
 import { ReportesSponsorController } from './reportes-sponsor.controller';
 import { ReportesSponsorService } from './reportes-sponsor.service';
 import { ReportesService } from './reportes.service';
+import {
+  VerificacionPanelController,
+  VerificacionPanelService,
+} from './verificacion-panel.controller';
+import { toOpcionesVerificacion } from './verificacion-reporte';
 
 /** Reporte del evento (HU-402), por sponsor (HU-M113/M114), operación (HU-M110) y comparativo (HU-M111). */
 @Module({
   imports: [AuthModule],
-  controllers: [ReportesController, ReportesSponsorController, CompararController],
+  controllers: [
+    ReportesController,
+    ReportesSponsorController,
+    VerificacionPanelController,
+    CompararController,
+  ],
   providers: [
     {
       provide: ReportesService,
@@ -38,6 +48,22 @@ import { ReportesService } from './reportes.service';
           llaveDatos: config.LLAVE_CIFRADO_DATOS,
           archivosDir: config.ARCHIVOS_DIR,
         }),
+    },
+    {
+      provide: VerificacionPanelService,
+      inject: [DbService, ReportesService, ReportesSponsorService, APP_CONFIG],
+      useFactory: (
+        db: DbService,
+        reportes: ReportesService,
+        reportesSponsor: ReportesSponsorService,
+        config: AppConfig,
+      ) =>
+        new VerificacionPanelService(
+          db.db,
+          reportes,
+          reportesSponsor,
+          toOpcionesVerificacion(config),
+        ),
     },
     {
       provide: OperacionService,

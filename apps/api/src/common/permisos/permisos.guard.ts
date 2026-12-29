@@ -79,8 +79,9 @@ export class PermisosGuard implements CanActivate {
         throw new AppError('NO_ENCONTRADO');
       }
     }
-    // ² El operador solo en sus pantallas o mesas.
-    if (ACCIONES_POR_TERMINAL[definicion.accion] === rol.rol) {
+    // ² El operador solo en sus pantallas o mesas. Con un reto (abrir la palabra clave), vale si
+    // tiene una pantalla en su lugar: lo revisa el servicio, que lee el reto.
+    if (ACCIONES_POR_TERMINAL[definicion.accion] === rol.rol && definicion.recurso !== 'retos') {
       const id = parametros[definicion.param ?? 'id'] ?? '';
       const suyas =
         definicion.recurso === 'pantallas' ? rol.terminales.pantallas : rol.terminales.mesas;

@@ -241,6 +241,27 @@ describe('Información del evento (HU-206)', () => {
     });
   });
 
+  it('organizaciones: sin decir nada es sponsor; la relación y la etiqueta se validan (HU-M422)', async () => {
+    const ruta = `/eventos/${evento.eventoId}/sponsors`;
+    const marca = await pedir('POST', ruta, dueno, { nombre: 'Marca de siempre' });
+    expect(marca.json()).toMatchObject({ relacion: 'sponsor', etiqueta: null });
+    const sede = await pedir('POST', ruta, dueno, {
+      nombre: 'Universidad Ejemplo',
+      relacion: 'apoyo',
+      etiqueta: 'Sede del evento',
+    });
+    expect(sede.json()).toMatchObject({ relacion: 'apoyo', etiqueta: 'Sede del evento' });
+    // Editar otro campo no le cambia la relación.
+    const editada = await pedir('PATCH', `/sponsors/${sede.json().id}`, dueno, {
+      descripcion: 'Presta el auditorio.',
+    });
+    expect(editada.json()).toMatchObject({ relacion: 'apoyo', etiqueta: 'Sede del evento' });
+    const rara = await pedir('POST', ruta, dueno, { nombre: 'Otra', relacion: 'sede' });
+    expect(rara.json()).toMatchObject({ code: 'VALIDACION', errors: [{ field: 'relacion' }] });
+    const larga = await pedir('POST', ruta, dueno, { nombre: 'Otra', etiqueta: 'a'.repeat(41) });
+    expect(larga.json()).toMatchObject({ code: 'VALIDACION', errors: [{ field: 'etiqueta' }] });
+  });
+
   it('reordenar las preguntas guarda el orden nuevo de todas', async () => {
     const primera = (
       await pedir('POST', `/eventos/${evento.eventoId}/preguntas`, dueno, {

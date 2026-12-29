@@ -2,8 +2,9 @@
 /**
  * Pasitos · arma el HTML de los términos y la política de privacidad (HU-407) desde los
  * documentos aprobados de docs/05-seguridad-legal, y lo deja en
- * libs/dominio/src/legal/documentos.generado.ts. Toma solo la parte publicable: sin el encabezado
- * interno, sin los textos cortos de la app y sin el anexo. Las marcas entre llaves (`{correoContacto}`)
+ * libs/dominio/src/legal/documentos.generado.ts. Toma solo la parte publicable: sin los
+ * textos cortos de la app. Las notas internas y lo que falta validar con un abogado van en
+ * 05-revision-legal.md, que no se sube: si algo de eso aparece en estos documentos, falla. Las marcas entre llaves (`{correoContacto}`)
  * quedan para que las complete `libs/dominio/src/legal/config.ts` al mostrar la página.
  *
  * Uso: pnpm legal            (regenera el archivo)
@@ -18,7 +19,7 @@ const RAIZ = resolve(import.meta.dirname, '..');
 const SALIDA = resolve(RAIZ, 'libs/dominio/src/legal/documentos.generado.ts');
 const DOCUMENTOS = {
   terminos: { archivo: '03-terminos-y-condiciones.md', ruta: '/terminos', fin: '## Textos cortos' },
-  privacidad: { archivo: '04-politica-de-privacidad.md', ruta: '/privacidad', fin: '## Anexo' },
+  privacidad: { archivo: '04-politica-de-privacidad.md', ruta: '/privacidad', fin: null },
 };
 const RUTA_DE = Object.fromEntries(Object.values(DOCUMENTOS).map((d) => [d.archivo, d.ruta]));
 const MARCAS = new Set(['correoContacto', 'correoPrivacidad', 'sitio', 'vigenteDesde']);
@@ -41,10 +42,12 @@ function buildDocumento(tipo, { archivo, ruta, fin }) {
   const titulo = md.match(/^# (.+)$/m)?.[1];
   const version = md.match(/^\*\*Versión:\*\* ([^·]+?) ·/m)?.[1];
   const inicio = md.indexOf('\n**Versión:**');
-  const corte = md.indexOf(`\n${fin}`);
+  const corte = fin ? md.indexOf(`\n${fin}`) : md.length;
   if (!titulo || !version || inicio < 0 || corte < 0) {
     throw new Error(`${archivo}: no encuentro el título, la versión o dónde termina lo publicable`);
   }
+  if (/🔍|abogad|revisión legal|## Anexo/i.test(md))
+    throw new Error(`${archivo}: las notas internas van en 05-revision-legal.md`);
   const cuerpo = md
     .slice(md.indexOf('\n', inicio + 1), corte)
     .replace(/\n---\s*$/, '')

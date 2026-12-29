@@ -61,6 +61,19 @@ pub struct CierreInfo {
     pub huella_final: BytesN<32>,
     pub totales: Totales,
     pub cerrado_at: u64,
+    /// Raíz de los reportes del evento, el completo y el de cada sponsor (T-M417).
+    pub reporte: BytesN<32>,
+}
+
+/// Qué es cada reto y de quién (T-M416). Solo la raíz: ningún nombre va a la red.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FichaInfo {
+    pub raiz: BytesN<32>,
+    /// 1 la primera vez; sube con cada cambio.
+    pub version: u32,
+    /// Hora del ledger en que se selló esta versión.
+    pub sellada_at: u64,
 }
 
 #[contracttype]
@@ -72,6 +85,9 @@ pub enum Clave {
     Ultimo,
     Estado,
     Cierre,
+    Ficha,
+    /// Participaciones selladas hasta ahora, entre todos los retos (`u64`).
+    Entregados,
     Reto(u32),
     Pantalla(u32),
 }

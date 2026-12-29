@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   FilaComponent,
@@ -7,9 +7,10 @@ import {
   type NombreIcono,
   type Tono,
 } from '@pasitos/ui';
-import { NOMBRES_ORDEN_RETOS, ORDENES_RETOS } from '@pasitos/dominio';
+import { getTituloOrganizaciones, NOMBRES_ORDEN_RETOS, ORDENES_RETOS } from '@pasitos/dominio';
 import { MiEntradaComponent } from '../mi-entrada/mi-entrada.component';
 import { PreferenciasService } from '../preferencias';
+import { getRetosConexion } from '../retos-vista';
 import { SesionAsistente } from '../sesion-asistente';
 
 interface Opcion {
@@ -44,7 +45,7 @@ interface Opcion {
           aria-label="El evento"
           class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"
         >
-          @for (opcion of opcionesEvento; track opcion.ruta) {
+          @for (opcion of opcionesEvento(); track opcion.ruta) {
             <a
               [routerLink]="opcion.ruta"
               class="border-line bg-surface hover:border-points flex min-h-14 items-center gap-2.5 rounded-2xl border p-3 font-bold transition-colors"
@@ -162,13 +163,25 @@ export class CuentaPage {
     valor,
     texto: NOMBRES_ORDEN_RETOS[valor],
   }));
+  /** *Sponsors*, u *Organizaciones* si no todas lo son (HU-M422). */
+  private readonly tituloOrganizaciones = computed(() =>
+    getTituloOrganizaciones(this.sesion.evento()?.sponsors ?? []),
+  );
   /** HU-309: lo del evento, para orientarse aunque la señal sea mala. */
-  protected readonly opcionesEvento: readonly Omit<Opcion, 'detalle'>[] = [
+  protected readonly opcionesEvento = computed((): readonly Omit<Opcion, 'detalle'>[] => [
+    // HU-M418: solo con un reto de conexión activo.
+    ...(getRetosConexion(this.sesion.estado(), this.sesion.evento()).length > 0
+      ? [{ ruta: '/conectar', icono: 'users', texto: 'Conectar', tono: 'violeta' } as const]
+      : []),
     { ruta: '/agenda', icono: 'cal', texto: 'Agenda', tono: 'violeta' },
+    // HU-M421: solo si el evento cargó a alguien.
+    ...((this.sesion.evento()?.personas ?? []).length > 0
+      ? [{ ruta: '/personas', icono: 'users', texto: 'Personas', tono: 'turquesa' } as const]
+      : []),
     { ruta: '/mapa', icono: 'pin', texto: 'Mapa', tono: 'turquesa' },
-    { ruta: '/sponsors', icono: 'badge', texto: 'Sponsors', tono: 'rosa' },
+    { ruta: '/sponsors', icono: 'badge', texto: this.tituloOrganizaciones(), tono: 'rosa' },
     { ruta: '/info', icono: 'info', texto: 'Información', tono: 'ambar' },
-  ];
+  ]);
   protected readonly opciones: readonly Opcion[] = [
     {
       ruta: '/cuenta/datos',

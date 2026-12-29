@@ -6,7 +6,12 @@ import {
   ErrorApi,
   type ConexionEnVivo,
 } from '@pasitos/web-core';
-import { AsistenteApi, type EstadoApp, type EventoApp } from './asistente-api.service';
+import {
+  AsistenteApi,
+  type EstadoApp,
+  type EventoApp,
+  type SolicitudRecibida,
+} from './asistente-api.service';
 import { clearCopias, loadCopia, saveCopia } from './copia-local';
 
 /** Cómo se anuló este celular (`DISPOSITIVO_NO_VINCULADO`), para la pantalla de *anulado*. */
@@ -19,6 +24,8 @@ export interface Anulacion {
 
 const SIN_EN_VIVO_MS = 60_000;
 const ESPERA_CONTENIDO_MS = 5_000;
+/** Más corta: la palabra clave se abre por pocos minutos. */
+const ESPERA_CUESTIONARIO_MS = 1_500;
 
 /** Los avisos que cambian lo que se ve (HU-308 §5). */
 const AVISOS = [
@@ -36,7 +43,19 @@ const AVISOS = [
   // HU-M204: la sacaron del evento o la volvieron a admitir.
   'asistente.sacado',
   'asistente.readmitido',
+  // HU-M405: completó una ruta.
+  'ruta.completada',
+  // HU-M407 §3 y HU-M409: se abrió la palabra clave o se cerró la encuesta.
+  'cuestionario.cambiado',
+  // HU-M409: se sumaron cupos a una encuesta que ya respondió.
+  'encuesta.cupo',
+  // HU-M418: le piden conectarse, le aceptaron o el equipo anuló una conexión.
+  'conexion.solicitada',
+  'conexion.aceptada',
+  'conexion.anulada',
 ] as const;
+
+const RUTAS_VISTAS = 'rutas-vistas';
 
 /**
  * La sesión del asistente en la app (HU-306 §6, HU-308 §5): el último estado del servidor, el
@@ -65,6 +84,20 @@ export class SesionAsistente {
   /** El último aviso del organizador (P2; si llega, se muestra). */
   readonly aviso = signal<string | null>(null);
 
+  /** HU-M418: las que le pidieron conectarse y todavía puede contestar. */
+  readonly solicitudes = signal<readonly SolicitudRecibida[]>([]);
+  /** La última solicitud suya que le aceptaron. */
+  readonly conexionAceptada = signal<string | null>(null);
+  private proximaSolicitud: ReturnType<typeof setTimeout> | undefined;
+
+  /** HU-M405: las rutas recién completadas, para el aviso en cualquier pantalla. */
+  readonly rutasCompletadas = signal<
+    readonly { readonly id: string; readonly puntos: number | null }[]
+  >([]);
+  /** Las que la persona ya cerró (o ya estaban completas la primera vez que se abrió). */
+  private rutasVistas: Set<string> | null = null;
+  private readonly puntosDeRutas = new Map<string, number>();
+
   private conexion: ConexionEnVivo | null = null;
   private sondeo: ReturnType<typeof setInterval> | null = null;
 
@@ -74,6 +107,38 @@ export class SesionAsistente {
     this.sinConexion.set(false);
     this.actualizadoAt.set(Date.now());
     void saveCopia('estado', estado);
+    void this.noticeRutas(estado);
+  }
+
+  /** Avisa hasta que la persona lo cierre, aunque recargue o el aviso en vivo se haya perdido. */
+  private async noticeRutas(estado: EstadoApp): Promise<void> {
+    const completas = estado.retos
+      .filter((r) => r.ruta && r.estado === 'completado')
+      .map((r) => r.id);
+    if (!this.rutasVistas) {
+      const copia = await loadCopia<string[]>(RUTAS_VISTAS);
+      if (!this.rutasVistas) {
+        this.rutasVistas = new Set(copia?.valor ?? completas);
+        if (!copia) await saveCopia(RUTAS_VISTAS, [...this.rutasVistas]);
+      }
+    }
+    const vistas = this.rutasVistas;
+    const enPantalla = new Set(this.rutasCompletadas().map((r) => r.id));
+    const nuevas = completas.filter((id) => !vistas.has(id) && !enPantalla.has(id));
+    if (nuevas.length === 0) return;
+    this.rutasCompletadas.update((lista) => [
+      ...lista,
+      ...nuevas.map((id) => ({ id, puntos: this.puntosDeRutas.get(id) ?? null })),
+    ]);
+  }
+
+  /** Cierra el primer aviso de ruta completada: no vuelve a salir. */
+  closeRutaCompletada(): void {
+    const [primera, ...resto] = this.rutasCompletadas();
+    if (!primera) return;
+    this.rutasCompletadas.set(resto);
+    this.rutasVistas?.add(primera.id);
+    void saveCopia(RUTAS_VISTAS, [...(this.rutasVistas ?? [])]);
   }
 
   /** Pide el estado. `sin_sesion` y `anulado` los decide el guard. */
@@ -140,6 +205,26 @@ export class SesionAsistente {
     }
   }
 
+  /** Las solicitudes por contestar. Vencen solas: se vuelven a pedir cuando vence la primera. */
+  async loadSolicitudes(): Promise<void> {
+    clearTimeout(this.proximaSolicitud);
+    const lista = await this.api.listSolicitudesConexion().catch(() => null);
+    if (!lista) return;
+    this.solicitudes.set(lista);
+    if (lista.length === 0) return;
+    const primera = Math.min(...lista.map((s) => s.segundosRestantes));
+    clearTimeout(this.proximaSolicitud);
+    this.proximaSolicitud = setTimeout(
+      () => void this.loadSolicitudes(),
+      Math.max(1, primera + 1) * 1_000,
+    );
+  }
+
+  /** Solo si el evento tiene un reto de conexión. */
+  private loadSolicitudesSiHay(): void {
+    if (this.estado()?.retos.some((r) => r.conexion)) void this.loadSolicitudes();
+  }
+
   /**
    * Los avisos en vivo de toda la app (T-301) y, si el canal no está abierto, un pedido cada
    * 60 s. Al volver a la pestaña, el estado se vuelve a pedir (el navegador revalida el `ETag`).
@@ -184,6 +269,38 @@ export class SesionAsistente {
         });
       }
     });
+    conexion.on('ruta.completada', (aviso) => {
+      const datos = aviso.datos as { rutaId?: unknown; puntos?: unknown } | null;
+      if (typeof datos?.rutaId === 'string' && typeof datos.puntos === 'number') {
+        this.puntosDeRutas.set(datos.rutaId, datos.puntos);
+      }
+    });
+    conexion.on('cuestionario.cambiado', () => {
+      setTimeout(() => void this.refresh(), Math.random() * ESPERA_CUESTIONARIO_MS);
+    });
+    conexion.on('encuesta.cupo', (aviso) => {
+      const puntos = (aviso.datos as { puntos?: unknown } | null)?.puntos;
+      if (typeof puntos !== 'number') return;
+      this.avisoFoto.set({
+        variante: 'ok',
+        texto: `Se sumaron cupos: +${puntos} por responder la encuesta`,
+      });
+    });
+    conexion.on('conexion.solicitada', () => void this.loadSolicitudes());
+    conexion.on('conexion.aceptada', (aviso) => {
+      const id = (aviso.datos as { solicitudId?: unknown } | null)?.solicitudId;
+      if (typeof id === 'string') this.conexionAceptada.set(id);
+    });
+    conexion.on('conexion.anulada', (aviso) => {
+      const puntos = (aviso.datos as { descontados?: unknown } | null)?.descontados;
+      this.avisoFoto.set({
+        variante: 'advertencia',
+        texto:
+          typeof puntos === 'number' && puntos > 0
+            ? `El equipo anuló una de tus conexiones: −${puntos} ${this.estado()?.evento.nombrePuntos ?? 'puntos'}`
+            : 'El equipo anuló una de tus conexiones.',
+      });
+    });
     conexion.on('aviso.publicado', (aviso) => {
       const texto = (aviso.datos as { texto?: unknown } | null)?.texto;
       if (typeof texto === 'string') this.aviso.set(texto);
@@ -197,22 +314,27 @@ export class SesionAsistente {
       'evento.cierre_proximo',
       'asistente.sacado',
       'asistente.readmitido',
+      'ruta.completada',
+      'encuesta.cupo',
+      'conexion.aceptada',
+      'conexion.anulada',
       'reiniciar',
     ]) {
       conexion.on(tipo, () => void this.refresh());
     }
     this.sondeo = setInterval(() => {
       if (conexion.estado() !== 'abierta' && document.visibilityState === 'visible') {
-        void this.refresh();
+        void this.refresh().then(() => this.loadSolicitudesSiHay());
       }
     }, SIN_EN_VIVO_MS);
+    this.loadSolicitudesSiHay();
     document.addEventListener('visibilitychange', this.alVolver);
     addEventListener('online', this.alVolver);
   }
 
   private readonly alVolver = (): void => {
     if (document.visibilityState === 'visible') {
-      void this.refresh();
+      void this.refresh().then(() => this.loadSolicitudesSiHay());
       // Si el canal en vivo estuvo cerrado, se pudo perder un `contenido.actualizado`. Con el
       // `ETag`, si nada cambió, la respuesta es un `304` sin cuerpo.
       if (this.evento()) void this.loadEvento();
@@ -232,10 +354,14 @@ export class SesionAsistente {
     this.conexion = null;
     if (this.sondeo) clearInterval(this.sondeo);
     this.sondeo = null;
+    clearTimeout(this.proximaSolicitud);
+    this.solicitudes.set([]);
     document.removeEventListener('visibilitychange', this.alVolver);
     removeEventListener('online', this.alVolver);
     this.estado.set(null);
     this.evento.set(null);
+    this.rutasVistas = null;
+    this.rutasCompletadas.set([]);
     await clearCopias();
   }
 }

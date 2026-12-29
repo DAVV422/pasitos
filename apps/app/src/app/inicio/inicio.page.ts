@@ -307,8 +307,12 @@ export class InicioPage {
   protected readonly sugerido = computed(() => {
     const e = this.sesion.estado();
     if (e?.evento.estado !== 'en_curso' || e.sacado || this.faltaPuerta()) return null;
-    // Sin intentos de foto, ya no lo puede hacer.
-    return this.porHacer().find((r) => r.estadoPersona.foto?.intentosRestantes !== 0) ?? null;
+    // Sin intentos de foto, ya no lo puede hacer; una ruta se cumple sola, haciendo otros retos.
+    return (
+      this.porHacer().find(
+        (r) => r.tipo !== 'ruta' && r.estadoPersona.foto?.intentosRestantes !== 0,
+      ) ?? null
+    );
   });
   protected readonly faltaPuerta = computed(() => {
     const e = this.sesion.estado();

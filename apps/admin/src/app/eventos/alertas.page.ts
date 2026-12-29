@@ -29,6 +29,8 @@ const TIPOS = [
   'A10',
   'A11',
   'A12',
+  'A13',
+  'A17',
 ] as const;
 const ESTADOS = [
   { valor: '', texto: 'Por revisar' },

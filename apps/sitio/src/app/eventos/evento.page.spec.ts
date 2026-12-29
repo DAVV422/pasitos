@@ -84,6 +84,35 @@ describe('página pública del evento (HU-406)', () => {
     expect(pagina.textContent).toContain('¿Hay parqueo?');
   });
 
+  it('organizaciones: solo sponsors, un título; con otras, un grupo por relación (HU-M422)', async () => {
+    const org = (nombre: string, relacion?: string, etiqueta: string | null = null) => ({
+      nombre,
+      logo: null,
+      descripcion: null,
+      enlace: null,
+      etiqueta,
+      ...(relacion ? { relacion } : {}),
+    });
+    const titulos = (pagina: HTMLElement) =>
+      [
+        ...pagina.querySelectorAll(
+          'section[aria-labelledby="titulo-sponsors"] h2, section[aria-labelledby="titulo-sponsors"] h3',
+        ),
+      ].map((h) => h.textContent?.trim());
+    const solo = await render({ ...EVENTO, sponsors: [org('Marca Uno')] });
+    expect(titulos(solo.pagina)).toEqual(['Sponsors']);
+    TestBed.resetTestingModule();
+    const varias = await render({
+      ...EVENTO,
+      sponsors: [
+        org('Universidad Ejemplo', 'apoyo', 'Sede del evento'),
+        org('Marca Uno', 'sponsor'),
+      ],
+    });
+    expect(titulos(varias.pagina)).toEqual(['Organizaciones', 'Sponsors', 'Con el apoyo de']);
+    expect(varias.pagina.textContent).toContain('Sede del evento');
+  });
+
   it('la fecha y Cómo entrar van en la columna lateral; el resto, en la principal', async () => {
     const { pagina } = await render({ ...EVENTO, estado: 'en_curso' });
     const lateral = pagina.querySelector('aside');
@@ -110,5 +139,53 @@ describe('página pública del evento (HU-406)', () => {
     expect(pagina.querySelector('[data-testid="ver-reporte"]')?.getAttribute('href')).toBe(
       '/reporte/abc',
     );
+  });
+
+  it('HU-M421: las personas por papel y la agenda enlaza a su ficha, sin repetir el ancla', async () => {
+    const [charla] = EVENTO.agenda;
+    if (!charla) throw new Error('Falta la charla');
+    const { pagina } = await render({
+      ...EVENTO,
+      agenda: [
+        { ...charla, expositor: 'Ana Rojas', personas: [{ nombre: 'Ana Rojas', posicion: 0 }] },
+      ],
+      personas: [
+        {
+          nombre: 'Ana Rojas',
+          cargo: 'CTO',
+          descripcion: 'Diez años en datos.',
+          foto: null,
+          enlace: null,
+          organizacion: null,
+          papeles: [
+            { papel: 'speaker', etiqueta: null },
+            { papel: 'jurado', etiqueta: 'Jurado de innovación' },
+          ],
+        },
+      ],
+    });
+    const seccion = pagina.querySelector('[aria-labelledby="titulo-personas"]');
+    expect([...(seccion?.querySelectorAll('h3') ?? [])].map((h) => h.textContent)).toEqual([
+      'Speakers',
+      'Jurado',
+    ]);
+    expect(seccion?.textContent).toContain('Jurado de innovación · CTO');
+    expect(pagina.querySelectorAll('#persona-0')).toHaveLength(1);
+    expect(pagina.querySelector('[href$="#persona-0"]')?.getAttribute('href')).toBe(
+      '/eventos/feria-ejemplo#persona-0',
+    );
+  });
+
+  it('HU-M421: con la sección apagada, la agenda nombra sin enlace', async () => {
+    const [charla] = EVENTO.agenda;
+    if (!charla) throw new Error('Falta la charla');
+    const { pagina } = await render({
+      ...EVENTO,
+      agenda: [{ ...charla, expositor: 'Ana Rojas', personas: [] }],
+      personas: [],
+    });
+    expect(pagina.textContent).toContain('Ana Rojas · Sala A');
+    expect(pagina.querySelector('#titulo-personas')).toBeNull();
+    expect(pagina.querySelector('[href*="#persona-"]')).toBeNull();
   });
 });

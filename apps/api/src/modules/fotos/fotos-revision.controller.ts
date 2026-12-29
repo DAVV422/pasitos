@@ -110,6 +110,15 @@ export class FotosRevisionController {
     await this.revision.release(contexto, id);
   }
 
+  @Get('fotos/:id/rutas-dependientes')
+  @Permiso('bitacora.read', { recurso: 'fotos' })
+  listRutasDependientes(
+    @Contexto() contexto: ContextoEvento,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.revision.listRutasDependientes(contexto, id);
+  }
+
   @Post('fotos/:id/anular')
   @Permiso('puntos.ajustar', { recurso: 'fotos' })
   @AccionBitacoraDe('foto.anular')
@@ -123,7 +132,7 @@ export class FotosRevisionController {
     return this.revision.cancel(
       contexto,
       id,
-      esquemaAnularFoto.parse(cuerpo).motivo,
+      esquemaAnularFoto.parse(cuerpo),
       getPedidoIdempotente(request),
     );
   }

@@ -58,7 +58,7 @@ describe('Así van a salir en el reporte (HU-M108)', () => {
     const items = html.querySelectorAll('[data-testid="item-con-aviso"]');
     expect(items).toHaveLength(1);
     expect(items[0]?.textContent).toContain(
-      'Nombra a Marca Seis pero no lo tiene asignado: no va a sumar en Por sponsor.',
+      'Nombra a Marca Seis pero no la tiene asignada: no va a sumar en el reporte por organización.',
     );
     expect(items[0]?.textContent).toContain('Se corta en el PDF (más de 34 letras).');
     expect(items[0]?.querySelector('a')?.getAttribute('href')).toBe('/eventos/e1/retos');

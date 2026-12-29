@@ -1,20 +1,18 @@
 import * as z from 'zod';
+import { esquemaConfigConexion } from '../conexiones/esquemas';
+import { esquemaConfigPersona } from '../personas/esquemas';
+import { esquemaConfigCuestionario } from '../cuestionarios/esquemas';
 import { AUTORIZACIONES_USO } from './fotos';
+import {
+  MAXIMO_CUALQUIERA_RUTA,
+  MAXIMO_OBLIGATORIOS_RUTA,
+  MAXIMO_RETOS_RUTA,
+  MINIMO_RETOS_RUTA,
+  REGLAS_RUTA,
+} from './ruta';
+import { MODOS_QR, TIPOS_RETO_CREABLES } from './tipos';
 
 /** Retos (HU-207 §2). Los usan el API y el panel. */
-/** HU-322: `foto`, con su instrucción y sus responsables. */
-export const TIPOS_RETO = ['qr', 'otorgado', 'foto'] as const;
-/**
- * Los tipos con responsables: en `foto` revisan las fotos (HU-323); en `otorgado` dan el reto desde
- * su celular, por ejemplo en el stand (HU-415).
- */
-export const TIPOS_RETO_CON_RESPONSABLES = ['foto', 'otorgado'] as const;
-
-export function hasResponsables(tipo: string): boolean {
-  return (TIPOS_RETO_CON_RESPONSABLES as readonly string[]).includes(tipo);
-}
-/** En el piloto: por tiempo y de un solo uso (los otros dos, P2). */
-export const MODOS_QR = ['por_tiempo', 'un_uso'] as const;
 export const ROTACIONES_QR = [15, 30, 60] as const;
 
 export const NOMBRES_MODO_QR: Readonly<
@@ -27,6 +25,14 @@ export const NOMBRES_MODO_QR: Readonly<
   un_uso: {
     titulo: 'QR de un solo uso',
     cuando: 'Para algo uno a uno: cada escaneo genera un QR nuevo en la pantalla.',
+  },
+  bajo_demanda: {
+    titulo: 'QR bajo demanda',
+    cuando: 'Para una sola persona: el operador lo muestra cuando alguien se lo gana.',
+  },
+  usos_limitados: {
+    titulo: 'QR para los primeros en llegar',
+    cuando: 'Cambia cada pocos segundos y deja de valer cuando entran los primeros de la tanda.',
   },
 };
 
@@ -49,6 +55,56 @@ export const esquemaEnlaceReto = z.object({
     .default(null),
 });
 
+/**
+ * T-M403 y HU-M404: lo propio de una ruta. `retos` son los de *Estos retos*, en su orden; en las
+ * otras reglas, solo los obligatorios. Lo que depende de la base (que sean del evento, que no sean
+ * rutas, que se pueda completar) lo revisa el servicio.
+ */
+export const esquemaConfigRuta = z
+  .object({
+    regla: z.enum(REGLAS_RUTA),
+    retos: z
+      .array(z.object({ retoId: z.uuid(), obligatorio: z.boolean().default(false) }))
+      .max(MAXIMO_RETOS_RUTA)
+      .default([]),
+    filtro: z
+      .object({
+        sponsorId: z.uuid().nullable().default(null),
+        lugarIds: z.array(z.uuid()).max(50).default([]),
+        tipos: z.array(z.string().max(30)).max(10).default([]),
+      })
+      .default({ sponsorId: null, lugarIds: [], tipos: [] }),
+    /** Vacío = todos. En *Cualquier reto*, obligatorio. */
+    minimo: z.number().int().min(1).max(MAXIMO_CUALQUIERA_RUTA).nullable().default(null),
+    enOrden: z.boolean().default(false),
+  })
+  .superRefine((ruta, contexto) => {
+    const falla = (path: string, message: string) =>
+      contexto.addIssue({ code: 'custom', path: [path], message });
+    const { regla, retos, minimo } = ruta;
+    if (new Set(retos.map((r) => r.retoId)).size !== retos.length) {
+      falla('retos', 'Cada reto va una sola vez.');
+    }
+    if (regla === 'seleccion' && retos.length < MINIMO_RETOS_RUTA) {
+      falla('retos', `Elige al menos ${String(MINIMO_RETOS_RUTA)} retos.`);
+    }
+    if (regla !== 'seleccion' && retos.length > MAXIMO_OBLIGATORIOS_RUTA) {
+      falla('retos', `Hasta ${String(MAXIMO_OBLIGATORIOS_RUTA)} obligatorios.`);
+    }
+    if (regla === 'cualquiera' && minimo === null) {
+      falla('minimo', 'Di cuántos retos hay que completar.');
+    }
+    const obligatorios =
+      regla === 'seleccion' ? retos.filter((r) => r.obligatorio).length : retos.length;
+    if (minimo !== null && regla !== 'todos' && minimo < obligatorios) {
+      falla('minimo', `Tiene que ser al menos ${String(obligatorios)}: los obligatorios cuentan.`);
+    }
+    if (ruta.enOrden && (regla !== 'seleccion' || minimo !== null)) {
+      falla('enOrden', 'En orden va solo cuando hay que completar todos los retos elegidos.');
+    }
+  });
+export type ConfigRuta = z.infer<typeof esquemaConfigRuta>;
+
 export const esquemaReto = z.object({
   nombre: z.string().trim().min(3).max(80),
   descripcion: z
@@ -59,9 +115,13 @@ export const esquemaReto = z.object({
     .nullable()
     .default(null),
   enlaces: z.array(esquemaEnlaceReto).max(6).default([]),
-  tipo: z.enum(TIPOS_RETO),
+  tipo: z.enum(TIPOS_RETO_CREABLES),
   modoQr: z.enum(MODOS_QR).default('por_tiempo'),
   rotacionSegundos: z.union([z.literal(15), z.literal(30), z.literal(60)]).default(30),
+  // HU-M402: cuántos entran por tanda. Lo exige el servicio en `usos_limitados`.
+  usosLimite: z.number().int().min(1).max(1_000).nullable().default(null),
+  // HU-M403: un código para escribir debajo del QR. Solo en `por_tiempo`.
+  codigoCorto: z.boolean().default(false),
   puntos: z.number().int().min(1).max(1_000),
   topeTotal: z.number().int().min(1).max(100_000),
   vecesPorPersona: z.number().int().min(1).max(10).default(1),
@@ -84,9 +144,23 @@ export const esquemaReto = z.object({
   intentosMax: z.number().int().min(1).max(10).default(3),
   /** Los miembros del equipo que revisan las fotos o dan el reto (`miembros_evento.id`). */
   responsables: z.array(z.uuid()).max(50).default([]),
+  /** HU-M404: un reto de una búsqueda del tesoro. Solo se ve cuando la persona lo descubre. */
+  oculto: z.boolean().default(false),
+  /** Lo propio de una ruta. */
+  config: esquemaConfigRuta.nullable().default(null),
+  /** Lo propio de un cuestionario. Sus palabras y preguntas van aparte: esto lo lee todo el equipo. */
+  cuestionario: esquemaConfigCuestionario.nullable().default(null),
+  /** Lo propio de un reto de conexión (HU-M418). */
+  conexion: esquemaConfigConexion.nullable().default(null),
+  /** A quién hay que escanear (HU-M420). */
+  persona: esquemaConfigPersona.nullable().default(null),
 });
 
 export type DatosReto = z.infer<typeof esquemaReto>;
+
+/** HU-M404 §4: un reto nuevo nace inactivo; después se activa con su botón. */
+export const esquemaCrearReto = esquemaReto.extend({ activo: z.boolean().default(false) });
+export type DatosCrearReto = z.infer<typeof esquemaCrearReto>;
 
 /** HU-323: tomar la siguiente foto (de un reto, o de cualquiera de los míos). */
 export const esquemaSiguienteFoto = z.object({ retoId: z.uuid().optional() });
@@ -102,7 +176,11 @@ export const esquemaRechazarFoto = z
     path: ['nota'],
   });
 
-export const esquemaAnularFoto = z.object({ motivo: z.string().trim().min(5).max(300) });
+export const esquemaAnularFoto = z.object({
+  motivo: z.string().trim().min(5).max(300),
+  /** HU-M406 §2. */
+  anularRuta: z.boolean().default(false),
+});
 
 /** HU-324: la lista de fotos, con sus filtros. */
 /** *Descargar para redes* (HU-324): todas, o solo las de un reto. */

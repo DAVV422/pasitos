@@ -14,9 +14,8 @@ import {
   withOrganizacion,
   type Db,
 } from '@pasitos/db';
-import { AppError, CATEGORIAS_AJUSTE, type TipoMotivoAjuste } from '@pasitos/dominio';
-import { TIPOS_RETO_MANUALES } from '@pasitos/dominio/esquemas';
-import type { LibroService } from '@pasitos/libro';
+import { AppError, CATEGORIAS_AJUSTE, isRetoManual, type TipoMotivoAjuste } from '@pasitos/dominio';
+import { RutasService, type LibroService } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { FirmaVerificada } from '../../common/sesion/asistente';
@@ -41,6 +40,11 @@ export type ResultadoOtorgamiento =
   | 'sin_check_in'
   | 'cancelado'
   | 'no_encontrado'
+  | 'en_preparacion'
+  /** T-M403 §6: perdería una ruta; hay que preguntarle. */
+  | 'fuera_de_orden'
+  /** T-M403: una ruta no se da a una persona sacada del evento. */
+  | 'sacado'
   | 'no_se_pudo';
 
 /** El código del libro → el resultado de una persona. */
@@ -54,6 +58,10 @@ export function toResultadoOtorgamiento(codigo: string): ResultadoOtorgamiento {
       return 'tope_persona';
     case 'SIN_CHECK_IN':
       return 'sin_check_in';
+    case 'RETO_EN_PREPARACION':
+      return 'en_preparacion';
+    case 'RETO_FUERA_DE_ORDEN':
+      return 'fuera_de_orden';
     case 'NO_ENCONTRADO':
       return 'no_encontrado';
     default:
@@ -67,6 +75,7 @@ export function toResultadoOtorgamiento(codigo: string): ResultadoOtorgamiento {
  */
 export class AjustesService {
   private readonly bitacora = new BitacoraService();
+  private readonly rutas = new RutasService();
 
   constructor(
     private readonly db: Db,
@@ -149,7 +158,11 @@ export class AjustesService {
   grant(
     contexto: ContextoEvento,
     retoId: string,
-    datos: { asistentes: readonly string[]; motivo?: string | undefined },
+    datos: {
+      asistentes: readonly string[];
+      motivo?: string | undefined;
+      aceptaPerderRuta: boolean;
+    },
     pedido: Pedido,
   ) {
     return withOrganizacion(this.db, contexto.organizacionId, (tx) =>
@@ -167,7 +180,7 @@ export class AjustesService {
         }
         // HU-412: D y C dan por cumplido cualquier reto, menos el del carnet (tiene su flujo). Si no
         // es de tipo `otorgado`, es una excepción: pide el motivo.
-        if (!(TIPOS_RETO_MANUALES as readonly string[]).includes(reto.tipo)) {
+        if (!isRetoManual(reto.tipo)) {
           throw new AppError('VALIDACION', {
             detail: 'El reto del carnet se cumple en Verificar carnet.',
           });
@@ -194,6 +207,7 @@ export class AjustesService {
             id: asistentes.id,
             codigo: asistentes.codigoAsistente,
             estado: asistentes.estado,
+            sacadoAt: asistentes.sacadoAt,
           })
           .from(asistentes)
           .where(
@@ -214,12 +228,22 @@ export class AjustesService {
             resultados.push({ codigo, resultado: 'cancelado' });
             continue;
           }
+          if (reto.tipo === 'ruta' && persona.sacadoAt) {
+            resultados.push({ codigo, resultado: 'sacado' });
+            continue;
+          }
           if (evento?.requiereCheckIn && persona.estado !== 'presente') {
             resultados.push({ codigo, resultado: 'sin_check_in' });
             continue;
           }
           try {
             await tx.transaction(async (punto) => {
+              await this.rutas.checkOrden(punto, {
+                eventoId: contexto.eventoId,
+                asistenteId: persona.id,
+                retoId: reto.id,
+                acepta: datos.aceptaPerderRuta,
+              });
               const { movimiento } = await this.libro.addMovimiento(punto, {
                 eventoId: contexto.eventoId,
                 asistenteId: persona.id,

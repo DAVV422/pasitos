@@ -52,11 +52,19 @@ export type LlamadaContrato =
       readonly pantallas: readonly (readonly [numero: number, llavePublica: Uint8Array])[];
     }
   | {
+      /** T-M416: qué es cada reto y de quién. Solo la raíz. */
+      readonly operacion: 'set_ficha';
+      readonly contratoId: string;
+      readonly raiz: Uint8Array;
+    }
+  | {
       readonly operacion: 'close';
       readonly contratoId: string;
       readonly nFinal: number;
       readonly huellaFinal: Uint8Array;
       readonly totales: TotalesCierre;
+      /** T-M417: la raíz de los reportes. */
+      readonly reporte: Uint8Array;
     }
   | {
       /** Instalar una versión del WASM (una vez por versión, HU-104 §5). */
@@ -85,6 +93,7 @@ export const OPERACIONES_STELLAR = [
   'add_retos',
   'raise_tope',
   'add_pantallas',
+  'set_ficha',
   'anchor',
   'close',
   'extend_ttl',
@@ -149,6 +158,16 @@ export interface CierreContrato {
   readonly huellaFinal: Uint8Array;
   readonly totales: TotalesCierre;
   readonly cerradoAt: number;
+  /** `null` en el contrato de los pilotos (D61). */
+  readonly reporte: Uint8Array | null;
+}
+
+/** La ficha de los retos sellada en el contrato (T-M416). */
+export interface FichaContrato {
+  readonly raiz: Uint8Array;
+  readonly version: number;
+  /** Hora del ledger. */
+  readonly selladaAt: Date;
 }
 
 export interface StellarPort {
@@ -172,6 +191,8 @@ export interface StellarPort {
   ): Promise<{ llavePublica: Uint8Array; registradaAt: Date } | null>;
   getEventoContrato(contratoId: string): Promise<EventoContrato>;
   getCierre(contratoId: string): Promise<CierreContrato | null>;
+  /** `null`: todavía no se selló. */
+  getFicha(contratoId: string): Promise<FichaContrato | null>;
   /** Saldo del operador en stroops. */
   getSaldoOperador(): Promise<bigint>;
   /** Pide fondos a Friendbot para el operador. Solo existe en testnet y en la red local. */

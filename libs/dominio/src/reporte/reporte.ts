@@ -1,3 +1,7 @@
+import { getRelacion, hasSoloSponsors, NOMBRES_RELACION } from '../organizaciones/relaciones';
+import type { ConexionesReporte } from './conexiones';
+import { toCuestionarioPublico, type CuestionarioReporte } from './cuestionario';
+
 /**
  * El reporte del evento (HU-402). Los indicadores se arman en `libs/libro/src/reporte.ts`; aquí van
  * su forma, las reglas de privacidad y el CSV, que no dependen de la base.
@@ -68,6 +72,21 @@ export interface RetoReporte {
   readonly sponsorId?: string | null;
   /** Solo en el panel (v2); `toReportePublico` lo quita. */
   readonly lugarId?: string | null;
+  /**
+   * HU-M410: sus resultados, solo para el panel y el reporte de su sponsor. Falta en los de antes,
+   * en un evento pequeño y en un tramo.
+   */
+  readonly cuestionario?: CuestionarioReporte;
+  /** HU-M419: igual que `cuestionario`, solo en el panel y en el reporte de su sponsor. */
+  readonly conexiones?: ConexionesReporte;
+}
+
+/** Un reto en el reporte de su sponsor: sin identificadores y con los cuestionarios de pocas respuestas ocultos. */
+export function toRetoPublico(reto: RetoReporte): RetoReporte {
+  const publico = omitKeys(reto, ['sponsorId', 'lugarId']);
+  return publico.cuestionario
+    ? { ...publico, cuestionario: toCuestionarioPublico(publico.cuestionario) }
+    : publico;
 }
 
 export interface LugarMapaReporte {
@@ -101,6 +120,8 @@ export interface SponsorReporte {
   readonly participaciones: number;
   readonly personas?: number;
   readonly retos?: number;
+  /** HU-M422: falta en los reportes de antes, que son todos de sponsors. */
+  readonly relacion?: string;
   /** Stand del sponsor (`sponsors.lugar_id`), solo en el panel (v2); `toReportePublico` lo quita. */
   readonly lugarId?: string | null;
 }
@@ -208,6 +229,8 @@ export interface DatosReporte {
 export interface StellarReporte {
   readonly red: 'local' | 'testnet';
   readonly contratoId: string | null;
+  /** T-M417: el reporte entero se selló al cerrar. Los eventos piloto no lo tienen. */
+  readonly reporteSellado?: boolean;
   readonly enlaceContrato: string | null;
   readonly estado: 'registrado' | 'pendiente';
   readonly lotes: readonly {
@@ -220,6 +243,21 @@ export interface StellarReporte {
   readonly cerradoAt: string | null;
   readonly enRedHasta: string | null;
   readonly evidenciaSha256: string | null;
+  /** HU-M428: la transacción que creó el contrato. Faltan en las respuestas de un API anterior. */
+  readonly creacion?: SelloContrato | null;
+  /** T-M411: la que lo cerró. De ahí se leen los totales si la red ya archivó el contrato (D59). */
+  readonly cierre?: SelloContrato | null;
+  /**
+   * T-M411: participaciones anuladas por reto. El contrato las cuenta y el reporte no. En el reporte
+   * de un sponsor, solo las de sus retos.
+   */
+  readonly anuladas?: readonly { readonly numero: number; readonly total: number }[];
+}
+
+export interface SelloContrato {
+  readonly txHash: string;
+  readonly enlace: string | null;
+  readonly fecha: string | null;
 }
 
 export interface Reporte {
@@ -252,6 +290,7 @@ function isFranjaReservada(franja: FranjaReporte): boolean {
  * Lo que ve cualquiera con el enlace (§5, T-M102 §3, HU-M106 §2): sin los nombres de los
  * registradores, sin identificadores internos (`id`, `sponsorId`, `lugarId`), sin el plano ni las
  * marcas del mapa, y ocultando las franjas y extremos de retención con menos de 5 personas activas.
+ * Tampoco van los resultados de los cuestionarios ni las conexiones: un sponsor vería los de otro (HU-M410).
  */
 export function toReportePublico(datos: DatosReporte): DatosReporte {
   const registradores = datos.asistencia.porRegistrador;
@@ -302,7 +341,9 @@ export function toReportePublico(datos: DatosReporte): DatosReporte {
     },
     participacion: {
       ...participacionBase,
-      porReto: datos.participacion.porReto.map((r) => omitKeys(r, ['sponsorId', 'lugarId'])),
+      porReto: datos.participacion.porReto.map((r) =>
+        omitKeys(r, ['sponsorId', 'lugarId', 'cuestionario', 'conexiones']),
+      ),
       porLugar: datos.participacion.porLugar.map((l) =>
         omitKeys(l, ['id', 'numeroMapa', 'mapaX', 'mapaY']),
       ),
@@ -422,10 +463,13 @@ export function buildCsvReporte(
     fila('lugares', 'participaciones', l.nombre, l.participaciones);
     if (l.personas !== undefined) fila('lugares', 'personas', l.nombre, l.personas);
   }
+  const soloSponsors = hasSoloSponsors(p.porSponsor);
+  const seccion = soloSponsors ? 'sponsors' : 'organizaciones';
   for (const s of p.porSponsor) {
-    fila('sponsors', 'participaciones', s.nombre, s.participaciones);
-    if (s.personas !== undefined) fila('sponsors', 'personas', s.nombre, s.personas);
-    if (s.retos !== undefined) fila('sponsors', 'retos', s.nombre, s.retos);
+    if (!soloSponsors) fila(seccion, 'relacion', s.nombre, NOMBRES_RELACION[getRelacion(s)]);
+    fila(seccion, 'participaciones', s.nombre, s.participaciones);
+    if (s.personas !== undefined) fila(seccion, 'personas', s.nombre, s.personas);
+    if (s.retos !== undefined) fila(seccion, 'retos', s.nombre, s.retos);
   }
   fila('fotos', 'enviadas', '', p.fotos.enviadas);
   fila('fotos', 'aprobadas', '', p.fotos.aprobadas);

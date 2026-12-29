@@ -37,9 +37,9 @@ import {
               [checked]="form().requisito === 'reto_del_sponsor'"
               (change)="setRequisito('reto_del_sponsor')"
             />
-            <span class="pnl-opcion__titulo">Haber cumplido un reto de su sponsor</span>
+            <span class="pnl-opcion__titulo">Haber cumplido un reto de su organización</span>
             @if (!form().sponsorId) {
-              <span class="pnl-opcion__detalle">Elige primero el sponsor del premio.</span>
+              <span class="pnl-opcion__detalle">Elige primero la organización del premio.</span>
             }
           </label>
           <label class="pnl-opcion">
@@ -130,7 +130,7 @@ export class PremioRequisitoComponent {
     const f = this.form();
     if (this.errorServidor()) return this.errorServidor();
     if (f.requisito === 'reto_del_sponsor' && this.retosDelSponsor().length === 0) {
-      return `${this.nombreSponsor(f.sponsorId) ?? 'El sponsor'} no tiene retos. Asígnale uno en Retos.`;
+      return `${this.nombreSponsor(f.sponsorId) ?? 'La organización'} no tiene retos. Asígnale uno en Retos.`;
     }
     return null;
   });

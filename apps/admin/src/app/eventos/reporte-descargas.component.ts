@@ -83,7 +83,7 @@ import type { TipoDescarga } from './reporte-vista';
               [checked]="tipoDescarga() === 'sponsor'"
               (change)="tipoDescarga.set('sponsor')"
             />
-            De un sponsor:
+            De una organización:
             <select
               class="bg-surface rounded border px-2 py-0.5 text-secundario"
               data-testid="select-sponsor-descarga"
@@ -105,7 +105,7 @@ import type { TipoDescarga } from './reporte-vista';
               [checked]="tipoDescarga() === 'todos'"
               (change)="tipoDescarga.set('todos')"
             />
-            De todos los sponsors (un PDF por sponsor, en un ZIP)
+            De todas las organizaciones (un PDF de cada una, en un ZIP)
           </label>
         </fieldset>
       }

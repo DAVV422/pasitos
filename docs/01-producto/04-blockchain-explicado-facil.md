@@ -46,7 +46,7 @@ Más términos en el [glosario](../glosario.md).
 
 Esta pregunta **siempre** aparece. La respuesta:
 
-> Si los datos los guardamos solo nosotros, el sponsor tiene que **confiar** en nosotros y en el organizador. En Stellar, los números quedan en un registro público que **nadie puede alterar**, ni nosotros. El sponsor los **comprueba** por sí mismo.
+> Si los datos los guardamos solo nosotros, el sponsor tiene que **confiar** en nosotros y en el organizador. En Stellar queda un sello de los números en un registro público: **nadie puede cambiarlos sin que se note**, ni nosotros. El sponsor los **comprueba** por sí mismo.
 
 Además:
 - El contrato **rechaza** cualquier sello que entregue más premios que el tope de un reto.
@@ -74,4 +74,4 @@ Los puntos **solo existen dentro del libro del evento**. No son un token, así q
 
 ## 7. Algo que hay que decir con honestidad
 
-El sello en Stellar prueba que **nadie alteró los números después** y que cada participación viene de una pantalla real del evento. No puede impedir que un organizador invente asistentes, pero lo hace **detectable**, porque el reporte compara las participaciones con los check-ins. Por eso decimos "verificable", no "imposible de falsear".
+El sello en Stellar prueba que **nadie cambió los números después**, y las firmas, que cada participación con QR viene de una pantalla del evento. No puede impedir que un organizador invente asistentes, pero lo hace **detectable**, porque el reporte compara las participaciones con los check-ins. Por eso decimos "verificable", no "imposible de falsear".

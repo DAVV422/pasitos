@@ -9,10 +9,16 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   canDo,
-  formatComparacionSponsor,
+  formatRutaSponsor,
+  formatConexionesReporte,
+  getConexionesReporte,
+  getCuestionariosReporte,
   formatMiles,
   formatPorcentaje,
   getAlcance,
+  getDetalleRelacion,
+  getNoSelladoSponsor,
+  toReporteSponsorPublico,
   getSelloCupo,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
@@ -28,10 +34,12 @@ import {
   BotonDirective,
   EstadoComponent,
   QrComponent,
+  ResultadoCuestionarioComponent,
   TarjetaComponent,
 } from '@pasitos/ui';
 import { EventoActualService } from './evento.layout';
 import { BarrasReporteComponent } from './barras-reporte.component';
+import { ReporteStellarComponent } from './reporte-stellar.component';
 import { ReportesApi } from './reportes-api.service';
 
 interface BarraSimple {
@@ -59,6 +67,8 @@ interface BarraSimple {
     EncabezadoPaginaComponent,
     EstadoComponent,
     QrComponent,
+    ReporteStellarComponent,
+    ResultadoCuestionarioComponent,
     RouterLink,
     TarjetaComponent,
   ],
@@ -129,7 +139,7 @@ interface BarraSimple {
           @if (barrasReto().length > 0) {
             <adm-barras-reporte [barras]="barrasReto()" />
           } @else {
-            <p class="text-muted text-secundario">Este sponsor no tuvo retos en el evento.</p>
+            <p class="text-muted text-secundario">No tuvo retos en el evento.</p>
           }
         </px-tarjeta>
 
@@ -143,11 +153,34 @@ interface BarraSimple {
           </px-tarjeta>
         }
 
-        @if (comparacionTexto(); as comp) {
-          <px-tarjeta data-testid="comparacion-sponsor">
-            <h2 class="mb-2 text-destacado font-bold">Frente a los demás sponsors</h2>
-            <p class="text-destacado font-bold">{{ comp.puesto }}</p>
-            <p class="text-muted text-secundario">{{ comp.promedio }}</p>
+        @if (cuestionarios().length > 0) {
+          <px-tarjeta data-testid="cuestionarios-sponsor">
+            <h2 class="mb-2 text-destacado font-bold">Sus cuestionarios y encuestas</h2>
+            <div class="flex flex-col gap-5">
+              @for (c of cuestionarios(); track $index) {
+                <px-resultado-cuestionario [nombre]="c.nombre" [cuestionario]="c.cuestionario" />
+              }
+            </div>
+          </px-tarjeta>
+        }
+
+        @if (conexiones().length > 0) {
+          <px-tarjeta data-testid="conexiones-reporte">
+            <h2 class="mb-2 text-destacado font-bold">Conexiones entre asistentes</h2>
+            @for (c of conexiones(); track $index) {
+              <p>
+                <b>{{ c.nombre }}</b>: {{ formatConexiones(c.conexiones) }}
+              </p>
+            }
+          </px-tarjeta>
+        }
+
+        @if (r.datos.rutas; as rutas) {
+          <px-tarjeta data-testid="rutas-sponsor">
+            <h2 class="mb-2 text-destacado font-bold">Sus rutas</h2>
+            @for (ruta of rutas; track ruta.nombre) {
+              <p>{{ formatRuta(ruta) }}</p>
+            }
           </px-tarjeta>
         }
 
@@ -213,9 +246,20 @@ interface BarraSimple {
         <button type="button" pxBoton="secundario" (click)="downloadPdf()">Descargar PDF</button>
       </px-tarjeta>
 
+      <div class="mt-4">
+        <adm-reporte-stellar
+          [stellar]="r.stellar"
+          [retos]="r.datos.porReto"
+          [noSellado]="noSellado()"
+          [zona]="r.datos.evento.zonaHoraria"
+          [base]="'/api/v1/eventos/' + eventoId() + '/reporte/sponsors/' + sponsorId"
+          [datos]="datosPublicos()"
+        />
+      </div>
+
       @if (puedeCompartir()) {
         <px-tarjeta class="mt-4" data-testid="compartir-sponsor">
-          <h2 class="mb-2 text-destacado font-bold">Compartir con el sponsor</h2>
+          <h2 class="mb-2 text-destacado font-bold">Compartir con {{ r.datos.sponsor.nombre }}</h2>
           @if (!r.compartible) {
             <p class="text-muted text-secundario">
               El reporte de un evento demo no se puede compartir.
@@ -230,7 +274,7 @@ interface BarraSimple {
                 data-testid="enlace-sponsor"
                 >{{ r.enlacePublico }}</code
               >
-              <px-qr [texto]="r.enlacePublico" [tamano]="160" descripcion="QR del sponsor" />
+              <px-qr [texto]="r.enlacePublico" [tamano]="160" descripcion="QR del reporte" />
               <div class="flex flex-wrap gap-2">
                 <button type="button" pxBoton="secundario" (click)="copy(r.enlacePublico)">
                   Copiar
@@ -256,16 +300,16 @@ interface BarraSimple {
           } @else {
             <p class="text-muted mb-3 text-secundario">
               Crea un enlace para {{ r.datos.sponsor.nombre }}. No muestra nombres de personas ni
-              números de otros sponsors.
+              números de otras organizaciones.
             </p>
             <button type="button" pxBoton [cargando]="compartiendo()" (click)="share(true)">
-              Crear enlace del sponsor
+              Crear enlace
             </button>
           }
         </px-tarjeta>
       }
     } @else if (!error()) {
-      <px-estado tipo="cargando" titulo="Cargando reporte del sponsor…" />
+      <px-estado tipo="cargando" titulo="Cargando el reporte…" />
     }
   `,
 })
@@ -274,10 +318,20 @@ export class ReporteSponsorPage implements OnInit {
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
-  private readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
+  protected readonly sponsorId = inject(ActivatedRoute).snapshot.paramMap.get('sponsorId') ?? '';
 
   protected readonly umbralPequeno = UMBRAL_EVENTO_PEQUENO;
   protected readonly reporte = signal<ReporteSponsorPanel | null>(null);
+  /** Lo que se comparte, y se sella al cerrar (T-M417). */
+  protected readonly datosPublicos = computed(() => {
+    const r = this.reporte();
+    return r ? toReporteSponsorPublico(r.datos) : null;
+  });
+  /** Lo que no sale de los sellos (HU-M427 §3). */
+  protected readonly noSellado = computed(() => {
+    const r = this.reporte();
+    return r ? getNoSelladoSponsor(r.datos) : [];
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly compartiendo = signal(false);
   protected readonly horasExportar = signal<ModoHorasExportar>('ocultar');
@@ -307,13 +361,20 @@ export class ReporteSponsorPage implements OnInit {
         ? `${d.sponsor.stand.nombre} (#${d.sponsor.stand.numeroMapa})`
         : d.sponsor.stand.nombre
       : null;
-    return [d.evento.organizacion, fecha, stand].filter(Boolean).join(' · ');
+    return [d.evento.organizacion, fecha, stand, getDetalleRelacion(d.sponsor)]
+      .filter(Boolean)
+      .join(' · ');
   });
 
-  protected readonly comparacionTexto = computed(() => {
-    const comp = this.reporte()?.datos.comparacion;
-    return comp ? formatComparacionSponsor(comp) : null;
-  });
+  protected readonly formatRuta = formatRutaSponsor;
+  protected readonly cuestionarios = computed(() =>
+    getCuestionariosReporte(this.reporte()?.datos.porReto ?? []),
+  );
+
+  protected readonly formatConexiones = formatConexionesReporte;
+  protected readonly conexiones = computed(() =>
+    getConexionesReporte(this.reporte()?.datos.porReto ?? []),
+  );
 
   protected readonly barrasReto = computed<BarraSimple[]>(() => {
     const d = this.reporte()?.datos;
@@ -398,7 +459,7 @@ export class ReporteSponsorPage implements OnInit {
       !cambiarEnlace &&
       !(await this.confirmacion.confirm({
         titulo: '¿Compartir el reporte?',
-        texto: `Cualquiera con el enlace va a ver los números de ${r.datos.sponsor.nombre} en este evento. No muestra nombres ni datos de las personas, ni los números de los otros sponsors.`,
+        texto: `Cualquiera con el enlace va a ver los números de ${r.datos.sponsor.nombre} en este evento. No muestra nombres ni datos de las personas, ni los números de otras organizaciones.`,
         aceptar: 'Compartir',
       }))
     ) {
@@ -426,10 +487,10 @@ export class ReporteSponsorPage implements OnInit {
       this.reporte.set({ ...r, publico: res.publico, enlacePublico: res.enlacePublico });
       this.avisos.ok(
         !publico
-          ? 'Dejamos de compartir el reporte del sponsor.'
+          ? 'Dejamos de compartir el reporte.'
           : cambiarEnlace
-            ? 'Cambiamos el enlace del sponsor.'
-            : 'Creamos el enlace público del sponsor.',
+            ? 'Cambiamos el enlace.'
+            : 'Creamos el enlace público.',
       );
     } catch (error) {
       this.error.set(getMensajeError(error));

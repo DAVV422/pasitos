@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CATEGORIAS_AJUSTE, TIPOS_MOTIVO_AJUSTE, type TipoMotivoAjuste } from '@pasitos/dominio';
-import { TIPOS_RETO_MANUALES } from '@pasitos/dominio/esquemas';
+import { isRetoManual } from '@pasitos/dominio';
 import { AvisosService, getMensajeError, PestanasComponent } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
@@ -32,7 +32,10 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
   tope_persona: 'Llegó al máximo de puntos por persona del evento',
   sin_check_in: 'Sin check-in: márcalo en la puerta primero',
   cancelado: 'Su registro está cancelado',
+  fuera_de_orden: 'Perdería una ruta en orden: pregúntale antes',
+  sacado: 'Está fuera del evento: no se le da una ruta',
   no_encontrado: 'No hay nadie con ese código en este evento',
+  en_preparacion: 'El reto se está preparando: intenta de nuevo en un momento',
   no_se_pudo: 'No se pudo: intenta de nuevo',
 };
 
@@ -152,10 +155,18 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                 <select [id]="cReto.idControl" (change)="retoId.set($any($event.target).value)">
                   <option value="">Elige un reto</option>
                   @for (r of retosManuales(); track r.id) {
-                    <option [value]="r.id">{{ r.nombre }} · +{{ r.puntos }}</option>
+                    <option [value]="r.id">
+                      {{ r.nombre }} · {{ r.tipo === 'ruta' ? 'ruta' : '+' + r.puntos }}
+                    </option>
                   }
                 </select>
               </px-campo>
+              @if (esRuta()) {
+                <px-aviso data-testid="ruta-sin-puntos">
+                  La ruta queda cumplida <b>sin puntos</b>. Si le corresponden, dáselos después en
+                  Ajustar puntos, con el motivo.
+                </px-aviso>
+              }
               @if (retoId()) {
                 <!-- HU-412: un reto que no es de tipo otorgado se da por cumplido como excepción y
                   pide el motivo. HU-415: en uno otorgado, el motivo es opcional. Queda en el historial. -->
@@ -212,6 +223,20 @@ const RESULTADOS: Readonly<Record<ResultadoOtorgamiento['resultado'], string>> =
                     </li>
                   }
                 </ul>
+                @if (fueraDeOrden().length > 0) {
+                  <!-- T-M403 §6 -->
+                  <px-aviso variante="advertencia" data-testid="fuera-de-orden">
+                    A {{ fueraDeOrden().join(', ') }} todavía no le toca este reto. Si se lo das
+                    ahora, gana los puntos y pierde la ruta. Pregúntale qué prefiere.
+                    <button
+                      type="button"
+                      class="min-h-11 font-semibold underline"
+                      (click)="grantFueraDeOrden()"
+                    >
+                      Prefiere los puntos
+                    </button>
+                  </px-aviso>
+                }
               }
             </section>
           </px-tarjeta>
@@ -461,12 +486,23 @@ export class AjustesPage {
   // HU-412: dar por cumplido (todos menos el del carnet, que tiene su flujo).
   protected readonly motivoReto = signal('');
   protected readonly retosManuales = computed(() =>
-    this.retos().filter((r) => (TIPOS_RETO_MANUALES as readonly string[]).includes(r.tipo)),
+    this.retos().filter((r) => isRetoManual(r.tipo)),
   );
   protected readonly pideMotivoReto = computed(() => {
     const reto = this.retos().find((r) => r.id === this.retoId());
     return reto !== undefined && reto.tipo !== 'otorgado';
   });
+  /** HU-M406 §3: una ruta a mano queda cumplida sin puntos. */
+  protected readonly esRuta = computed(
+    () => this.retos().find((r) => r.id === this.retoId())?.tipo === 'ruta',
+  );
+  protected readonly fueraDeOrden = computed(() =>
+    this.otorgados()
+      .filter((r) => r.resultado === 'fuera_de_orden')
+      .map((r) => r.codigo),
+  );
+  /** El último pedido, para repetirlo con quienes prefieren los puntos. */
+  private ultimo: { readonly retoId: string; readonly motivo?: string } | null = null;
   protected readonly otorgarListo = computed(
     () =>
       this.retoId() !== '' &&
@@ -603,6 +639,7 @@ export class AjustesPage {
         this.listaCodigos(),
         motivo || undefined,
       );
+      this.ultimo = { retoId: this.retoId(), ...(motivo ? { motivo } : {}) };
       this.motivoReto.set('');
       this.otorgados.set(resultados);
       const ok = resultados.filter((r) => r.resultado === 'ok').length;
@@ -611,6 +648,21 @@ export class AjustesPage {
           ? `Otorgado a ${ok}.`
           : `Otorgado a ${ok} de ${resultados.length}. Abajo está qué pasó con cada código.`,
       );
+    });
+  }
+
+  protected async grantFueraDeOrden(): Promise<void> {
+    const ultimo = this.ultimo;
+    if (!ultimo) return;
+    await this.run(async () => {
+      const { resultados } = await this.api.grant(
+        ultimo.retoId,
+        this.fueraDeOrden(),
+        ultimo.motivo,
+        true,
+      );
+      const nuevos = new Map(resultados.map((r) => [r.codigo, r]));
+      this.otorgados.set(this.otorgados().map((r) => nuevos.get(r.codigo) ?? r));
     });
   }
 

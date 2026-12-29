@@ -11,6 +11,7 @@ import {
   grupos,
   invitaciones,
   retos,
+  rutaRetos,
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { VERSION_TERMINOS } from '@pasitos/dominio';
@@ -140,6 +141,7 @@ describe('Retos con foto: enviar (HU-322)', () => {
       clave?: string;
       datos?: Buffer;
       hashFirmado?: string;
+      aceptaPerderRuta?: boolean;
     } = {},
   ) {
     const datos = opciones.datos ?? foto;
@@ -149,6 +151,7 @@ describe('Retos con foto: enviar (HU-322)', () => {
     const payload = Buffer.concat([
       Buffer.from(campo('origen', opciones.origen ?? 'camara')),
       Buffer.from(campo('autorizaUso', String(opciones.autorizaUso ?? false))),
+      Buffer.from(opciones.aceptaPerderRuta ? campo('aceptaPerderRuta', 'true') : ''),
       Buffer.from(
         `--${limite}\r\nContent-Disposition: form-data; name="foto"; filename="foto.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`,
       ),
@@ -313,6 +316,38 @@ describe('Retos con foto: enviar (HU-322)', () => {
       .update(eventos)
       .set({ estado: 'en_curso' })
       .where(eq(eventos.id, evento.eventoId));
+  });
+
+  it('T-M403: fuera de orden pregunta sin gastar un intento; si acepta, la foto se manda', async () => {
+    const [primero, segundo] = [await newReto(), await newReto()];
+    const rutaId = await newReto({
+      nombre: 'Ruta de fotos',
+      tipo: 'ruta',
+      instruccionFoto: null,
+      reglaRuta: 'seleccion',
+      enOrden: true,
+    });
+    await base.sistema.db.insert(rutaRetos).values(
+      [primero, segundo].map((retoId, orden) => ({
+        organizacionId: evento.organizacionId,
+        rutaId,
+        retoId,
+        orden,
+      })),
+    );
+    const celular = await newCelular();
+    const antes = await enviar(celular, segundo);
+    expect(antes.statusCode).toBe(409);
+    expect(antes.json()).toMatchObject({
+      code: 'RETO_FUERA_DE_ORDEN',
+      meta: { puntos: 20, rutas: [{ nombre: 'Ruta de fotos', puntos: 20 }] },
+    });
+    const contar = () =>
+      base.sistema.db.$count(enviosFoto, eq(enviosFoto.asistenteId, celular.asistenteId));
+    expect(await contar()).toBe(0);
+    const acepta = await enviar(celular, segundo, { aceptaPerderRuta: true });
+    expect(acepta.statusCode).toBe(202);
+    expect(await contar()).toBe(1);
   });
 
   it('la foto no se sirve por la ruta de archivos, ni con sesión del equipo', async () => {

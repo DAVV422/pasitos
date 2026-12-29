@@ -46,7 +46,7 @@ describe('sitio', () => {
     expect(titulos).toEqual([
       'Lo que pasa en muchos eventos',
       'Cómo funciona',
-      'Números que nadie puede inflar',
+      'Números que nadie puede cambiar sin que se note',
       'Preguntas frecuentes',
       '¿Quieres usar Pasitos en tu evento?',
     ]);
@@ -88,7 +88,7 @@ describe('sitio', () => {
     const pagina = harness.routeNativeElement as HTMLElement;
     expect(pagina.querySelector('h1')?.textContent).toContain('Términos y condiciones de Pasitos');
     expect(pagina.querySelector('[data-testid="version"]')?.textContent).toMatch(
-      /Versión beta 1\.4 · vigente desde el \d{2}\/\d{2}\/\d{4}/,
+      /Versión beta 1\.5 · vigente desde el \d{2}\/\d{2}\/\d{4}/,
     );
     expect(pagina.querySelector('[id="13-si-pasitos-se-constituye-como-empresa"]')).not.toBeNull();
     expect(pagina.textContent).toContain(CORREO_POR_PUBLICAR);

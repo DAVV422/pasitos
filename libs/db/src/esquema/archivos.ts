@@ -36,7 +36,7 @@ export const archivos = pgTable(
   (t) => [
     check(
       'archivos_proposito',
-      sql`${t.proposito} in ('logo_evento', 'portada', 'plano', 'logo_sponsor', 'imagen_premio', 'importacion_csv', 'mapa_estatico', 'foto_reto')`,
+      sql`${t.proposito} in ('logo_evento', 'portada', 'plano', 'logo_sponsor', 'imagen_premio', 'importacion_csv', 'mapa_estatico', 'foto_reto', 'foto_persona')`,
     ),
     // HU-324: `borrado` (la fila queda; las variantes ya no están).
     check(

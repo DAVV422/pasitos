@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import {
   alertas,
   dispositivos,
@@ -19,7 +19,9 @@ import { getVencimientoSesion } from './sesiones-asistente';
 
 export type MomentoTecnico = 'vinculacion' | 'reclamo' | 'canje' | 'foto' | 'intento_fallido';
 export type TipoAlerta =
-  `A${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}` | 'no_fui_yo' | 'foto_inapropiada';
+  | `A${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 17}`
+  | 'no_fui_yo'
+  | 'foto_inapropiada';
 
 /** `SHA-256(JCS(campos))` (HU-307 §2). Débil con muchos celulares iguales: solo alerta. */
 export function getHuella(senales: SenalesDispositivo | undefined): Buffer | null {
@@ -57,6 +59,18 @@ export interface DatosAlerta {
 function toEntero(valor: number | null | undefined): number | null {
   if (valor === null || valor === undefined || !Number.isFinite(valor)) return null;
   return Math.max(-2_000_000_000, Math.min(2_000_000_000, Math.round(valor)));
+}
+
+/** Si dos celulares tienen la misma huella. Los iPhone no cuentan: comparten la misma. */
+export async function hasMismaHuella(tx: Tx, unoId: string, otroId: string): Promise<boolean> {
+  const celulares = await tx
+    .select({ id: dispositivos.id, huella: dispositivos.huella, modelo: dispositivos.modelo })
+    .from(dispositivos)
+    .where(inArray(dispositivos.id, [unoId, otroId]));
+  const uno = celulares.find((c) => c.id === unoId);
+  const otro = celulares.find((c) => c.id === otroId);
+  if (!uno?.huella || !otro?.huella || !uno.huella.equals(otro.huella)) return false;
+  return !/iphone|ipad/i.test(`${uno.modelo} ${otro.modelo}`);
 }
 
 /**

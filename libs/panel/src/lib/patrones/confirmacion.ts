@@ -26,12 +26,14 @@ export interface PedidoMotivo extends PedidoConfirmacion {
   readonly etiqueta?: string;
   /** Caracteres mínimos del motivo (sin los espacios de los bordes). */
   readonly minimo?: number;
+  /** Una casilla sin marcar, para algo más que se puede hacer a la vez. */
+  readonly casilla?: string | undefined;
 }
 
 interface Pendiente {
   readonly pedido: PedidoMotivo;
   readonly conMotivo: boolean;
-  readonly resolver: (respuesta: string | null) => void;
+  readonly resolver: (respuesta: { motivo: string; casilla: boolean } | null) => void;
 }
 
 /**
@@ -53,18 +55,26 @@ export class ConfirmacionService {
 
   /** Confirma y pide un motivo (queda en la bitácora). `null` si se cancela. */
   askMotivo(pedido: PedidoMotivo): Promise<string | null> {
+    return this.open(pedido, true).then((respuesta) => respuesta?.motivo ?? null);
+  }
+
+  /** Como `askMotivo`, y dice si marcó la casilla. */
+  askMotivoYCasilla(pedido: PedidoMotivo): Promise<{ motivo: string; casilla: boolean } | null> {
     return this.open(pedido, true);
   }
 
   /** Lo llama el diálogo: con el motivo (o `''`) si aceptó, `null` si no. */
-  resolve(respuesta: string | null): void {
+  resolve(respuesta: string | null, casilla = false): void {
     const actual = this.pendiente();
     if (!actual) return;
     this.pendiente.set(null);
-    actual.resolver(respuesta);
+    actual.resolver(respuesta === null ? null : { motivo: respuesta, casilla });
   }
 
-  private open(pedido: PedidoMotivo, conMotivo: boolean): Promise<string | null> {
+  private open(
+    pedido: PedidoMotivo,
+    conMotivo: boolean,
+  ): Promise<{ motivo: string; casilla: boolean } | null> {
     // Uno a la vez: si quedó otro abierto, cuenta como cancelado.
     this.resolve(null);
     return new Promise((resolver) => this.pendiente.set({ pedido, conMotivo, resolver }));
@@ -104,6 +114,17 @@ export class ConfirmacionService {
             ></textarea>
           </px-campo>
         }
+        @if (a.pedido.casilla) {
+          <label class="mt-3 flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              data-testid="confirmacion-casilla"
+              [checked]="casilla()"
+              (change)="casilla.set(!casilla())"
+            />
+            {{ a.pedido.casilla }}
+          </label>
+        }
       }
       <button pnlPie type="button" pxBoton="secundario" (click)="confirmacion.resolve(null)">
         {{ actual?.pedido?.cancelar ?? 'Cancelar' }}
@@ -129,6 +150,11 @@ export class ConfirmacionComponent {
     computation: () => '',
   });
 
+  protected readonly casilla = linkedSignal({
+    source: this.confirmacion.actual,
+    computation: () => false,
+  });
+
   private readonly minimo = computed(() => {
     const actual = this.confirmacion.actual();
     return actual?.conMotivo ? (actual.pedido.minimo ?? 1) : 0;
@@ -144,6 +170,6 @@ export class ConfirmacionComponent {
     if (!this.valido()) return;
     const actual = this.confirmacion.actual();
     const motivo = actual?.conMotivo ? this.motivo().trim() : '';
-    this.confirmacion.resolve(motivo);
+    this.confirmacion.resolve(motivo, this.casilla());
   }
 }

@@ -114,7 +114,11 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
 
     case 'contador.actualizado': {
       const pantallaId = texto(payload, 'pantallaId');
-      return veLaPantalla(suscriptor, pantallaId)
+      // Un cuestionario se responde en el celular: va a todas, y cada una mira si es su reto.
+      const esDeTodas =
+        pantallaId === null &&
+        (suscriptor.tipo === 'pantalla' || isEquipo(suscriptor, ['operador_stand']));
+      return esDeTodas || veLaPantalla(suscriptor, pantallaId)
         ? {
             evento: aviso.tipo,
             datos,
@@ -123,10 +127,12 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
         : null;
     }
 
+    // `demanda` (HU-M401): el operador mostró un QR. El nonce lo pide la tablet: no viaja aquí.
     case 'pantalla.epoca':
     case 'pantalla.pausada':
     case 'pantalla.reanudada':
     case 'pantalla.reto':
+    case 'pantalla.demanda':
       return veLaPantalla(suscriptor, texto(payload, 'pantallaId'))
         ? { evento: aviso.tipo, datos }
         : null;
@@ -218,6 +224,14 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
           }
         : null;
 
+    // T-M403: ganó una ruta sin escanear nada: la app se lo muestra en cualquier pantalla.
+    // HU-M409: `encuesta.cupo`, se sumaron cupos a una encuesta que ya había respondido.
+    // HU-M418: le pidieron conectarse, aceptaron su pedido o el equipo anuló una. Solo ids.
+    case 'ruta.completada':
+    case 'conexion.solicitada':
+    case 'conexion.aceptada':
+    case 'conexion.anulada':
+    case 'encuesta.cupo':
     case 'foto.revisada':
       return suscriptor.tipo === 'asistente' &&
         suscriptor.asistenteId === texto(payload, 'asistenteId')
@@ -241,6 +255,24 @@ export function toAvisoEnVivo(aviso: AvisoOutbox, suscriptor: Suscriptor): Aviso
       }
       return suscriptor.tipo === 'asistente'
         ? { evento: 'contenido.actualizado', datos: {}, agrupar: 'contenido' }
+        : null;
+
+    // HU-M407 §3 y HU-M409: se abrió o cerró la palabra clave, o se cerró la encuesta. Solo el id.
+    case 'cuestionario.cambiado': {
+      const datosReto = { retoId: texto(payload, 'retoId') };
+      return suscriptor.tipo === 'mesa'
+        ? null
+        : { evento: aviso.tipo, datos: datosReto, agrupar: `cuestionario:${datosReto.retoId}` };
+    }
+
+    // T-M402: el reto entró en el contrato (o subió su tope): las pantallas vuelven solas al QR.
+    case 'reto.registrado':
+      return suscriptor.tipo === 'pantalla' || isEquipo(suscriptor, ORGANIZADORES)
+        ? {
+            evento: 'reto.registrado',
+            datos: { retoId: texto(payload, 'retoId') },
+            agrupar: 'reto_registrado',
+          }
         : null;
 
     // HU-M209: un reto llegó a su tope. Un aviso (no una alerta) para D y C, y para el operador de

@@ -53,6 +53,7 @@ async function readFoto(request: RequestConAsistente): Promise<FotoRecibida> {
     ...archivo,
     origen: origen as OrigenFoto,
     autorizaUso: campos['autorizaUso'] === 'true',
+    aceptaPerderRuta: campos['aceptaPerderRuta'] === 'true',
   };
 }
 

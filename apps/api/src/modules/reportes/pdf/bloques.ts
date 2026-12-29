@@ -296,10 +296,8 @@ function buildBloqueAgrupado(
     tipo,
   );
   const total = vista.filas.length;
-  const titulo = tipo === 'sponsor' ? TEXTOS_REPORTE.porSponsor : TEXTOS_REPORTE.porLugar;
+  const { titulo, singular, plural } = vista;
   const clave = tipo === 'sponsor' ? 'sponsors' : 'lugares';
-  const singular = tipo === 'sponsor' ? 'sponsor' : 'lugar';
-  const plural = tipo === 'sponsor' ? 'sponsors' : 'lugares';
 
   return {
     clave,

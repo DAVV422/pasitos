@@ -1,9 +1,10 @@
 import {
-  formatComparacionSponsor,
+  formatRutaSponsor,
   formatMiles,
   formatPorcentaje,
   getAlcance,
   getSelloCupo,
+  getDetalleRelacion,
   TEXTOS_REPORTE,
   UMBRAL_FRANJA,
   type DatosSponsor,
@@ -11,11 +12,19 @@ import {
   type RetoReporte,
   type StellarReporte,
 } from '@pasitos/dominio';
+import { buildBloqueConexiones } from './conexiones';
+import { buildBloqueCuestionarios } from './cuestionarios';
 import { LIENZO_A4 } from './lienzo';
 import { buildPagina, type Bloque, type PiePagina } from './pagina';
 
 export interface OpcionesPdfSponsor {
   readonly horas?: ModoHorasExportar;
+}
+
+/** El enlace y el QR del pie: el reporte del sponsor si está compartido; si no, el del evento. */
+export interface EnlacePdfSponsor {
+  readonly de: 'sponsor' | 'evento';
+  readonly url: string;
 }
 
 function formatFechaLarga(iso: string, zona: string): string {
@@ -120,6 +129,7 @@ function buildBloqueEncabezadoSponsor(datos: DatosSponsor, opciones: OpcionesPdf
         datos.evento.organizacion,
         formatFechaLarga(datos.evento.inicioAt, zona),
         stand ?? datos.evento.lugar,
+        getDetalleRelacion(datos.sponsor),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -389,27 +399,30 @@ function buildBloqueHorasSponsor(datos: DatosSponsor): Bloque {
 
       const nota = hayReservada
         ? '<5: menos de 5 personas, no se muestra por privacidad.'
-        : 'Personas distintas que hicieron un reto de este sponsor en cada hora.';
+        : 'Personas distintas que hicieron un reto suyo en cada hora.';
       partes.push(lienzo.gris(0.3), lienzo.texto(lienzo.margen, yBase - 23, 7, nota));
       return partes;
     },
   };
 }
 
-function buildBloqueComparacionSponsor(datos: DatosSponsor): Bloque | null {
-  if (!datos.comparacion) return null;
-  const textos = formatComparacionSponsor(datos.comparacion);
+/** HU-M406 §1: cuántas personas completaron sus rutas. */
+function buildBloqueRutasSponsor(datos: DatosSponsor): Bloque | null {
+  const rutas = datos.rutas ?? [];
+  if (rutas.length === 0) return null;
   return {
-    clave: 'comparacion',
-    filas: { total: 0, minimo: 0 },
-    alto: () => 50,
-    dibujar(lienzo, yInicial) {
+    clave: 'rutas',
+    filas: { total: rutas.length, minimo: 1 },
+    alto: (filas) => 22 + filas * 14,
+    dibujar(lienzo, yInicial, filas) {
       return [
         lienzo.gris(0),
-        lienzo.texto(lienzo.margen, yInicial, 12, 'Frente a los demás sponsors', true),
-        lienzo.texto(lienzo.margen, yInicial - 16, 10, textos.puesto, true),
-        lienzo.gris(0.3),
-        lienzo.texto(lienzo.margen, yInicial - 30, 9, textos.promedio),
+        lienzo.texto(lienzo.margen, yInicial, 12, 'Sus rutas', true),
+        ...rutas
+          .slice(0, filas)
+          .map((ruta, i) =>
+            lienzo.texto(lienzo.margen, yInicial - 16 - i * 14, 10, formatRutaSponsor(ruta)),
+          ),
       ];
     },
   };
@@ -490,8 +503,8 @@ function buildBloquePremiosYFotosSponsor(datos: DatosSponsor): Bloque | null {
   };
 }
 
-function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | null): PiePagina {
-  const lado = enlaceEventoPublico ? 78 : 0;
+function buildPieSponsor(stellar: StellarReporte, enlace: EnlacePdfSponsor | null): PiePagina {
+  const lado = enlace ? 78 : 0;
   return {
     alto: Math.max(lado, 56),
     dibujar(lienzo) {
@@ -519,8 +532,13 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
               },
             ]
           : []),
-        ...(enlaceEventoPublico
-          ? [{ texto: `Reporte del evento: ${enlaceEventoPublico}`, tamano: 8 }]
+        ...(enlace
+          ? [
+              {
+                texto: `${enlace.de === 'sponsor' ? 'Este reporte en línea' : 'Reporte del evento'}: ${enlace.url}`,
+                tamano: 8,
+              },
+            ]
           : []),
       ];
       let yPie = pie - 6;
@@ -537,10 +555,8 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
         );
         yPie -= 11;
       }
-      if (enlaceEventoPublico) {
-        partes.push(
-          ...lienzo.qr(enlaceEventoPublico, lienzo.ancho - lienzo.margen - lado, pie, lado),
-        );
+      if (enlace) {
+        partes.push(...lienzo.qr(enlace.url, lienzo.ancho - lienzo.margen - lado, pie, lado));
       }
       return partes;
     },
@@ -551,7 +567,7 @@ function buildPieSponsor(stellar: StellarReporte, enlaceEventoPublico: string | 
 export function renderPdfSponsor(
   datos: DatosSponsor,
   stellar: StellarReporte,
-  enlaceEventoPublico: string | null,
+  enlace: EnlacePdfSponsor | null,
   opciones: OpcionesPdfSponsor = {},
 ): Buffer {
   const bloques: Bloque[] = [
@@ -564,12 +580,16 @@ export function renderPdfSponsor(
   if ((datos.franjas ?? []).length > 0) {
     bloques.push(buildBloqueHorasSponsor(datos));
   }
-  const comp = buildBloqueComparacionSponsor(datos);
-  if (comp) bloques.push(comp);
+  const cuestionarios = buildBloqueCuestionarios(datos.porReto, 'Sus cuestionarios y encuestas');
+  if (cuestionarios) bloques.push(cuestionarios);
+  const conexiones = buildBloqueConexiones(datos.porReto, 'Conexiones entre asistentes');
+  if (conexiones) bloques.push(conexiones);
+  const rutas = buildBloqueRutasSponsor(datos);
+  if (rutas) bloques.push(rutas);
   const premiosFotos = buildBloquePremiosYFotosSponsor(datos);
   if (premiosFotos) bloques.push(premiosFotos);
 
-  return buildPagina(bloques, buildPieSponsor(stellar, enlaceEventoPublico), LIENZO_A4, {
+  return buildPagina(bloques, buildPieSponsor(stellar, enlace), LIENZO_A4, {
     nombreEvento: `${datos.sponsor.nombre} en ${datos.evento.nombre}`,
   });
 }

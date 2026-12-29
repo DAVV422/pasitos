@@ -19,7 +19,7 @@ const GRUPOS: readonly { readonly clave: Grupo; readonly titulo: string; readonl
   [
     { clave: 'retos', titulo: 'Retos', ruta: 'retos' },
     { clave: 'premios', titulo: 'Premios', ruta: 'catalogo' },
-    { clave: 'sponsors', titulo: 'Sponsors', ruta: 'sponsors' },
+    { clave: 'sponsors', titulo: 'Organizaciones', ruta: 'sponsors' },
     { clave: 'lugares', titulo: 'Lugares', ruta: 'lugares' },
   ];
 
@@ -97,7 +97,7 @@ const GRUPOS: readonly { readonly clave: Grupo; readonly titulo: string; readonl
               data-testid="asignar-sugeridos"
               [routerLink]="['/eventos', eventoId(), 'retos']"
               [queryParams]="{ revisar: 'sponsors' }"
-              >Asignar los sponsors sugeridos</a
+              >Asignar las organizaciones sugeridas</a
             >
           }
           <details class="mt-3" [open]="false">

@@ -12,6 +12,7 @@ export const ERRORES_CONTRATO = {
   10: 'LoteYaAnclado',
   11: 'ConteosInvalidos',
   12: 'TopeNoBaja',
+  13: 'TotalesNoCoinciden',
 } as const;
 
 export type NombreErrorContrato = (typeof ERRORES_CONTRATO)[keyof typeof ERRORES_CONTRATO];

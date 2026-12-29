@@ -88,7 +88,9 @@ const MENU_EVENTO: readonly (ItemMenu & { accion: AccionEvento })[] = [
   // HU-414.
   { ruta: 'mapa', texto: 'Mapa', grupo: PREPARAR, accion: 'contenido.read' },
   { ruta: 'agenda', texto: 'Agenda', grupo: PREPARAR, accion: 'contenido.read' },
-  { ruta: 'sponsors', texto: 'Sponsors', grupo: PREPARAR, accion: 'contenido.read' },
+  // HU-M421.
+  { ruta: 'personas', texto: 'Personas', grupo: PREPARAR, accion: 'contenido.read' },
+  { ruta: 'sponsors', texto: 'Organizaciones', grupo: PREPARAR, accion: 'contenido.read' },
   { ruta: 'preguntas', texto: 'Preguntas', grupo: PREPARAR, accion: 'contenido.read' },
   { ruta: 'retos', texto: 'Retos', grupo: PREPARAR, accion: 'contenido.read' },
   { ruta: 'catalogo', texto: 'Catálogo', grupo: PREPARAR, accion: 'contenido.read' },
