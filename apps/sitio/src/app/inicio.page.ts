@@ -128,7 +128,11 @@ const BENEFICIOS_PILOTO = [
         <p class="text-destacado leading-relaxed">{{ t.verificable.texto }}</p>
         <p class="text-muted text-secundario">{{ t.verificable.nota }}</p>
         <!-- UI/UX §2.2: los eventos pasados enlazan su reporte público. -->
-        <a pxBoton="secundario" href="/eventos?momento=pasados" data-testid="ver-reportes"
+        <a
+          pxBoton="secundario"
+          class="py-2 text-center whitespace-normal"
+          href="/eventos?momento=pasados"
+          data-testid="ver-reportes"
           >Ver eventos pasados y sus reportes</a
         >
       </div>

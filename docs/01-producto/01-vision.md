@@ -41,7 +41,7 @@ El detalle del funcionamiento está en [Cómo funciona](02-como-funciona.md).
 
 ## 4. Por qué Stellar
 
-- **Registro que nadie puede alterar.** Cada participación queda en un registro público. El sponsor no tiene que confiar en nosotros ni en el organizador: lo comprueba por sí mismo.
+- **Registro que nadie puede cambiar sin que se note.** Cada pocos minutos se sella en una red pública una huella de las participaciones. El sponsor no tiene que confiar en nosotros ni en el organizador: lo comprueba por sí mismo.
 - **La red hace cumplir los topes.** El contrato rechaza cualquier registro que entregue más premios de los previstos para un reto.
 - **Rápido y casi gratis.** El asistente recibe sus puntos en menos de un segundo, y sellar un evento completo cuesta unos centavos, sin importar cuánta gente vaya.
 - **Onboarding a Stellar, cuando se pide.** En el plan Programa, un ecosistema puede sumar un módulo para que los asistentes creen su wallet y hagan sus primeras transacciones (después de la v1).

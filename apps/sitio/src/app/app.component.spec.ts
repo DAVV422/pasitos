@@ -46,7 +46,7 @@ describe('sitio', () => {
     expect(titulos).toEqual([
       'Lo que pasa en muchos eventos',
       'Cómo funciona',
-      'Números que nadie puede inflar',
+      'Números que nadie puede cambiar sin que se note',
       'Preguntas frecuentes',
       '¿Quieres usar Pasitos en tu evento?',
     ]);

@@ -97,7 +97,7 @@ sequenceDiagram
     P-->>A: ¡+20 puntos! (en menos de 1 segundo)
     P-->>S: Asistencia +1
     P->>R: Cada 5 minutos, sella una huella del libro
-    R-->>P: Sello registrado: nadie puede cambiar esos números
+    R-->>P: Sello registrado: si un número cambia, se nota
 ```
 
 Algunos retos no necesitan QR: por ejemplo, la encuesta se responde dentro de la app.
@@ -135,7 +135,7 @@ No usamos blockchain por moda: es lo que hace que el reporte sea creíble. Pasit
 
 | | |
 |---|---|
-| 🔍 **Nadie puede alterar los números** | Si alguien cambiara un movimiento después, su huella dejaría de coincidir con la sellada en Stellar. El sponsor lo comprueba con un botón, sin confiar en nosotros ni en el organizador. |
+| 🔍 **Nadie puede cambiar los números sin que se note** | Si alguien cambiara un movimiento después, su huella dejaría de coincidir con la sellada en Stellar. El sponsor comprueba con un botón que su reporte es, completo, el mismo que se selló al cerrar. |
 | 🔒 **La red hace cumplir los topes** | El contrato rechaza cualquier sello que entregue más premios de los previstos para un reto. |
 | ⚡ **Rápido y casi gratis** | El asistente recibe sus puntos al instante, y sellar un evento completo cuesta unos centavos, sea de 50 o de 5 000 personas. |
 | 🌱 **Onboarding a Stellar, cuando se pide** | Con el plan Programa, un ecosistema puede sumar un módulo para que los asistentes creen su wallet y hagan sus primeras transacciones (después de la v1). |
