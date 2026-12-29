@@ -126,7 +126,7 @@ describe('intervalo, evidencia y verificación', () => {
       version: 1,
       red: 'local',
       contrato: contratoId,
-      versionContrato: 1,
+      versionContrato: 2,
     });
     expect(evidencia.incompleta).toBeUndefined();
     const operaciones = evidencia.transacciones.map((t) => t.operacion);

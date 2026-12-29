@@ -1,15 +1,21 @@
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
   bitacora,
   eventos,
+  fichasRetos,
   lotes,
   movimientosLote,
   outbox,
   pantallas,
+  reportes,
+  reportesSellados,
   retos,
   type Db,
   type Tx,
 } from '@pasitos/db';
+import { VERSION_REPORTE } from '@pasitos/dominio';
+import { buildReportesSellados, listHojasFicha, type ReportesParaSellar } from '@pasitos/libro';
+import type { HojaFicha } from '@pasitos/verificacion';
 import { uuidv7 } from 'uuidv7';
 
 export type FilaLote = typeof lotes.$inferSelect;
@@ -109,6 +115,87 @@ export class SelladorRepository {
       .update(eventos)
       .set({ contratoId, updatedAt: sql`now()` })
       .where(eq(eventos.id, eventoId));
+  }
+
+  listHojasFicha(eventoId: string): Promise<HojaFicha[]> {
+    return listHojasFicha(this.db, eventoId);
+  }
+
+  /** Los eventos abiertos que ya tienen contrato: sus retos pueden cambiar (T-M416). */
+  async listEventosAbiertos(): Promise<string[]> {
+    const filas = await this.db
+      .select({ id: eventos.id })
+      .from(eventos)
+      .where(
+        and(
+          sql`${eventos.contratoId} is not null`,
+          inArray(eventos.estado, ['publicado', 'en_curso', 'pausado']),
+        ),
+      )
+      .orderBy(asc(eventos.id));
+    return filas.map((f) => f.id);
+  }
+
+  async getUltimaFicha(eventoId: string): Promise<{ version: number; raiz: Buffer } | null> {
+    const [fila] = await this.db
+      .select({ version: fichasRetos.version, raiz: fichasRetos.raiz })
+      .from(fichasRetos)
+      .where(eq(fichasRetos.eventoId, eventoId))
+      .orderBy(desc(fichasRetos.version))
+      .limit(1);
+    return fila ?? null;
+  }
+
+  /** Repetirla no hace nada: la versión la cuenta el contrato. */
+  async insertFicha(fila: Omit<typeof fichasRetos.$inferInsert, 'id'>): Promise<void> {
+    await this.db
+      .insert(fichasRetos)
+      .values({ id: uuidv7(), ...fila })
+      .onConflictDoNothing({ target: [fichasRetos.eventoId, fichasRetos.version] });
+  }
+
+  buildReportesSellados(eventoId: string, ahora: Date): Promise<ReportesParaSellar> {
+    // Una sola foto de la base para todos los reportes.
+    return this.db.transaction((tx) => buildReportesSellados(tx, eventoId, ahora), {
+      isolationLevel: 'repeatable read',
+      accessMode: 'read only',
+    });
+  }
+
+  /**
+   * T-M417: guarda los reportes que se van a sellar. El del evento queda también como el que se muestra,
+   * para que el que se abre por primera vez sea el mismo.
+   */
+  async saveReportesSellados(
+    evento: { readonly id: string; readonly organizacionId: string },
+    { raiz, reportes: filas, datosEvento }: ReportesParaSellar,
+    ahora: Date,
+  ): Promise<void> {
+    const { id: eventoId, organizacionId } = evento;
+    await this.db.transaction(async (tx) => {
+      const mostrado = { version: VERSION_REPORTE, datos: datosEvento, generadoAt: ahora };
+      await tx
+        .insert(reportes)
+        .values({ id: uuidv7(), organizacionId, eventoId, ...mostrado })
+        .onConflictDoUpdate({ target: reportes.eventoId, set: { ...mostrado, updatedAt: ahora } });
+      // Si es un reintento con los mismos datos, ya están.
+      await tx
+        .insert(reportesSellados)
+        .values(
+          filas.map(({ sponsorId, datos, sal, prueba }) => ({
+            id: uuidv7(),
+            organizacionId,
+            eventoId,
+            sponsorId,
+            datos,
+            sal,
+            prueba,
+            raiz: Buffer.from(raiz, 'hex'),
+            createdAt: ahora,
+          })),
+        )
+        .onConflictDoNothing();
+    });
   }
 
   async setEvidenciaSha256(eventoId: string, sha256: string): Promise<void> {

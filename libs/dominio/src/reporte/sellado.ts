@@ -2,8 +2,8 @@ import type { DatosReporte } from './reporte';
 import type { DatosSponsor } from './sponsor';
 
 /**
- * Lo que el reporte muestra y **no** está sellado en Stellar (HU-M427 §3). Se dice siempre junto al
- * resultado, para no dar a entender que se comprobó todo.
+ * Lo que el reporte muestra y **no** sale de los sellos (HU-M427 §3). Se dice siempre junto al resultado,
+ * para no dar a entender que se comprobó todo. Desde T-M417, va sellado al cerrar.
  */
 export function getNoSellado(datos: DatosReporte): readonly string[] {
   const { asistencia, participacion, premios } = datos;

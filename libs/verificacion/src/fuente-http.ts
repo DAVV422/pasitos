@@ -21,5 +21,9 @@ export function createFuenteHttp(base: string, opciones: OpcionesPedido = {}): F
     },
     getLote: async (numero) => (await pedir(`lotes/${numero}`)) as ArchivoLote | null,
     getEvidencia: async () => (await pedir('evidencia')) as EvidenciaMinima | null,
+    getDatosReporte: async () => {
+      const reporte = await requestJson({ esperaMs: ESPERA_ARCHIVO_MS, ...opciones }, base);
+      return (reporte as { datos?: unknown } | null)?.datos ?? null;
+    },
   };
 }

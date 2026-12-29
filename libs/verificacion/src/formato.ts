@@ -1,4 +1,6 @@
 import type { MovimientoPublico } from '@pasitos/dominio';
+import type { PasoPrueba } from '@pasitos/firmas';
+import type { HojaFicha, ReporteSellado, RetoFicha } from './sellado';
 
 /** `lote-NNN.json`: lo que se selló en un lote, sin nombres (HU-403 §1). No cambia después de escrito. */
 export interface ArchivoLote {
@@ -48,6 +50,39 @@ export interface ReporteManifiesto {
   readonly huellaFinal: string | null;
 }
 
+/** Lo de la ficha que le toca a este reporte (T-M416): sus retos y nada de los demás. */
+export interface FichaManifiesto {
+  /** Cuántas veces se selló, según Pasitos. Se compara con la cuenta del contrato. */
+  readonly versiones: number;
+  /** La transacción de la última, por si la red ya archivó el contrato. */
+  readonly tx: string | null;
+  readonly retos: readonly {
+    readonly hoja: HojaFicha;
+    readonly prueba: readonly PasoPrueba[];
+    /** Desde qué versión está así, con su propia prueba. */
+    readonly desde: {
+      readonly version: number;
+      readonly tx: string | null;
+      readonly prueba: readonly PasoPrueba[];
+    };
+  }[];
+  /** Los que cambiaron después de sellarse por primera vez. */
+  readonly correcciones: readonly {
+    readonly nombre: string;
+    readonly selladaAt: string;
+    /** Qué cambió: *el nombre*, *la marca*. Nunca los datos anteriores: podrían ser de otro sponsor. */
+    readonly cambios: readonly string[];
+    readonly participaciones: number;
+  }[];
+  /** Cómo están hoy en la base. */
+  readonly actuales: readonly RetoFicha[];
+}
+
+/** El reporte sellado al cerrar (T-M417) y si el que se muestra se corrigió después. */
+export interface SelladoManifiesto extends ReporteSellado {
+  readonly corregidoAt: string | null;
+}
+
 /** Lo que hace falta para verificar un reporte, además de los lotes (HU-403 §2). */
 export interface ManifiestoVerificacion {
   readonly version: 1;
@@ -64,6 +99,10 @@ export interface ManifiestoVerificacion {
   readonly requiereCheckIn: boolean | null;
   readonly retos: readonly RetoManifiesto[];
   readonly reporte: ReporteManifiesto;
+  /** Desde T-M416 y T-M417. Los eventos piloto no los tienen (D61). */
+  readonly zona?: string;
+  readonly ficha?: FichaManifiesto | null;
+  readonly sellado?: SelladoManifiesto | null;
 }
 
 /** Lo que se usa de `evidencia-stellar.json` (HU-105): la copia que guardó Pasitos al cerrar. */
@@ -83,7 +122,14 @@ export interface EvidenciaMinima {
         readonly ajustados: string;
         readonly vencidos: string;
       };
+      readonly reporte?: string;
     } | null;
+    readonly evento?: { readonly inicio: number };
+    readonly ficha?: {
+      readonly raiz: string;
+      readonly version: number;
+      readonly selladaAt: number;
+    };
   };
   readonly transacciones: readonly {
     readonly operacion: string;
@@ -98,6 +144,8 @@ export interface FuenteArchivos {
   /** `null`: no está. Lanza si no se pudo leer. */
   getLote(numero: number): Promise<ArchivoLote | null>;
   getEvidencia(): Promise<EvidenciaMinima | null>;
+  /** Los datos que muestra el reporte, para compararlos con los sellados (T-M417). */
+  getDatosReporte?(): Promise<unknown>;
 }
 
 /** `lote-037.json`. */
@@ -108,6 +156,7 @@ export function getNombreLote(numero: number): string {
 /** Los nombres de los archivos en una carpeta descargada con `pasitos-verificar --guardar`. */
 export const NOMBRE_MANIFIESTO = 'verificacion.json';
 export const NOMBRE_EVIDENCIA = 'evidencia-stellar.json';
+export const NOMBRE_REPORTE = 'reporte.json';
 
 /**
  * Los archivos, leídos por nombre: del disco en Node. `leer` devuelve `null` si no existe. Aquí no se
@@ -129,5 +178,6 @@ export function createFuenteArchivos(
     },
     getLote: async (numero) => (await leerJson(getNombreLote(numero))) as ArchivoLote | null,
     getEvidencia: async () => (await leerJson(NOMBRE_EVIDENCIA)) as EvidenciaMinima | null,
+    getDatosReporte: () => leerJson(NOMBRE_REPORTE),
   };
 }

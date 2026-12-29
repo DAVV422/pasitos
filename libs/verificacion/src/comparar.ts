@@ -7,6 +7,8 @@ export interface RetoAComparar {
   readonly participaciones: number;
   /** Personas distintas. Solo se comprueban con el detalle de los lotes. */
   readonly personas?: number;
+  /** De quién dice el reporte que es (T-M416). */
+  readonly sponsor?: string | null;
 }
 
 export interface ReporteAComparar {

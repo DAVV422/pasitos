@@ -13,9 +13,10 @@ import {
 export const RPC_TESTNET = 'https://soroban-testnet.stellar.org';
 export const HORIZON_TESTNET = 'https://horizon-testnet.stellar.org';
 
-/** Los códigos de contrato publicados en contracts/README.md. Nunca se quita uno (D61). */
+/** Los códigos publicados en contracts/README.md. El de los pilotos queda para reconocerlos (D61). */
 export const CODIGOS_CONOCIDOS: readonly string[] = [
-  'a19525a85de6ae78a39c5c765e13d1bf77d23f15c7d69f528375bb24cbc68451', // Versión 1
+  'a19525a85de6ae78a39c5c765e13d1bf77d23f15c7d69f528375bb24cbc68451', // Pilotos
+  '16dc55bc0ab848bf63cadc851b2cc76f15a78249845578db87c67b012418a7de', // Vigente
 ];
 
 /** Lo que el contrato guardó al cerrar el evento (`CierreInfo`). */
@@ -27,6 +28,18 @@ export interface CierreSellado {
   /** Participaciones por número de reto, con las que después se anularon. */
   readonly participaciones: ReadonlyMap<number, number>;
   readonly puntos: PuntosSellados;
+  /** La raíz de los reportes sellados (T-M417). Falta en los pilotos. */
+  readonly reporte?: string;
+}
+
+/** La última ficha de los retos que guardó el contrato (T-M416). */
+export interface FichaSellada {
+  readonly raiz: string;
+  readonly version: number;
+  /** La hora de la red. */
+  readonly selladaAt: string;
+  /** La hora de inicio que se registró al crear el contrato. */
+  readonly inicioAt?: Date;
 }
 
 export interface PuntosSellados {
@@ -40,6 +53,8 @@ export type LecturaCierre =
   | {
       readonly estado: 'leido';
       readonly cierre: CierreSellado;
+      /** Falta en los pilotos y al leer del historial. */
+      readonly ficha?: FichaSellada;
       /** `historial`: el contrato ya no está a mano (D59) y se leyó su transacción de cierre. */
       readonly fuente: 'contrato' | 'historial';
       /** `null` si se leyó del historial: ahí no está el código. */
@@ -130,9 +145,14 @@ async function readDelContrato(opciones: OpcionesLectura): Promise<LecturaCierre
   const info = instancia.datos.get('Cierre');
   if (info === undefined || info === null) return { estado: 'sin_cerrar' };
   const cierre = toMapa(info);
+  const reporte = cierre.get('reporte');
+  const ficha = instancia.datos.get('Ficha');
   return {
     estado: 'leido',
     fuente: 'contrato',
+    ...(ficha instanceof MapaContrato
+      ? { ficha: { ...readFichaSellada(ficha), ...readInicio(instancia.datos.get('Evento')) } }
+      : {}),
     codigoConocido: instancia.wasmHash !== null && CODIGOS_CONOCIDOS.includes(instancia.wasmHash),
     wasmHash: instancia.wasmHash,
     cierre: {
@@ -140,8 +160,22 @@ async function readDelContrato(opciones: OpcionesLectura): Promise<LecturaCierre
       lotes: toNumero(cierre.get('n_final')),
       huellaFinal: toHuella(cierre.get('huella_final')),
       ...readTotales(cierre.get('totales')),
+      ...(reporte instanceof Uint8Array ? { reporte: toHex(reporte) } : {}),
     },
   };
+}
+
+function readFichaSellada(ficha: MapaContrato): FichaSellada {
+  return {
+    raiz: toHuella(ficha.get('raiz')),
+    version: toNumero(ficha.get('version')),
+    selladaAt: new Date(toNumero(ficha.get('sellada_at')) * 1000).toISOString(),
+  };
+}
+
+function readInicio(evento: ValorContrato | undefined): { inicioAt?: Date } {
+  if (!(evento instanceof MapaContrato)) return {};
+  return { inicioAt: new Date(toNumero(evento.get('inicio')) * 1000) };
 }
 
 interface OperacionHorizon {
@@ -181,7 +215,7 @@ async function readDelHistorial(
 ): Promise<LecturaCierre> {
   const invocacion = await readInvocacion(opciones, txCierre, 'close');
   if (!invocacion) return { estado: 'no_encontrado' };
-  const [nFinal, huellaFinal, totales] = invocacion.argumentos;
+  const [nFinal, huellaFinal, totales, reporte] = invocacion.argumentos;
   return {
     estado: 'leido',
     fuente: 'historial',
@@ -191,6 +225,7 @@ async function readDelHistorial(
       lotes: toNumero(nFinal),
       huellaFinal: toHuella(huellaFinal),
       ...readTotales(totales),
+      ...(reporte instanceof Uint8Array ? { reporte: toHex(reporte) } : {}),
     },
   };
 }

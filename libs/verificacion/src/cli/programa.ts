@@ -9,6 +9,7 @@ import {
   getNombreLote,
   NOMBRE_EVIDENCIA,
   NOMBRE_MANIFIESTO,
+  NOMBRE_REPORTE,
   SinDetalle,
   SinRespuesta,
   verifyReporte,
@@ -27,7 +28,8 @@ export const USO = `Verifica un reporte de Pasitos contra Stellar, sin pasar por
   --rpc       otro servicio RPC de Stellar
   --horizon   otro servicio Horizon de Stellar
 
-Termina con 0 si coincide, 2 si quedó incompleta y 1 si no coincide o no se pudo comprobar.
+Termina con 0 si coincide, 2 si quedó incompleta o el reporte se corrigió después de sellarse, y 1 si
+no coincide o no se pudo comprobar.
 `;
 
 /** `…/reporte/<token>` o `…/reporte/sponsor/<token>` → la ruta de sus datos en el API. */
@@ -98,7 +100,7 @@ export async function runPrograma(
       '',
       formatResultado(resultado),
     ].join('\n');
-    return { codigo: { coincide: 0, parcial: 2, no_coincide: 1 }[estado], texto };
+    return { codigo: { coincide: 0, corregido: 2, parcial: 2, no_coincide: 1 }[estado], texto };
   } catch (error) {
     if (error instanceof SinDetalle) {
       return {
@@ -140,4 +142,6 @@ async function saveArchivos(archivos: FuenteArchivos, carpeta: string): Promise<
   }
   const evidencia = manifiesto.conEvidencia ? await archivos.getEvidencia() : null;
   if (evidencia) await save(NOMBRE_EVIDENCIA, evidencia);
+  const datos = manifiesto.sellado ? await archivos.getDatosReporte?.() : null;
+  if (datos) await save(NOMBRE_REPORTE, datos);
 }

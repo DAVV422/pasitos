@@ -517,6 +517,54 @@ export const lotes = pgTable(
   ],
 );
 
+/**
+ * T-M416: cada versión de la ficha de los retos que se selló en Stellar. Solo se agregan filas. `hojas`
+ * tiene la sal de cada reto: a un sponsor se le entregan solo las suyas.
+ */
+export const fichasRetos = pgTable(
+  'fichas_retos',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: organizacion(),
+    eventoId: evento(),
+    version: integer('version').notNull(),
+    raiz: bytea('raiz').notNull(),
+    hojas: jsonb('hojas').notNull(),
+    // Nulo si el trabajador se cayó después de enviarla: la ficha está igual en la red.
+    txHash: text('tx_hash'),
+    selladaAt: timestamp('sellada_at', { withTimezone: true }).notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    unique('fichas_retos_version').on(t.eventoId, t.version),
+    check('fichas_retos_raiz', sql`octet_length(${t.raiz}) = 32`),
+  ],
+);
+
+/**
+ * T-M417: los reportes tal como estaban al cerrar, con lo que hace falta para comprobarlos contra el
+ * contrato. Solo se agregan filas. Vale la última `raiz`: las anteriores son de un cierre que no entró.
+ */
+export const reportesSellados = pgTable(
+  'reportes_sellados',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: organizacion(),
+    eventoId: evento(),
+    // Nulo: el del evento completo. La clave foránea está en la migración, como `retos.sponsor_id`.
+    sponsorId: uuid('sponsor_id'),
+    datos: jsonb('datos').notNull(),
+    sal: text('sal').notNull(),
+    prueba: jsonb('prueba').notNull(),
+    raiz: bytea('raiz').notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    unique('reportes_sellados_unico').on(t.eventoId, t.sponsorId, t.raiz).nullsNotDistinct(),
+    check('reportes_sellados_raiz', sql`octet_length(${t.raiz}) = 32`),
+  ],
+);
+
 /** Asignación de cada movimiento a su lote. Solo se agregan filas: el libro no admite UPDATE. */
 export const movimientosLote = pgTable(
   'movimientos_lote',

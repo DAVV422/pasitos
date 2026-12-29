@@ -46,6 +46,11 @@ export interface FuenteContrato {
   ): Promise<RegistrosContrato | null>;
   /** Lanza si la red no responde. `null`: esa transacción no selló un lote de este contrato. */
   readAncla(contratoId: string, txHash: string): Promise<Ancla | null>;
+  /** T-M416: con qué ficha se llamó en esa transacción, y cuándo entró. `null`: no era de este contrato. */
+  readFicha(
+    contratoId: string,
+    txHash: string,
+  ): Promise<{ readonly raiz: string; readonly selladaAt: string } | null>;
 }
 
 /** `getLedgerEntries` acepta hasta 200 claves por pedido. */
@@ -83,6 +88,15 @@ export function createFuenteRed(red: OpcionesRed = {}): FuenteContrato {
         }
       }
       return claves.length > 0 && retos.size + pantallas.size === 0 ? null : { retos, pantallas };
+    },
+    async readFicha(contratoId, txHash) {
+      const invocacion = await readInvocacion({ ...red, contratoId }, txHash, 'set_ficha');
+      return invocacion
+        ? {
+            raiz: toHuella(invocacion.argumentos[0]),
+            selladaAt: new Date(invocacion.fecha).toISOString(),
+          }
+        : null;
     },
     async readAncla(contratoId, txHash) {
       const invocacion = await readInvocacion({ ...red, contratoId }, txHash, 'anchor');

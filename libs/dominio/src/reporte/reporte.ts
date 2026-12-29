@@ -229,6 +229,8 @@ export interface DatosReporte {
 export interface StellarReporte {
   readonly red: 'local' | 'testnet';
   readonly contratoId: string | null;
+  /** T-M417: el reporte entero se selló al cerrar. Los eventos piloto no lo tienen. */
+  readonly reporteSellado?: boolean;
   readonly enlaceContrato: string | null;
   readonly estado: 'registrado' | 'pendiente';
   readonly lotes: readonly {

@@ -7,7 +7,7 @@ import type {
   ManifiestoVerificacion,
 } from './formato';
 import { createFuenteRed, type FuenteContrato, type RegistrosContrato } from './fuente-contrato';
-import type { CierreSellado, LecturaCierre } from './leer-cierre';
+import type { CierreSellado, FichaSellada, LecturaCierre } from './leer-cierre';
 import {
   checkAncla,
   checkCadena,
@@ -20,18 +20,26 @@ import {
   getVigentes,
   type ResultadoFirmas,
 } from './pasos';
+import { checkFicha, checkReporteSellado, type ResultadoSellado } from './pasos-sellado';
 import { mapDeA } from './pedidos';
 
-/** Solo `no_coincide` es una falla. `no_disponible`: no se publica, para proteger a las personas. */
-export type EstadoPaso = 'coincide' | 'no_coincide' | 'no_disponible' | 'sin_respuesta';
+/**
+ * Solo `no_coincide` es una falla. `no_disponible`: no se publica, para proteger a las personas.
+ * `corregido`: lo sellado está bien y este reporte es una versión posterior, que lo dice.
+ */
+export type EstadoPaso =
+  'coincide' | 'corregido' | 'no_coincide' | 'no_disponible' | 'sin_respuesta';
 
-export type NumeroPaso = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** El 8 y el 9 solo están si el reporte se selló al cerrar (HU-M431). */
+export type NumeroPaso = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export interface PasoVerificado {
   readonly numero: NumeroPaso;
   readonly estado: EstadoPaso;
   /** Qué se comprobó, o qué no coincide. */
   readonly detalle: string;
+  /** Lo que conviene saber sin ser una falla: un reto que se corrigió durante el evento. */
+  readonly notas?: readonly string[];
 }
 
 export interface ResumenReto {
@@ -42,7 +50,7 @@ export interface ResumenReto {
 
 export interface ResultadoVerificacion {
   /** `parcial`: algo no se pudo leer, o se comparó con la copia de Pasitos. */
-  readonly estado: 'coincide' | 'parcial' | 'no_coincide';
+  readonly estado: 'coincide' | 'corregido' | 'parcial' | 'no_coincide';
   /** Evento de menos de 30 personas: sin el detalle, a propósito (D60). */
   readonly pequeno: boolean;
   /** `copia`: con la evidencia que guardó Pasitos. No es una comprobación independiente. */
@@ -67,6 +75,8 @@ export interface OpcionesVerificacion {
   readonly contrato?: FuenteContrato;
   /** Los números que muestra la página. Sin ellos, los del manifiesto. */
   readonly reporte?: ReporteAComparar;
+  /** Todo lo que muestra la página, en su versión pública (T-M417). Sin ellos, los de `archivos`. */
+  readonly datos?: unknown;
   readonly onAvance?: (avance: Avance) => void;
 }
 
@@ -204,12 +214,52 @@ export async function verifyReporte(
     addResultado(7, problema, 'Los números del reporte salen de los datos sellados');
   } else sinDatos(7);
 
+  // 8 y 9. Solo si el contrato guardó esos sellos: en los pilotos no se preguntan.
+  if (cierre?.reporte !== undefined || (!cierre && manifiesto.sellado)) {
+    const datos =
+      opciones.datos ?? (await archivos.getDatosReporte?.().catch(() => null)) ?? undefined;
+    const deRed = usaCopia ? null : contrato;
+    const ficha = await resolveFicha(
+      lectura,
+      manifiesto,
+      deRed,
+      usaCopia ? await readCopia() : null,
+    );
+    const marca = getMarca(datos);
+    const resultados: [NumeroPaso, ResultadoSellado | null][] = [
+      [
+        8,
+        manifiesto.ficha && ficha
+          ? await checkFicha(
+              manifiesto,
+              manifiesto.ficha,
+              ficha,
+              { retos: reporte.retos, ...(marca === undefined ? {} : { marca }) },
+              deRed,
+            )
+          : null,
+      ],
+      [
+        9,
+        manifiesto.sellado && cierre?.reporte
+          ? await checkReporteSellado(manifiesto, manifiesto.sellado, cierre.reporte, datos)
+          : null,
+      ],
+    ];
+    for (const [numero, resultado] of resultados) {
+      if (resultado) pasos.push({ numero, ...resultado });
+      else sinDatos(numero);
+    }
+  }
+
   const conCopia = usaCopia || (registros?.deCopia ?? false);
   const estado = pasos.some((p) => p.estado === 'no_coincide')
     ? 'no_coincide'
     : conCopia || pasos.some((p) => p.estado === 'sin_respuesta')
       ? 'parcial'
-      : 'coincide';
+      : pasos.some((p) => p.estado === 'corregido')
+        ? 'corregido'
+        : 'coincide';
   return {
     estado,
     pequeno,
@@ -253,6 +303,7 @@ async function resolveCierre(
       cerradoAt: new Date(copiado.cerradoAt * 1000).toISOString(),
       lotes: copiado.nFinal,
       huellaFinal: copiado.huellaFinal,
+      ...(copiado.reporte ? { reporte: copiado.reporte } : {}),
       participaciones: new Map(
         Object.entries(totales.participaciones).map(([n, total]) => [Number(n), total]),
       ),
@@ -264,6 +315,35 @@ async function resolveCierre(
       },
     },
   };
+}
+
+/** En el reporte de un sponsor, su nombre: todos sus retos tienen que ser de esa marca. */
+function getMarca(datos: unknown): string | undefined {
+  const sponsor = (datos as { sponsor?: { nombre?: unknown } } | undefined)?.sponsor;
+  return typeof sponsor?.nombre === 'string' ? sponsor.nombre : undefined;
+}
+
+/** La ficha del contrato. Si la red ya lo archivó, la de la última transacción que la selló. */
+async function resolveFicha(
+  lectura: LecturaCierre,
+  { contrato: contratoId, ficha }: ManifiestoVerificacion,
+  contrato: FuenteContrato | null,
+  copia: EvidenciaMinima | null,
+): Promise<FichaSellada | null> {
+  if (lectura.estado === 'leido' && lectura.ficha) return lectura.ficha;
+  if (copia?.estado.ficha) {
+    const { raiz, version, selladaAt } = copia.estado.ficha;
+    const inicio = copia.estado.evento?.inicio;
+    return {
+      raiz,
+      version,
+      selladaAt: new Date(selladaAt * 1000).toISOString(),
+      ...(inicio === undefined ? {} : { inicioAt: new Date(inicio * 1000) }),
+    };
+  }
+  if (!contrato || !ficha?.tx) return null;
+  const leida = await contrato.readFicha(contratoId, ficha.tx).catch(() => null);
+  return leida && { ...leida, version: ficha.versiones };
 }
 
 async function checkSellos(

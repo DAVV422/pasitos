@@ -5,7 +5,8 @@ Comprueba un reporte contra Stellar (HU-403). Corre en el navegador de quien mir
 | Función | Qué hace |
 |---|---|
 | `readCierre` y `compareConCierre` | Leen el cierre del contrato y comparan los totales (T-M411) |
-| `verifyReporte` | Los siete pasos, con los lotes públicos (T-M413) |
+| `verifyReporte` | Los siete pasos, con los lotes públicos (T-M413), y dos más si el reporte se selló al cerrar (HU-M431) |
+| `buildRaizFicha`, `sealReportes` y sus pruebas | La ficha de los retos y los reportes que se sellan (T-M416 y T-M417). Las usa también el trabajador |
 
 `verifyReporte` recibe de dónde leer:
 
@@ -18,7 +19,8 @@ La usan el botón del reporte (`libs/ui`, en un Web Worker), `pnpm stellar:verif
 - **No responder no es no coincidir.** Si la red falla, el paso queda en `sin_respuesta`. `no_disponible` es lo que no se publica para proteger a las personas.
 - **Las anuladas:** el contrato cuenta todas las participaciones y el reporte descuenta las anuladas. `selladas = reporte + anuladas`.
 - **Los textos** de cada paso se muestran tal cual. Un reto ajeno va solo con su número.
-- Al instalar una versión nueva del contrato, su hash se suma a `CODIGOS_CONOCIDOS`. Los anteriores no se quitan (D61).
+- Al cambiar el contrato, su hash se suma a `CODIGOS_CONOCIDOS`. El de los eventos piloto no se quita: es lo único de ese código que hace falta (D61).
+- **Corregido no es que no coincide.** Si el reporte se volvió a armar después del cierre, el paso 9 queda en `corregido` y dice qué cambió.
 
 ## Comandos
 

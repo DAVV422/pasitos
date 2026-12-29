@@ -12,6 +12,9 @@ const ETIQUETA_LOTE = encodeUtf8('PASITOS-LOTE-v1');
 const PREFIJO_HOJA = Uint8Array.of(0x00);
 const PREFIJO_NODO = Uint8Array.of(0x01);
 
+/** T-M416 y T-M417: con su etiqueta, una de estas hojas nunca vale como un movimiento, ni una por otra. */
+export type EtiquetaHoja = 'PASITOS-FICHA-v1' | 'PASITOS-REPORTE-v1';
+
 /** Par (número de reto, cantidad de participaciones en el lote). */
 export type Conteo = readonly [reto: number, conteo: number];
 
@@ -77,6 +80,15 @@ export function buildHuella(entrada: EntradaHuella): Promise<Uint8Array> {
 /** Hoja = `SHA-256(0x00 ‖ JCS(movimiento_publico))`. */
 export function buildHoja(movimiento: MovimientoPublico): Promise<Uint8Array> {
   return sha256(concatBytes(PREFIJO_HOJA, encodeUtf8(canonicalizeJson(movimiento))));
+}
+
+/** Hoja de una ficha o de un reporte = `SHA-256(0x00 ‖ etiqueta ‖ JCS(contenido))`. */
+export function buildHojaConEtiqueta(
+  etiqueta: EtiquetaHoja,
+  contenido: unknown,
+): Promise<Uint8Array> {
+  const texto = canonicalizeJson(contenido, { decimales: true });
+  return sha256(concatBytes(PREFIJO_HOJA, encodeUtf8(etiqueta), encodeUtf8(texto)));
 }
 
 function buildNodo(izquierdo: Uint8Array, derecho: Uint8Array): Promise<Uint8Array> {

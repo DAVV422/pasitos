@@ -41,6 +41,7 @@ export const TRABAJOS_STELLAR = [
   'anchor-lote',
   'deploy-contrato',
   'sync-retos',
+  'sync-ficha',
   'register-pantallas',
   'close-contrato',
   'extend-contrato',
@@ -336,6 +337,10 @@ export async function startColas({
     for (const eventoId of await sellador.listEventosParaSellar()) {
       await sendTrabajoStellar(boss, { trabajo: 'anchor-lote', eventoId });
     }
+    // T-M416 §2: una vez por minuto, y así los cambios seguidos van en una sola transacción.
+    for (const eventoId of await contrato.listFichasPendientes()) {
+      await sendTrabajoStellar(boss, { trabajo: 'sync-ficha', eventoId });
+    }
     await sellador.checkAtrasos();
     await costo.checkPresupuesto();
   });
@@ -392,6 +397,8 @@ export async function runTrabajoStellar(
       return contrato.deployContrato(eventoId);
     case 'sync-retos':
       return contrato.syncRetos(eventoId);
+    case 'sync-ficha':
+      return contrato.syncFicha(eventoId);
     case 'register-pantallas':
       return contrato.registerPantallas(eventoId);
     case 'close-contrato':

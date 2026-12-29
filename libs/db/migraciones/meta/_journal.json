@@ -512,6 +512,13 @@
       "when": 1798200000000,
       "tag": "0072_lotes_publicos",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798300000000,
+      "tag": "0073_ficha_y_reportes_sellados",
+      "breakpoints": true
     }
   ]
 }

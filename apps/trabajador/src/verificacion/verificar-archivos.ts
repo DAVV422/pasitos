@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
+import { reportes, type Db } from '@pasitos/db';
+import { toReportePublico, type DatosReporte } from '@pasitos/dominio';
 import { buildDatosReporte, buildManifiesto } from '@pasitos/libro';
-import type { Db } from '@pasitos/db';
 import {
   createFuenteArchivos,
   NOMBRE_EVIDENCIA,
@@ -29,8 +31,13 @@ export async function verifyArchivos(
     red: opciones.red,
     retos: datos.participacion.porReto,
     puntos: datos.puntos,
+    sponsorId: null,
   });
   if (!manifiesto?.detalle) return null;
+  const [guardado] = await db
+    .select({ datos: reportes.datos })
+    .from(reportes)
+    .where(eq(reportes.eventoId, evento.id));
   const carpeta = join(opciones.archivosDir, 'publicos', evento.organizacionId, evento.id);
   const archivos = createFuenteArchivos(
     (nombre) =>
@@ -40,5 +47,10 @@ export async function verifyArchivos(
       ).catch(() => null),
     manifiesto,
   );
-  return verifyReporte({ archivos, contrato: opciones.contrato });
+  return verifyReporte({
+    archivos,
+    contrato: opciones.contrato,
+    // El que está guardado, que es el que se comparte.
+    datos: toReportePublico((guardado?.datos as DatosReporte | undefined) ?? datos),
+  });
 }

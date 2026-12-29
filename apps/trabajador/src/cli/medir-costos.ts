@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildGenesis, buildHuella } from '@pasitos/firmas';
@@ -49,6 +49,7 @@ async function main(): Promise<void> {
     throw new Error(`Red no permitida: ${String(values.red)}. Solo local o testnet (D50).`);
   }
   const wasm = new Uint8Array(readFileSync(WASM));
+  const wasmHash = createHash('sha256').update(wasm).digest('hex');
   const stellar = new RpcStellar({
     red,
     rpcUrl: process.env['STELLAR_MEDIR_RPC_URL'] ?? RPC_POR_RED[red],
@@ -56,9 +57,11 @@ async function main(): Promise<void> {
       join(homedir(), '.config', 'pasitos', `stellar-operador-${red}.key`),
     ),
     adminDireccion: execFileSync('stellar', ['keys', 'address', `pasitos-admin-${red}`], {
+      // Fuera de la raíz: la CLI lee el `.env` de donde corre.
+      cwd: tmpdir(),
       encoding: 'utf-8',
     }).trim(),
-    wasmHash: createHash('sha256').update(wasm).digest('hex'),
+    wasmHash,
   });
   const mediciones: Medicion[] = [];
 
@@ -121,6 +124,15 @@ async function main(): Promise<void> {
     pantallas,
   });
 
+  // Cambia solo la raíz: cuesta lo mismo con 1 reto que con 50.
+  for (const caso of ['la primera vez', 'al corregirla']) {
+    await run(`\`set_ficha\` ${caso}`, {
+      operacion: 'set_ficha',
+      contratoId: diez.contratoId,
+      raiz: new Uint8Array(randomBytes(32)),
+    });
+  }
+
   const huellas = new Map<number, Uint8Array>();
   for (const [cantidad, { contratoId, idHash }] of contratos) {
     const conteos = retos(cantidad).map(([numero]) => [numero, 3] as const);
@@ -152,6 +164,7 @@ async function main(): Promise<void> {
       ajustados: 0n,
       vencidos: 0n,
     },
+    reporte: new Uint8Array(randomBytes(32)),
   });
   const numeros = retos(10).map(([numero]) => numero);
   await run('Extender ~6 meses un contrato cerrado (instancia, 10 retos y 10 pantallas)', {
@@ -184,8 +197,8 @@ async function main(): Promise<void> {
   process.stdout.write(
     [
       '',
-      `Medido en **${red}** el ${new Date().toISOString().slice(0, 10)}, contrato versión 1 ` +
-        `(WASM \`${createHash('sha256').update(wasm).digest('hex').slice(0, 12)}…\`, ${miles(wasm.length)} bytes).`,
+      `Medido en **${red}** el ${new Date().toISOString().slice(0, 10)}, contrato ` +
+        `(WASM \`${wasmHash.slice(0, 12)}…\`, ${miles(wasm.length)} bytes).`,
       '',
       '| Operación | Cobrada (stroops) | Cobrada (XLM) | Estimada (stroops) | Instrucciones | Bytes leídos | Bytes escritos | ¿Crea datos nuevos? |',
       '|---|---|---|---|---|---|---|---|',

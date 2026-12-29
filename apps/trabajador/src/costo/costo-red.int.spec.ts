@@ -32,7 +32,7 @@ describe('control de costo de red', () => {
     await contrato.closeContrato(eventoId);
 
     const filas = await listTransacciones(eventoId);
-    expect(filas.map((f) => f.operacion)).toEqual(['deploy', 'anchor', 'close']);
+    expect(filas.map((f) => f.operacion)).toEqual(['deploy', 'set_ficha', 'anchor', 'close']);
     for (const fila of filas) {
       expect(fila.resultado).toBe('incluida');
       expect(fila.red).toBe('local');
@@ -42,7 +42,7 @@ describe('control de costo de red', () => {
       expect(fila.recursos).toMatchObject({ instrucciones: expect.any(Number) });
     }
     const [lote] = await base.sistema.db.select().from(lotes).where(eq(lotes.eventoId, eventoId));
-    expect(filas[1]?.loteId).toBe(lote?.id);
+    expect(filas[2]?.loteId).toBe(lote?.id);
   });
 
   it('una transacción que vence sin entrar también queda, como vencida y sin cobro', async () => {

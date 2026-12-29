@@ -14,6 +14,14 @@ import type { ArchivoLote, EvidenciaMinima, ManifiestoVerificacion } from './for
 import type { FuenteContrato, PantallaContrato, RetoContrato } from './fuente-contrato';
 import type { CierreSellado } from './leer-cierre';
 import { countPorReto } from './pasos';
+import {
+  buildPruebasFicha,
+  buildRaizFicha,
+  getHojasReportes,
+  sealReportes,
+  toDatosSellados,
+  type HojaFicha,
+} from './sellado';
 
 /** Un evento inventado y sellado en memoria, para las pruebas de la verificación. */
 export const CONTRATO_PRUEBA = `C${'A'.repeat(55)}`;
@@ -185,6 +193,7 @@ export async function createEventoPrueba() {
     readCierre: async () => ({ estado: 'leido', fuente: 'contrato', codigoConocido: true, cierre }),
     readRegistros: async () => ({ retos, pantallas }),
     readAncla: async (_contrato, tx) => anclas.get(tx) ?? null,
+    readFicha: async () => null,
   };
   const evidencia: EvidenciaMinima = {
     contrato: CONTRATO_PRUEBA,
@@ -216,4 +225,139 @@ export async function createEventoPrueba() {
     })),
   };
   return { lotes, cierre, manifiesto, contrato, evidencia, retos };
+}
+
+export const TX_FICHA = ['f1'.repeat(32), 'f2'.repeat(32)] as const;
+
+/** El mismo evento con el reporte sellado: dos fichas (el reto 2 se corrigió) y dos reportes sellados. */
+export async function createEventoSellado() {
+  const evento = await createEventoPrueba();
+  const hoja = (numero: number, nombre: string, sponsor: string | null): HojaFicha => ({
+    numero,
+    nombre,
+    tipo: 'visita',
+    sponsor,
+    lugar: null,
+    sal: numero.toString(16).padStart(64, '5'),
+  });
+  const primera = [
+    hoja(1, 'Visita', 'Marca Uno'),
+    hoja(2, 'Fotos', 'Marca Dos'),
+    hoja(3, 'Conectar', null),
+  ];
+  const segunda = primera.map((h) => (h.numero === 2 ? { ...h, nombre: 'Foto' } : h));
+  const raices = [await buildRaizFicha(primera), await buildRaizFicha(segunda)] as const;
+  const fechas = ['2026-12-12T15:00:00.000Z', '2026-12-13T14:40:00.000Z'] as const;
+
+  const comun = {
+    evento: { nombre: 'Feria', logo: '/logo.png', pequeno: false, generadoAt: 'ahora' },
+  };
+  const datosEvento = {
+    version: 2,
+    generadoAt: '2026-12-13T23:00:00.000Z',
+    ...comun,
+    asistencia: { invitados: 120, tasa: 0.8533333333333334 },
+    participacion: {
+      porReto: evento.manifiesto.reporte.retos.map((r) => ({ ...r, lugar: null })),
+      fotos: { enviadas: 4, conAutorizacion: 3 },
+    },
+  };
+  const datosSponsor = {
+    ...comun,
+    sponsor: { nombre: 'Marca Uno', logo: null },
+    resumen: { personas: 3 },
+    porReto: [{ numero: 1, nombre: 'Visita', participaciones: 3, personas: 3 }],
+  };
+  const aSellar = [datosEvento, datosSponsor].map((datos, i) => ({
+    datos: toDatosSellados(datos),
+    sal: `e${i}`.repeat(32),
+  }));
+  const relleno = Array.from({ length: getHojasReportes(2) - 2 }, (_, i) =>
+    i.toString(16).padStart(64, '7'),
+  );
+  const { raiz, pruebas } = await sealReportes(aSellar, relleno);
+
+  const buildManifiesto = async (
+    retos: ManifiestoVerificacion['reporte']['retos'],
+    cual: 0 | 1,
+  ): Promise<ManifiestoVerificacion> => {
+    const numeros = new Set(retos.map((r) => r.numero));
+    const [p1, p2] = [
+      await buildPruebasFicha(primera, numeros),
+      await buildPruebasFicha(segunda, numeros),
+    ];
+    return {
+      ...evento.manifiesto,
+      zona: 'America/La_Paz',
+      ficha: {
+        versiones: 2,
+        tx: TX_FICHA[1],
+        retos: segunda
+          .filter((h) => numeros.has(h.numero))
+          .map((h) => ({
+            hoja: h,
+            prueba: p2.get(h.numero) ?? [],
+            desde:
+              h.numero === 2
+                ? { version: 2, tx: TX_FICHA[1], prueba: p2.get(2) ?? [] }
+                : { version: 1, tx: TX_FICHA[0], prueba: p1.get(h.numero) ?? [] },
+          })),
+        correcciones: numeros.has(2)
+          ? [{ nombre: 'Foto', selladaAt: fechas[1], cambios: ['el nombre'], participaciones: 12 }]
+          : [],
+        actuales: segunda
+          .filter((h) => numeros.has(h.numero))
+          .map(({ numero, nombre, tipo, sponsor, lugar }) => ({
+            numero,
+            nombre,
+            tipo,
+            sponsor,
+            lugar,
+          })),
+      },
+      sellado: {
+        datos: aSellar[cual]?.datos,
+        sal: aSellar[cual]?.sal ?? '',
+        prueba: pruebas[cual] ?? [],
+        corregidoAt: null,
+      },
+      reporte: {
+        ...evento.manifiesto.reporte,
+        retos,
+        puntos: cual === 0 ? evento.manifiesto.reporte.puntos : null,
+      },
+    };
+  };
+  const { retos } = evento.manifiesto.reporte;
+  const cierre: CierreSellado = { ...evento.cierre, reporte: raiz };
+  const contrato: FuenteContrato = {
+    ...evento.contrato,
+    readCierre: async () => ({
+      estado: 'leido',
+      fuente: 'contrato',
+      codigoConocido: true,
+      cierre,
+      ficha: {
+        raiz: raices[1],
+        version: 2,
+        selladaAt: fechas[1],
+        inicioAt: new Date('2026-12-13T13:00:00Z'),
+      },
+    }),
+    readFicha: async (_contrato, tx) => {
+      const i = TX_FICHA.findIndex((t) => t === tx);
+      const cual = i === 0 ? 0 : 1;
+      return i < 0 ? null : { raiz: raices[cual], selladaAt: fechas[cual] };
+    },
+  };
+  return {
+    ...evento,
+    cierre,
+    contrato,
+    datosEvento,
+    datosSponsor,
+    manifiesto: await buildManifiesto(retos, 0),
+    manifiestoSponsor: await buildManifiesto(retos.slice(0, 1), 1),
+    raizReportes: raiz,
+  };
 }

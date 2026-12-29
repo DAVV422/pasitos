@@ -33,11 +33,15 @@ export const esquemaEvidencia = z.object({
     retos: z.record(z.string(), z.object({ tope: z.number(), entregados: z.number() })),
     pantallas: z.record(z.string(), z.object({ llavePublica: hex(130), registradaAt: z.number() })),
     ultimo: z.object({ n: z.number().int(), huella: hex(64) }),
+    /** La ficha de los retos (T-M416). */
+    ficha: z.object({ raiz: hex(64), version: z.number().int(), selladaAt: z.number() }).optional(),
     cierre: z
       .object({
         nFinal: z.number().int(),
         huellaFinal: hex(64),
         cerradoAt: z.number(),
+        /** La raíz de los reportes sellados (T-M417). */
+        reporte: hex(64).optional(),
         totales: z.object({
           participaciones: z.record(z.string(), z.number()),
           ganados: z.string(),

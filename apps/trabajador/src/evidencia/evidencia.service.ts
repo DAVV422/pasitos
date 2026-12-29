@@ -14,7 +14,7 @@ export interface OpcionesEvidencia {
 }
 
 /** Versión del contrato instalado (contracts/evento: `version()`). */
-export const VERSION_CONTRATO = 1;
+export const VERSION_CONTRATO = 2;
 export const NOMBRE_EVIDENCIA = 'evidencia-stellar.json';
 
 export interface EvidenciaGuardada {
@@ -63,6 +63,8 @@ export class EvidenciaService {
     }
     const ultimo = await this.stellar.getUltimo(contratoId);
     const cierre = await this.stellar.getCierre(contratoId);
+    // El contrato de los pilotos no la guarda: tampoco la raíz de los reportes.
+    const ficha = cierre && !cierre.reporte ? null : await this.stellar.getFicha(contratoId);
 
     const numerosLote = await this.repositorio.listNumerosLote(eventoId);
     const transacciones: TransaccionEvidencia[] = [];
@@ -104,11 +106,21 @@ export class EvidenciaService {
         retos,
         pantallas,
         ultimo: { n: ultimo.n, huella: toHex(ultimo.huella) },
+        ...(ficha
+          ? {
+              ficha: {
+                raiz: toHex(ficha.raiz),
+                version: ficha.version,
+                selladaAt: Math.floor(ficha.selladaAt.getTime() / 1000),
+              },
+            }
+          : {}),
         cierre: cierre
           ? {
               nFinal: cierre.nFinal,
               huellaFinal: toHex(cierre.huellaFinal),
               cerradoAt: cierre.cerradoAt,
+              ...(cierre.reporte ? { reporte: toHex(cierre.reporte) } : {}),
               totales: {
                 participaciones: Object.fromEntries(
                   cierre.totales.participaciones.map(([numero, total]) => [String(numero), total]),

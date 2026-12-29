@@ -2,6 +2,7 @@ import type { EstadoPaso, ResultadoVerificacion } from './verificar';
 
 const MARCAS: Readonly<Record<EstadoPaso, string>> = {
   coincide: '✓',
+  corregido: '!',
   no_coincide: '✗',
   no_disponible: '–',
   sin_respuesta: '?',
@@ -15,12 +16,17 @@ export function formatResultado(resultado: ResultadoVerificacion): string {
       ? 'NO COINCIDE'
       : estado === 'parcial'
         ? 'Verificación incompleta'
-        : pequeno
-          ? 'Los totales y los sellos coinciden con Stellar'
-          : 'Todo coincide con Stellar';
+        : estado === 'corregido'
+          ? 'Lo sellado coincide con Stellar, pero este reporte se corrigió después'
+          : pequeno
+            ? 'Los totales y los sellos coinciden con Stellar'
+            : 'Todo coincide con Stellar';
   return [
     `${titulo} (${lotes} ${lotes === 1 ? 'sello' : 'sellos'})`,
-    ...pasos.map((p) => `  ${MARCAS[p.estado]} ${p.numero}. ${p.detalle}`),
+    ...pasos.flatMap((p) => [
+      `  ${MARCAS[p.estado]} ${p.numero}. ${p.detalle}`,
+      ...(p.notas ?? []).map((nota) => `       ${nota}`),
+    ]),
     ...(fuente === 'copia'
       ? ['Se usó la copia que guardó Pasitos al cerrar: no es una comprobación independiente.']
       : []),

@@ -629,13 +629,15 @@ export async function getStellarReporte(
 ): Promise<StellarReporte> {
   const [evento] = await filas<{
     contrato_id: string | null;
+    reporte_sellado: boolean;
     cierre_estado: string | null;
     cerrado_at: string | null;
     en_red_hasta: string | null;
     evidencia_sha256: string | null;
   }>(
     tx,
-    sql`select contrato_id, cierre_estado, cerrado_at, en_red_hasta, evidencia_sha256
+    sql`select contrato_id, cierre_estado, cerrado_at, en_red_hasta, evidencia_sha256,
+               exists (select 1 from reportes_sellados s where s.evento_id = eventos.id) as reporte_sellado
           from eventos where id = ${eventoId}`,
   );
   const lotes = await filas<{
@@ -671,6 +673,7 @@ export async function getStellarReporte(
   return {
     red,
     contratoId,
+    reporteSellado: evento?.reporte_sellado ?? false,
     enlaceContrato: contratoId ? enlace(`contract/${contratoId}`) : null,
     estado: evento?.cierre_estado === 'listo' ? 'registrado' : 'pendiente',
     lotes: lotes.map((l) => ({

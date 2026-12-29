@@ -60,7 +60,7 @@ export const transaccionesStellar = pgTable(
   (t) => [
     check(
       'transacciones_stellar_operacion',
-      sql`${t.operacion} in ('upload_wasm', 'deploy', 'add_retos', 'raise_tope', 'add_pantallas', 'anchor', 'close', 'extend_ttl')`,
+      sql`${t.operacion} in ('upload_wasm', 'deploy', 'add_retos', 'raise_tope', 'add_pantallas', 'set_ficha', 'anchor', 'close', 'extend_ttl')`,
     ),
     check('transacciones_stellar_red', sql`${t.red} in ('local', 'testnet')`),
     check(

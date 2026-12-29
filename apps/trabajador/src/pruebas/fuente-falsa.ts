@@ -12,14 +12,27 @@ export function createFuenteFalsa(
       const cierre = await stellar.getCierre(contratoId);
       if (!cierre) return { estado: 'sin_cerrar' };
       const { totales } = cierre;
+      const ficha = await stellar.getFicha(contratoId);
+      const { inicio } = await stellar.getEventoContrato(contratoId);
       return {
         estado: 'leido',
         fuente: 'contrato',
         codigoConocido: true,
+        ...(ficha
+          ? {
+              ficha: {
+                raiz: toHex(ficha.raiz),
+                version: ficha.version,
+                selladaAt: ficha.selladaAt.toISOString(),
+                inicioAt: new Date(inicio * 1000),
+              },
+            }
+          : {}),
         cierre: {
           cerradoAt: new Date(cierre.cerradoAt * 1000).toISOString(),
           lotes: cierre.nFinal,
           huellaFinal: toHex(cierre.huellaFinal),
+          ...(cierre.reporte ? { reporte: toHex(cierre.reporte) } : {}),
           participaciones: new Map(totales.participaciones),
           puntos: {
             ganados: Number(totales.ganados),
@@ -43,6 +56,8 @@ export function createFuenteFalsa(
       }
       return { retos, pantallas };
     },
+    // Las versiones anteriores de la ficha no se guardan en el Stellar falso.
+    readFicha: async () => null,
     async readAncla(_contratoId, txHash) {
       const lote = loteDeTx.get(txHash);
       const enviada = stellar.enviadas.find((l) => l.operacion === 'anchor' && l.n === lote);
