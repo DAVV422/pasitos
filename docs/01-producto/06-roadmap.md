@@ -1,15 +1,15 @@
 # Roadmap
 
-> **Estado:** vigente · **Última revisión:** 2026-11-06
+> **Estado:** vigente · **Última revisión:** 2026-12-29
 
 ## 1. Etapas
 
 | Etapa | Cuándo | Qué hacer | Objetivo | Estado |
 |---|---|---|---|---|
 | **0. Hackathon** | Octubre de 2026 | MVP en testnet, pitch, video de demo, primeras entrevistas | Probar la tesis | ✅ Hecho |
-| **1. Pilotos comunitarios** | Primeros 3 meses después del hackathon | 3–5 eventos gratis (GDG, meetups, clubes) con los contactos del equipo | Casos reales y reportes que mostrar | En curso |
-| **2. Primeros ingresos** | Hacia el mes 6 | Vender el plan Programa a fundaciones, ecosistemas, universidades y cooperación. Postular al SCF | Primeros clientes pagos | Pendiente |
-| **3. Ferias** | Después | Saldo en dólares y cobro por transacción en ferias comerciales | Escala | Pendiente |
+| **1. Pilotos comunitarios** | Primeros 3 meses después del hackathon | 3–5 eventos gratis (GDG, meetups, clubes) con los contactos del equipo | Casos reales y reportes que mostrar | ✅ Hecho: Expo Fitness, INJ3CTCON y CriptoConferencia |
+| **2. Primeros ingresos** | Desde enero de 2027 | Pasar de pilotos a eventos oficiales con un plan pago: conversaciones con organizadores, y eventos y ferias en los pabellones de la Expocruz. Vender el plan Programa a fundaciones, ecosistemas, universidades y cooperación. Postular al SCF | Primeros clientes pagos | En curso |
+| **3. Ferias con pagos** | Después | Saldo en dólares y cobro por transacción en ferias comerciales | Escala | Pendiente |
 
 ## 2. Producto: del MVP a la v1 y después
 

@@ -1,5 +1,6 @@
 const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
 const { join } = require('path');
+const { SoloDependenciasUsadas } = require('../../tools/webpack/solo-dependencias-usadas');
 
 module.exports = {
   output: {
@@ -21,5 +22,6 @@ module.exports = {
       generatePackageJson: true,
       sourceMap: true,
     }),
+    new SoloDependenciasUsadas(),
   ],
 };

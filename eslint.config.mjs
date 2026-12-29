@@ -52,7 +52,11 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: false,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: [
+            '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
+            // Pasos del build que comparten los webpack.config.js.
+            '^.*/tools/webpack/[\\w-]+$',
+          ],
           depConstraints: [
             {
               sourceTag: 'scope:asistente',

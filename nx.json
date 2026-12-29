@@ -10,7 +10,7 @@
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/vite.config.mts"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": ["{workspaceRoot}/tools/webpack/**/*"]
   },
   "targetDefaults": {
     "@angular/build:application": {

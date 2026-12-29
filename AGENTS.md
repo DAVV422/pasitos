@@ -40,6 +40,10 @@ Resumen de una página para quien programa en este repositorio, también con asi
 
 - Nunca en logs, en Sentry, en Stellar ni en mensajes de error. Los datos de prueba son inventados (`@example.com`).
 
+## Librerías
+
+- **No se mantienen librerías que no se usan**, y menos si tienen avisos de seguridad: se quitan en el mismo PR. Lo que solo usan las pruebas no llega al servidor ([Reglas generales §8](docs/09-desarrollo/01-reglas-generales.md#8-dependencias)).
+
 ## Commits y PR
 
 - Conventional Commits con descripción en español: `feat(canjes): confirmar canje con firma del dispositivo`.

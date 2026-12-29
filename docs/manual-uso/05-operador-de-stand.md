@@ -189,7 +189,7 @@ Tus controles (pausar, generar otro) quedan registrados con tu nombre.
 
 Algunos retos no tienen QR: los das tú cuando la persona cumplió (hizo la demo, respondió la trivia, se sacó la foto con el equipo). Solo ves los retos de los que el organizador te puso como responsable.
 
-1. En tu celular, entra al panel, abre el evento y toca **Dar un reto** (en *Juego*).
+1. En tu celular, entra al panel, abre el evento y toca **Dar un reto** (en *En vivo*).
 2. Si tienes más de un reto, elige cuál vas a dar. Con uno solo, entra directo.
 3. Toca **Escanear Mi entrada** y apunta al QR que la persona muestra en su app (en **Perfil**, arriba). Si no puede mostrarlo, toca **Buscar** y escribe su nombre o su código (`A-0123`).
 4. Revisa que el **nombre** sea el de la persona que tienes enfrente.

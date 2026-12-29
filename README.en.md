@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Every step counts.</strong><br>
-  Points that keep people involved at your event, and attendance reports sealed on Stellar.
+  Points that keep people involved at your event, and reports anyone can check on Stellar.
 </p>
 
 <p align="center">
@@ -21,11 +21,19 @@ Pasitos ("little steps" in Spanish) is a **mobile web app** that turns taking pa
 
 When the event ends, the organizer gets a **report sealed on Stellar** to show sponsors and funders what their support achieved.
 
-The app and most of the documentation are in Spanish, because our first users are communities in Bolivia.
+The app and most of the technical documentation are in Spanish, because our first users are communities in Bolivia.
 
 - **Live site:** https://pasitos.com.bo
 - **Network:** Stellar testnet
-- **To run it:** go to [How to run](#how-to-run)
+- **Status:** used at three real events in Bolivia between November 21 and December 12, 2026
+
+**Contents:** [The problem](#the-problem) · [Who it is for](#who-it-is-for) · [How it works](#how-it-works) · [Challenges](#types-of-challenge) · [How it uses Stellar](#how-it-uses-stellar) · [How to run](#how-to-run) · [User guides](#user-guides) · [Tests](#tests) · [Project structure](#project-structure) · [Built during the hackathon](#built-during-stellar-hacks-full-orbit) · [Current limits](#current-limits)
+
+## The problem
+
+- **People leave early.** After lunch the rooms empty out, and the closing talks have only a handful of people.
+- **Merch goes to the wrong people.** It goes to whoever reaches the table first, not to those who took part the most.
+- **Sponsors have to trust the report.** The organizer sends photos and numbers that nobody outside can check.
 
 ## Who it is for
 
@@ -33,7 +41,7 @@ The app and most of the documentation are in Spanish, because our first users ar
 |---|---|---|
 | **Attendees** | Their phone, with nothing to install | A reason to take part, and rewards they earn |
 | **Organizers** | A web panel | Live attendance and a report ready for sponsors |
-| **Sponsors and funders** | A web report | Numbers, not just photos |
+| **Sponsors and funders** | A web report | Numbers they can check themselves, not just photos |
 | **Booths and redemption desks** | A phone or tablet | QR codes, and charging points in seconds |
 
 ## How it works
@@ -41,25 +49,64 @@ The app and most of the documentation are in Spanish, because our first users ar
 1. **Join.** Attendees open an invitation link or scan a QR code. They don't need a wallet.
 2. **Take part.** They complete challenges: scan a QR code at a booth, answer a quiz, finish a route or meet someone new.
 3. **Redeem.** They exchange points for rewards.
-4. **Report.** The organizer closes the event and shares a report.
+4. **Check.** The organizer closes the event and shares a report. Anyone with the link can press **Comprobar en Stellar** (check on Stellar).
 
 Points only work inside the event. They can't be transferred, they expire when the event closes and they never turn into money.
 
+### Types of challenge
+
+| Challenge | How it is completed |
+|---|---|
+| **QR code** | Scan the code on a booth or room screen. It can change every few seconds, work only once, appear only when staff show it, or stop after the first people arrive |
+| **Photo** | Send a photo, which the team reviews |
+| **Quiz, keyword or survey** | Answer in the app. It can require scanning the room's code first |
+| **Connection** | Two attendees scan and accept each other |
+| **Person** | Find a specific speaker or mentor and scan their pass |
+| **Route** | Complete a set of other challenges, in any order or in a fixed one. Some can stay hidden, like a treasure hunt |
+| **Awarded** | The team grants it by hand |
+
 ## How it uses Stellar
 
-Each event has its own **Soroban contract** ([source](contracts/evento/src/lib.rs)). Every few minutes, a worker groups the new point records into a batch and seals its Merkle root in the contract.
+Points are recorded in an append-only ledger in PostgreSQL, so attendees get them right away. Stellar keeps the evidence that nobody rewrote that ledger later.
 
-The contract:
+```mermaid
+flowchart LR
+    A["Attendee scans<br/>a signed QR code"] --> L["Append-only ledger<br/>(PostgreSQL)"]
+    L -->|"every few minutes:<br/>one Merkle root"| C["Event contract<br/>(Soroban)"]
+    L -->|"at closing: totals and<br/>report fingerprint"| C
+    C --> V["Sponsor's browser<br/>checks the report"]
+    L -->|"sealed records,<br/>without names"| V
+```
 
-- accepts batches only in order, each one chained to the previous one;
-- rejects any batch that exceeds a challenge's cap;
-- stores the public keys of the screens that show the QR codes;
-- stores the final totals when the event closes;
-- has no upgrade function, so its rules can't change during an event.
+Each event has its own **Soroban contract** ([source](contracts/evento/src/lib.rs)):
+
+| Function | What it does |
+|---|---|
+| `__constructor`, `add_retos`, `raise_tope` | Register the challenges and their caps. A cap can go up, never down |
+| `add_pantallas` | Registers the public keys of the screens that sign the QR codes |
+| `set_ficha` | Seals what each challenge is and which organization it belongs to |
+| `anchor` | Seals a batch of records. Rejects it if it is out of order, breaks the chain or exceeds a cap |
+| `close` | Stores the final totals and the fingerprint of the reports. Rejects participation totals that don't match the sealed batches |
+
+The contract has no upgrade function, so its rules can't change during an event.
+
+### What the report check does
+
+The **Comprobar en Stellar** button runs in the visitor's browser and reads the contract directly from the network. It answers:
+
+1. Is the contract closed, and is its code one we published?
+2. Do the records give the sealed fingerprints, with every batch in order up to the last one?
+3. Is each batch the one Stellar received in its transaction?
+4. Were the QR codes signed by the event's own screens?
+5. Were the challenge caps and per-person limits respected?
+6. Do the report's numbers come from those records?
+7. Are the challenges, and the whole report, the same ones sealed at closing?
+
+The open program [`pasitos-verificar`](tools/pasitos-verificar/README.md) runs the same checks from your computer, without using our page.
 
 **What this proves:** sealed records can't be changed without detection. **What it does not prove:** that every record was honest when it was created. Signed QR codes, check-in and caps are there to make cheating harder.
 
-No names or emails go on-chain, only fingerprints and totals.
+**Privacy:** no names or emails go on-chain, only fingerprints and totals. For events with fewer than 30 people, only totals and fingerprints are published, because a timestamp could be enough to recognize someone.
 
 ---
 
@@ -72,6 +119,7 @@ Choose the option that fits the time you have:
 | **A. Contract tests** | The contract's rules | Rust |
 | **B. Stellar demo** | Sample activity sealed on testnet and checked | Node.js, pnpm and Docker |
 | **C. Full app** | Every app running on your computer | The same as B |
+| **D. Check a report, then tamper with it** | The verify button, and an altered number being caught | B and C first |
 
 **Versions:** Node.js 24.15 or later, pnpm 10, Docker running and stable Rust (only for option A). You don't need the Stellar CLI.
 
@@ -94,7 +142,7 @@ cp .env.example .env
 **2. Create a testnet account.** This command creates a throwaway account, funds it with Friendbot and adds the demo settings to `.env`. It works in Bash and PowerShell. Run it only once.
 
 ```bash
-node -e "const fs=require('fs'),{Keypair}=require('@stellar/stellar-sdk');const o=Keypair.random(),a=Keypair.random();fs.mkdirSync('.stellar',{recursive:true});fs.writeFileSync('.stellar/operator.key',o.secret());fs.appendFileSync('.env',['','LLAVE_CIFRADO_DATOS='+require('crypto').randomBytes(32).toString('base64'),'DEMO_DUENOS=judge@example.com','SEGUNDO_FACTOR_ORGANIZACIONES=apagado','STELLAR_RED=testnet','STELLAR_RPC_URL=https://soroban-testnet.stellar.org','STELLAR_WASM_HASH=a19525a85de6ae78a39c5c765e13d1bf77d23f15c7d69f528375bb24cbc68451','STELLAR_OPERADOR_LLAVE_ARCHIVO=.stellar/operator.key','STELLAR_ADMIN_DIRECCION='+a.publicKey(),''].join('\n'));fetch('https://friendbot.stellar.org/?addr='+o.publicKey()).then(r=>console.log('Friendbot:',r.status))"
+node -e "const fs=require('fs'),{Keypair}=require('@stellar/stellar-sdk');const o=Keypair.random(),a=Keypair.random();fs.mkdirSync('.stellar',{recursive:true});fs.writeFileSync('.stellar/operator.key',o.secret());fs.appendFileSync('.env',['','LLAVE_CIFRADO_DATOS='+require('crypto').randomBytes(32).toString('base64'),'DEMO_DUENOS=judge@example.com','SEGUNDO_FACTOR_ORGANIZACIONES=apagado','STELLAR_RED=testnet','STELLAR_RPC_URL=https://soroban-testnet.stellar.org','STELLAR_WASM_HASH=16dc55bc0ab848bf63cadc851b2cc76f15a78249845578db87c67b012418a7de','STELLAR_OPERADOR_LLAVE_ARCHIVO=.stellar/operator.key','STELLAR_ADMIN_DIRECCION='+a.publicKey(),'LOTES_PUBLICOS=si',''].join('\n'));fetch('https://friendbot.stellar.org/?addr='+o.publicKey()).then(r=>console.log('Friendbot:',r.status))"
 ```
 
 It should print `Friendbot: 200`. The key is saved in `.stellar/`, which Git ignores.
@@ -157,11 +205,54 @@ Wait until the API prints `API escuchando`, then:
 
 To stop the database, run `pnpm db:bajar`.
 
+### D. Check a report, then tamper with it
+
+This uses the 50-person sample event from option B, whose name starts with **Prueba de anclaje**, and the four services from option C.
+
+1. **Close the event.** In the panel, open it, go to **Cerrar** → **Cerrar el evento**, type `CERRAR` and confirm. The worker seals the last batch, the totals and the report on testnet in about a minute.
+2. **Share the report.** Go to **Cerrar** → **Reporte** and choose **Crear el enlace público** (create the public link). Confirm with **Compartir** (share).
+3. **Check it in the browser.** Open the link and press **Comprobar en Stellar**. Your browser compares every number with the contract.
+4. **Check it without our page.** Replace `LINK` with the report's link:
+
+```bash
+pnpm pasitos-verificar LINK --guardar tmp/copia
+```
+
+5. **Change a number.** This adds one fake participation to the saved copy, then checks it again:
+
+```bash
+node -e "const fs=require('fs'),f='tmp/copia/lote-001.json',j=JSON.parse(fs.readFileSync(f));j.conteos[0][1]++;fs.writeFileSync(f,JSON.stringify(j))"
+pnpm pasitos-verificar --carpeta tmp/copia
+```
+
+The result changes from `Los totales y los sellos coinciden con Stellar` (totals and seals match) to `NO COINCIDE` (does not match), and names the altered batch and challenge.
+
+Step 5 of the check shows `–` because the sample attendees never went through the door, so the event has fewer than 30 check-ins and the detail stays private. That is expected.
+
+If it says the sealed data is not published yet, wait a moment: the worker is still closing the contract.
+
 ### If something fails
 
 - **`No responde http://127.0.0.1:3000`:** the API is still starting. Wait a few seconds and reload.
 - **A port is already in use:** the project uses 3000, 4000, 8080, 55432, 1025 and 8025.
 - **Friendbot does not return 200:** testnet may be busy. Restore `.env` with `cp .env.example .env` and run step 2 again.
+
+---
+
+## User guides
+
+Step-by-step guides for everyone who works at an event. Button names appear in Spanish, as in the app, with their translation.
+
+| Guide | For |
+|---|---|
+| [Start here](docs/manual-uso/en/README.md) | Which guide you need, permissions and key terms |
+| [Organizer](docs/manual-uso/en/01-organizer.md) | Setting up, publishing, running and closing an event |
+| [Co-organizer](docs/manual-uso/en/02-co-organizer.md) | Helping the owner and solving problems on the day |
+| [Door staff](docs/manual-uso/en/03-door-staff.md) | Check-in, linking phones and on-site registration |
+| [Redemption desk](docs/manual-uso/en/04-redemption-desk.md) | Charging points and handing out rewards |
+| [Booth operator](docs/manual-uso/en/05-booth-operator.md) | Running a booth or room screen |
+
+They are also available [in Spanish](docs/manual-uso/README.md).
 
 ---
 
@@ -171,6 +262,7 @@ To stop the database, run `pnpm db:bajar`.
 |---|---|
 | `cargo test` (in `contracts/`) | The Soroban contract, including property tests |
 | `pnpm exec nx test firmas` | Signatures, Merkle roots and inclusion proofs |
+| `pnpm exec nx test verificacion` | The report check |
 | `pnpm test` | All unit and integration tests. Needs Docker |
 | `pnpm e2e` | Full flows in the browser with Playwright. Needs the build and the database |
 
@@ -191,9 +283,18 @@ libs/
 ├── libro/        Append-only points ledger
 ├── firmas/       Signatures, QR codes and Merkle trees
 ├── stellar/      Stellar RPC client
+├── verificacion/ Report check, in the browser and Node.js
 ├── db/           Database schema and migrations
-└── ui/           Design system
+├── ui/           Design system
+├── panel/        Shared parts of the admin apps
+├── web-core/     Shared code of the web apps
+├── correos/      Email templates and delivery
+├── imagenes/     Image processing
+└── testing/      Test helpers
 contracts/evento/ Rust · Soroban contract
+tools/            Report checker, local server and build tools
+e2e/              Playwright · end-to-end tests
+docs/             Documentation and user guides
 ```
 
 Business concepts are named in Spanish in the code. The most common ones:
@@ -216,6 +317,8 @@ Pasitos existed before the hackathon. Work from before December 14, 2026 ends at
 - **New challenges:** routes, keywords, quizzes, surveys and connections between attendees.
 - **New QR modes:** on demand, for the first people to arrive, and a short code to type.
 - **Guests and organizations:** speakers, mentors and judges, and partners that are not sponsors.
+- **Reports anyone can check:** the **Comprobar en Stellar** button and the open `pasitos-verificar` program.
+- **A new contract version:** it also seals what each challenge is and the full report, and rejects closing totals that don't match the sealed batches.
 - **Stronger evidence:** sealed batches now include the signature of the screen that issued each QR code. Earlier batches left it out by mistake.
 - **A clearer product:** a live summary for organizers, a tablet layout and a new landing page.
 
@@ -224,13 +327,20 @@ See [all the changes](https://github.com/DAVV422/pasitos/compare/34603ab...main)
 ## Current limits
 
 - It runs on testnet only. The worker refuses to start on mainnet.
-- A shared report can be checked from the browser with one button. Events closed before the current contract prove their check-ins, challenges and points, but not the full report.
-- `stellar:verificar` needs access to the event's database. Without it, anyone can check a shared report with `pnpm pasitos-verificar <report link>`, once its sealed data is published.
-- The new challenge types have automated tests, but have not been used at a live event yet.
+- On the live site, the button compares a report's totals with Stellar. The record-by-record check is built, but stays off there until we finish a legal review of publishing the sealed data. You can see it working with [option D](#d-check-a-report-then-tamper-with-it).
+- The events held before the hackathon used the first contract version. It seals their check-ins, challenges and points, but not the full report.
+- The new challenge types and the new contract version have automated tests, but have not been used at a live event yet.
+
+## What comes next
+
+The pilot stage is over: Pasitos ran at three real events in Bolivia between November 21 and December 12, 2026. The next step is **official events on a paid plan**.
+
+- We are already talking with event organizers.
+- We want to be considered for the events and fairs held in the pavilions of Expocruz, the fairgrounds in Santa Cruz. Two of our three events, Expo Fitness and CriptoConferencia, took place there.
 
 ## Documentation
 
-The full documentation is in Spanish, in [docs/](docs/README.md). The most useful pages to review the project are [Ledger and anchoring](docs/04-tecnico/07-libro-y-anclaje.md) and [Architecture](docs/04-tecnico/01-arquitectura.md).
+The [user guides](#user-guides) are in English. The rest of the documentation is in Spanish, in [docs/](docs/README.md). The most useful pages to review the project are [Ledger and anchoring](docs/04-tecnico/07-libro-y-anclaje.md) and [Architecture](docs/04-tecnico/01-arquitectura.md).
 
 ## License
 

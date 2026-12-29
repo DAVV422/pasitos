@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Estado" src="https://img.shields.io/badge/estado-pilotos%20con%20comunidades-F59E0B">
+  <img alt="Estado" src="https://img.shields.io/badge/estado-pilotos%20completados-F59E0B">
   <img alt="Red" src="https://img.shields.io/badge/red-Stellar%20testnet-0B0F19">
   <img alt="Idioma" src="https://img.shields.io/badge/docs-espa%C3%B1ol-EA580C">
   <img alt="Licencia" src="https://img.shields.io/badge/licencia-Apache%202.0-blue">
@@ -29,6 +29,8 @@ Pasitos es una **web para el celular** que convierte la participación en un eve
 Al terminar, el organizador recibe un **reporte que cualquiera puede comprobar**, para mostrarles a sus sponsors y financiadores qué logró su apoyo.
 
 > **En una frase:** a los asistentes les damos un motivo para quedarse y a los sponsors, pruebas de lo que lograron.
+
+**Contenido:** [El problema](#el-problema) · [Cómo lo resuelve](#cómo-lo-resuelve-pasitos) · [Tipos de reto](#tipos-de-reto) · [Los flujos](#los-flujos-principales) · [Por qué Stellar](#por-qué-blockchain-y-por-qué-stellar) · [Manuales de uso](#manuales-de-uso) · [Documentación](#documentación) · [Desarrollo](#desarrollo) · [Límites actuales](#límites-actuales)
 
 ---
 
@@ -62,8 +64,20 @@ Y del lado de quien pone el dinero (una empresa, una fundación, una universidad
 Hay tres reglas que no cambian nunca:
 
 - ✅ **Los puntos solo valen dentro del evento.** No se pueden transferir a otras personas ni sacar del evento.
-- ✅ **Los puntos vencen al cierre y nunca se convierten en dinero.** Así nadie tiene motivos para hacer trampa.
+- ✅ **Los puntos vencen al cierre y nunca se convierten en dinero.** Así hay menos motivos para hacer trampa.
 - ✅ **No hay datos personales en la blockchain.** Ahí solo queda una huella de los números.
+
+### Tipos de reto
+
+| Reto | Cómo se cumple |
+|---|---|
+| **Con QR** | Se escanea el código de la pantalla del stand o la sala. Puede cambiar cada pocos segundos, servir una sola vez, aparecer cuando el equipo lo muestra o valer para los primeros en llegar |
+| **Con foto** | Se manda una foto y el equipo la revisa |
+| **Cuestionario** | Se responde en la app: una palabra clave, preguntas o una encuesta. Puede pedir escanear antes el QR del lugar |
+| **Conexión** | Dos asistentes se escanean y se aceptan |
+| **Persona** | Se encuentra a una speaker o a un mentor y se escanea su entrada |
+| **Ruta** | Se completan varios retos, en cualquier orden o en uno fijo. Algunos pueden estar ocultos, como en una búsqueda del tesoro |
+| **Otorgado** | El equipo lo da a mano |
 
 ---
 
@@ -140,6 +154,22 @@ No usamos blockchain por moda: es lo que hace que el reporte sea creíble. Pasit
 | ⚡ **Rápido y casi gratis** | El asistente recibe sus puntos al instante, y sellar un evento completo cuesta unos centavos, sea de 50 o de 5 000 personas. |
 | 🌱 **Onboarding a Stellar, cuando se pide** | Con el plan Programa, un ecosistema puede sumar un módulo para que los asistentes creen su wallet y hagan sus primeras transacciones (después de la v1). |
 
+### Qué revisa *Comprobar en Stellar*
+
+El botón corre en el navegador de quien mira el reporte y lee el contrato directo de la red. Revisa que:
+
+1. el contrato esté cerrado y su código sea uno de los publicados;
+2. los datos den las huellas selladas, con todos los sellos en orden;
+3. cada sello sea el que recibió Stellar en su transacción;
+4. los QR los hayan firmado las pantallas del evento;
+5. se hayan respetado los topes y las veces por persona;
+6. los números del reporte salgan de esos datos;
+7. los retos y el reporte completo sean los que se sellaron al cerrar.
+
+El programa abierto [`pasitos-verificar`](tools/pasitos-verificar/README.md) hace lo mismo desde tu computadora, sin usar nuestra página.
+
+**Qué no prueba:** que cada dato fuera honesto antes de sellarse. Los QR firmados, el check-in y los topes están para dificultar la trampa.
+
 ¿Nunca usaste blockchain? Lee [Blockchain explicado fácil](docs/01-producto/04-blockchain-explicado-facil.md).
 
 ---
@@ -161,10 +191,34 @@ No usamos blockchain por moda: es lo que hace que el reporte sea creíble. Pasit
 | Etapa | Qué | Estado |
 |---|---|---|
 | Hackathon Stellar Elite Bolivia (octubre de 2026) | MVP en testnet, pitch y video de demo | ✅ Hecho |
-| Próximos 3 meses | 3–5 eventos piloto con comunidades | 🔄 En curso |
-| Próximos 6 meses | Primeros clientes pagos y postulación al Stellar Community Fund | ⏳ Pendiente |
+| Primeros pilotos (21 de noviembre al 12 de diciembre de 2026) | Tres eventos reales en Bolivia: Expo Fitness, INJ3CTCON y CriptoConferencia | ✅ Hecho |
+| Stellar Hacks: Full Orbit (14 al 29 de diciembre de 2026) | Retos nuevos, reporte que se comprueba con un botón y versión 2 del contrato. Todo lo hecho está [después del commit `34603ab`](https://github.com/DAVV422/pasitos/compare/34603ab...main) | ✅ Hecho |
+| Próximos 3 meses | Primeros eventos oficiales con un plan pago. Ya conversamos con organizadores y buscamos entrar a los eventos y ferias de los pabellones de la Expocruz, donde ya funcionaron Expo Fitness y CriptoConferencia | 🔄 En curso |
+| Próximos 6 meses | Más eventos y ferias con plan pago, y postulación al Stellar Community Fund | ⏳ Pendiente |
 
 El camino completo está en el [Roadmap](docs/01-producto/06-roadmap.md).
+
+### Límites actuales
+
+- Funciona solo en la red de pruebas de Stellar (testnet).
+- En el sitio publicado, el botón compara los **totales** del reporte. La revisión movimiento por movimiento ya está hecha, pero sigue apagada ahí hasta terminar la revisión legal de publicar los datos sellados. En tu computadora la puedes probar: [Comprobar un reporte](#comprobar-un-reporte).
+- Los primeros pilotos usaron la versión 1 del contrato: selló los ingresos, los retos y los puntos, pero no el reporte completo.
+- Los retos nuevos y la versión 2 del contrato tienen pruebas automáticas, pero todavía no se usaron en un evento real.
+
+---
+
+## Manuales de uso
+
+Guías paso a paso para quienes trabajan en un evento. Cada una se puede leer sola.
+
+| Guía | Para quién | En inglés |
+|---|---|---|
+| [Empieza aquí](docs/manual-uso/README.md) | Qué guía te toca, permisos y palabras clave | [Start here](docs/manual-uso/en/README.md) |
+| [Organizador](docs/manual-uso/01-organizador.md) | Quien arma, publica, dirige y cierra el evento | [Organizer](docs/manual-uso/en/01-organizer.md) |
+| [Coorganizador](docs/manual-uso/02-coorganizador.md) | Quien ayuda al dueño y resuelve problemas el día del evento | [Co-organizer](docs/manual-uso/en/02-co-organizer.md) |
+| [Registrador](docs/manual-uso/03-registrador.md) | Quien atiende la puerta | [Door staff](docs/manual-uso/en/03-door-staff.md) |
+| [Operador de mesa](docs/manual-uso/04-operador-de-mesa.md) | Quien cobra los puntos y entrega los premios | [Redemption desk](docs/manual-uso/en/04-redemption-desk.md) |
+| [Operador de stand](docs/manual-uso/05-operador-de-stand.md) | Quien maneja la pantalla de un stand o una sala | [Booth operator](docs/manual-uso/en/05-booth-operator.md) |
 
 ---
 
@@ -178,7 +232,7 @@ El camino completo está en el [Roadmap](docs/01-producto/06-roadmap.md).
 
 ## Documentación
 
-Toda la documentación está en español, en [docs/](docs/README.md). Por dónde empezar:
+La documentación está en español, en [docs/](docs/README.md). El README y los manuales de uso también están en inglés. Por dónde empezar:
 
 | Si eres… | Empieza por |
 |---|---|
@@ -205,20 +259,25 @@ libs/
 ├── libro/               Libro de movimientos: solo se agregan filas
 ├── firmas/              Firmas, QR y Merkle
 ├── stellar/             Cliente de Stellar RPC
+├── verificacion/        Comprobación de un reporte contra Stellar, en el navegador y en Node
 ├── db/                  Esquema, migraciones, RLS y semillas
 ├── ui/                  Design system (tokens y componentes px-…)
+├── panel/               Piezas comunes del panel y la consola
 ├── web-core/            Interceptores y errores de las apps web
+├── correos/             Plantillas y envío de correos
+├── imagenes/            Procesamiento de imágenes
 └── testing/             Utilidades de test
 contracts/evento/        Rust · contrato Soroban
 e2e/                     Playwright · pruebas de punta a punta
 infra/                   Compose de desarrollo y arranque de PostgreSQL
-tools/                   Control de peso y servidor local
+tools/                   pasitos-verificar, servidor local y control de peso
 assets/brand/            Logo y recursos de marca
 docs/
 ├── 01-producto/         Visión, cómo funciona, casos de uso, roadmap
 ├── 04-tecnico/          Arquitectura, libro y anclaje, rendimiento, stack, costos
 ├── 05-seguridad-legal/  Términos y privacidad
 ├── 06-diseno/           Marca, design system, pantallas y mockups
+├── manual-uso/          Manuales de uso por rol, en español e inglés
 ├── 09-desarrollo/       Reglas de desarrollo: nomenclatura, backend, frontend, errores del API
 ├── decisiones.md        Registro de decisiones
 └── glosario.md          Términos explicados
@@ -255,7 +314,7 @@ pnpm semilla produccion-demo          # organización demo con sus dos eventos
 Se corre **una sola vez**, en Bash o en PowerShell. Crea una cuenta descartable de testnet, la fondea con Friendbot y agrega al `.env` lo que necesitan el API y el trabajador. No hace falta Stellar CLI.
 
 ```bash
-node -e "const fs=require('fs'),{Keypair}=require('@stellar/stellar-sdk');const o=Keypair.random(),a=Keypair.random();fs.mkdirSync('.stellar',{recursive:true});fs.writeFileSync('.stellar/operator.key',o.secret());fs.appendFileSync('.env',['','LLAVE_CIFRADO_DATOS='+require('crypto').randomBytes(32).toString('base64'),'DEMO_DUENOS=judge@example.com','SEGUNDO_FACTOR_ORGANIZACIONES=apagado','STELLAR_RED=testnet','STELLAR_RPC_URL=https://soroban-testnet.stellar.org','STELLAR_WASM_HASH=a19525a85de6ae78a39c5c765e13d1bf77d23f15c7d69f528375bb24cbc68451','STELLAR_OPERADOR_LLAVE_ARCHIVO=.stellar/operator.key','STELLAR_ADMIN_DIRECCION='+a.publicKey(),''].join('\n'));fetch('https://friendbot.stellar.org/?addr='+o.publicKey()).then(r=>console.log('Friendbot:',r.status))"
+node -e "const fs=require('fs'),{Keypair}=require('@stellar/stellar-sdk');const o=Keypair.random(),a=Keypair.random();fs.mkdirSync('.stellar',{recursive:true});fs.writeFileSync('.stellar/operator.key',o.secret());fs.appendFileSync('.env',['','LLAVE_CIFRADO_DATOS='+require('crypto').randomBytes(32).toString('base64'),'DEMO_DUENOS=judge@example.com','SEGUNDO_FACTOR_ORGANIZACIONES=apagado','STELLAR_RED=testnet','STELLAR_RPC_URL=https://soroban-testnet.stellar.org','STELLAR_WASM_HASH=16dc55bc0ab848bf63cadc851b2cc76f15a78249845578db87c67b012418a7de','STELLAR_OPERADOR_LLAVE_ARCHIVO=.stellar/operator.key','STELLAR_ADMIN_DIRECCION='+a.publicKey(),'LOTES_PUBLICOS=si',''].join('\n'));fetch('https://friendbot.stellar.org/?addr='+o.publicKey()).then(r=>console.log('Friendbot:',r.status))"
 ```
 
 Tiene que decir `Friendbot: 200`. La llave queda en `.stellar/`, que Git ignora. Después, vuelve a correr `pnpm semilla produccion-demo` para que `judge@example.com` sea dueño de la organización demo.
@@ -296,6 +355,28 @@ pnpm stellar:trabajo anchor-lote --evento EVENTO --directo      # sella los movi
 pnpm stellar:verificar --evento EVENTO                          # recalcula y compara: "Todo coincide"
 ```
 
+### Comprobar un reporte
+
+Con el evento de prueba de la sección anterior y los servicios de [Levantar todo](#levantar-todo) andando:
+
+1. En el panel, abre el evento **Prueba de anclaje…**, ve a **Cerrar** → **Cerrar el evento**, escribe `CERRAR` y confirma. El trabajador sella el cierre en testnet en cerca de un minuto.
+2. En **Cerrar** → **Reporte**, toca **Crear el enlace público** y confirma con **Compartir**.
+3. Abre el enlace y toca **Comprobar en Stellar**.
+4. Compruébalo también sin la página, y guarda una copia de los datos:
+
+```bash
+pnpm pasitos-verificar ENLACE --guardar tmp/copia
+```
+
+5. Cambia un número de la copia y vuelve a comprobarla. Tiene que decir `NO COINCIDE`:
+
+```bash
+node -e "const fs=require('fs'),f='tmp/copia/lote-001.json',j=JSON.parse(fs.readFileSync(f));j.conteos[0][1]++;fs.writeFileSync(f,JSON.stringify(j))"
+pnpm pasitos-verificar --carpeta tmp/copia
+```
+
+Si dice que los datos sellados todavía no están publicados, espera un momento: el trabajador está cerrando el contrato. El paso 5 de la comprobación sale con `–` porque los asistentes de prueba no pasaron por la puerta: el evento tiene menos de 30 check-ins, y con tan poca gente no se publica el detalle.
+
 ### Comandos
 
 | Comando | Qué hace |
@@ -303,6 +384,7 @@ pnpm stellar:verificar --evento EVENTO                          # recalcula y co
 | `nx serve api` · `nx serve app` | Servidor de desarrollo de un proyecto |
 | `pnpm local` | Une las rutas de producción en http://localhost:8080 (`/`, `/app/`, `/admin/`, `/api/v1/…`). Necesita el build y los servicios de [Levantar todo](#levantar-todo) |
 | `cargo test` (en `contracts/`) | Pruebas del contrato |
+| `pnpm pasitos-verificar <enlace>` | Comprueba un reporte compartido contra Stellar. No necesita `.env` ni base de datos |
 | `pnpm test` | Tests unitarios y de integración (los de la base levantan PostgreSQL con Docker) |
 | `pnpm e2e` | Pruebas de punta a punta con Playwright (Android, iPhone y escritorio) |
 | `pnpm visual` | Compara las pantallas principales con sus capturas de referencia. Necesita Docker y el build de app, sala, mesa y admin |

@@ -35,6 +35,12 @@ Pasitos convierte la participación en un evento en **puntos que solo valen dent
 | [Roadmap](01-producto/06-roadmap.md) | Etapas y camino del MVP a la v1 y después | Vigente |
 | [Flujos de la v1](01-producto/07-flujos-v1.md) | Actores, acceso, roles, plataforma, organizador, asistente, pantallas, mesa, reporte y casos borde | ✅ Acordado |
 
+### Manuales de uso
+| Documento | Para qué sirve | Estado |
+|---|---|---|
+| [Manuales por rol](manual-uso/README.md) | Cómo trabaja en un evento cada persona del equipo: organizador, coorganizador, registrador, operador de mesa y operador de stand | Vigente |
+| [User guides](manual-uso/en/README.md) | Los mismos manuales, en inglés | Vigente |
+
 ### 04 · Técnico
 | Documento | Para qué sirve | Estado |
 |---|---|---|
