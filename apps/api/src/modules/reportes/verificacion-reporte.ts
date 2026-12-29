@@ -3,7 +3,7 @@ import { normalize, resolve, sep } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { eventos, lotes, type Db, type Tx } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
-import { buildManifiesto, type OpcionesManifiesto } from '@pasitos/libro';
+import { buildManifiesto, getSelladoManifiesto, type OpcionesManifiesto } from '@pasitos/libro';
 import type { ManifiestoVerificacion } from '@pasitos/verificacion';
 import type { AppConfig } from '../../config/app.config';
 
@@ -32,13 +32,27 @@ export async function getManifiesto(
   tx: Db | Tx,
   eventoId: string,
   opciones: OpcionesVerificacion,
-  reporte: Pick<OpcionesManifiesto, 'retos' | 'puntos'>,
+  reporte: Pick<OpcionesManifiesto, 'retos' | 'puntos' | 'sponsorId'>,
 ): Promise<ManifiestoVerificacion> {
   const manifiesto = await buildManifiesto(tx, eventoId, { red: opciones.red, ...reporte });
   if (!manifiesto) throw new AppError('NO_ENCONTRADO');
   return opciones.lotesPublicos
     ? manifiesto
-    : { ...manifiesto, detalle: null, conEvidencia: false };
+    : { ...manifiesto, detalle: null, conEvidencia: false, ficha: null, sellado: null };
+}
+
+/** El reporte como se selló al cerrar (T-M417 §2). `NO_ENCONTRADO` en un evento piloto. */
+export async function getReporteSellado(
+  tx: Db | Tx,
+  eventoId: string,
+  sponsorId: string | null,
+  opciones: OpcionesVerificacion,
+): Promise<unknown> {
+  const sellado = opciones.lotesPublicos
+    ? await getSelladoManifiesto(tx, eventoId, sponsorId)
+    : null;
+  if (!sellado) throw new AppError('NO_ENCONTRADO');
+  return sellado.datos;
 }
 
 /** Un lote publicado **de ese evento**: quien pide manda solo el número. */

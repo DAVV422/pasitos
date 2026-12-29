@@ -7,13 +7,14 @@ addEventListener('message', ({ data }: MessageEvent<PedidoVerificacion>) => {
   void verify(data);
 });
 
-async function verify({ base, reporte }: PedidoVerificacion): Promise<void> {
+async function verify({ base, reporte, datos }: PedidoVerificacion): Promise<void> {
   try {
     const { createFuenteHttp, SinDetalle, verifyReporte } = await import('@pasitos/verificacion');
     try {
       const resultado = await verifyReporte({
         archivos: createFuenteHttp(base),
         reporte,
+        datos,
         onAvance: (avance) => send({ avance }),
       });
       send({ resultado });

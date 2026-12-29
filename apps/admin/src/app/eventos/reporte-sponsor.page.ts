@@ -18,6 +18,7 @@ import {
   getAlcance,
   getDetalleRelacion,
   getNoSelladoSponsor,
+  toReporteSponsorPublico,
   getSelloCupo,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
@@ -252,6 +253,7 @@ interface BarraSimple {
           [noSellado]="noSellado()"
           [zona]="r.datos.evento.zonaHoraria"
           [base]="'/api/v1/eventos/' + eventoId() + '/reporte/sponsors/' + sponsorId"
+          [datos]="datosPublicos()"
         />
       </div>
 
@@ -320,7 +322,12 @@ export class ReporteSponsorPage implements OnInit {
 
   protected readonly umbralPequeno = UMBRAL_EVENTO_PEQUENO;
   protected readonly reporte = signal<ReporteSponsorPanel | null>(null);
-  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  /** Lo que se comparte, y se sella al cerrar (T-M417). */
+  protected readonly datosPublicos = computed(() => {
+    const r = this.reporte();
+    return r ? toReporteSponsorPublico(r.datos) : null;
+  });
+  /** Lo que no sale de los sellos (HU-M427 §3). */
   protected readonly noSellado = computed(() => {
     const r = this.reporte();
     return r ? getNoSelladoSponsor(r.datos) : [];

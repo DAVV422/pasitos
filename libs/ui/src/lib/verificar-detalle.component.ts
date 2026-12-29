@@ -24,22 +24,43 @@ import { VERIFICAR_REPORTE, type FinVerificacion } from './verificar-reporte';
 export const URL_PASITOS_VERIFICAR =
   'https://github.com/DAVV422/pasitos/tree/main/tools/pasitos-verificar';
 
-/** Los pasos de HU-403 §3, contados como preguntas (HU-M430 §3). */
-const PREGUNTAS: readonly { readonly texto: string; readonly pasos: readonly number[] }[] = [
+interface Pregunta {
+  readonly texto: string;
+  /** En el reporte del evento completo, si se pregunta distinto. */
+  readonly delEvento?: string;
+  readonly pasos: readonly number[];
+  readonly si?: string;
+  readonly conDetalle?: boolean;
+}
+
+/**
+ * Los pasos de HU-403 §3, contados como preguntas (HU-M430 §3). Las dos últimas, solo si el contrato
+ * guarda esos sellos (HU-M431): si no, no aparecen.
+ */
+const PREGUNTAS: readonly Pregunta[] = [
   { texto: '¿Los datos son los que se sellaron?', pasos: [1, 2, 3, 4] },
   { texto: '¿Los QR son de pantallas del evento?', pasos: [5] },
   { texto: '¿Se respetaron los límites de cada reto?', pasos: [6] },
   { texto: '¿Los números del reporte salen de esos datos?', pasos: [7] },
+  {
+    texto: '¿Estos retos eran de esta marca?',
+    delEvento: '¿Los retos son los que se registraron?',
+    pasos: [8],
+    conDetalle: true,
+  },
+  { texto: '¿El reporte es el mismo del cierre?', pasos: [9], si: 'Sí, completo' },
 ];
 
 const RESPUESTAS: Readonly<Record<EstadoPaso, { marca: string; texto: string; clase: string }>> = {
   coincide: { marca: '✓', texto: 'Sí', clase: 'text-success' },
   no_coincide: { marca: '✗', texto: 'No', clase: 'text-danger' },
+  corregido: { marca: '!', texto: 'Se corrigió después', clase: 'text-muted' },
   no_disponible: { marca: '–', texto: 'No se publica', clase: 'text-muted' },
   sin_respuesta: { marca: '?', texto: 'No se pudo revisar', clase: 'text-muted' },
 };
 const DE_PEOR_A_MEJOR: readonly EstadoPaso[] = [
   'no_coincide',
+  'corregido',
   'sin_respuesta',
   'no_disponible',
   'coincide',
@@ -64,6 +85,16 @@ const DE_PEOR_A_MEJOR: readonly EstadoPaso[] = [
           {{ a.texto }}
           @if (a.variante === 'peligro') {
             <a class="block underline" href="/#contacto">Escríbenos para revisarlo</a>
+          }
+          @if (corregido()) {
+            <a
+              class="block underline"
+              [href]="base() + '/sellado'"
+              target="_blank"
+              rel="noopener"
+              data-testid="ver-sellado"
+              >Ver los datos que se sellaron al cerrar</a
+            >
           }
         </px-aviso>
       }
@@ -95,11 +126,16 @@ const DE_PEOR_A_MEJOR: readonly EstadoPaso[] = [
     @if (resultado(); as r) {
       <ul class="mt-3 flex flex-col text-secundario" data-testid="preguntas">
         @for (p of preguntas(); track p.texto) {
-          <li class="border-line flex justify-between gap-3 border-t py-2">
-            <span>{{ p.texto }}</span>
-            <b class="shrink-0" [class]="p.clase">
-              <span aria-hidden="true">{{ p.marca }} </span>{{ p.respuesta }}
-            </b>
+          <li class="border-line border-t py-2">
+            <div class="flex justify-between gap-3">
+              <span>{{ p.texto }}</span>
+              <b class="shrink-0" [class]="p.clase">
+                <span aria-hidden="true">{{ p.marca }} </span>{{ p.respuesta }}
+              </b>
+            </div>
+            @for (nota of p.notas; track nota) {
+              <p class="text-muted wrap-anywhere" data-testid="nota">{{ nota }}</p>
+            }
           </li>
         }
       </ul>
@@ -133,6 +169,8 @@ export class VerificarDetalleComponent {
   /** La ruta del reporte en el API, de donde se descargan los datos sellados. */
   readonly base = input.required<string>();
   readonly reporte = input.required<ReporteAComparar>();
+  /** Los datos de la página en su versión pública: los que se sellan al cerrar (T-M417). */
+  readonly datos = input<unknown>(null);
 
   private readonly verificar = inject(VERIFICAR_REPORTE);
   private control: AbortController | null = null;
@@ -167,13 +205,32 @@ export class VerificarDetalleComponent {
 
   protected readonly preguntas = computed(() => {
     const pasos = this.resultado()?.pasos ?? [];
-    return PREGUNTAS.map(({ texto, pasos: numeros }) => {
-      const suyos = pasos.filter((p) => numeros.includes(p.numero));
+    const delEvento = this.reporte().puntos !== null;
+    return PREGUNTAS.flatMap((pregunta) => {
+      const suyos = pasos.filter((p) => pregunta.pasos.includes(p.numero));
+      if (suyos.length === 0) return [];
       const estado = getPeor(suyos);
       const { marca, clase, texto: respuesta } = RESPUESTAS[estado];
-      return { texto, marca, clase, respuesta };
+      return [
+        {
+          texto: (delEvento && pregunta.delEvento) || pregunta.texto,
+          marca,
+          clase,
+          respuesta: (estado === 'coincide' && pregunta.si) || respuesta,
+          notas: [
+            ...(pregunta.conDetalle && estado === 'coincide'
+              ? suyos.map((p) => `${p.detalle}.`)
+              : []),
+            ...suyos.flatMap((p) => p.notas ?? []),
+          ],
+        },
+      ];
     });
   });
+
+  protected readonly corregido = computed(
+    () => this.resultado()?.pasos.some((p) => p.estado === 'corregido') ?? false,
+  );
 
   /** *Los 2 retos de este reporte: 76 participaciones, todas selladas…* */
   protected readonly resumen = computed(() => {
@@ -213,7 +270,7 @@ export class VerificarDetalleComponent {
     this.avance.set(null);
     this.detenida.set(false);
     this.revisando.set(true);
-    const pedido = { base: this.base(), reporte: this.reporte() };
+    const pedido = { base: this.base(), reporte: this.reporte(), datos: this.datos() };
     const fin = await this.verificar(
       pedido,
       (avance) => {
@@ -272,6 +329,14 @@ function getAviso(fin: Exclude<FinVerificacion, 'sin_detalle'>): {
           : 'La red de Stellar no respondió por una parte. Lo que se pudo revisar coincide.',
     };
   }
+  if (fin.estado === 'corregido') {
+    const cambios = fin.pasos.filter((p) => p.estado === 'corregido').map((p) => `${p.detalle}.`);
+    return {
+      variante: 'advertencia',
+      titulo: 'Este reporte se corrigió después del cierre',
+      texto: `Lo que se selló coincide con Stellar. ${cambios.join(' ')}`,
+    };
+  }
   if (fin.pequeno) {
     return {
       variante: 'ok',
@@ -283,6 +348,10 @@ function getAviso(fin: Exclude<FinVerificacion, 'sin_detalle'>): {
   return {
     variante: 'ok',
     titulo: 'Todo coincide',
-    texto: `${sellos} de este evento ${fin.lotes === 1 ? 'es el mismo que está' : 'son los mismos que están'} en Stellar, y los números del reporte salen de ahí.`,
+    texto: `${sellos} de este evento ${fin.lotes === 1 ? 'es el mismo que está' : 'son los mismos que están'} en Stellar, y los números del reporte salen de ahí.${
+      fin.pasos.some((p) => p.numero === 9)
+        ? ' El reporte es, completo, el que se selló al cerrar.'
+        : ''
+    }`,
   };
 }

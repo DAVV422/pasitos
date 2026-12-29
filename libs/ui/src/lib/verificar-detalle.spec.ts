@@ -61,7 +61,11 @@ function render() {
 describe('La revisión completa (HU-M430)', () => {
   it('empieza sola, muestra el avance y termina en verde con las cuatro preguntas', async () => {
     const { fixture, html, get, end, llamadas, getTexto } = render();
-    expect(llamadas[0]?.args[0]).toEqual({ base: '/api/v1/publico/reportes/x', reporte: REPORTE });
+    expect(llamadas[0]?.args[0]).toEqual({
+      base: '/api/v1/publico/reportes/x',
+      reporte: REPORTE,
+      datos: null,
+    });
     llamadas[0]?.args[1]({ fase: 'lotes', hechos: 12, total: 56 });
     fixture.detectChanges();
     expect(getTexto()).toContain('Revisando el sello 12 de 56');
@@ -74,6 +78,54 @@ describe('La revisión completa (HU-M430)', () => {
     );
     expect(html.querySelectorAll('[data-testid="pasos"] li')).toHaveLength(7);
     expect(html.querySelector('details')?.open).toBe(false);
+  });
+
+  /** Los siete pasos de siempre más los dos que solo están si el reporte se selló (HU-M431). */
+  function createSellado(
+    nueve: Partial<ResultadoVerificacion['pasos'][number]> = {},
+    ocho: Partial<ResultadoVerificacion['pasos'][number]> = {},
+    cambio: Partial<ResultadoVerificacion> = {},
+  ): ResultadoVerificacion {
+    const base = createResultado({}, cambio);
+    return {
+      ...base,
+      pasos: [
+        ...base.pasos,
+        { numero: 8, estado: 'coincide', detalle: 'Registrados antes de empezar', ...ocho },
+        { numero: 9, estado: 'coincide', detalle: 'El mismo del cierre', ...nueve },
+      ],
+    };
+  }
+
+  it('con el reporte sellado, dos preguntas más, y dice que es el mismo del cierre', async () => {
+    const { html, get, end, getTexto } = render();
+    const nota = 'Trivia: el nombre cambió después de 12 participaciones';
+    await end(createSellado({}, { notas: [nota] }));
+    const preguntas = [...(get('preguntas')?.querySelectorAll('li') ?? [])];
+    expect(preguntas).toHaveLength(6);
+    expect(preguntas[4]?.textContent).toContain('¿Estos retos eran de esta marca?');
+    expect(preguntas[4]?.textContent).toContain('Registrados antes de empezar.');
+    expect(preguntas[4]?.textContent).toContain(nota);
+    expect(preguntas[5]?.textContent).toMatch(/✓\s*Sí, completo/);
+    expect(getTexto()).toContain('El reporte es, completo, el que se selló al cerrar.');
+    expect(html.querySelector('.px-aviso--ok')).not.toBeNull();
+    expect(get('ver-sellado')).toBeNull();
+  });
+
+  it('un reporte corregido después: ni verde ni rojo, y se pueden ver los datos sellados', async () => {
+    const { html, get, end } = render();
+    await end(
+      createSellado(
+        { estado: 'corregido', detalle: 'Se corrigió el 14 de diciembre' },
+        {},
+        { estado: 'corregido' },
+      ),
+    );
+    const aviso = html.querySelector('.px-aviso--advertencia')?.textContent ?? '';
+    expect(aviso).toContain('se corrigió después del cierre');
+    expect(aviso).toContain('Se corrigió el 14 de diciembre.');
+    expect(html.querySelector('.px-aviso--ok, .px-aviso--peligro')).toBeNull();
+    expect(get('ver-sellado')?.getAttribute('href')).toBe('/api/v1/publico/reportes/x/sellado');
   });
 
   it('un evento pequeño: en verde, con su explicación, y sin nada en ámbar ni en rojo', async () => {

@@ -6,6 +6,8 @@ export interface PedidoVerificacion {
   readonly base: string;
   /** Los números que muestra la página: se comprueban esos, no los que diga el servidor después. */
   readonly reporte: ReporteAComparar;
+  /** Todo lo que muestra la página, para compararlo con lo sellado al cerrar (HU-M431). */
+  readonly datos: unknown;
 }
 
 export type MensajeVerificacion =

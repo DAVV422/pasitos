@@ -14,6 +14,7 @@ import { ReportesService } from './reportes.service';
 import { sendArchivo } from './responder-archivo';
 import {
   getManifiesto,
+  getReporteSellado,
   readEvidenciaPublicada,
   readLotePublicado,
   type OpcionesVerificacion,
@@ -34,6 +35,7 @@ export class VerificacionPanelService {
       getManifiesto(tx, contexto.eventoId, this.opciones, {
         retos: participacion.porReto,
         puntos,
+        sponsorId: null,
       }),
     );
   }
@@ -41,8 +43,19 @@ export class VerificacionPanelService {
   async getDelSponsor(contexto: ContextoEvento, sponsorId: string) {
     const { porReto } = (await this.reportesSponsor.get(contexto, sponsorId)).datos;
     return this.read(contexto, (tx) =>
-      getManifiesto(tx, contexto.eventoId, this.opciones, { retos: porReto, puntos: null }),
+      getManifiesto(tx, contexto.eventoId, this.opciones, {
+        retos: porReto,
+        puntos: null,
+        sponsorId,
+      }),
     );
+  }
+
+  getSellado(contexto: ContextoEvento, sponsorId: string | null) {
+    return this.read(contexto, async (tx) => {
+      await checkCerrado(tx, contexto.eventoId);
+      return getReporteSellado(tx, contexto.eventoId, sponsorId, this.opciones);
+    });
   }
 
   getLote(contexto: ContextoEvento, numero: string) {
@@ -83,6 +96,12 @@ export class VerificacionPanelController {
     return this.verificacion.getDelEvento(contexto);
   }
 
+  @Get('eventos/:eventoId/reporte/sellado')
+  @Permiso('reporte.read')
+  getSellado(@Contexto() contexto: ContextoEvento) {
+    return this.verificacion.getSellado(contexto, null);
+  }
+
   @Get('eventos/:eventoId/reporte/lotes/:numero')
   @Permiso('reporte.read')
   async getLote(
@@ -107,6 +126,13 @@ export class VerificacionPanelController {
   @AlcanceSponsor('propio')
   getDelSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.verificacion.getDelSponsor(contexto, sponsorId);
+  }
+
+  @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/sellado')
+  @Permiso('reporte.read')
+  @AlcanceSponsor('propio')
+  getSelladoSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
+    return this.verificacion.getSellado(contexto, sponsorId);
   }
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/lotes/:numero')

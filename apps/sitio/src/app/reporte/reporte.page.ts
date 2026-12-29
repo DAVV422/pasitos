@@ -362,6 +362,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             [noSellado]="noSellado()"
             [zona]="r.datos.evento.zonaHoraria"
             [base]="base"
+            [datos]="r.datos"
           />
           @if (r.stellar.huellaFinal; as huella) {
             <div class="text-muted flex flex-col gap-1 text-secundario">

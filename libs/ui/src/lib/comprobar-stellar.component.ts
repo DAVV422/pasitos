@@ -88,7 +88,7 @@ interface Lectura {
       </div>
       @if (base(); as ruta) {
         @if (lectura() && lectura()?.resultado?.estado !== 'sin_cerrar') {
-          <px-verificar-detalle [base]="ruta" [reporte]="reporte()" />
+          <px-verificar-detalle [base]="ruta" [reporte]="reporte()" [datos]="datos()" />
         }
       }
       @if (comparacion()) {
@@ -137,11 +137,24 @@ interface Lectura {
             </p>
           }
           <p>
-            <b>Sellado en Stellar:</b>
+            <b>{{ reporteSellado() ? 'Comprobado con los sellos:' : 'Sellado en Stellar:' }}</b>
             {{ puntos() ? 'participaciones por reto y puntos.' : 'participaciones por reto.' }}
           </p>
           @if (noSellado().length > 0) {
-            <p><b>Registrado por Pasitos, no en Stellar:</b> {{ textoNoSellado() }}.</p>
+            <p>
+              <b>{{
+                reporteSellado()
+                  ? 'Sellado al cerrar, junto con el reporte:'
+                  : 'Registrado por Pasitos, no en Stellar:'
+              }}</b>
+              {{ textoNoSellado() }}.
+            </p>
+          }
+          @if (reporteSellado()) {
+            <p>
+              Lo sellado al cerrar prueba que no cambió después, no que se contó bien. El logo y las
+              fotos con autorización no se sellan: pueden cambiar.
+            </p>
           }
         </div>
       }
@@ -154,7 +167,10 @@ export class ComprobarStellarComponent {
   readonly retos = input.required<readonly RetoAComparar[]>();
   /** Los puntos del evento. En el reporte de un sponsor no van. */
   readonly puntos = input<PuntosSellados | null>(null);
+  /** Lo que no sale de los sellos. Desde T-M417, va sellado al cerrar. */
   readonly noSellado = input<readonly string[]>([]);
+  /** Los datos que muestra la página, en su versión pública (HU-M431). */
+  readonly datos = input<unknown>(null);
   readonly zona = input.required<string>();
   /** HU-M430: la ruta del reporte en el API. Con ella, después de los totales revisa los datos sellados. */
   readonly base = input<string | null>(null);
@@ -182,17 +198,20 @@ export class ComprobarStellarComponent {
     const { anuladas = [], huellaFinal } = this.stellar();
     return {
       // Solo lo que se compara: el resto del reporte no hace falta en el Web Worker.
-      retos: this.retos().map(({ numero, nombre, participaciones, personas }) => ({
+      retos: this.retos().map(({ numero, nombre, participaciones, personas, sponsor }) => ({
         numero,
         nombre,
         participaciones,
         ...(personas === undefined ? {} : { personas }),
+        ...(sponsor === undefined ? {} : { sponsor }),
       })),
       anuladas: new Map(anuladas.map((a) => [a.numero, a.total])),
       puntos: this.puntos(),
       huellaFinal,
     };
   });
+
+  protected readonly reporteSellado = computed(() => this.stellar().reporteSellado ?? false);
 
   protected readonly comparacion = computed(() => {
     const lectura = this.lectura();

@@ -12,6 +12,7 @@ import {
   canDo,
   getMapaCalor,
   getNoSellado,
+  toReportePublico,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
@@ -164,6 +165,7 @@ import { ReportesApi } from './reportes-api.service';
               [noSellado]="noSellado()"
               [zona]="r.datos.evento.zonaHoraria"
               [base]="'/api/v1/eventos/' + eventoId() + '/reporte'"
+              [datos]="datosPublicos()"
             />
             <adm-reporte-descargas
               [sinQr]="!r.publico && r.compartible"
@@ -213,10 +215,16 @@ export class ReportePage implements OnInit {
   protected readonly vista = signal<VistaReporte>('reporte');
   protected readonly esperandoSponsor = signal(false);
   protected readonly reporte = signal<ReportePanel | null>(null);
-  /** Lo que muestra y no está en Stellar (HU-M427 §3). */
+  /** Lo que se comparte, y se sella al cerrar (T-M417). */
+  protected readonly datosPublicos = computed(() => {
+    const r = this.reporte();
+    return r ? toReportePublico(r.datos) : null;
+  });
+  /** Lo que no sale de los sellos (HU-M427 §3). Si el reporte se selló, solo lo que va en él. */
   protected readonly noSellado = computed(() => {
     const r = this.reporte();
-    return r ? getNoSellado(r.datos) : [];
+    const datos = r?.stellar.reporteSellado ? this.datosPublicos() : r?.datos;
+    return datos ? getNoSellado(datos) : [];
   });
   protected readonly tramoDatos = signal<DatosReporte | null>(null);
   protected readonly error = signal<string | null>(null);

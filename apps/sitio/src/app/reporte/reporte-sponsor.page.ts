@@ -265,6 +265,7 @@ interface BarraSponsor {
             [noSellado]="noSellado()"
             [zona]="r.datos.evento.zonaHoraria"
             [base]="base"
+            [datos]="r.datos"
           />
           @if (r.stellar.enlaceContrato; as enlace) {
             <div>

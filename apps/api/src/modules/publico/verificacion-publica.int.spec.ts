@@ -2,9 +2,23 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq } from 'drizzle-orm';
-import { bitacora, eventos, lotes, retos, sponsors } from '@pasitos/db';
+import {
+  bitacora,
+  eventos,
+  fichasRetos,
+  lotes,
+  reportesSellados,
+  retos,
+  sponsors,
+} from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
-import type { ManifiestoVerificacion } from '@pasitos/verificacion';
+import { buildReportesSellados, listHojasFicha } from '@pasitos/libro';
+import {
+  buildRaizFicha,
+  verifyHojaFicha,
+  verifyReporteSellado,
+  type ManifiestoVerificacion,
+} from '@pasitos/verificacion';
 import { uuidv7 } from 'uuidv7';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import {
@@ -254,6 +268,79 @@ describe('Verificación pública de un reporte (HU-403 §2)', () => {
     ).json<ManifiestoVerificacion>();
     expect(manifiesto.requiereCheckIn).toBeNull();
     expect(manifiesto.retos.find((r) => r.nombre === 'Reto Alfa')?.vecesPorPersona).toBe(3);
+  });
+
+  /** Como el trabajador al cerrar: la ficha y los reportes sellados (T-M416 y T-M417). */
+  async function seal({ eventoId, organizacionId }: EventoDePrueba) {
+    const { db } = base.sistema;
+    const hojas = await listHojasFicha(db, eventoId);
+    const raizFicha = await buildRaizFicha(hojas);
+    await db.insert(fichasRetos).values({
+      id: uuidv7(),
+      organizacionId,
+      eventoId,
+      version: 1,
+      raiz: Buffer.from(raizFicha, 'hex'),
+      hojas,
+      selladaAt: new Date(),
+    });
+    const { raiz, reportes } = await buildReportesSellados(db, eventoId, new Date());
+    await db.insert(reportesSellados).values(
+      reportes.map((r) => ({
+        ...r,
+        id: uuidv7(),
+        organizacionId,
+        eventoId,
+        raiz: Buffer.from(raiz, 'hex'),
+      })),
+    );
+    return { raiz, raizFicha };
+  }
+
+  it('con el reporte sellado, cada enlace entrega solo lo suyo, y se comprueba con la raíz', async () => {
+    const { evento, alfa } = await createEventoPublicado('sellado');
+    const { raiz, raizFicha } = await seal(evento);
+    const casos = [
+      [`reportes/${await shareEvento(evento)}`, 'evento'],
+      [
+        `reportes-sponsor/${await share(`/eventos/${evento.eventoId}/reporte/sponsors/${alfa}`)}`,
+        'sponsor',
+      ],
+    ] as const;
+    for (const [camino, de] of casos) {
+      const respuesta = await pedir(`/publico/${camino}/verificacion`);
+      const { ficha, sellado } = respuesta.json<ManifiestoVerificacion>();
+      expect(ficha?.retos.length).toBeGreaterThan(0);
+      for (const { hoja, prueba } of ficha?.retos ?? []) {
+        expect(await verifyHojaFicha(hoja, prueba, raizFicha)).toBe(true);
+      }
+      if (!sellado) throw new Error('Falta el reporte sellado');
+      expect(await verifyReporteSellado(sellado, raiz)).toBe(true);
+      const datos = await pedir(`/publico/${camino}/sellado`);
+      expect(datos.json()).toEqual(sellado.datos);
+      // Ningún id interno (el de la dirección del evento de prueba no lo es), y en el de un sponsor nada de los otros.
+      for (const { body } of [respuesta, datos]) {
+        expect(body.replace(/evento-[0-9a-f-]{36}/g, '')).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+        if (de === 'sponsor') expect(body).not.toMatch(/Beta/);
+      }
+      expect((await pedir(`/publico/${camino}/sellado`, { en: apagado })).statusCode).toBe(404);
+      expect(
+        (await pedir(`/publico/${camino}/verificacion`, { en: apagado })).json(),
+      ).toMatchObject({ ficha: null, sellado: null });
+    }
+    const url = `/eventos/${evento.eventoId}/reporte`;
+    for (const camino of ['', `/sponsors/${alfa}`]) {
+      expect((await pedir(`${url}${camino}/sellado`, { quien: dueno })).statusCode).toBe(200);
+      expect((await pedir(`${url}${camino}/sellado`)).statusCode).toBe(401);
+    }
+  });
+
+  it('un evento piloto no trae ficha ni reporte sellado', async () => {
+    const { evento } = await createEventoPublicado('piloto');
+    const token = await shareEvento(evento);
+    const respuesta = await pedir(`/publico/reportes/${token}/verificacion`);
+    expect(respuesta.json()).toMatchObject({ ficha: null, sellado: null });
+    expect((await pedir(`/publico/reportes/${token}/sellado`)).statusCode).toBe(404);
   });
 
   it('en el panel, las mismas rutas con sesión', async () => {

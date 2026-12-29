@@ -99,6 +99,18 @@ describe('Comprobar en Stellar (HU-M427)', () => {
     expect(getBoton()).toBeNull();
   });
 
+  it('con el reporte sellado al cerrar, lo dice, y no afirma que eso no está en Stellar', async () => {
+    const { html, check } = render([LEIDO], {
+      stellar: { ...STELLAR, reporteSellado: true },
+      noSellado: ['las fotos'],
+    });
+    await check();
+    const texto = html.querySelector('[data-testid="que-se-sella"]')?.textContent ?? '';
+    expect(texto).toContain('Sellado al cerrar, junto con el reporte:');
+    expect(texto).toContain('no que se contó bien');
+    expect(texto).not.toContain('no en Stellar');
+  });
+
   it('un número cambiado: marca solo esa fila, con palabras, y dice cómo escribirnos', async () => {
     const { html, check } = render([LEIDO], { puntos: { ...PUNTOS, ganados: 1700 } });
     await check();

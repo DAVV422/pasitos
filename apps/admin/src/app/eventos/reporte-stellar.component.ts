@@ -35,7 +35,14 @@ import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } fr
         [noSellado]="noSellado()"
         [zona]="zona()"
         [base]="base()"
+        [datos]="datos()"
       />
+      @if (stellar().reporteSellado) {
+        <p class="text-muted mb-3 text-secundario" data-testid="solo-panel">
+          Se sella el reporte que compartes. Lo que solo se ve en este panel, como los nombres de
+          los registradores, no va en el sello.
+        </p>
+      }
       @if (stellar().enlaceContrato; as enlace) {
         <a class="underline" [href]="enlace" target="_blank" rel="noopener"
           >Ver el contrato en stellar.expert</a
@@ -60,4 +67,6 @@ export class ReporteStellarComponent {
   readonly zona = input.required<string>();
   /** La ruta del reporte en el API, para revisar los datos sellados (HU-M430). */
   readonly base = input.required<string>();
+  /** El reporte en su versión pública, que es la que se sella (HU-M431). */
+  readonly datos = input.required<unknown>();
 }

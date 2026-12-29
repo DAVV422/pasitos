@@ -9,6 +9,7 @@ import { Limitador } from '../auth/limitador';
 import { sendArchivo } from '../reportes/responder-archivo';
 import {
   getManifiesto,
+  getReporteSellado,
   readEvidenciaPublicada,
   readLotePublicado,
   toOpcionesVerificacion,
@@ -49,9 +50,25 @@ export class VerificacionPublicaController {
     const manifiesto = await getManifiesto(this.sistema, reporte.eventoId, this.opciones, {
       retos: participacion.porReto,
       puntos,
+      sponsorId: null,
     });
     setCacheManifiesto(reply);
     return manifiesto;
+  }
+
+  /** El reporte como estaba al cerrar, por si después se corrigió (HU-M431). */
+  @Get('reportes/:token/sellado')
+  @Publica()
+  async getSelladoEvento(
+    @Param('token') token: string,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    this.hit(request);
+    const { eventoId } = await this.getEvento(token);
+    const datos = await getReporteSellado(this.sistema, eventoId, null, this.opciones);
+    setCacheManifiesto(reply);
+    return datos;
   }
 
   @Get('reportes/:token/lotes/:numero')
@@ -97,9 +114,24 @@ export class VerificacionPublicaController {
     const manifiesto = await getManifiesto(this.sistema, enlace.eventoId, this.opciones, {
       retos: datos.porReto,
       puntos: null,
+      sponsorId: enlace.sponsorId,
     });
     setCacheManifiesto(reply);
     return manifiesto;
+  }
+
+  @Get('reportes-sponsor/:token/sellado')
+  @Publica()
+  async getSelladoSponsor(
+    @Param('token') token: string,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    this.hit(request);
+    const { eventoId, sponsorId } = await this.getSponsor(token);
+    const datos = await getReporteSellado(this.sistema, eventoId, sponsorId, this.opciones);
+    setCacheManifiesto(reply);
+    return datos;
   }
 
   @Get('reportes-sponsor/:token/lotes/:numero')
