@@ -2,7 +2,7 @@
 //! y la huella final del contrato es la misma que se calcula fuera, con otra implementación de SHA-256.
 
 use super::crear;
-use crate::Error;
+use crate::{Error, Totales};
 use proptest::prelude::*;
 use sha2::{Digest, Sha256};
 use soroban_sdk::{BytesN, Vec};
@@ -90,5 +90,18 @@ proptest! {
         }
         prop_assert_eq!(e.cliente.get_ultimo().huella.to_array(), ultima);
         prop_assert_eq!(e.cliente.get_ultimo().n, n);
+
+        // El cierre acepta exactamente lo que se fue sellando, y nada más.
+        let cerrar = |sumar: u32| {
+            let mut participaciones = Vec::new(&e.env);
+            for (i, total) in entregados.iter().enumerate() {
+                participaciones.push_back((i as u32 + 1, *total + if i == 0 { sumar } else { 0 }));
+            }
+            let totales = Totales { participaciones, ganados: 0, canjeados: 0, ajustados: 0, vencidos: 0 };
+            let reporte = BytesN::from_array(&e.env, &[9; 32]);
+            e.cliente.try_close(&n, &BytesN::from_array(&e.env, &ultima), &totales, &reporte)
+        };
+        prop_assert_eq!(cerrar(1), Err(Ok(Error::TotalesNoCoinciden)));
+        prop_assert_eq!(cerrar(0), Ok(Ok(())));
     }
 }

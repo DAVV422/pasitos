@@ -9,7 +9,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -33,7 +33,8 @@ const admin = `pasitos-admin-${red}`;
 
 function stellar(args, opciones = {}) {
   return execFileSync('stellar', args, {
-    cwd: opciones.cwd ?? RAIZ,
+    // Fuera de la raíz: la CLI lee el `.env` de donde corre, y con su STELLAR_RPC_URL ignora `--network`.
+    cwd: opciones.cwd ?? tmpdir(),
     encoding: 'utf-8',
     stdio: ['ignore', 'pipe', opciones.silencioso ? 'pipe' : 'inherit'],
   }).trim();

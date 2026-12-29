@@ -56,7 +56,15 @@ pub struct OperadorCambiado {
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FichaCambiada {
+    pub version: u32,
+    pub raiz: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EventoCerrado {
     pub n_final: u32,
     pub huella_final: BytesN<32>,
+    pub reporte: BytesN<32>,
 }

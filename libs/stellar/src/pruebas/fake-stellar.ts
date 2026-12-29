@@ -4,6 +4,7 @@ import type {
   CierreContrato,
   EstadoContrato,
   EventoContrato,
+  FichaContrato,
   LlamadaContrato,
   ResultadoTx,
   StellarPort,
@@ -15,6 +16,7 @@ interface ContratoEnMemoria {
   estado: EstadoContrato;
   evento: EventoContrato;
   idHash: Uint8Array;
+  ficha: FichaContrato | null;
   cierre: CierreContrato | null;
   ultimo: UltimoLoteContrato;
   retos: Map<number, { tope: number; entregados: number }>;
@@ -33,6 +35,7 @@ const E = {
   LoteYaAnclado: 10,
   ConteosInvalidos: 11,
   TopeNoBaja: 12,
+  TotalesNoCoinciden: 13,
 } as const;
 
 const clonar = (c: ContratoEnMemoria): ContratoEnMemoria => ({
@@ -153,6 +156,10 @@ export class FakeStellar implements StellarPort {
     return this.contratos.has(contratoId);
   }
 
+  async getFicha(contratoId: string): Promise<FichaContrato | null> {
+    return this.getContrato(contratoId).ficha;
+  }
+
   async getUltimo(contratoId: string): Promise<UltimoLoteContrato> {
     return { ...this.getContrato(contratoId).ultimo };
   }
@@ -246,6 +253,7 @@ export class FakeStellar implements StellarPort {
           evento: { ...llamada.evento },
           cierre: null,
           idHash: llamada.evento.idHash,
+          ficha: null,
           ultimo: { n: 0, huella: await buildGenesis(llamada.evento.idHash) },
           retos: new Map(llamada.retos.map(([n, tope]) => [n, { tope, entregados: 0 }])),
           pantallas: new Map(),
@@ -311,17 +319,31 @@ export class FakeStellar implements StellarPort {
           c.pantallas.set(n, { llave, registradaAt: this.ahora() });
         }
         return null;
-      case 'close':
+      case 'set_ficha':
+        c.ficha = {
+          raiz: llamada.raiz,
+          version: (c.ficha?.version ?? 0) + 1,
+          selladaAt: new Date(Math.floor(this.ahora().getTime() / 1000) * 1000),
+        };
+        return null;
+      case 'close': {
         if (llamada.nFinal !== c.ultimo.n) fallar(E.LoteFueraDeOrden);
         if (!equalBytes(llamada.huellaFinal, c.ultimo.huella)) fallar(E.HuellaAnteriorNoCoincide);
+        validarPares(llamada.totales.participaciones);
+        const informadas = new Map(llamada.totales.participaciones);
+        for (const [n, { entregados }] of c.retos) {
+          if ((informadas.get(n) ?? 0) !== entregados) fallar(E.TotalesNoCoinciden);
+        }
         c.estado = 'cerrado';
         c.cierre = {
           nFinal: llamada.nFinal,
           huellaFinal: llamada.huellaFinal,
           totales: llamada.totales,
           cerradoAt: Math.floor(this.ahora().getTime() / 1000),
+          reporte: llamada.reporte,
         };
         return null;
+      }
     }
   }
 }

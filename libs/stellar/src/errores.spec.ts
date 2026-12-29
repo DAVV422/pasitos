@@ -10,6 +10,6 @@ describe('errores del contrato', () => {
     expect(new ErrorContratoStellar(6).nombre).toBe('TopeSuperado');
     expect(new ErrorContratoStellar(12).nombre).toBe('TopeNoBaja');
     expect(new ErrorContratoStellar(99).nombre).toBe('Desconocido');
-    expect(Object.keys(ERRORES_CONTRATO)).toHaveLength(12);
+    expect(Object.keys(ERRORES_CONTRATO)).toHaveLength(13);
   });
 });

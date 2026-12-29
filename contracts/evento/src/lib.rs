@@ -1,8 +1,10 @@
-//! Contrato del evento de Pasitos (HU-102).
+//! Contrato del evento de Pasitos (HU-102 y T-M415).
 //!
 //! Una instancia por evento, **sin función de actualización**: nadie, tampoco Pasitos, puede
 //! cambiar el código a mitad del evento. Guarda los topes de los retos, las llaves de las pantallas
 //! y la última huella encadenada; rechaza un lote fuera de orden, que no encadena o que pasa un tope.
+//! También guarda la huella de la ficha de los retos y la de los reportes, y comprueba al cerrar que las
+//! participaciones sean las que se fueron sellando.
 //! Diseño: docs/version-piloto/07-contrato-y-sellador.md §2.
 #![no_std]
 
@@ -12,17 +14,19 @@ mod huella;
 mod tipos;
 
 pub use errores::Error;
-pub use tipos::{CierreInfo, Estado, EventoInfo, PantallaInfo, RetoInfo, Totales, UltimoLote};
+pub use tipos::{
+    CierreInfo, Estado, EventoInfo, FichaInfo, PantallaInfo, RetoInfo, Totales, UltimoLote,
+};
 
 use eventos::{
-    EventoCerrado, EventoCreado, EventoPausado, EventoReanudado, LoteAnclado, OperadorCambiado,
-    PantallasRegistradas, RetosAgregados, TopeSubido,
+    EventoCerrado, EventoCreado, EventoPausado, EventoReanudado, FichaCambiada, LoteAnclado,
+    OperadorCambiado, PantallasRegistradas, RetosAgregados, TopeSubido,
 };
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, BytesN, Env, Vec};
 use tipos::Clave;
 
 /// Versión de la interfaz del contrato. Sube cuando cambia.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// Tiempo de vida en ledgers (~5 s cada uno): se extiende a ~31 días cuando quedan menos de ~7.
 pub const TTL_UMBRAL: u32 = 120_960;
@@ -130,6 +134,26 @@ impl EventoContract {
         Ok(())
     }
 
+    /// Sella qué es cada reto y de quién (T-M416). Se puede corregir: la versión sube y queda la hora.
+    pub fn set_ficha(env: Env, raiz: BytesN<32>) -> Result<(), Error> {
+        get_operador(&env).require_auth();
+        require_abierto(&env)?;
+        let instancia = env.storage().instance();
+        let anterior: Option<FichaInfo> = instancia.get(&Clave::Ficha);
+        let version = anterior.map_or(1, |ficha| ficha.version + 1);
+        instancia.set(
+            &Clave::Ficha,
+            &FichaInfo {
+                raiz: raiz.clone(),
+                version,
+                sellada_at: env.ledger().timestamp(),
+            },
+        );
+        extend_instancia(&env);
+        FichaCambiada { version, raiz }.publish(&env);
+        Ok(())
+    }
+
     /// Ancla el lote `n` y devuelve su huella (Contrato y sellador §2.3).
     pub fn anchor(
         env: Env,
@@ -162,6 +186,7 @@ impl EventoContract {
 
         // Primero se valida todo; después se escribe.
         let mut nuevos: Vec<(u32, RetoInfo)> = Vec::new(&env);
+        let mut entregados = get_entregados(&env);
         for (reto, conteo) in conteos.iter() {
             let mut info: RetoInfo = env
                 .storage()
@@ -176,11 +201,15 @@ impl EventoContract {
                 return Err(Error::TopeSuperado);
             }
             info.entregados = total;
+            entregados += u64::from(conteo);
             nuevos.push_back((reto, info));
         }
         for (reto, info) in nuevos.iter() {
             save_persistente(&env, &Clave::Reto(reto), &info);
         }
+        env.storage()
+            .instance()
+            .set(&Clave::Entregados, &entregados);
         env.storage().instance().set(
             &Clave::Ultimo,
             &UltimoLote {
@@ -197,12 +226,14 @@ impl EventoContract {
         Ok(huella)
     }
 
-    /// Cierra el evento con la huella final y los totales. Después no acepta más lotes ni cambios.
+    /// Cierra el evento con la huella final, los totales y la raíz de los reportes. Después no acepta
+    /// más lotes ni cambios.
     pub fn close(
         env: Env,
         n_final: u32,
         huella_final: BytesN<32>,
         totales: Totales,
+        reporte: BytesN<32>,
     ) -> Result<(), Error> {
         get_operador(&env).require_auth();
         require_abierto(&env)?;
@@ -213,11 +244,13 @@ impl EventoContract {
         if huella_final != ultimo.huella {
             return Err(Error::HuellaAnteriorNoCoincide);
         }
+        validate_participaciones(&env, &totales.participaciones)?;
         let cierre = CierreInfo {
             n_final,
             huella_final: huella_final.clone(),
             totales,
             cerrado_at: env.ledger().timestamp(),
+            reporte: reporte.clone(),
         };
         let instancia = env.storage().instance();
         instancia.set(&Clave::Cierre, &cierre);
@@ -226,6 +259,7 @@ impl EventoContract {
         EventoCerrado {
             n_final,
             huella_final,
+            reporte,
         }
         .publish(&env);
         Ok(())
@@ -292,6 +326,10 @@ impl EventoContract {
         env.storage().instance().get(&Clave::Cierre)
     }
 
+    pub fn get_ficha(env: Env) -> Option<FichaInfo> {
+        env.storage().instance().get(&Clave::Ficha)
+    }
+
     pub fn get_operador(env: Env) -> Address {
         get_operador(&env)
     }
@@ -311,6 +349,13 @@ fn get_estado(env: &Env) -> Estado {
 
 fn get_ultimo(env: &Env) -> UltimoLote {
     env.storage().instance().get(&Clave::Ultimo).unwrap()
+}
+
+fn get_entregados(env: &Env) -> u64 {
+    env.storage()
+        .instance()
+        .get(&Clave::Entregados)
+        .unwrap_or(0)
 }
 
 fn get_operador(env: &Env) -> Address {
@@ -336,6 +381,28 @@ fn validate_orden(pares: &Vec<(u32, u32)>) -> Result<(), Error> {
             return Err(Error::ConteosInvalidos);
         }
         anterior = Some(numero);
+    }
+    Ok(())
+}
+
+/// Las participaciones del cierre son las que se fueron sellando: cada reto con lo suyo, y la suma con
+/// el total, para que no se pueda dejar uno afuera.
+fn validate_participaciones(env: &Env, participaciones: &Vec<(u32, u32)>) -> Result<(), Error> {
+    validate_orden(participaciones)?;
+    let mut suma: u64 = 0;
+    for (reto, total) in participaciones.iter() {
+        let info: RetoInfo = env
+            .storage()
+            .persistent()
+            .get(&Clave::Reto(reto))
+            .ok_or(Error::RetoDesconocido)?;
+        if info.entregados != total {
+            return Err(Error::TotalesNoCoinciden);
+        }
+        suma += u64::from(total);
+    }
+    if suma != get_entregados(env) {
+        return Err(Error::TotalesNoCoinciden);
     }
     Ok(())
 }

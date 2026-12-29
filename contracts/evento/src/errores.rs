@@ -19,4 +19,6 @@ pub enum Error {
     ConteosInvalidos = 11,
     /// Un tope solo sube (HU-102 §1).
     TopeNoBaja = 12,
+    /// Las participaciones del cierre no son las que se fueron sellando (T-M415).
+    TotalesNoCoinciden = 13,
 }
