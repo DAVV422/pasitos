@@ -372,6 +372,7 @@ test('Eventos: el menú de una fila cambia el intervalo y descarga las fotos (HU
   const nombre = `Encuentro consola ${Date.now()}`;
   await seedEventoPublico(nombre);
   await addAutenticadorVirtual(page);
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
   await page.goto('/plataforma/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);

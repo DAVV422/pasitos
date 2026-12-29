@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createEmailPrueba, createPersona, seedEventoParaAjustes } from './apoyo/base';
+import {
+  createEmailPrueba,
+  createIpPrueba,
+  createPersona,
+  seedEventoParaAjustes,
+} from './apoyo/base';
 
 /**
  * Ajustes (HU-412): la dueña da por cumplido un reto de foto y canjea un premio a mano para una
@@ -23,6 +28,7 @@ async function entrarComoDuena(page: Page, email: string, password: string): Pro
       automaticPresenceSimulation: true,
     },
   });
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
   await page.goto('/admin/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);

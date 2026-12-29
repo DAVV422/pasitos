@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createEmailPrueba, createPersona, seedEventoCerrado } from './apoyo/base';
+import { createEmailPrueba, createIpPrueba, createPersona, seedEventoCerrado } from './apoyo/base';
 
 /**
  * El reporte del evento (HU-402): la dueña lo ve desde el cierre, lo comparte y el enlace se abre
@@ -29,6 +29,7 @@ test('ver el reporte, compartirlo y abrir el enlace sin sesión', async ({ brows
       automaticPresenceSimulation: true,
     },
   });
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
   await page.goto('/admin/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);

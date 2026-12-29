@@ -20,6 +20,7 @@ export async function enterPanel(page: Page, email: string, password: string): P
       automaticPresenceSimulation: true,
     },
   });
+  await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
   await page.goto('/admin/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
