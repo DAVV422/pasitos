@@ -52,7 +52,16 @@ Borrador ──Publicar──▶ Publicado ──llega la hora (o «Abrir ahora�
 
 ## 4. Preparar el evento, paso a paso
 
-Te recomendamos este orden. Cada paso tiene su pantalla en el menú lateral del evento.
+Te recomendamos este orden. Cada paso tiene su pantalla en el menú lateral del evento, que está ordenado por momentos:
+
+| Grupo del menú | Qué tiene |
+|---|---|
+| *(arriba, sin grupo)* | **Resumen** |
+| **Preparar** | Configuración, Equipo, Invitados, QR de registro, Lugares, Mapa, Agenda, Personas, Organizaciones, Preguntas, Retos, Catálogo, Pantallas y Mesas |
+| **En vivo** | Puerta, Alertas, Fotos por revisar, Dar un reto, Verificar carnet, Mis pantallas y Ajustes |
+| **Cerrar** | Cerrar el evento, Reporte (con el evento cerrado), Fotos y Bitácora |
+
+El menú abre solo el grupo que toca según el estado del evento.
 
 ### Paso 1 · Crear el evento
 
@@ -64,7 +73,7 @@ Te recomendamos este orden. Cada paso tiene su pantalla en el menú lateral del 
 
 ### Paso 2 · Configuración
 
-Menú **Evento → Configuración**. Tiene varias pestañas:
+Menú **Preparar → Configuración**. Tiene varias pestañas:
 
 | Pestaña | Qué cargas |
 |---|---|
@@ -92,7 +101,7 @@ Menú **Evento → Configuración**. Tiene varias pestañas:
 
 ### Paso 3 · Contenido para los asistentes
 
-Grupo **Contenido** del menú. Es lo que la gente ve en la app.
+También en **Preparar**. Es lo que la gente ve en la app.
 
 | Pantalla | Qué cargas |
 |---|---|
@@ -126,7 +135,7 @@ En **Preparar → Personas** cargas una sola vez a cada speaker, mentor o jurado
 
 ### Paso 4 · Retos
 
-Menú **Juego → Retos → Nuevo reto**. Un reto es lo que la gente hace para ganar puntos.
+Menú **Preparar → Retos → Nuevo reto**. Un reto es lo que la gente hace para ganar puntos.
 
 **Tipos de reto:**
 
@@ -277,7 +286,7 @@ Un reto oculto sale en la ruta como *Reto oculto*. Si la ruta es **en orden**, c
 
 ### Paso 5 · Catálogo de premios
 
-Menú **Juego → Catálogo → Nuevo premio**.
+Menú **Preparar → Catálogo → Nuevo premio**.
 
 | Campo | Qué es |
 |---|---|
@@ -293,7 +302,7 @@ Menú **Juego → Catálogo → Nuevo premio**.
 
 ### Paso 6 · Pantallas y mesas
 
-Grupo **Dispositivos** del menú. Las tablets no usan la cuenta de nadie: se conectan una vez.
+Menú **Preparar → Pantallas** y **Preparar → Mesas**. Las tablets no usan la cuenta de nadie: se conectan una vez.
 
 **Conectar una pantalla** (la que muestra el QR de los retos):
 1. **Pantallas** → nueva pantalla. Ponle un **nombre** (*Tablet Sala A*), elige su **lugar** y define un **PIN de 4 números**. El PIN abre los controles en la propia tablet: anótalo y dáselo al operador de stand, porque **no se vuelve a mostrar**.
@@ -317,7 +326,7 @@ Grupo **Dispositivos** del menú. Las tablets no usan la cuenta de nadie: se con
 
 ### Paso 7 · Equipo
 
-Menú **Personas → Equipo → Invitar**.
+Menú **Preparar → Equipo → Invitar**.
 
 1. Escribe el **nombre**, el **correo** y elige el **rol**.
 2. Según el rol:
@@ -347,7 +356,7 @@ Hay tres formas de que la gente entre al evento. Puedes combinarlas.
 
 #### A. Lista de invitados (si tienes inscripción previa)
 
-Menú **Personas → Invitados**.
+Menú **Preparar → Invitados**.
 - **Agregar invitado:** nombre, y opcionalmente correo, celular y código externo (el de tu sistema de entradas).
 - **Importar CSV:** el sistema te muestra una vista previa con los válidos, los inválidos y los duplicados antes de guardar.
 - **Enviar invitaciones:** cada persona recibe su **enlace personal** por correo. Al abrirlo en el celular, el celular queda vinculado y llega a la puerta solo a mostrar su entrada.
@@ -358,7 +367,7 @@ Menú **Personas → Invitados**.
 
 #### B. QR de registro (si no hay lista)
 
-Menú **Personas → QR de registro → Nuevo QR**. Con estos QR la gente crea su cuenta del evento en segundos: escanea, escribe su nombre (y, si lo pides, su correo y su carnet) y entra.
+Menú **Preparar → QR de registro → Nuevo QR**. Con estos QR la gente crea su cuenta del evento en segundos: escanea, escribe su nombre (y, si lo pides, su correo y su carnet) y entra.
 
 | | **Rotativo** (recomendado) | **Fijo** |
 |---|---|---|
@@ -386,7 +395,7 @@ En **Configuración → Grupos**: crea el grupo con nombre y color, y agrega per
 
 ### Paso 9 · Publicar
 
-En **Evento → Resumen** aparece la lista **Para publicar**. Cada punto pendiente lleva a la pantalla que lo resuelve:
+En el **Resumen** aparece la lista **Para publicar**. Cada punto pendiente lleva a la pantalla que lo resuelve:
 
 - Revisa las fechas del evento.
 - Crea al menos un reto.
@@ -418,7 +427,7 @@ Desde ahí cambias el reto de cada pantalla (los agotados no se pueden elegir), 
 
 **Abrir, pausar y reanudar:** desde el *Resumen*. **Pausar** detiene todo: nadie gana ni canjea hasta que reanudes. Úsalo si algo sale mal.
 
-**Alertas** (menú *Evento → Alertas*): señales de posible trampa. **Solo avisan, nadie queda bloqueado.** Revísalas, anota qué revisaste y ciérralas. Cada alerta muestra un código (`A5`) y una frase con lo que pasó.
+**Alertas** (menú *En vivo → Alertas*): señales de posible trampa. **Solo avisan, nadie queda bloqueado.** Revísalas, anota qué revisaste y ciérralas. Cada alerta muestra un código (`A5`) y una frase con lo que pasó.
 
 **Los botones de cada alerta**
 
@@ -478,7 +487,7 @@ En una alerta sin persona (A3, A6), **Era trampa** solo pide la nota.
 
 También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un coorganizador.
 
-**Ajustes** (menú *Juego → Ajustes*): para corregir lo que salió mal. Todo pide un motivo y queda en el libro y en la bitácora.
+**Ajustes** (menú *En vivo → Ajustes*): para corregir lo que salió mal. Todo pide un motivo y queda en el libro y en la bitácora.
 
 | Tipo de ajuste | Cuándo |
 |---|---|
@@ -489,7 +498,7 @@ También llegan aquí los avisos **"No fui yo"** que un registrador pasó a un c
 
 > No puedes ajustarte puntos a ti mismo, aunque también participes.
 
-**Fotos por revisar** (menú *Juego*): una foto a la vez, con **Aprobar** o **Rechazar** con un motivo (*No corresponde al reto*, *No se ve bien*, *Repetida*, *Inapropiada*, *Otro*). Atajos de teclado: `A` aprueba, `R` rechaza. En **Fotos** ves todas, con filtros.
+**Fotos por revisar** (menú *En vivo*): una foto a la vez, con **Aprobar** o **Rechazar** con un motivo (*No corresponde al reto*, *No se ve bien*, *Repetida*, *Inapropiada*, *Otro*). Atajos de teclado: `A` aprueba, `R` rechaza. En **Fotos** ves todas, con filtros.
 
 Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, también puedes marcar **Anular también la ruta**.
 
@@ -499,11 +508,11 @@ Al **deshacer** una foto aprobada, si la persona ganó una ruta gracias a ella, 
 
 **Puerta:** también puedes atenderla tú, y además deshacer un check-in (resta los puntos de bienvenida). Ver la [guía del registrador](03-registrador.md).
 
-**Bitácora** (menú *Evento*): todo lo que hizo el equipo, con quién, cuándo y sobre qué. Búscala por persona. Nadie la puede editar ni borrar.
+**Bitácora** (menú *Cerrar*): todo lo que hizo el equipo, con quién, cuándo y sobre qué. Búscala por persona. Nadie la puede editar ni borrar.
 
 ## 6. Cerrar el evento
 
-Menú **Evento → Cerrar el evento**. Solo tú lo ves.
+Menú **Cerrar → Cerrar el evento**. Solo tú lo ves.
 
 1. **Revisa los nombres.** Antes de cerrar, el panel revisa los nombres de los retos y premios y te muestra *Así van a salir en el reporte*. Si sugiere organizaciones, puedes tocar **Asignar las organizaciones sugeridas**, o **Corregir** cada uno. Si todo está bien, dice *Todo en orden*. (Puedes cerrar igual, pero lo que se cierra queda sellado tal cual.)
 2. Elige:
@@ -519,7 +528,7 @@ Menú **Evento → Cerrar el evento**. Solo tú lo ves.
 
 ## 7. El reporte
 
-Menú **Evento → Reporte** (aparece con el evento cerrado).
+Menú **Cerrar → Reporte** (aparece con el evento cerrado).
 
 **Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
@@ -585,7 +594,7 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 
 - **El nombre y el correo** de los asistentes se conservan como historial del evento.
 - **Los datos técnicos del celular** (para detectar trampas) se borran solos **30 días después del cierre**.
-- **El carnet** se borra a los 30 días si no se verificó. Ver un carnet completo queda en la bitácora.
+- **El carnet** se borra a los 30 días; solo queda que fue verificado. Ver un carnet completo queda en la bitácora.
 - **Las fotos de los retos** se conservan después del cierre; solo las rechazadas como inapropiadas se borran a los 7 días. Cada asistente ve las suyas en *Perfil → Mis fotos*.
 - **Las respuestas de cuestionarios y encuestas** se conservan. Si una persona pide borrar las suyas, que escriba a Pasitos: los totales y sus puntos no cambian.
 - **Las conexiones entre asistentes** también se conservan. Si una persona pide borrarlas, dejan de verse para las dos; los totales y los puntos no cambian.
