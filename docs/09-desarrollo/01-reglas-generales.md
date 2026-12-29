@@ -176,6 +176,8 @@ Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`. El alca
 ## 8. Dependencias
 
 - Antes de agregar una dependencia: ¿lo resuelve la plataforma (navegador, Node, Angular, NestJS)? ¿Tiene mantenimiento activo? ¿Cuánto pesa?
+- **No se mantienen librerías que no se usan**, y menos si tienen avisos de seguridad (`pnpm audit`). Si un cambio deja de usar una, se quita en el mismo PR. Ante un aviso: primero ver si se usa; si no se usa, se quita; si se usa, se actualiza.
+- **Lo que solo usan las pruebas o el build no llega al servidor.** El build del API y del trabajador deja en su `package.json` solo lo que cargan, lo declarado en el `package.json` del proyecto y lo que esas librerías exigen (`tools/webpack/solo-dependencias-usadas.js`). Una que se cargue de otra forma, sin un `import` visible, se declara en el `package.json` del proyecto.
 - Versiones fijas en el `pnpm-lock.yaml`. Renovate o Dependabot abren las actualizaciones; se revisan como cualquier PR.
 - Prohibidas en `/app`: librerías de componentes completas, Moment.js, Lodash completo.
 
