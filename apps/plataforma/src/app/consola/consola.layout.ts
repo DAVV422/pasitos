@@ -12,6 +12,8 @@ import { PlataformaApi } from './plataforma-api.service';
 
 const MENU: readonly ItemMenu[] = [
   { ruta: '/organizaciones', texto: 'Organizaciones' },
+  { ruta: '/suscripciones', texto: 'Suscripciones' },
+  { ruta: '/planes', texto: 'Planes' },
   { ruta: '/eventos', texto: 'Eventos' },
   { ruta: '/costo-red', texto: 'Costo de red' },
   { ruta: '/usuarios', texto: 'Personas' },

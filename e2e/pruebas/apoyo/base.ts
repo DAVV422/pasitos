@@ -5,6 +5,9 @@ import { resolve } from 'node:path';
 import { Algorithm, hash } from '@node-rs/argon2';
 import { Client } from 'pg';
 import { uuidv7 } from 'uuidv7';
+// Las semillas no se exportan en `@pasitos/db`, para que no lleguen al servidor.
+// eslint-disable-next-line @nx/enforce-module-boundaries
+import { SQL_PLAN_DESARROLLO } from '../../../libs/db/src/semillas/plan-desarrollo';
 
 /**
  * Acceso directo a la base desde las pruebas de punta a punta: crear personas del equipo y leer
@@ -32,6 +35,14 @@ async function withCliente<T>(trabajo: (cliente: Client) => Promise<T>): Promise
   } finally {
     await cliente.end();
   }
+}
+
+/** El plan de las pruebas (T-M502 §3): sin límites, para que no frenen lo que se comprueba. */
+async function assignPlan(cliente: Client, organizacionId: string): Promise<void> {
+  const [plan, version, suscripcion] = SQL_PLAN_DESARROLLO;
+  await cliente.query(plan);
+  await cliente.query(version);
+  await cliente.query(suscripcion(organizacionId));
 }
 
 /** Una persona con contraseña; con `dueno`, dueña de una organización (necesita segundo factor). */
@@ -62,6 +73,7 @@ export async function createPersona(opciones: {
         'Organización e2e',
         `e2e-${organizacionId}`,
       ]);
+      await assignPlan(cliente, organizacionId);
       await cliente.query(
         `insert into miembros_organizacion (id, organizacion_id, usuario_id, rol)
          values ($1, $2, $3, 'dueno')`,
@@ -132,6 +144,7 @@ export function seedEventoConFoto(responsable: { email: string }): Promise<Event
       'Organización fotos e2e',
       `e2e-fotos-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, inicio_at, fin_at)
        values ($1, $2, $3, 'Feria de fotos e2e', 'prueba', 'en_curso', now() - interval '1 hour',
@@ -211,6 +224,7 @@ export function seedEventoPublico(
       'Comunidad pública e2e',
       `e2e-publica-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     const slug = `publico-e2e-${eventoId.slice(-12)}`;
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, visibilidad,
@@ -239,6 +253,7 @@ export function seedEventoPublicoConInvitado(
       'Comunidad pública e2e',
       `e2e-publica-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     const slug = `publico-e2e-${eventoId.slice(-12)}`;
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, visibilidad,
@@ -825,4 +840,44 @@ export function processRutas(): void {
     'npx tsx --env-file=../.env --tsconfig ../tsconfig.base.json ../apps/trabajador/src/cli/evaluar-rutas.ts',
     { cwd: resolve(__dirname, '../..'), stdio: 'pipe' },
   );
+}
+
+/**
+ * Un plan publicado con una duración de 10 días (HU-M505). El precio es inventado. Devuelve cómo
+ * archivarlo: así no queda entre los que se ofrecen en la base local.
+ */
+export async function seedPlan(nombre: string): Promise<{ archive: () => Promise<void> }> {
+  const planId = uuidv7();
+  await withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into planes (id, codigo, nombre, descripcion) values ($1, $2, $3, 'Datos de prueba')`,
+      [planId, `e2e-${planId}`, nombre],
+    );
+    await cliente.query(
+      `insert into plan_versiones (id, plan_id, numero, estado, condiciones, opciones, publicada_at)
+       values ($1, $2, 1, 'vigente', $3, $4, now())`,
+      [
+        uuidv7(),
+        planId,
+        JSON.stringify({ eventos: { cantidad: 1, ventana: 'mes' }, asistentesPorEvento: 500 }),
+        JSON.stringify([
+          {
+            codigo: 'diez-dias',
+            nombre: 'Diez días',
+            unidad: 'dias',
+            cantidad: 10,
+            prueba: false,
+            precioBob: '10.50',
+            precioUsd: null,
+          },
+        ]),
+      ],
+    );
+  });
+  return {
+    archive: () =>
+      withCliente(async (cliente) => {
+        await cliente.query(`update planes set estado = 'archivado' where id = $1`, [planId]);
+      }),
+  };
 }

@@ -78,6 +78,14 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await page.getByLabel('Nombre de la organización').fill('Comunidad e2e');
   await page.getByLabel('Nombre de la dueña o el dueño').fill('Duena Org e2e');
   await page.getByLabel('Su correo').fill(duenaEmail);
+  // HU-M505: sin un plan no se crea.
+  await page.getByRole('button', { name: 'Crear e invitar' }).click();
+  await expect(page.getByText('Elige un plan.')).toBeVisible();
+  await page.getByLabel('Plan', { exact: true }).selectOption({ label: 'Programa · versión 1' });
+  await page
+    .getByLabel('Duración', { exact: true })
+    .selectOption({ label: 'Hasta una fecha exacta' });
+  await page.getByLabel('Último día').fill('31/12/2030');
   await page.getByRole('button', { name: 'Crear e invitar' }).click();
   await expect(page.getByText(`enviamos la invitación a ${duenaEmail}`)).toBeVisible();
 

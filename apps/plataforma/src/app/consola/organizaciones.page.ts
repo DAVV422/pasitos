@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   inject,
   type OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { esquemaCrearOrganizacion } from '@pasitos/dominio/esquemas';
@@ -26,7 +26,9 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { usePermisosConsola } from './consola.layout';
+import type { PlanFila } from './planes';
 import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
+import { SuscripcionFormComponent } from './suscripcion-form.component';
 
 /** Organizaciones: lista con buscador y *Nueva organización* (HU-202 §2 y §7). */
 @Component({
@@ -42,6 +44,7 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
     EncabezadoPaginaComponent,
     FiltrosComponent,
     PanelLateralComponent,
+    SuscripcionFormComponent,
   ],
   template: `
     <px-encabezado-pagina
@@ -49,7 +52,7 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
       descripcion="Las que organizan eventos con Pasitos y quién es su dueño."
     >
       @if (permisos.puedeEscribir()) {
-        <button type="button" pxBoton (click)="creando.set(true)">Nueva organización</button>
+        <button type="button" pxBoton (click)="openCrear()">Nueva organización</button>
       }
     </px-encabezado-pagina>
 
@@ -106,6 +109,11 @@ import { PlataformaApi, type OrganizacionFila } from './plataforma-api.service';
             (input)="duenoEmail.set(valorDe($event))"
           />
         </px-campo>
+        @if (planes(); as lista) {
+          <plt-suscripcion-form [planes]="lista" />
+        } @else if (!errorCrear()) {
+          <px-estado tipo="cargando" />
+        }
         @if (errorCrear(); as mensaje) {
           <px-aviso variante="peligro">{{ mensaje }}</px-aviso>
         }
@@ -217,14 +225,9 @@ export class OrganizacionesPage implements OnInit {
   protected readonly enviando = signal(false);
   protected readonly errores = signal<Record<string, string | null>>({});
   protected readonly errorCrear = signal<string | null>(null);
-  protected readonly valida = computed(
-    () =>
-      esquemaCrearOrganizacion.safeParse({
-        nombre: this.nombre(),
-        duenoNombre: this.duenoNombre(),
-        duenoEmail: this.duenoEmail(),
-      }).success,
-  );
+  /** Los que se pueden asignar: una organización nueva no queda sin plan (HU-M505). */
+  protected readonly planes = signal<readonly PlanFila[] | null>(null);
+  private readonly suscripcion = viewChild(SuscripcionFormComponent);
   protected readonly valorDe = valorDe;
   private espera: ReturnType<typeof setTimeout> | undefined;
 
@@ -260,21 +263,32 @@ export class OrganizacionesPage implements OnInit {
     }
   }
 
+  protected async openCrear(): Promise<void> {
+    this.errorCrear.set(null);
+    this.errores.set({});
+    this.planes.set(null);
+    this.creando.set(true);
+    try {
+      this.planes.set((await this.api.listPlanes()).items);
+    } catch (error) {
+      this.errorCrear.set(getMensajeError(error));
+    }
+  }
+
   protected async submit(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.enviando()) return;
-    if (!this.valida()) {
-      // Los textos salen del esquema de libs/dominio.
-      const issues = esquemaCrearOrganizacion.safeParse({
+    const formulario = this.suscripcion();
+    if (this.enviando() || !formulario) return;
+    // Los textos salen del esquema de libs/dominio. La suscripción muestra los suyos.
+    const suscripcion = formulario.validate();
+    const issues =
+      esquemaCrearOrganizacion.omit({ suscripcion: true }).safeParse({
         nombre: this.nombre(),
         duenoNombre: this.duenoNombre(),
         duenoEmail: this.duenoEmail(),
-      }).error?.issues;
-      this.errores.set(
-        Object.fromEntries((issues ?? []).map((i) => [String(i.path[0]), i.message])),
-      );
-      return;
-    }
+      }).error?.issues ?? [];
+    this.errores.set(Object.fromEntries(issues.map((i) => [String(i.path[0]), i.message])));
+    if (!suscripcion || issues.length > 0) return;
     this.enviando.set(true);
     this.errorCrear.set(null);
     this.errores.set({});
@@ -283,6 +297,7 @@ export class OrganizacionesPage implements OnInit {
         nombre: this.nombre().trim(),
         duenoNombre: this.duenoNombre().trim(),
         duenoEmail: this.duenoEmail().trim(),
+        suscripcion,
       });
       this.avisos.ok(
         `Creamos ${this.nombre().trim()} y enviamos la invitación a ${this.duenoEmail().trim()}.`,
@@ -296,7 +311,7 @@ export class OrganizacionesPage implements OnInit {
     } catch (error) {
       const campos = ['nombre', 'slug', 'duenoNombre', 'duenoEmail'];
       this.errores.set(Object.fromEntries(campos.map((c) => [c, getErrorCampo(error, c)])));
-      if (campos.every((c) => !getErrorCampo(error, c))) {
+      if (!formulario.showError(error) && campos.every((c) => !getErrorCampo(error, c))) {
         this.errorCrear.set(getMensajeError(error));
       }
     } finally {

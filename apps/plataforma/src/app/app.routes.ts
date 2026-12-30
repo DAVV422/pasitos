@@ -32,6 +32,22 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./consola/evento.page').then((m) => m.EventoPage),
       },
       {
+        path: 'planes',
+        title: 'Planes · Consola',
+        loadComponent: () => import('./consola/planes.page').then((m) => m.PlanesPage),
+      },
+      {
+        path: 'planes/:id',
+        title: 'Plan · Consola',
+        loadComponent: () => import('./consola/plan.page').then((m) => m.PlanPage),
+      },
+      {
+        path: 'suscripciones',
+        title: 'Suscripciones · Consola',
+        loadComponent: () =>
+          import('./consola/suscripciones.page').then((m) => m.SuscripcionesPage),
+      },
+      {
         path: 'costo-red',
         title: 'Costo de red · Consola',
         loadComponent: () => import('./consola/costo-red.page').then((m) => m.CostoRedPage),

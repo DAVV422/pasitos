@@ -25,6 +25,7 @@ import { ErrorApi } from '@pasitos/web-core';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { usePermisosConsola } from './consola.layout';
 import { PlataformaApi, type OrganizacionDetalle } from './plataforma-api.service';
+import { SuscripcionComponent } from './suscripcion.component';
 
 type Accion = 'dueno' | 'prueba' | null;
 
@@ -42,6 +43,7 @@ type Accion = 'dueno' | 'prueba' | null;
     CampoComponent,
     ChipComponent,
     EstadoComponent,
+    SuscripcionComponent,
     TarjetaComponent,
   ],
   template: `
@@ -103,6 +105,10 @@ type Accion = 'dueno' | 'prueba' | null;
           </div>
         }
       </px-tarjeta>
+
+      @if (!org.esDemo) {
+        <plt-suscripcion [organizacion]="org" />
+      }
 
       @if (accion() === 'dueno') {
         <px-tarjeta>

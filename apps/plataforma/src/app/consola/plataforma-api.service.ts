@@ -2,7 +2,21 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { EstadoConexion, ResumenEnVivo, RolEvento, TipoEvento } from '@pasitos/dominio';
 import type { EstadoCuenta, RolFiltroCuenta } from '@pasitos/dominio/esquemas';
+import type {
+  esquemaCrearPlan,
+  esquemaEditarPlan,
+  esquemaVersionPlan,
+} from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
+import type { z } from 'zod';
+import type {
+  CambiosSuscripcion,
+  DatosSuscripcion,
+  PlanDetalle,
+  PlanFila,
+  SuscripcionesDeOrganizacion,
+  SuscripcionFila,
+} from './planes';
 
 export interface Pagina<T> {
   readonly items: readonly T[];
@@ -42,6 +56,7 @@ export interface OrganizacionDetalle {
     readonly tipo: TipoEvento;
     readonly estado: string;
     readonly inicioAt: string;
+    readonly finAt: string;
   }[];
 }
 
@@ -266,7 +281,12 @@ export class PlataformaApi {
     return firstValueFrom(this.http.get<OrganizacionDetalle>(`${BASE}/organizaciones/${id}`));
   }
 
-  createOrganizacion(datos: { nombre: string; duenoEmail: string; duenoNombre: string }) {
+  createOrganizacion(datos: {
+    nombre: string;
+    duenoEmail: string;
+    duenoNombre: string;
+    suscripcion: DatosSuscripcion;
+  }) {
     return firstValueFrom(this.http.post<{ id: string }>(`${BASE}/organizaciones`, datos));
   }
 
@@ -282,6 +302,85 @@ export class PlataformaApi {
     return firstValueFrom(
       this.http.post<{ id: string }>(`${BASE}/organizaciones/${id}/eventos-prueba`, datos),
     );
+  }
+
+  listPlanes() {
+    return firstValueFrom(this.http.get<Pagina<PlanFila>>(`${BASE}/planes`));
+  }
+
+  getPlan(id: string) {
+    return firstValueFrom(this.http.get<PlanDetalle>(`${BASE}/planes/${id}`));
+  }
+
+  createPlan(datos: z.input<typeof esquemaCrearPlan>) {
+    return firstValueFrom(this.http.post<{ id: string }>(`${BASE}/planes`, datos));
+  }
+
+  updatePlan(id: string, datos: z.input<typeof esquemaEditarPlan>) {
+    return firstValueFrom(this.http.patch<void>(`${BASE}/planes/${id}`, datos));
+  }
+
+  saveBorradorPlan(id: string, datos: z.input<typeof esquemaVersionPlan>) {
+    return firstValueFrom(this.http.put<void>(`${BASE}/planes/${id}/borrador`, datos));
+  }
+
+  publishPlan(id: string) {
+    return firstValueFrom(this.http.post<unknown>(`${BASE}/planes/${id}/publicar`, {}));
+  }
+
+  listSuscripciones(filtros: {
+    estado?: string | null;
+    planId?: string | null;
+    cursor?: string | null;
+  }) {
+    return firstValueFrom(
+      this.http.get<Pagina<SuscripcionFila>>(`${BASE}/suscripciones`, {
+        params: toParams(filtros),
+      }),
+    );
+  }
+
+  listSuscripcionesDe(organizacionId: string) {
+    return firstValueFrom(
+      this.http.get<SuscripcionesDeOrganizacion>(
+        `${BASE}/organizaciones/${organizacionId}/suscripciones`,
+      ),
+    );
+  }
+
+  createSuscripcion(organizacionId: string, datos: DatosSuscripcion) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(
+        `${BASE}/organizaciones/${organizacionId}/suscripciones`,
+        datos,
+      ),
+    );
+  }
+
+  updateSuscripcion(id: string, datos: CambiosSuscripcion) {
+    return firstValueFrom(this.http.patch<void>(`${BASE}/suscripciones/${id}`, datos));
+  }
+
+  continueSuscripcion(id: string, accion: 'renovar' | 'cambiar-plan', datos: DatosSuscripcion) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`${BASE}/suscripciones/${id}/${accion}`, datos),
+    );
+  }
+
+  setSuscripcionSuspendida(id: string, suspendida: boolean, motivo: string) {
+    return firstValueFrom(
+      this.http.post<void>(
+        `${BASE}/suscripciones/${id}/${suspendida ? 'suspender' : 'reactivar'}`,
+        { motivo },
+      ),
+    );
+  }
+
+  cancelSuscripcion(
+    id: string,
+    datos: { motivo: string; confirmacion: string; cancelarRenovacion: boolean },
+  ) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/suscripciones/${id}/cancelar`, datos));
   }
 
   listContactos(filtros: { estado?: string | null; cursor?: string | null }) {
