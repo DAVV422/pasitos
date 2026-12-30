@@ -38,6 +38,8 @@ export const PERMISOS = {
   /** Abrir, pausar y reanudar. */
   'evento.estado': DC,
   'evento.close': ['dueno'],
+  /** HU-M506: solo un borrador. */
+  'evento.delete': ['dueno'],
   'contenido.read': TODOS,
   /** Lugares, agenda, sponsors, preguntas, retos, premios y archivos. */
   'contenido.update': DC,

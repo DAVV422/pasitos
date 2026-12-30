@@ -60,3 +60,4 @@ export * from './sorteos/listas';
 export * from './eventos/mapa';
 export * from './planes/condiciones';
 export * from './planes/suscripciones';
+export * from './planes/limites';

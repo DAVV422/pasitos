@@ -654,6 +654,37 @@ export const CATALOGO_ERRORES = {
     title: 'Acción no permitida',
     mensaje: 'Esa acción no se puede hacer con la suscripción en su estado actual.',
   },
+  // Límites según la suscripción (T-M503 §3). El `detail` lleva el texto según quién lo lee.
+  SUSCRIPCION_REQUERIDA: {
+    status: 409,
+    title: 'Falta un plan',
+    mensaje: 'La organización todavía no tiene un plan.',
+  },
+  SUSCRIPCION_NO_ACTIVA: {
+    status: 409,
+    title: 'Suscripción no activa',
+    mensaje: 'El plan de la organización no cubre esta acción.',
+  },
+  CUPO_EVENTOS_AGOTADO: {
+    status: 409,
+    title: 'Sin eventos disponibles',
+    mensaje: 'El plan ya no tiene eventos disponibles para esa fecha.',
+  },
+  LIMITE_DEL_PLAN: {
+    status: 409,
+    title: 'Límite del plan',
+    mensaje: 'Llegaste al límite del plan.',
+  },
+  EVENTO_ANTES_DE_HORA: {
+    status: 409,
+    title: 'Todavía no se puede abrir',
+    mensaje: 'Puedes abrir el evento desde 2 horas antes de que empiece.',
+  },
+  MODULO_NO_INCLUIDO: {
+    status: 403,
+    title: 'Función no incluida',
+    mensaje: 'Esta función no está incluida en el plan de este evento.',
+  },
 } as const satisfies Record<string, DefinicionError>;
 
 export interface DefinicionError {

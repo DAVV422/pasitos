@@ -22,6 +22,7 @@ const FLUJOS_2_4: Readonly<Record<AccionEvento, string>> = {
   'evento.publish': 'DC', // … y publicarlo
   'evento.estado': 'DC',
   'evento.close': 'D', // Cerrar el evento
+  'evento.delete': 'D', // Borrar un borrador (HU-M506)
   'contenido.read': 'DCRMSF',
   'contenido.update': 'DC', // Crear y editar retos, agenda, mapa, stands y catálogo
   'equipo.read': 'DC',

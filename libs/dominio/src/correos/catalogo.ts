@@ -204,6 +204,32 @@ export const CORREOS = {
     pie: 'Te llega este correo porque eres administrador de Pasitos.',
   },
 
+  // Desde *Mi plan* (HU-M508). El mensaje tampoco va en el correo.
+  pedido_plan: {
+    prioridad: 2,
+    asunto: 'Pedido de {organizacion}: {pedido}',
+    parrafos: [
+      'Hay un pedido nuevo desde «Mi plan».',
+      '**{organizacion}** · {plan} · {pedido}',
+      'Por privacidad, el mensaje está solo en la consola.',
+    ],
+    boton: { texto: 'Ver en la consola', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+  },
+
+  // HU-M507 §3: avisa, nunca frena.
+  asistentes_del_plan: {
+    prioridad: 2,
+    asunto: '{evento} llegó a los {maximo} asistentes de tu plan',
+    parrafos: [
+      'Hola, {nombre}.',
+      '**{evento}** llegó a los {maximo} asistentes que incluye tu plan. **La gente puede seguir entrando**: el registro, los puntos y los canjes siguen igual.',
+      'Después del evento te escribimos para ver las personas de más.',
+    ],
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres el dueño de {evento}.',
+  },
+
   // ── Cierre del evento (HU-401) ────────────────────────────────────────────
   cierre_automatico: {
     prioridad: 2,

@@ -6,6 +6,7 @@ export const ACCIONES_BITACORA = {
   // Evento
   'evento.create': 'Creó el evento',
   'evento.update': 'Editó el evento',
+  'evento.delete': 'Borró el borrador de un evento',
   'evento.publish': 'Publicó el evento',
   'evento.open': 'Abrió el evento',
   'evento.pause': 'Pausó el evento',
@@ -169,6 +170,8 @@ export const ACCIONES_BITACORA = {
   'suscripcion.suspend': 'Suspendió una suscripción',
   'suscripcion.reactivate': 'Reactivó una suscripción',
   'suscripcion.cancel': 'Canceló una suscripción',
+  // HU-M508.
+  'plan.solicitud': 'Escribió a Pasitos por su plan',
 } as const satisfies Record<string, string>;
 
 export type AccionBitacora = keyof typeof ACCIONES_BITACORA;

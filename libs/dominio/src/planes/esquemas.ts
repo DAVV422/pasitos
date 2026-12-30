@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { DURACION_MAXIMA_HORAS, MODULOS_PLAN, VENTANAS_EVENTOS } from './condiciones';
+import { PEDIDOS_PLAN, type PedidoPlan } from './limites';
 import { ESTADOS_SUSCRIPCION, MONEDAS_PLAN } from './suscripciones';
 
 /** Lo que se escribe desde la consola: planes (HU-M504) y suscripciones (HU-M505). */
@@ -153,3 +154,12 @@ export const esquemaListarSuscripciones = z.object({
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+/** *Hablar con Pasitos*, desde *Mi plan* (HU-M508 §3). */
+export const esquemaPedidoPlan = z.object({
+  pedido: z.enum(Object.keys(PEDIDOS_PLAN) as [PedidoPlan]),
+  mensaje: z.string().trim().min(10, 'Cuéntanos un poco más (al menos 10 letras).').max(2000),
+});
+
+/** Borrar un borrador pide su nombre: no se recupera (HU-M506 §1). */
+export const esquemaBorrarEvento = z.object({ confirmacion: z.string().max(200) });

@@ -75,6 +75,18 @@ export const EJEMPLOS_CORREO: { readonly [T in TipoCorreo]: DatosCorreo<T> } = {
     cantidad: '6',
     enlace: 'http://localhost:8080/plataforma/contactos',
   },
+  pedido_plan: {
+    organizacion: 'Comunidad de Ejemplo',
+    plan: 'Comunidad',
+    pedido: 'Ampliar un límite',
+    enlace: 'http://localhost:8080/plataforma/contactos/ejemplo',
+  },
+  asistentes_del_plan: {
+    nombre: 'Ana',
+    evento: 'Encuentro de Ejemplo 2026',
+    maximo: '300',
+    enlace: 'http://localhost:4200/admin/eventos/ejemplo',
+  },
   cierre_automatico: {
     nombre: 'Ana',
     evento: 'Encuentro de Ejemplo 2026',
