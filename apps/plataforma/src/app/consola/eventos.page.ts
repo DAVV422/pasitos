@@ -1,9 +1,19 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
-import { INTERVALOS_ANCLAJE_MIN, NOMBRES_TIPO_EVENTO } from '@pasitos/dominio';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  type OnDestroy,
+  type OnInit,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { INTERVALOS_ANCLAJE_MIN, NOMBRES_TIPO_EVENTO, TIPOS_EVENTO } from '@pasitos/dominio';
 import {
   AvisosService,
   ConfirmacionService,
+  FiltrosComponent,
   getMensajeError,
   MenuAccionesComponent,
   valorDe,
@@ -21,7 +31,17 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { usePermisosConsola } from './consola.layout';
-import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.service';
+import {
+  PlataformaApi,
+  type CostoRed,
+  type EventoFila,
+  type FiltrosEventos,
+} from './plataforma-api.service';
+import { FiltroOrganizacionComponent } from './filtro-organizacion.component';
+
+/** Desde cuántas letras se busca (el mismo mínimo que el API). */
+const MINIMO = 2;
+const ESPERA_MS = 300;
 
 /** Eventos de todas las organizaciones, con el intervalo de anclaje y su costo (HU-202 §3). */
 @Component({
@@ -35,7 +55,10 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     ChipComponent,
     EncabezadoPaginaComponent,
     EstadoComponent,
+    FiltroOrganizacionComponent,
+    FiltrosComponent,
     MenuAccionesComponent,
+    RouterLink,
     TarjetaComponent,
   ],
   template: `
@@ -46,19 +69,51 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
     }
+    <pnl-filtros [activos]="activos()">
+      <input
+        pnlBuscador
+        type="search"
+        aria-label="Buscar"
+        placeholder="Buscar por nombre"
+        autocomplete="off"
+        maxlength="120"
+        [value]="q()"
+        (input)="search(valorDe($event))"
+      />
+      <select aria-label="Estado" (change)="setFiltro('estado', valorDe($event))">
+        <option value="" [selected]="!filtros().estado">Todos los estados</option>
+        @for (e of estadosEvento; track e) {
+          <option [value]="e" [selected]="filtros().estado === e">{{ nombreEstado(e) }}</option>
+        }
+      </select>
+      <select aria-label="Tipo" (change)="setFiltro('tipo', valorDe($event))">
+        <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
+        @for (t of tipos; track t) {
+          <option [value]="t" [selected]="filtros().tipo === t">{{ nombresTipo[t] }}</option>
+        }
+      </select>
+      <plt-filtro-organizacion
+        [inicial]="filtros().organizacionId ?? null"
+        (elegida)="setFiltro('organizacionId', $event ?? '')"
+      />
+    </pnl-filtros>
     @switch (estado()) {
       @case ('cargando') {
         <px-estado tipo="cargando" />
       }
       @case ('error') {
-        <px-estado tipo="error" titulo="No pudimos cargar los eventos" [traceId]="traceId()" />
+        <px-estado tipo="error" titulo="No pudimos cargar los eventos" [traceId]="traceId()">
+          <button type="button" pxBoton="secundario" (click)="load()">Reintentar</button>
+        </px-estado>
       }
       @default {
         @for (e of items(); track e.id) {
           <px-tarjeta>
             <div class="flex items-start gap-2">
               <div class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-2">
-                <b>{{ e.nombre }}</b>
+                <a class="font-bold hover:underline" [routerLink]="['/eventos', e.id]">{{
+                  e.nombre
+                }}</a>
                 <span class="text-muted flex flex-wrap items-center gap-2 text-secundario">
                   {{ e.organizacion.nombre }}
                   @if (e.tipo !== 'real') {
@@ -152,7 +207,13 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
             }
           </px-tarjeta>
         } @empty {
-          <px-estado tipo="vacio" titulo="Todavía no hay eventos" />
+          @if (buscando()) {
+            <px-estado tipo="vacio" titulo="No encontramos eventos">
+              Prueba con otra parte del nombre o quita algún filtro.
+            </px-estado>
+          } @else {
+            <px-estado tipo="vacio" titulo="Todavía no hay eventos" />
+          }
         }
         @if (cursor()) {
           <button type="button" pxBoton="secundario" (click)="load(true)">Cargar más</button>
@@ -161,7 +222,7 @@ import { PlataformaApi, type CostoRed, type EventoFila } from './plataforma-api.
     }
   `,
 })
-export class EventosPage implements OnInit {
+export class EventosPage implements OnInit, OnDestroy {
   protected readonly nombresTipo = NOMBRES_TIPO_EVENTO;
   protected readonly varianteEstado = getVarianteEstadoEvento;
 
@@ -170,6 +231,8 @@ export class EventosPage implements OnInit {
   }
 
   private readonly api = inject(PlataformaApi);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
   protected readonly permisos = usePermisosConsola();
@@ -179,6 +242,19 @@ export class EventosPage implements OnInit {
   protected readonly traceId = signal<string | null>(null);
   protected readonly items = signal<readonly EventoFila[]>([]);
   protected readonly cursor = signal<string | null>(null);
+  protected readonly estadosEvento = Object.keys(NOMBRES_ESTADO_EVENTO);
+  protected readonly tipos = TIPOS_EVENTO;
+  protected readonly q = signal('');
+  protected readonly filtros = signal<Pick<FiltrosEventos, 'estado' | 'tipo' | 'organizacionId'>>(
+    {},
+  );
+  protected readonly activos = computed(() => Object.values(this.filtros()).filter(Boolean).length);
+  protected readonly buscando = computed(
+    () => this.activos() > 0 || this.q().trim().length >= MINIMO,
+  );
+  private espera: ReturnType<typeof setTimeout> | undefined;
+  /** Solo vale la última búsqueda: una respuesta lenta no pisa a la siguiente. */
+  private pedido = 0;
   protected readonly costos = signal<Record<string, CostoRed>>({});
   protected readonly editando = signal<string | null>(null);
   protected readonly intervalo = signal('');
@@ -188,17 +264,68 @@ export class EventosPage implements OnInit {
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
   protected readonly valorDe = valorDe;
 
+  /** Los filtros quedan en la URL: al volver de una ficha, la lista sigue igual. */
   ngOnInit(): void {
+    const consulta = this.ruta.snapshot.queryParamMap;
+    const leer = (clave: string) => consulta.get(clave) ?? '';
+    this.q.set(leer('q'));
+    this.filtros.set({
+      estado: leer('estado'),
+      tipo: leer('tipo'),
+      organizacionId: leer('organizacion'),
+    });
+    void this.load();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.espera);
+  }
+
+  protected search(texto: string): void {
+    this.q.set(texto);
+    clearTimeout(this.espera);
+    // Con una sola letra se espera a la segunda.
+    if (texto.trim().length === 1) return;
+    this.espera = setTimeout(() => this.applyFiltros(), ESPERA_MS);
+  }
+
+  protected setFiltro(campo: 'estado' | 'tipo' | 'organizacionId', valor: string): void {
+    this.filtros.set({ ...this.filtros(), [campo]: valor });
+    this.applyFiltros();
+  }
+
+  private applyFiltros(): void {
+    const { estado, tipo, organizacionId } = this.filtros();
+    void this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: {
+        q: this.q().trim() || null,
+        estado: estado || null,
+        tipo: tipo || null,
+        organizacion: organizacionId || null,
+      },
+      replaceUrl: true,
+    });
     void this.load();
   }
 
   protected async load(mas = false): Promise<void> {
+    const pedido = ++this.pedido;
+    const q = this.q().trim();
+    // Con la lista a la vista se recarga sin quitarla: no se pierden el foco ni el menú abierto.
+    if (this.estado() !== 'listo') this.estado.set('cargando');
     try {
-      const pagina = await this.api.listEventos({ cursor: mas ? this.cursor() : null });
+      const pagina = await this.api.listEventos({
+        ...this.filtros(),
+        ...(q.length >= MINIMO ? { q } : {}),
+        cursor: mas ? this.cursor() : null,
+      });
+      if (pedido !== this.pedido) return;
       this.items.set(mas ? [...this.items(), ...pagina.items] : pagina.items);
       this.cursor.set(pagina.pagination.nextCursor);
       this.estado.set('listo');
     } catch (error) {
+      if (pedido !== this.pedido) return;
       this.traceId.set(error instanceof ErrorApi ? error.traceId : null);
       this.estado.set('error');
     }

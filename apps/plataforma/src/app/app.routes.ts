@@ -27,6 +27,11 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./consola/eventos.page').then((m) => m.EventosPage),
       },
       {
+        path: 'eventos/:id',
+        title: 'Evento · Consola',
+        loadComponent: () => import('./consola/evento.page').then((m) => m.EventoPage),
+      },
+      {
         path: 'costo-red',
         title: 'Costo de red · Consola',
         loadComponent: () => import('./consola/costo-red.page').then((m) => m.CostoRedPage),
@@ -35,6 +40,11 @@ export const appRoutes: Route[] = [
         path: 'usuarios',
         title: 'Personas · Consola',
         loadComponent: () => import('./consola/usuarios.page').then((m) => m.UsuariosPage),
+      },
+      {
+        path: 'usuarios/:id',
+        title: 'Persona · Consola',
+        loadComponent: () => import('./consola/usuario.page').then((m) => m.UsuarioPage),
       },
       {
         path: 'contactos',

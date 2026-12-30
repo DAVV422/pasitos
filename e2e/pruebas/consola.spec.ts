@@ -4,6 +4,8 @@ import {
   createIpPrueba,
   createPersona,
   getEnlaceCorreo,
+  seedEventoCerrado,
+  seedEventoParaAjustes,
   seedEventoPublico,
   setEstadoEvento,
 } from './apoyo/base';
@@ -43,6 +45,14 @@ async function addAutenticadorVirtual(page: Page): Promise<void> {
 async function createPasskey(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Usar una passkey (recomendado)' }).click();
   await page.getByRole('button', { name: 'Crear la passkey' }).click();
+}
+
+/** El motivo que pide la consola antes de abrir el panel de un cliente (HU-M516). */
+async function openPanelComoPasitos(page: Page): Promise<void> {
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toContainText('¿Abrir el panel de este evento?');
+  await dialogo.getByRole('textbox').fill('Prueba de punta a punta');
+  await dialogo.getByRole('button', { name: 'Abrir el panel' }).click();
 }
 
 test('un administrador crea una organización y la dueña acepta la invitación', async ({
@@ -404,4 +414,53 @@ test('Eventos: el menú de una fila cambia el intervalo y descarga las fotos (HU
   await page.getByRole('dialog').getByRole('button', { name: 'Descargar' }).click();
   expect((await pedido).postData()).toBeDefined();
   await expect(fila.getByText('Armando el ZIP de las fotos…')).toBeVisible();
+});
+
+test('Pasitos abre el evento de un cliente, ve su reporte y sale (HU-M516)', async ({ page }) => {
+  test.setTimeout(90_000);
+  const duena = { email: createEmailPrueba('duena-cliente') };
+  const email = createEmailPrueba('admin-cliente');
+  const password = 'una frase larga para la consola';
+  await createPersona({ ...duena, password, nombre: 'Duena Cliente e2e', dueno: true });
+  await createPersona({ email, password, nombre: 'Admin cliente e2e', rolPlataforma: 'admin' });
+  const nombre = `Cliente cerrado ${Date.now()}`;
+  const nombreEnCurso = `Cliente en curso ${Date.now()}`;
+  const { eventoId } = await seedEventoCerrado(duena, nombre);
+  const enCurso = await seedEventoParaAjustes(duena, nombreEnCurso);
+  await addAutenticadorVirtual(page);
+  await page.goto('/plataforma/entrar');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await createPasskey(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizaciones');
+
+  // Sin abrirlo desde la consola, el evento no existe para Pasitos.
+  const antes = await page.request.get(`/api/v1/eventos/${eventoId}`);
+  expect(antes.status()).toBe(404);
+
+  await page.goto(`/plataforma/eventos?q=${encodeURIComponent(nombre)}`);
+  await page.getByRole('link', { name: nombre }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(nombre);
+  await page.getByRole('button', { name: 'Reporte del evento' }).click();
+  await openPanelComoPasitos(page);
+  await expect(page).toHaveURL(new RegExp(`/admin/eventos/${eventoId}/reporte$`));
+  const franja = page.getByTestId('franja-pasitos');
+  await expect(franja).toContainText('Solo lectura');
+  await expect(page.getByText('Visita el stand de ejemplo').first()).toBeVisible();
+  await franja.getByRole('link', { name: 'Salir' }).click();
+  await expect(page).toHaveURL(new RegExp(`/plataforma/eventos/${eventoId}$`));
+
+  // Un evento en curso se ve, pero no se modifica: ni en la pantalla ni en el servidor.
+  await page.goto(`/plataforma/eventos/${enCurso.eventoId}`);
+  await page.getByRole('button', { name: 'Abrir el panel del evento' }).click();
+  await openPanelComoPasitos(page);
+  await expect(franja).toBeVisible();
+  await page.goto(`/admin/eventos/${enCurso.eventoId}/configuracion`);
+  await expect(page.getByLabel('Descripción')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Guardar' })).toBeHidden();
+  const cambio = await page.request.patch(`/api/v1/eventos/${enCurso.eventoId}`, {
+    data: { nombre: 'Otro nombre' },
+  });
+  expect(cambio.status()).toBe(403);
 });

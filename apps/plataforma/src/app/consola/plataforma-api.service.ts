@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { TipoEvento } from '@pasitos/dominio';
+import type { EstadoConexion, ResumenEnVivo, RolEvento, TipoEvento } from '@pasitos/dominio';
+import type { EstadoCuenta, RolFiltroCuenta } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
 
 export interface Pagina<T> {
@@ -57,6 +58,68 @@ export interface EventoFila {
   readonly organizacion: { readonly id: string; readonly nombre: string };
 }
 
+/** HU-M516: el evento de un cliente, en la consola. */
+export interface EventoDetalle {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: TipoEvento;
+  readonly estado: string;
+  readonly inicioAt: string;
+  readonly finAt: string;
+  readonly cerradoAt: string | null;
+  readonly cierreEstado: string | null;
+  readonly contratoId: string | null;
+  readonly intervaloAnclajeMin: number | null;
+  readonly ultimoLoteConfirmadoAt: string | null;
+  readonly organizacion: { readonly id: string; readonly nombre: string };
+  readonly dueno: {
+    readonly nombre: string | null;
+    readonly email: string;
+    readonly estado: 'activo' | 'invitado';
+  } | null;
+  readonly equipo: readonly {
+    readonly id: string;
+    /** `null`: todavía no aceptó la invitación. */
+    readonly nombre: string | null;
+    readonly rol: RolEvento;
+    readonly estado: string;
+    readonly sponsor: string | null;
+  }[];
+  readonly sponsors: readonly { readonly id: string; readonly nombre: string }[];
+  readonly dia: Pick<ResumenEnVivo, 'asistencia' | 'participacion'>;
+  readonly dispositivos: readonly {
+    readonly id: string;
+    readonly tipo: 'pantalla' | 'mesa';
+    readonly nombre: string;
+    readonly conexion: EstadoConexion;
+    readonly ultimoContactoAt: string | null;
+  }[];
+  /** `null`: hay que pedir el motivo para abrir su panel. */
+  readonly acceso: AccesoEvento | null;
+}
+
+export interface AccesoEvento {
+  /** Ya tiene un rol en ese evento: entra con él, no en modo lectura. */
+  readonly rolPropio: boolean;
+  readonly venceAt: string | null;
+}
+
+/** HU-M517: lo que va a pasar al cerrar, con los números de ahora. */
+export interface VistaPreviaCierre {
+  readonly personasConSaldo: number;
+  readonly puntosSinUsar: number;
+  readonly cobrosPendientes: number;
+  readonly fotosSinRevisar: number;
+}
+
+export interface FiltrosEventos {
+  readonly q?: string;
+  readonly organizacionId?: string;
+  readonly estado?: string;
+  readonly tipo?: string;
+  readonly cursor?: string | null;
+}
+
 export interface CostoRed {
   readonly transacciones: number;
   readonly comisionStroops: string;
@@ -74,6 +137,74 @@ export interface PersonaFila {
   readonly estado: string;
   readonly aceptado: boolean;
   readonly segundoFactor: boolean;
+}
+
+/** HU-M501: una cuenta de la lista de usuarios. */
+export interface CuentaFila {
+  readonly id: string;
+  readonly nombre: string;
+  readonly email: string;
+  readonly rolPlataforma: PersonaFila['rolPlataforma'];
+  readonly estado: EstadoCuenta;
+  readonly segundoFactor: boolean;
+  readonly ultimoUsoAt: string | null;
+  /** Organizaciones de las que es dueño y eventos donde es parte del equipo. */
+  readonly organizaciones: number;
+  readonly eventos: number;
+}
+
+export interface FiltrosCuentas {
+  readonly q?: string;
+  readonly rol?: RolFiltroCuenta;
+  readonly organizacionId?: string;
+  readonly estado?: EstadoCuenta;
+  readonly cursor?: string;
+}
+
+/** HU-M502: la ficha de una cuenta. */
+export interface CuentaDetalle {
+  readonly id: string;
+  readonly nombre: string;
+  readonly email: string;
+  readonly rolPlataforma: PersonaFila['rolPlataforma'];
+  readonly estado: EstadoCuenta;
+  readonly createdAt: string;
+  readonly ultimoUsoAt: string | null;
+  /** En espera por intentos fallidos: no es un bloqueo. */
+  readonly enEsperaHasta: string | null;
+  readonly segundoFactor: { readonly appDeCodigos: boolean; readonly passkeys: number };
+  readonly organizaciones: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly estado: string;
+    readonly participa: boolean;
+    readonly eventos: number;
+  }[];
+  readonly eventos: number;
+  readonly eventosEnCurso: readonly { readonly id: string; readonly nombre: string }[];
+  readonly sesiones: readonly {
+    readonly id: string;
+    readonly dispositivo: string | null;
+    readonly ultimoUsoAt: string;
+  }[];
+  readonly historial: readonly {
+    readonly id: string;
+    readonly cuando: string;
+    readonly quien: string;
+    readonly texto: string;
+    readonly motivo: string | null;
+  }[];
+}
+
+export interface EventoDeCuenta {
+  readonly id: string;
+  readonly nombre: string;
+  readonly estado: string;
+  readonly inicioAt: string;
+  readonly organizacion: string;
+  readonly rol: RolEvento;
+  readonly participa: boolean;
+  readonly sponsor: string | null;
 }
 
 export interface FilaBitacora {
@@ -172,9 +303,41 @@ export class PlataformaApi {
     return firstValueFrom(this.http.patch<void>(`${BASE}/contactos/${id}`, cambios));
   }
 
-  listEventos(filtros: { cursor?: string | null; organizacionId?: string }) {
+  listEventos(filtros: FiltrosEventos) {
     return firstValueFrom(
-      this.http.get<Pagina<EventoFila>>(`${BASE}/eventos`, { params: toParams(filtros) }),
+      this.http.get<Pagina<EventoFila>>(`${BASE}/eventos`, { params: toParams({ ...filtros }) }),
+    );
+  }
+
+  getEvento(id: string) {
+    return firstValueFrom(this.http.get<EventoDetalle>(`${BASE}/eventos/${id}`));
+  }
+
+  /** HU-M516: 8 horas de lectura. Sin motivo solo si ya hay un acceso vigente. */
+  openAcceso(id: string, motivo?: string) {
+    return firstValueFrom(
+      this.http.post<AccesoEvento>(`${BASE}/eventos/${id}/acceso`, motivo ? { motivo } : {}),
+    );
+  }
+
+  /** El panel del organizador es otra app: se va con una carga completa. */
+  goToPanel(id: string, ruta = ''): void {
+    window.location.assign(`/admin/eventos/${id}${ruta}`);
+  }
+
+  getVistaPreviaCierre(id: string) {
+    return firstValueFrom(
+      this.http.get<VistaPreviaCierre>(`${BASE}/eventos/${id}/cierre/vista-previa`),
+    );
+  }
+
+  pauseEvento(id: string, motivo: string) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/eventos/${id}/pausar`, { motivo }));
+  }
+
+  closeEvento(id: string, motivo: string, confirmacion: string) {
+    return firstValueFrom(
+      this.http.post<unknown>(`${BASE}/eventos/${id}/cerrar`, { motivo, confirmacion }),
     );
   }
 
@@ -207,9 +370,31 @@ export class PlataformaApi {
     );
   }
 
-  listPersonas(email?: string) {
+  /** El equipo de Pasitos. */
+  listPersonas() {
+    return firstValueFrom(this.http.get<Pagina<PersonaFila>>(`${BASE}/usuarios`));
+  }
+
+  /** `POST`: lo buscado puede ser un correo y no va en la URL (HU-M501). */
+  searchCuentas(filtros: FiltrosCuentas) {
+    return firstValueFrom(this.http.post<Pagina<CuentaFila>>(`${BASE}/usuarios/buscar`, filtros));
+  }
+
+  getCuenta(id: string) {
+    return firstValueFrom(this.http.get<CuentaDetalle>(`${BASE}/usuarios/${id}`));
+  }
+
+  listEventosDeCuenta(id: string, cursor?: string | null) {
     return firstValueFrom(
-      this.http.get<Pagina<PersonaFila>>(`${BASE}/usuarios`, { params: toParams({ email }) }),
+      this.http.get<Pagina<EventoDeCuenta>>(`${BASE}/usuarios/${id}/eventos`, {
+        params: toParams({ cursor }),
+      }),
+    );
+  }
+
+  updateEstadoCuenta(id: string, estado: 'activo' | 'bloqueado', motivo: string) {
+    return firstValueFrom(
+      this.http.patch<void>(`${BASE}/usuarios/${id}/estado`, { estado, motivo }),
     );
   }
 

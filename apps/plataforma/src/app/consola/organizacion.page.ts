@@ -192,7 +192,9 @@ type Accion = 'dueno' | 'prueba' | null;
               class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
             >
               <div class="flex flex-col">
-                <b>{{ e.nombre }}</b>
+                <a class="font-bold hover:underline" [routerLink]="['/eventos', e.id]">{{
+                  e.nombre
+                }}</a>
                 <span class="text-muted text-secundario">{{
                   e.inicioAt | date: 'dd/MM/yyyy'
                 }}</span>
