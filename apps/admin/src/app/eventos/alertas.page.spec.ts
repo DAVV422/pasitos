@@ -24,7 +24,7 @@ function alerta(n: number, tipo = 'A5'): AlertaPanel {
 describe('AlertasPage (HU-M202)', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  async function render(lista: readonly AlertaPanel[]) {
+  async function render(lista: readonly AlertaPanel[], miRol = 'dueno') {
     const api = {
       list: vi.fn(async () => lista),
       resolve: vi.fn(async () => ({})),
@@ -41,7 +41,7 @@ describe('AlertasPage (HU-M202)', () => {
         {
           provide: EventoActualService,
           useValue: {
-            evento: signal({ id: 'ev-1', slug: 'feria', estado: 'en_curso', miRol: 'dueno' }),
+            evento: signal({ id: 'ev-1', slug: 'feria', estado: 'en_curso', miRol }),
           },
         },
         { provide: AvisosService, useValue: avisos },
@@ -111,5 +111,12 @@ describe('AlertasPage (HU-M202)', () => {
     await component.discard();
     expect(api.discard).toHaveBeenCalledWith('ev-1', ['al-1', 'al-2'], 'Stands pegados');
     expect(avisos.ok).toHaveBeenCalledWith('Descartamos 1. 1 ya la había cerrado otra persona.');
+  });
+
+  it('Pasitos ve las alertas sin poder resolverlas (HU-M516)', async () => {
+    const { html } = await render([alerta(1), alerta(2)], 'pasitos');
+    expect(html.querySelectorAll('[data-testid="alerta"]')).toHaveLength(2);
+    expect(html.querySelectorAll('[data-testid="alerta"] :is(button, a)')).toHaveLength(0);
+    expect(html.querySelector('[data-testid="descartar-todas"]')).toBeNull();
   });
 });

@@ -846,3 +846,28 @@ input[type='checkbox'][role='switch']:disabled {
     transform: translate(-50%, -50%);
   }
 }
+
+/* HU-M516: la franja fija de *solo lectura* de Pasitos, y sus formularios sin el botón de guardar. */
+.pnl-contenido > .pnl-franja-pasitos {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 1rem;
+  border-radius: var(--radio-medio);
+  background: var(--violeta-bg);
+  color: var(--violeta-fg);
+}
+
+/* En el celular queda justo debajo de la barra del menú, que también es fija. */
+@media (width < 768px) {
+  .pnl-contenido > .pnl-franja-pasitos {
+    top: calc(var(--alto-boton-chico) + 17px);
+  }
+}
+
+.pnl-solo-lectura:disabled .pnl-pie-fijo {
+  display: none;
+}

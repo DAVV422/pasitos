@@ -10,7 +10,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { Router, type CanActivateFn, type CanMatchFn } from '@angular/router';
-import { canDo, type AccionEvento, type RolEvento } from '@pasitos/dominio';
+import { canDo, type AccionEvento, type RolContexto } from '@pasitos/dominio';
 
 /**
  * El rol de la persona en el evento abierto (HU-204 §5). Lo fija la pantalla del evento con
@@ -18,18 +18,21 @@ import { canDo, type AccionEvento, type RolEvento } from '@pasitos/dominio';
  */
 @Injectable({ providedIn: 'root' })
 export class ContextoEventoService {
-  private readonly actual = signal<{ eventoId: string; rol: RolEvento } | null>(null);
+  private readonly actual = signal<{ eventoId: string; rol: RolContexto } | null>(null);
 
   readonly eventoId = computed(() => this.actual()?.eventoId ?? null);
   readonly rol = computed(() => this.actual()?.rol ?? null);
 
-  set(eventoId: string, rol: RolEvento): void {
+  set(eventoId: string, rol: RolContexto): void {
     this.actual.set({ eventoId, rol });
   }
 
   clear(): void {
     this.actual.set(null);
   }
+
+  /** HU-M516: alguien de Pasitos mirando el evento de un cliente. */
+  readonly esPasitos = computed(() => this.rol() === 'pasitos');
 
   canDo(accion: AccionEvento): boolean {
     const rol = this.rol();
@@ -74,11 +77,17 @@ export function canDoMatch(accion: AccionEvento): CanMatchFn {
 /**
  * Como `canDoMatch`, para las rutas hijas del evento: el contexto lo fija el guard de la ruta del
  * evento, que corre antes. Sin permiso, vuelve al resumen del evento.
+ *
+ * `lecturaPasitos` (HU-M516): la acción con la que Pasitos abre, solo para mirar, una pantalla que
+ * al equipo se le pide poder editar.
  */
-export function canDoActivate(accion: AccionEvento): CanActivateFn {
+export function canDoActivate(
+  accion: AccionEvento,
+  lecturaPasitos: AccionEvento = accion,
+): CanActivateFn {
   return (ruta) => {
     const contexto = inject(ContextoEventoService);
-    if (contexto.canDo(accion)) {
+    if (contexto.canDo(contexto.esPasitos() ? lecturaPasitos : accion)) {
       return true;
     }
     const eventoId = ruta.parent?.paramMap.get('id') ?? contexto.eventoId();

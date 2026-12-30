@@ -1,14 +1,14 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { RolEvento } from '@pasitos/dominio';
+import type { RolContexto } from '@pasitos/dominio';
 import { ContextoEventoService } from '@pasitos/panel';
 import { AlertasAbiertasService } from './alertas-api.service';
 import { FotosPendientesService } from './fotos-api.service';
 import { EventoActualService, EventoLayout } from './evento.layout';
 import type { EventoDetalle } from './eventos-api.service';
 
-function buildEvento(miRol: RolEvento): EventoDetalle {
+function buildEvento(miRol: RolContexto): EventoDetalle {
   return {
     id: 'evento-1',
     organizacionId: 'org-1',
@@ -181,5 +181,32 @@ describe('Menú del evento según el rol (HU-204 §5)', () => {
       ...(fixture.nativeElement as HTMLElement).querySelectorAll('nav [aria-expanded="true"]'),
     ].map((b) => b.querySelector('span')?.textContent);
     expect(abiertos).toEqual([grupo]);
+  });
+
+  it('Pasitos: solo lectura, con su franja y sin canal en vivo (HU-M516)', async () => {
+    const alertas = vi.spyOn(TestBed.inject(AlertasAbiertasService), 'watch');
+    const fotos = vi.spyOn(TestBed.inject(FotosPendientesService), 'watch');
+    TestBed.inject(EventoActualService).set(buildEvento('pasitos'));
+    const fixture = TestBed.createComponent(EventoLayout);
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const textos = [...html.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+    expect(textos).toEqual(
+      expect.arrayContaining(['Resumen', 'Configuración', 'Invitados', 'Equipo', 'Bitácora']),
+    );
+    for (const oculto of [
+      '← Mis eventos',
+      'Puerta',
+      'Ajustes',
+      'Cerrar el evento',
+      'Dar un reto',
+    ]) {
+      expect(textos).not.toContain(oculto);
+    }
+    const franja = html.querySelector('[data-testid="franja-pasitos"]');
+    expect(franja?.textContent).toContain('Estás viendo este evento como Pasitos · Solo lectura');
+    expect(franja?.querySelector('a')?.getAttribute('href')).toBe('/plataforma/eventos/evento-1');
+    expect(alertas).not.toHaveBeenCalled();
+    expect(fotos).not.toHaveBeenCalled();
   });
 });

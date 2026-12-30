@@ -81,25 +81,31 @@ interface Candidato {
         @if (contadores(); as c) {
           {{ c.total }} en la lista · {{ c.presentes }} presentes.
         }
-        Agrégalos, mándales su invitación y mira quién llegó.
+        {{
+          puedeEditar()
+            ? 'Agrégalos, mándales su invitación y mira quién llegó.'
+            : 'El correo y el celular se ven ocultos.'
+        }}
       </p>
-      <button type="button" pxBoton (click)="start(null)">Agregar invitado</button>
-      <pnl-menu-acciones texto="Más">
-        <button
-          type="button"
-          [disabled]="enviando() || (estimacion()?.pendientes ?? 0) === 0"
-          (click)="send()"
-        >
-          Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
-        </button>
-        <button type="button" (click)="importando.set(!importando())">Importar CSV</button>
-        <button type="button" [disabled]="exportando()" (click)="export()">
-          {{ exportando() ? 'Exportando…' : 'Exportar' }}
-        </button>
-        <hr />
-        <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
-        <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
-      </pnl-menu-acciones>
+      @if (puedeEditar()) {
+        <button type="button" pxBoton (click)="start(null)">Agregar invitado</button>
+        <pnl-menu-acciones texto="Más">
+          <button
+            type="button"
+            [disabled]="enviando() || (estimacion()?.pendientes ?? 0) === 0"
+            (click)="send()"
+          >
+            Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
+          </button>
+          <button type="button" (click)="importando.set(!importando())">Importar CSV</button>
+          <button type="button" [disabled]="exportando()" (click)="export()">
+            {{ exportando() ? 'Exportando…' : 'Exportar' }}
+          </button>
+          <hr />
+          <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
+          <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
+        </pnl-menu-acciones>
+      }
     </px-encabezado-pagina>
 
     @if (mensaje(); as aviso) {
@@ -280,7 +286,9 @@ interface Candidato {
             </px-estado>
           } @else {
             <px-estado tipo="vacio" titulo="Todavía no hay invitados">
-              Agrégalos uno por uno o importa tu lista en CSV (en <b>Más</b>).
+              @if (puedeEditar()) {
+                Agrégalos uno por uno o importa tu lista en CSV (en <b>Más</b>).
+              }
             </px-estado>
           }
         } @else {
@@ -325,7 +333,7 @@ interface Candidato {
                 }
               </span>
               <span class="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
-                @if (a.estado !== 'cancelado') {
+                @if (a.estado !== 'cancelado' && puedeEditar()) {
                   <pnl-menu-acciones [etiqueta]="'Acciones de ' + a.nombre">
                     <button type="button" (click)="start(a)">Editar</button>
                     @if (a.emailEstado === 'rebotado') {
@@ -388,6 +396,11 @@ export class InvitadosPage implements OnInit {
   }>({});
   private readonly gruposApi = inject(GruposApi);
   protected readonly grupos = signal<readonly GrupoPanel[]>([]);
+  /** HU-M516: Pasitos mira la lista sin sus acciones. */
+  protected readonly puedeEditar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'invitados.update');
+  });
   protected readonly puedeGrupos = computed(() => {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'grupos.update') && e.estado !== 'cerrado';
@@ -746,7 +759,8 @@ export class InvitadosPage implements OnInit {
       const [pagina, contadores, estimacion] = await Promise.all([
         this.api.searchAsistentes(this.eventoId(), { ...this.filtros(), ...(q ? { q } : {}) }),
         this.api.countAsistentes(this.eventoId()),
-        this.api.estimateEnvio(this.eventoId()),
+        // Solo para el botón de enviar.
+        this.puedeEditar() ? this.api.estimateEnvio(this.eventoId()) : null,
       ]);
       this.filas.set(pagina.items);
       this.nextCursor = pagina.pagination.nextCursor;

@@ -68,7 +68,9 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
       titulo="Equipo"
       descripcion="Quién te ayuda con el evento y qué puede hacer cada uno."
     >
-      <button type="button" pxBoton (click)="invitando.set(true)">Invitar</button>
+      @if (rolesDisponibles().length > 0) {
+        <button type="button" pxBoton (click)="invitando.set(true)">Invitar</button>
+      }
     </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -301,7 +303,9 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
           </px-tarjeta>
         } @empty {
           <px-estado tipo="vacio" titulo="Todavía no invitaste a nadie">
-            Invita a quien te ayuda con la puerta, las mesas, los stands o el reporte.
+            @if (rolesDisponibles().length > 0) {
+              Invita a quien te ayuda con la puerta, las mesas, los stands o el reporte.
+            }
           </px-estado>
         }
       }

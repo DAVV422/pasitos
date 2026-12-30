@@ -40,7 +40,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'configuracion',
-        canActivate: [canDoActivate('evento.update')],
+        canActivate: [canDoActivate('evento.update', 'evento.read')],
         title: 'Configuración · Pasitos',
         loadComponent: () =>
           import('./eventos/configuracion.page').then((m) => m.ConfiguracionPage),
@@ -180,7 +180,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'invitados',
-        canActivate: [canDoActivate('invitados.update')],
+        canActivate: [canDoActivate('invitados.update', 'invitados.read')],
         title: 'Invitados · Pasitos',
         loadComponent: () => import('./eventos/invitados.page').then((m) => m.InvitadosPage),
       },

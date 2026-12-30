@@ -121,6 +121,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
           [publicado]="publicado()"
           [puedeEditar]="puedeEditar()"
           [puedeExportar]="puedeExportar()"
+          [verResultadosSinEditar]="actual.evento()?.miRol === 'pasitos'"
           (editar)="start($event)"
           (verComoAsistente)="previewReto($event)"
           (cambiarActivo)="toggleActivo($event)"
@@ -197,7 +198,7 @@ export class RetosPage implements OnInit {
   private readonly personasApi = inject(PersonasApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
-  private readonly actual = inject(EventoActualService);
+  protected readonly actual = inject(EventoActualService);
 
   private readonly gruposApi = inject(GruposApi);
 

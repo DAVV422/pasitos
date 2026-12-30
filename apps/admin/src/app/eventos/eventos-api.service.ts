@@ -7,6 +7,7 @@ import type {
   ModoQr,
   ResumenEnVivo,
   RevisionNombres,
+  RolContexto,
   RolEvento,
   TipoReglaRuta,
   TipoReto,
@@ -105,7 +106,8 @@ export interface EventoDetalle {
     readonly lng: number | null;
     readonly mapaEstaticoArchivoId: string | null;
   };
-  readonly miRol: RolEvento;
+  /** `pasitos` (HU-M516): alguien de Pasitos, solo lectura. */
+  readonly miRol: RolContexto;
   readonly miSponsorAlcance?: string | null;
   /** HU-415: ve *Dar un reto* (D y C, o responsable de algún reto otorgado). */
   readonly miDaRetos?: boolean;

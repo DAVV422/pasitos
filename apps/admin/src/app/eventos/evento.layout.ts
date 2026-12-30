@@ -78,11 +78,27 @@ const PREPARAR = 'Preparar';
 const EN_VIVO = 'En vivo';
 const CERRAR = 'Cerrar';
 
-const MENU_EVENTO: readonly (ItemMenu & { accion: AccionEvento })[] = [
+const MENU_EVENTO: readonly (ItemMenu & {
+  accion: AccionEvento;
+  /** HU-M516: con qué acción la abre Pasitos, si al equipo se le pide poder editar. */
+  lecturaPasitos?: AccionEvento;
+})[] = [
   { ruta: '', texto: 'Resumen', exacto: true, accion: 'evento.read' },
-  { ruta: 'configuracion', texto: 'Configuración', grupo: PREPARAR, accion: 'evento.update' },
+  {
+    ruta: 'configuracion',
+    texto: 'Configuración',
+    grupo: PREPARAR,
+    accion: 'evento.update',
+    lecturaPasitos: 'evento.read',
+  },
   { ruta: 'equipo', texto: 'Equipo', grupo: PREPARAR, accion: 'equipo.read' },
-  { ruta: 'invitados', texto: 'Invitados', grupo: PREPARAR, accion: 'invitados.update' },
+  {
+    ruta: 'invitados',
+    texto: 'Invitados',
+    grupo: PREPARAR,
+    accion: 'invitados.update',
+    lecturaPasitos: 'invitados.read',
+  },
   { ruta: 'qr-registro', texto: 'QR de registro', grupo: PREPARAR, accion: 'qr_registro.read' },
   { ruta: 'lugares', texto: 'Lugares', grupo: PREPARAR, accion: 'contenido.read' },
   // HU-414.
@@ -142,10 +158,17 @@ const SOLO_CON_EVENTO_ABIERTO: ReadonlySet<string> = new Set([
   template: `
     <pnl-layout
       [contexto]="actual.evento()?.nombre ?? 'Evento'"
-      [volver]="{ ruta: '/eventos', texto: 'Mis eventos' }"
+      [volver]="esPasitos() ? null : { ruta: '/eventos', texto: 'Mis eventos' }"
       [menu]="menu()"
       [grupoActual]="momento()"
     >
+      @if (esPasitos()) {
+        <!-- HU-M516: fija arriba, para no confundirlo con un evento propio. -->
+        <div class="pnl-franja-pasitos" role="status" data-testid="franja-pasitos">
+          <span>Estás viendo este evento como Pasitos · Solo lectura</span>
+          <a class="underline" [href]="'/plataforma/eventos/' + actual.evento()?.id">Salir</a>
+        </div>
+      }
       @if (actual.evento()?.estado === 'cerrado') {
         <!-- HU-401 §5.1: el resto del panel queda en solo lectura. -->
         <px-aviso variante="info" data-testid="evento-cerrado"
@@ -166,6 +189,8 @@ export class EventoLayout {
     // HU-318: el contador de alertas y el aviso al llegar una, para dueño y coorganizador.
     effect(() => {
       const evento = this.actual.evento();
+      // HU-M516: Pasitos mira sin canal en vivo; el Resumen se actualiza solo cada minuto.
+      if (evento?.miRol === 'pasitos') return;
       if (evento && canDo(evento.miRol, 'bitacora.read'))
         this.alertas.watch(evento.id, this.destroy);
       // HU-M209: el operador de stand se entera de un reto agotado de su lugar.
@@ -177,6 +202,7 @@ export class EventoLayout {
     });
   }
 
+  protected readonly esPasitos = computed(() => this.actual.evento()?.miRol === 'pasitos');
   protected readonly momento = computed(() => getMomento(this.actual.evento()?.estado));
 
   protected readonly menu = computed(() => {
@@ -185,6 +211,7 @@ export class EventoLayout {
       return [];
     }
     const cerrado = evento.estado === 'cerrado';
+    const pasitos = evento.miRol === 'pasitos';
     // HU-M115: financiador limitado a un sponsor ve solo Información y su Reporte.
     if (evento.miSponsorAlcance) {
       return [
@@ -202,7 +229,7 @@ export class EventoLayout {
     const fotos = this.fotos.pendientes();
     return MENU_EVENTO.filter(
       (item) =>
-        canDo(evento.miRol, item.accion) &&
+        canDo(evento.miRol, (pasitos ? item.lecturaPasitos : undefined) ?? item.accion) &&
         // Cerrado, lo que solo sirve para operar el día del evento ya no aparece (HU-401 §5.1).
         !(cerrado && SOLO_CON_EVENTO_ABIERTO.has(item.ruta)) &&
         !(!cerrado && SOLO_CON_EVENTO_CERRADO.has(item.ruta)) &&
