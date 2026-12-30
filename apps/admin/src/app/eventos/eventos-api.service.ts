@@ -3,6 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import type {
   ConQuienConectar,
   FormaPuntosConexion,
+  LimitesEvento,
+  UsoEvento,
   EnlaceReto,
   ModoQr,
   ResumenEnVivo,
@@ -127,11 +129,23 @@ export interface EventoDetalle {
     /** Registrados en la puerta (HU-210). */
     readonly registrosPuerta?: number;
   };
+  /** HU-M508 §4: para el dueño y el coorganizador; `null` para los demás. */
+  readonly limites?: LimitesEvento | null;
+  readonly uso?: UsoEvento | null;
+  /** Solo al dueño y en borrador: cuántas personas pierden su enlace si lo borra (HU-M506 §1). */
+  readonly personasConInvitacion?: number | null;
 }
 
 export interface ListaChequeo {
   readonly completa: boolean;
   readonly items: readonly ItemChequeo[];
+  /** Lo que gasta publicarlo (HU-M506 §2). `null`: no gasta, o su plan no alcanza. */
+  readonly cupo?: {
+    /** Con los extras. `null`: sin límite. */
+    readonly disponibles: number | null;
+    /** Solo al dueño: su suscripción termina ese día, antes que el evento. */
+    readonly suscripcionTerminaAt: string | null;
+  } | null;
 }
 
 export interface FilaBitacoraEvento {
@@ -746,6 +760,13 @@ export class EventosApi {
 
   getOperacion(id: string): Promise<Operacion> {
     return firstValueFrom(this.http.get<Operacion>(`${BASE}/operaciones/${id}`));
+  }
+
+  /** Solo un borrador, y solo su dueño: se borra con todo lo que tiene. */
+  async deleteEvento(id: string, confirmacion: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${BASE}/eventos/${id}`, { body: { confirmacion } }),
+    );
   }
 
   getListaChequeo(id: string): Promise<ListaChequeo> {

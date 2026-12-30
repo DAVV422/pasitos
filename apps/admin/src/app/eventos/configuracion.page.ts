@@ -30,6 +30,7 @@ import {
   FechaHoraDirective,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { BorrarBorradorComponent } from './borrar-borrador.component';
 import { EventoActualService } from './evento.layout';
 import { SelectorMapaComponent, type PuntoMapa } from './selector-mapa.component';
 import { GruposComponent } from './grupos.component';
@@ -71,6 +72,7 @@ function toIso(local: string): string {
   selector: 'adm-configuracion-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BorrarBorradorComponent,
     SelectorMapaComponent,
     AvisoComponent,
     BotonDirective,
@@ -199,6 +201,9 @@ function toIso(local: string): string {
                   </div>
                 </form>
               </px-tarjeta>
+              @if (e.estado === 'borrador' && e.miRol === 'dueno') {
+                <adm-borrar-borrador [evento]="e" />
+              }
             }
             @case ('imagenes') {
               <px-tarjeta>

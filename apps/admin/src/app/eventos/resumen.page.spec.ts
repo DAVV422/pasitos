@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { ResumenEnVivo } from '@pasitos/dominio';
+import { ConfirmacionService } from '@pasitos/panel';
 import { CanalEventoService } from './canal-evento.service';
 import { EventoActualService } from './evento.layout';
 import { EventosApi } from './eventos-api.service';
@@ -29,7 +30,11 @@ describe('ResumenPage (HU-M306)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  async function render(estado: string, getResumenEnVivo = vi.fn(async () => RESUMEN)) {
+  async function render(
+    estado: string,
+    getResumenEnVivo = vi.fn(async () => RESUMEN),
+    datos: { evento?: object; lista?: object } = {},
+  ) {
     const evento = {
       id: 'ev-1',
       nombre: 'Feria',
@@ -42,6 +47,7 @@ describe('ResumenPage (HU-M306)', () => {
       stellar: { contratoId: 'C1', enlace: null },
       cierre: { programadoAt: null },
       contadores: { retos: 4, pantallas: 3, pantallasConectadas: 1, mesas: 1, invitados: 120 },
+      ...datos.evento,
     };
     const conexion = {
       on: (nombre: string, escucha: () => void) => {
@@ -67,7 +73,7 @@ describe('ResumenPage (HU-M306)', () => {
           provide: EventosApi,
           useValue: {
             getResumenEnVivo,
-            getListaChequeo: async () => ({ completa: true, items: [] }),
+            getListaChequeo: async () => ({ completa: true, items: [], ...datos.lista }),
             getCierre: async () => cierre,
           },
         },
@@ -168,5 +174,63 @@ describe('ResumenPage (HU-M306)', () => {
     await vi.advanceTimersByTimeAsync(RESPALDO_MS + RELOJ_MS);
     await settle();
     expect(getResumenEnVivo).toHaveBeenCalledTimes(3);
+  });
+
+  describe('según el plan (M5)', () => {
+    const boton = (html: HTMLElement, texto: string) =>
+      [...html.querySelectorAll('button')].find((b) => b.textContent.trim() === texto);
+
+    it('no se abre hasta 2 horas antes, y dice desde cuándo; una prueba, cuando sea', async () => {
+      vi.setSystemTime(new Date('2026-12-05T11:00:00Z'));
+      const { html } = await render('publicado');
+      expect(boton(html, 'Abrir ahora')?.disabled).toBe(true);
+      expect(html.querySelector('[data-testid="abre-desde"]')?.textContent).toContain('05/12');
+      const prueba = await render('publicado', undefined, { evento: { tipo: 'prueba' } });
+      expect(boton(prueba.html, 'Abrir ahora')?.disabled).toBe(false);
+      vi.setSystemTime(new Date('2026-12-05T13:00:00Z'));
+      const aTiempo = await render('publicado');
+      expect(boton(aTiempo.html, 'Abrir ahora')?.disabled).toBe(false);
+      expect(aTiempo.html.querySelector('[data-testid="abre-desde"]')).toBeNull();
+    });
+
+    it('la confirmación de publicar dice lo que gasta y cuándo termina la suscripción', async () => {
+      const { html, settle } = await render('borrador', undefined, {
+        lista: { cupo: { disponibles: 2, suscripcionTerminaAt: '2026-12-05T04:00:00.000Z' } },
+      });
+      const confirmar = vi.spyOn(TestBed.inject(ConfirmacionService), 'confirm');
+      confirmar.mockResolvedValue(false);
+      boton(html, 'Publicar')?.click();
+      await settle();
+      const texto = confirmar.mock.calls[0]?.[0].texto;
+      expect(texto).toContain('Usarás 1 de los 2 eventos que quedan');
+      expect(texto).toContain('no se puede cancelar ni recuperar el cupo');
+      expect(texto).toContain('termina el 04/12/2026');
+    });
+
+    it('lo que falta del plan lleva a Mi plan solo al dueño', async () => {
+      const lista = {
+        completa: false,
+        items: [{ clave: 'plan', ok: false, texto: 'Sobra uno.', enlace: 'plan' }],
+      };
+      const enlace = async (miRol: string) =>
+        (await render('borrador', undefined, { evento: { miRol }, lista })).html.querySelector(
+          'a[href^="/plan"]',
+        );
+      expect(await enlace('dueno')).not.toBeNull();
+      expect(await enlace('coorganizador')).toBeNull();
+    });
+
+    it.each([
+      [399, null],
+      [400, 'Si llegan más, entran igual'],
+      [620, 'La gente sigue entrando con normalidad'],
+    ])('con %i de 500 asistentes: %s', async (asistentesPorEvento, texto) => {
+      const { html } = await render('en_curso', undefined, {
+        evento: { limites: { asistentesPorEvento: 500 }, uso: { asistentesPorEvento } },
+      });
+      const aviso = html.querySelector('[data-testid="asistentes-plan"]')?.textContent ?? null;
+      if (texto === null) expect(aviso).toBeNull();
+      else expect(aviso).toContain(texto);
+    });
   });
 });

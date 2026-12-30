@@ -19,6 +19,13 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./eventos/mis-eventos.page').then((m) => m.MisEventosPage),
   },
   {
+    // HU-M508: solo para dueños; a quien no lo es, la página se lo dice.
+    path: 'plan',
+    canActivate: [sesionGuard],
+    title: 'Mi plan · Pasitos',
+    loadComponent: () => import('./plan/mi-plan.page').then((m) => m.MiPlanPage),
+  },
+  {
     // HU-M111: va antes de `eventos/:id` para que `comparar` no se tome como `:id`.
     path: 'eventos/comparar',
     canActivate: [sesionGuard],

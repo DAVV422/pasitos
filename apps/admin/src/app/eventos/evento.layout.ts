@@ -29,6 +29,14 @@ export class EventoActualService {
     return evento;
   }
 
+  /** Vuelve a contar lo usado del plan. Sin límites no pregunta: no hay nada que contar. */
+  async refreshUso(): Promise<void> {
+    const evento = this.evento();
+    if (!evento?.limites || Object.values(evento.limites).every((l) => l === null)) return;
+    const nuevo = await this.api.getEvento(evento.id).catch(() => null);
+    if (nuevo && this.evento()?.id === nuevo.id) this.evento.set(nuevo);
+  }
+
   set(evento: EventoDetalle): void {
     this.evento.set(evento);
     this.contexto.set(evento.id, evento.miRol);

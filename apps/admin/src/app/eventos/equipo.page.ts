@@ -27,6 +27,7 @@ import {
   TarjetaComponent,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type MiembroEquipo, type TerminalPanel } from './eventos-api.service';
 
@@ -53,6 +54,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
   selector: 'adm-equipo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -69,8 +71,11 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
       descripcion="Quién te ayuda con el evento y qué puede hacer cada uno."
     >
       @if (rolesDisponibles().length > 0) {
-        <button type="button" pxBoton (click)="invitando.set(true)">Invitar</button>
+        <button type="button" pxBoton [deshabilitado]="lleno()" (click)="invitando.set(true)">
+          Invitar
+        </button>
       }
+      <adm-limite-plan pxDetalle clave="colaboradoresPorEvento" />
     </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -323,6 +328,9 @@ export class EquipoPage implements OnInit {
   protected readonly miembros = signal<readonly MiembroEquipo[]>([]);
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
 
+  protected readonly lleno = computed(() =>
+    isLimiteLleno(this.actual.evento(), 'colaboradoresPorEvento'),
+  );
   protected readonly invitando = signal(false);
   protected readonly email = signal('');
   protected readonly nombre = signal('');
@@ -440,7 +448,7 @@ export class EquipoPage implements OnInit {
       this.email.set('');
       this.nombre.set('');
       this.tope.set('');
-      await this.load();
+      await Promise.all([this.load(), this.actual.refreshUso()]);
     } catch (error) {
       this.errorEmail.set(getErrorCampo(error, 'email'));
       if (!this.errorEmail()) {
@@ -514,7 +522,7 @@ export class EquipoPage implements OnInit {
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
-    await this.load();
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   private async load(): Promise<void> {

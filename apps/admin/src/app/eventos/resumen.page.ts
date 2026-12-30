@@ -9,7 +9,13 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { canDo, isEnMarcha } from '@pasitos/dominio';
+import {
+  canDo,
+  formatUltimoDia,
+  getAperturaDesde,
+  getAvisoAsistentes,
+  isEnMarcha,
+} from '@pasitos/dominio';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getMensajeError, ConfirmacionService, type PedidoConfirmacion } from '@pasitos/panel';
 import {
@@ -96,7 +102,10 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
             type="button"
             [pxBoton]="b.transicion === 'pausar' ? 'secundario' : 'primario'"
             [cargando]="enviando()"
-            [deshabilitado]="b.transicion === 'publicar' && !lista()?.completa"
+            [deshabilitado]="
+              (b.transicion === 'publicar' && !lista()?.completa) ||
+              (b.transicion === 'abrir' && abreDesde() !== null)
+            "
             (click)="transition(b.transicion)"
           >
             {{ b.texto }}
@@ -106,6 +115,21 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
 
       @if (mensaje(); as aviso) {
         <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
+      }
+
+      @if (boton()?.transicion === 'abrir') {
+        @if (abreDesde(); as desde) {
+          <!-- HU-M506 §5. -->
+          <px-aviso variante="info" data-testid="abre-desde">
+            Podrás abrirlo el {{ desde | date: 'dd/MM' }} desde las {{ desde | date: 'H:mm' }}. Si
+            no lo abres, se abre solo a su hora de inicio.
+          </px-aviso>
+        }
+      }
+
+      @if (avisoAsistentes(); as texto) {
+        <!-- HU-M507 §3: avisa, nunca frena. -->
+        <px-aviso variante="advertencia" data-testid="asistentes-plan">{{ texto }}</px-aviso>
       }
 
       @if (evento.estado === 'borrador') {
@@ -154,7 +178,18 @@ const BOTON_POR_ESTADO: Readonly<Record<string, { transicion: TransicionPanel; t
                       <span class="pnl-chequeo__detalle">{{ item.texto }}</span>
                     }
                   </span>
-                  @if (!item.ok || item.aviso) {
+                  @if (item.enlace === 'plan') {
+                    <!-- Mi plan es solo del dueño: al coorganizador el texto ya le dice qué hacer. -->
+                    @if (!item.ok && evento.miRol === 'dueno') {
+                      <a
+                        pxBoton="secundario"
+                        [chico]="true"
+                        routerLink="/plan"
+                        [queryParams]="{ organizacion: evento.organizacionId }"
+                        >Ir a Mi plan</a
+                      >
+                    }
+                  } @else if (!item.ok || item.aviso) {
                     <a
                       pxBoton="secundario"
                       [chico]="true"
@@ -304,6 +339,28 @@ export class ResumenPage implements OnInit, OnDestroy {
     const accion = boton?.transicion === 'publicar' ? 'evento.publish' : 'evento.estado';
     return boton && canDo(evento.miRol, accion) ? boton : null;
   });
+  private readonly ahora = signal(Date.now());
+  /** Un evento real se abre desde 2 horas antes. `null`: ya se puede. */
+  protected readonly abreDesde = computed(() => {
+    const evento = this.actual.evento();
+    if (evento?.tipo !== 'real') return null;
+    const desde = getAperturaDesde(new Date(evento.inicioAt));
+    return this.ahora() < desde.getTime() ? desde : null;
+  });
+  protected readonly avisoAsistentes = computed(() => {
+    const evento = this.actual.evento();
+    const maximo = evento?.limites?.asistentesPorEvento;
+    const presentes = evento?.uso?.asistentesPorEvento ?? 0;
+    if (!evento || !maximo || evento.estado === 'cerrado') return null;
+    const aviso = getAvisoAsistentes(presentes, maximo);
+    if (!aviso) return null;
+    const cuantos = `Hay ${String(presentes)} asistentes de los ${String(maximo)} de ${
+      evento.miRol === 'dueno' ? 'tu plan' : 'este evento'
+    }.`;
+    return aviso === 'cerca'
+      ? `${cuantos} Si llegan más, entran igual.`
+      : `${cuantos} La gente sigue entrando con normalidad; Pasitos conversa el excedente con el dueño después del evento.`;
+  });
   protected readonly listos = computed(
     () => this.lista()?.items.filter((item) => item.ok).length ?? 0,
   );
@@ -315,6 +372,7 @@ export class ResumenPage implements OnInit, OnDestroy {
     // Mientras se registra en Stellar, se vuelve a mirar cada 10 s.
     void this.loadCierre();
     this.sondeo = setInterval(() => {
+      this.ahora.set(Date.now());
       const evento = this.actual.evento();
       if (evento && evento.estado !== 'borrador' && !evento.stellar.contratoId) {
         void this.actual.load(evento.id);
@@ -343,6 +401,7 @@ export class ResumenPage implements OnInit, OnDestroy {
         retos_con_pantalla: 'Retos con pantalla',
         catalogo_con_mesa: 'Catálogo con mesa',
         retos_en_horario: 'Retos en horario',
+        plan: 'Tu plan',
       }[clave] ?? clave
     );
   }
@@ -354,6 +413,7 @@ export class ResumenPage implements OnInit, OnDestroy {
         retos: 'Ir a Retos',
         pantallas: 'Ir a Pantallas',
         mesas: 'Ir a Mesas',
+        equipo: 'Ir a Equipo',
       }[enlace] ?? 'Resolver'
     );
   }
@@ -361,7 +421,7 @@ export class ResumenPage implements OnInit, OnDestroy {
   protected async transition(transicion: TransicionPanel): Promise<void> {
     const evento = this.actual.evento();
     if (!evento || this.enviando()) return;
-    if (!(await this.confirmacion.confirm(CONFIRMACIONES[transicion]))) return;
+    if (!(await this.confirmacion.confirm(this.buildConfirmacion(transicion)))) return;
     this.enviando.set(true);
     this.mensaje.set(null);
     try {
@@ -381,6 +441,27 @@ export class ResumenPage implements OnInit, OnDestroy {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  /** Al publicar, dice cuánto gasta del plan (HU-M506 §2). */
+  private buildConfirmacion(transicion: TransicionPanel): PedidoConfirmacion {
+    const pedido = CONFIRMACIONES[transicion];
+    const cupo = this.lista()?.cupo;
+    if (transicion !== 'publicar' || !cupo) return pedido;
+    const { disponibles, suscripcionTerminaAt } = cupo;
+    const gasto =
+      disponibles === null
+        ? ''
+        : disponibles === 1
+          ? 'Usarás el único evento que queda en el plan para esa fecha. '
+          : `Usarás 1 de los ${String(disponibles)} eventos que quedan en el plan para esa fecha. `;
+    const termina = suscripcionTerminaAt
+      ? ` Tu suscripción termina el ${formatUltimoDia(new Date(suscripcionTerminaAt))}, antes que el evento: renuévala con tiempo.`
+      : '';
+    return {
+      ...pedido,
+      texto: `${gasto}Una vez publicado no se puede cancelar ni recuperar el cupo.${termina} ${pedido.texto ?? ''}`,
+    };
   }
 
   private async loadCierre(): Promise<void> {

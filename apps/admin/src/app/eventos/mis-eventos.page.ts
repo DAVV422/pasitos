@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { canDo, isEnMarcha, NOMBRES_ROL, sortMisEventos } from '@pasitos/dominio';
+import { canDo, getTextoHoras, isEnMarcha, NOMBRES_ROL, sortMisEventos } from '@pasitos/dominio';
 import { esquemaCrearEvento, NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { getErrorCampo, getMensajeError, LayoutComponent, valorDe } from '@pasitos/panel';
 import {
@@ -23,6 +23,13 @@ import {
   getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { PlanApi, type MiPlan } from '../plan/plan-api.service';
+import {
+  getDuracionMaxima,
+  getMotivoSinCrear,
+  getTextoCupo,
+  reviewFechas,
+} from '../plan/plan-vista';
 import { EventosApi, type EventoResumen } from './eventos-api.service';
 
 /** Mis eventos y *Crear evento* para quien es dueña de una organización (HU-205 §6). */
@@ -44,7 +51,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
     TarjetaComponent,
   ],
   template: `
-    <pnl-layout contexto="Panel" [menu]="[{ ruta: '/eventos', texto: 'Mis eventos' }]">
+    <pnl-layout contexto="Panel" [menu]="menu()">
       <px-encabezado-pagina titulo="Mis eventos">
         @if (puedeComparar() && !creando()) {
           <button
@@ -57,7 +64,27 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
           </button>
         }
         @if (organizaciones().length > 0 && !creando() && !comparando()) {
-          <button type="button" pxBoton (click)="creando.set(true)">Crear evento</button>
+          <button
+            type="button"
+            pxBoton
+            [deshabilitado]="motivoSinCrear() !== null"
+            (click)="startCrear()"
+          >
+            Crear evento
+          </button>
+        }
+        @if (organizaciones().length > 0 && !creando()) {
+          <!-- HU-M508 §2. -->
+          <div pxDetalle class="flex flex-col gap-1">
+            @for (linea of lineasPlan(); track linea.id) {
+              <p class="text-muted text-secundario" data-testid="linea-plan">
+                {{ linea.texto }}
+                <a class="underline" routerLink="/plan" [queryParams]="{ organizacion: linea.id }"
+                  >Ver mi plan</a
+                >
+              </p>
+            }
+          </div>
         }
       </px-encabezado-pagina>
 
@@ -95,7 +122,9 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
                   (change)="organizacionId.set(valorDe($event))"
                 >
                   @for (org of organizaciones(); track org.id) {
-                    <option [value]="org.id">{{ org.nombre }}</option>
+                    <option [value]="org.id" [selected]="org.id === organizacionId()">
+                      {{ org.nombre }}
+                    </option>
                   }
                 </select>
               </px-campo>
@@ -123,8 +152,8 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
             </px-campo>
             <px-campo
               etiqueta="Termina"
-              ayuda="Hasta 7 días después del inicio."
-              [error]="errores()['finAt'] ?? null"
+              [ayuda]="'Hasta ' + duracionMaxima() + ' después del inicio.'"
+              [error]="errores()['finAt'] ?? fechas().errorDuracion"
               #cf="pxCampo"
             >
               <input
@@ -137,6 +166,11 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
             <p class="text-muted text-secundario">
               Hora de Bolivia. Queda en borrador y privado: nadie lo ve hasta que lo publiques.
             </p>
+            @if (motivoOrganizacion(); as motivo) {
+              <px-aviso variante="advertencia">{{ motivo }}</px-aviso>
+            } @else if (fechas().descuento; as texto) {
+              <p class="text-muted text-secundario" data-testid="descuento">{{ texto }}</p>
+            }
             @if (errorCrear(); as mensaje) {
               <px-aviso variante="peligro">{{ mensaje }}</px-aviso>
             }
@@ -256,6 +290,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
 export class MisEventosPage implements OnInit {
   private readonly api = inject(EventosApi);
   private readonly router = inject(Router);
+  private readonly planApi = inject(PlanApi);
 
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
@@ -274,8 +309,39 @@ export class MisEventosPage implements OnInit {
   protected readonly enviando = signal(false);
   protected readonly errores = signal<Record<string, string | null>>({});
   protected readonly errorCrear = signal<string | null>(null);
+  /** El plan de cada organización propia. Sin él no se frena nada: lo decide el servidor. */
+  private readonly planes = signal<ReadonlyMap<string, MiPlan>>(new Map());
+  private readonly planElegido = computed(() => this.planes().get(this.organizacionId()));
+  protected readonly motivoOrganizacion = computed(() => getMotivoSinCrear(this.planElegido()));
+  protected readonly fechas = computed(() => {
+    const { inicioAt, finAt } = this.buildDatos();
+    return reviewFechas(this.planElegido(), inicioAt, finAt);
+  });
+  protected readonly duracionMaxima = computed(() =>
+    getTextoHoras(getDuracionMaxima(this.planElegido())),
+  );
+  /** El motivo, solo si ninguna de sus organizaciones puede crear. */
+  protected readonly motivoSinCrear = computed(() => {
+    const motivos = this.organizaciones().map((o) => getMotivoSinCrear(this.planes().get(o.id)));
+    return motivos.length > 0 && motivos.every((m) => m !== null) ? (motivos[0] ?? null) : null;
+  });
+  protected readonly lineasPlan = computed(() => {
+    const varias = this.organizaciones().length > 1;
+    return this.organizaciones().flatMap(({ id, nombre }) => {
+      const plan = this.planes().get(id);
+      const texto = getMotivoSinCrear(plan) ?? getTextoCupo(plan);
+      return texto ? [{ id, texto: varias ? `${nombre}: ${texto}` : texto }] : [];
+    });
+  });
+  protected readonly menu = computed(() => [
+    { ruta: '/eventos', texto: 'Mis eventos', exacto: true },
+    ...(this.organizaciones().length > 0 ? [{ ruta: '/plan', texto: 'Mi plan' }] : []),
+  ]);
   protected readonly valido = computed(
-    () => esquemaCrearEvento.safeParse(this.buildDatos()).success,
+    () =>
+      esquemaCrearEvento.safeParse(this.buildDatos()).success &&
+      this.motivoOrganizacion() === null &&
+      this.fechas().errorDuracion === null,
   );
   /** HU-M111: hay al menos dos eventos cerrados comparables en la misma organización. */
   protected readonly puedeComparar = computed(() => {
@@ -355,10 +421,25 @@ export class MisEventosPage implements OnInit {
       this.organizaciones.set(activas);
       this.organizacionId.set(activas[0]?.id ?? '');
       this.estado.set('listo');
+      await this.loadPlanes(activas.map((o) => o.id));
     } catch (error) {
       this.traceId.set(error instanceof ErrorApi ? error.traceId : null);
       this.estado.set('error');
     }
+  }
+
+  private async loadPlanes(ids: readonly string[]): Promise<void> {
+    const planes = await Promise.all(ids.map((id) => this.planApi.getMiPlan(id).catch(() => null)));
+    this.planes.set(
+      new Map(planes.flatMap((plan) => (plan ? [[plan.organizacion.id, plan]] : []))),
+    );
+  }
+
+  /** Empieza por una organización que sí puede crear. */
+  protected startCrear(): void {
+    const puede = this.organizaciones().find((o) => !getMotivoSinCrear(this.planes().get(o.id)));
+    if (puede && this.motivoOrganizacion()) this.organizacionId.set(puede.id);
+    this.creando.set(true);
   }
 
   protected async submit(evento: Event): Promise<void> {

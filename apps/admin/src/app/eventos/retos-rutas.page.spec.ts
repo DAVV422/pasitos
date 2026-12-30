@@ -68,6 +68,7 @@ describe('Rutas en el panel (HU-M404)', () => {
         {
           provide: EventoActualService,
           useValue: {
+            refreshUso: async () => undefined,
             evento: signal({
               id: 'e1',
               estado: 'en_curso',

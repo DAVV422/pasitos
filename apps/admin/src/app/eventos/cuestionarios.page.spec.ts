@@ -85,6 +85,7 @@ describe('Cuestionarios en el panel (T-M406 a HU-M410)', () => {
         {
           provide: EventoActualService,
           useValue: {
+            refreshUso: async () => undefined,
             evento: signal({ id: 'e1', slug: 'feria', estado: 'en_curso', miRol: 'dueno' }),
           },
         },

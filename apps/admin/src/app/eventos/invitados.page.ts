@@ -38,6 +38,7 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { canDo, formatCelular } from '@pasitos/dominio';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
 import { EventoActualService } from './evento.layout';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import {
@@ -60,6 +61,7 @@ interface Candidato {
   selector: 'adm-invitados-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     ScrollingModule,
     RouterLink,
     QrComponent,
@@ -90,13 +92,15 @@ interface Candidato {
       @if (puedeEditar()) {
         <button type="button" pxBoton (click)="start(null)">Agregar invitado</button>
         <pnl-menu-acciones texto="Más">
-          <button
-            type="button"
-            [disabled]="enviando() || (estimacion()?.pendientes ?? 0) === 0"
-            (click)="send()"
-          >
-            Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
-          </button>
+          @if (!sinCorreos()) {
+            <button
+              type="button"
+              [disabled]="enviando() || sinCupoCorreos() || (estimacion()?.pendientes ?? 0) === 0"
+              (click)="send()"
+            >
+              Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
+            </button>
+          }
           <button type="button" (click)="importando.set(!importando())">Importar CSV</button>
           <button type="button" [disabled]="exportando()" (click)="export()">
             {{ exportando() ? 'Exportando…' : 'Exportar' }}
@@ -105,6 +109,10 @@ interface Candidato {
           <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
           <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
         </pnl-menu-acciones>
+      }
+      @if (puedeEditar()) {
+        <!-- HU-M507: los enlaces y los QR no gastan correos. -->
+        <adm-limite-plan pxDetalle clave="correosPorEvento" />
       }
     </px-encabezado-pagina>
 
@@ -338,8 +346,10 @@ interface Candidato {
                     <button type="button" (click)="start(a)">Editar</button>
                     @if (a.emailEstado === 'rebotado') {
                       <button type="button" (click)="start(a)">Corregir correo</button>
-                    } @else if (a.email && a.invitacion?.estado !== 'usada') {
-                      <button type="button" (click)="resend(a)">Reenviar invitación</button>
+                    } @else if (a.email && a.invitacion?.estado !== 'usada' && !sinCorreos()) {
+                      <button type="button" [disabled]="sinCupoCorreos()" (click)="resend(a)">
+                        Reenviar invitación
+                      </button>
                     }
                     @if (a.invitacion?.estado !== 'usada') {
                       <button type="button" (click)="view(a)">Ver enlace</button>
@@ -401,6 +411,13 @@ export class InvitadosPage implements OnInit {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'invitados.update');
   });
+  /** El plan no incluye invitaciones por correo: los botones no aparecen. */
+  protected readonly sinCorreos = computed(
+    () => this.actual.evento()?.limites?.correosPorEvento === 0,
+  );
+  protected readonly sinCupoCorreos = computed(() =>
+    isLimiteLleno(this.actual.evento(), 'correosPorEvento'),
+  );
   protected readonly puedeGrupos = computed(() => {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'grupos.update') && e.estado !== 'cerrado';
@@ -703,7 +720,7 @@ export class InvitadosPage implements OnInit {
     try {
       const { encoladas } = await this.api.sendInvitaciones(this.eventoId());
       this.avisos.ok(`Pusimos ${encoladas} invitaciones en la cola.`);
-      await this.load();
+      await Promise.all([this.load(), this.actual.refreshUso()]);
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     } finally {
@@ -727,7 +744,7 @@ export class InvitadosPage implements OnInit {
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
-    await this.load();
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   protected async view(a: AsistentePanel): Promise<void> {
