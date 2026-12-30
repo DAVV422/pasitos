@@ -14,6 +14,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
 import type { InvitacionesService } from '../invitaciones/invitaciones.service';
 import { findSlugLibre, toSlug } from './slug';
+import type { DatosAsignar, SuscripcionesService } from './suscripciones.service';
 
 export interface FiltrosOrganizaciones {
   readonly q?: string | undefined;
@@ -33,6 +34,7 @@ export class OrganizacionesPlataformaService {
     private readonly sistema: Db,
     private readonly correos: CorreosService,
     private readonly invitaciones: InvitacionesService,
+    private readonly suscripciones: SuscripcionesService,
     private readonly reloj: Reloj,
     private readonly publicUrl: string,
   ) {}
@@ -121,7 +123,13 @@ export class OrganizacionesPlataformaService {
 
   async create(
     actor: ActorBitacora & { tipo: 'usuario' },
-    datos: { nombre: string; slug?: string | undefined; duenoEmail: string; duenoNombre: string },
+    datos: {
+      nombre: string;
+      slug?: string | undefined;
+      duenoEmail: string;
+      duenoNombre: string;
+      suscripcion: DatosAsignar;
+    },
   ): Promise<{ id: string; slug: string }> {
     return this.sistema.transaction(async (tx) => {
       const slug = datos.slug
@@ -138,6 +146,13 @@ export class OrganizacionesPlataformaService {
         objeto: { tipo: 'organizacion', id, nombre: datos.nombre },
         despues: { nombre: datos.nombre, slug, dueno: datos.duenoNombre },
       });
+      // HU-M505: todo junto; no queda una organización nueva sin suscripción.
+      await this.suscripciones.createEnTx(
+        tx,
+        actor,
+        { id, nombre: datos.nombre, esDemo: false },
+        datos.suscripcion,
+      );
       return { id, slug };
     });
   }

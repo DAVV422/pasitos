@@ -41,6 +41,7 @@ import type { ContextoSesion, Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
 import type { ArchivosService } from '../archivos/archivos.service';
+import { CondicionesService } from '../planes/condiciones.service';
 import { toSlug } from '../plataforma/slug';
 
 /** Cerrar tiene su propio servicio (HU-401: `CierreService`). */
@@ -97,6 +98,7 @@ function isSlugRepetido(error: unknown): boolean {
  */
 export class EventosService {
   private readonly bitacora = new BitacoraService();
+  private readonly condiciones = new CondicionesService();
 
   constructor(
     private readonly db: Db,
@@ -256,6 +258,9 @@ export class EventosService {
         }
         throw error;
       }
+      if (movioElInicio) {
+        await this.condiciones.moveConsumo(tx, actual, inicio);
+      }
       const puntosAntes = await this.syncRetoVerificacion(tx, actual, datos);
       // T-M202: las pantallas abiertas toman el valor nuevo sin recargar.
       if (datos.pinCambioReto !== undefined && datos.pinCambioReto !== actual.pinCambioReto) {
@@ -378,6 +383,7 @@ export class EventosService {
             meta: { faltantes: chequeo.items.filter((i) => !i.ok) },
           });
         }
+        await this.condiciones.consumeEvento(tx, evento, ahora);
         cambios.publicadoAt = ahora;
         cambios.publicadoPor = contexto.usuarioId;
       }

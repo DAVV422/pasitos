@@ -27,7 +27,7 @@ import {
   tokens,
   usuarios,
 } from '@pasitos/db';
-import type { BaseDePrueba } from '@pasitos/db/pruebas';
+import { assignPlanDesarrollo, type BaseDePrueba } from '@pasitos/db/pruebas';
 import type { RolEvento } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
 import { createTokenAleatorio } from '../modules/auth/auth.repository';
@@ -73,6 +73,7 @@ export async function createEventoDePrueba(
     await base.sistema.db
       .insert(organizaciones)
       .values({ id: organizacionId, nombre: 'Org de prueba', slug: `org-${organizacionId}` });
+    await assignPlanDesarrollo(base.sistema.db, organizacionId);
   }
   const eventoId = uuidv7();
   const inicio = new Date('2026-12-01T13:00:00Z');

@@ -3,16 +3,24 @@
  * Pasitos; cada acción queda en la bitácora con el mismo servicio que usará la consola.
  *
  *   pnpm plataforma crear-admin --email <correo> --nombre "…"   (solo el primero: superadmin)
+ *   pnpm plataforma asignar-piloto --hasta <AAAA-MM-DD> [--simular]   (T-M502)
  *   pnpm plataforma intervalo --evento <slug> --minutos <2|5|10|15|30|plataforma> --motivo "…"
  *
  * `crear-admin` pide la contraseña sin mostrarla (dos veces). Sin terminal interactiva, la lee de
  * PASITOS_ADMIN_PASSWORD. Nunca se pasa como argumento: quedaría en el historial de la consola.
+ * `asignar-piloto` se corre apenas se aplica la migración de los planes, antes de asignar otro plan.
  * `--minutos plataforma` vuelve al valor de ANCLAJE_INTERVALO_MIN.
  */
 import { parseArgs } from 'node:util';
 import { eq } from 'drizzle-orm';
-import { AppError, INTERVALOS_ANCLAJE_MIN, type IntervaloAnclajeMin } from '@pasitos/dominio';
+import {
+  AppError,
+  getUltimoDia,
+  INTERVALOS_ANCLAJE_MIN,
+  type IntervaloAnclajeMin,
+} from '@pasitos/dominio';
 import { createConexion, eventos, type Db } from '@pasitos/db';
+import * as z from 'zod';
 import { loadCliConfig } from '../config/cli.config';
 import {
   checkPasswordLargo,
@@ -24,10 +32,12 @@ import {
   EventosPlataformaService,
   type ActorPlataforma,
 } from '../modules/plataforma/eventos-plataforma.service';
+import { PilotoService } from '../modules/plataforma/piloto.service';
 import { UsuariosPlataformaService } from '../modules/plataforma/usuarios-plataforma.service';
 
 const USO = [
   'Uso:',
+  '  pnpm plataforma asignar-piloto --hasta <AAAA-MM-DD> [--simular]',
   '  pnpm plataforma crear-admin --email <correo> --nombre "…"',
   `  pnpm plataforma intervalo --evento <slug> --minutos <${INTERVALOS_ANCLAJE_MIN.join('|')}|plataforma> --motivo "…"`,
 ].join('\n');
@@ -39,7 +49,9 @@ const COMANDO: ActorPlataforma = {
   rol: null,
 };
 
-type Valores = Partial<Record<'evento' | 'minutos' | 'motivo' | 'email' | 'nombre', string>>;
+type Valores = Partial<
+  Record<'evento' | 'minutos' | 'motivo' | 'email' | 'nombre' | 'hasta', string>
+> & { simular?: boolean };
 
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
@@ -50,15 +62,21 @@ async function main(): Promise<void> {
       motivo: { type: 'string' },
       email: { type: 'string' },
       nombre: { type: 'string' },
+      hasta: { type: 'string' },
+      simular: { type: 'boolean' },
     },
   });
   const comando = positionals[0];
-  if (comando !== 'intervalo' && comando !== 'crear-admin') {
+  if (comando !== 'intervalo' && comando !== 'crear-admin' && comando !== 'asignar-piloto') {
     throw new Error(USO);
   }
   // Valida los argumentos antes de pedir la contraseña o abrir la conexión.
   const accion =
-    comando === 'intervalo' ? await prepareIntervalo(values) : await prepareCrearAdmin(values);
+    comando === 'intervalo'
+      ? await prepareIntervalo(values)
+      : comando === 'asignar-piloto'
+        ? prepareAsignarPiloto(values)
+        : await prepareCrearAdmin(values);
 
   const conexion = createConexion(loadCliConfig().DATABASE_URL_SISTEMA, { max: 2 });
   try {
@@ -93,6 +111,34 @@ async function prepareIntervalo(values: Valores): Promise<(db: Db) => Promise<vo
     process.stdout.write(
       `Intervalo de anclaje: ${minutos === null ? 'el de la plataforma' : `${minutos} min`}. Vale desde el próximo ciclo del sellador.\n`,
     );
+  };
+}
+
+function prepareAsignarPiloto(values: Valores): (db: Db) => Promise<void> {
+  const { hasta } = values;
+  if (!hasta || !z.iso.date().safeParse(hasta).success) {
+    throw new Error(USO);
+  }
+  return async (db) => {
+    const r = await new PilotoService(db).assign(hasta, values.simular ?? false);
+    const lineas = [
+      values.simular ? 'SIMULACIÓN: no se guarda nada.' : null,
+      `Organizaciones con el plan Piloto nuevo: ${String(r.organizaciones.length)}`,
+      ...r.organizaciones.map((o) => `  - ${o}`),
+      `Eventos que guardan sus condiciones: ${String(r.eventosConCondiciones)}`,
+      `Eventos abiertos: ${String(r.abiertos.length)}`,
+      ...r.abiertos.map(
+        (e) => `  - ${e.nombre} (${e.organizacion}), termina el ${getUltimoDia(e.finAt)}`,
+      ),
+      `Borradores, que necesitarán un plan para publicarse: ${String(r.borradores.length)}`,
+      ...r.borradores.map((e) => `  - ${e.nombre} (${e.organizacion})`),
+      ...(r.problemas.length > 0
+        ? ['NO SE APLICÓ NADA. Hay que resolver:', ...r.problemas.map((p) => `  - ${p}`)]
+        : []),
+      `Organizaciones sin suscripción: ${String(r.sinSuscripcion)}`,
+    ];
+    process.stdout.write(`${lineas.filter((l) => l !== null).join('\n')}\n`);
+    if (r.problemas.length > 0) process.exitCode = 1;
   };
 }
 

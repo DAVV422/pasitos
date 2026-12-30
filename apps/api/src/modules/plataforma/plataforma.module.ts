@@ -34,6 +34,10 @@ import { ContactosPlataformaController } from './contactos-plataforma.controller
 import { ContactosPlataformaService } from './contactos-plataforma.service';
 import { FotosPlataformaController } from './fotos-plataforma.controller';
 import { PlataformaController } from './plataforma.controller';
+import { PlanesController, SuscripcionesController } from './planes.controller';
+import { PlanesService } from './planes.service';
+import { SuscripcionesRepository } from './suscripciones.repository';
+import { SuscripcionesService } from './suscripciones.service';
 import { InvitadosModule } from '../invitados/invitados.module';
 
 /**
@@ -50,6 +54,8 @@ import { InvitadosModule } from '../invitados/invitados.module';
     InvitacionesController,
     FotosPlataformaController,
     ContactosPlataformaController,
+    PlanesController,
+    SuscripcionesController,
   ],
   providers: [
     {
@@ -69,12 +75,31 @@ import { InvitadosModule } from '../invitados/invitados.module';
       },
     },
     {
+      provide: PlanesService,
+      inject: [DbSistemaService, RELOJ],
+      useFactory: (sistema: DbSistemaService, reloj: Reloj) => new PlanesService(sistema.db, reloj),
+    },
+    {
+      provide: SuscripcionesService,
+      inject: [DbSistemaService, RELOJ],
+      useFactory: (sistema: DbSistemaService, reloj: Reloj) =>
+        new SuscripcionesService(sistema.db, new SuscripcionesRepository(sistema.db), reloj),
+    },
+    {
       provide: OrganizacionesPlataformaService,
-      inject: [DbSistemaService, CorreosService, InvitacionesService, RELOJ, APP_CONFIG],
+      inject: [
+        DbSistemaService,
+        CorreosService,
+        InvitacionesService,
+        SuscripcionesService,
+        RELOJ,
+        APP_CONFIG,
+      ],
       useFactory: (
         sistema: DbSistemaService,
         correos: CorreosService,
         invitaciones: InvitacionesService,
+        suscripciones: SuscripcionesService,
         reloj: Reloj,
         config: AppConfig,
       ) =>
@@ -82,6 +107,7 @@ import { InvitadosModule } from '../invitados/invitados.module';
           sistema.db,
           correos,
           invitaciones,
+          suscripciones,
           reloj,
           config.PUBLIC_URL,
         ),
