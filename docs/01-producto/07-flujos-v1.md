@@ -306,7 +306,7 @@ El organizador elige uno por evento:
 
 #### Flujo A · Invitación
 1. El organizador carga la lista. El sistema marca los correos inválidos y los duplicados antes de guardar.
-2. Pulsa **Enviar invitaciones**. Se envían por tandas y cada persona muestra su estado: *Enviada* o *Rebotó*.
+2. Pulsa **Enviar invitaciones** y elige a quiénes (todos, los primeros que entran en su plan, o uno por uno). Se envían por tandas y cada persona muestra su estado: *Enviada* o *Rebotó*.
 3. La persona abre su enlace personal. **La primera vez entra directo**: abrir el enlace desde su correo prueba que el correo es suyo.
 4. Define su contraseña (si no tenía cuenta), acepta los términos y el uso de sus datos, y queda **Registrada**.
 5. Desde ese momento, el enlace ya no da acceso directo: en otro dispositivo se entra con correo y contraseña.

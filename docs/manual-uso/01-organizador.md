@@ -380,8 +380,9 @@ Menú **Preparar → Invitados**.
 - **Agregar invitado:** nombre, y opcionalmente correo, celular y código externo (el de tu sistema de entradas).
 - **Importar CSV:** el sistema te muestra una vista previa con los válidos, los inválidos y los duplicados antes de guardar.
 - **Enviar invitaciones:** cada persona recibe su **enlace personal** por correo. Al abrirlo en el celular, el celular queda vinculado y llega a la puerta solo a mostrar su entrada.
+  - Eliges a quiénes: márcalos uno por uno, búscalos, o usa **Seleccionar todos**, **Seleccionar los primeros…** (los que todavía entran en tu plan) y **Deseleccionar todos**. Arriba de la lista ves cuántos llevas, por ejemplo *"150 de 200 seleccionados"*.
   - ⚠️ Hay un tope de **80 correos por día**. El panel te dice cuántos días tardará el envío: **envíalas con anticipación**.
-  - Tu plan dice cuántos correos entran por evento, y **los reenvíos también cuentan**. Si una tanda no entra completa, no se envía ninguna y te dice cuántas caben. Si tu plan no incluye correos, los botones de enviar no aparecen: usa los enlaces o las tarjetas, que no tienen límite.
+  - Tu plan dice cuántos correos entran por evento, y **los reenvíos también cuentan**. Si eliges más de los que quedan, el botón de enviar se deshabilita y te dice cuántos quitar. Si tu plan no incluye correos, los botones de enviar no aparecen: usa los enlaces o las tarjetas, que no tienen límite.
 - **Descargar enlaces** o **Imprimir tarjetas**, para repartirlos por WhatsApp o en papel.
 - **Ver enlace** de una persona: queda en la bitácora, porque el enlace es personal.
 - Filtros por estado, grupo y **origen** (lista, importados, puerta, autorregistro).

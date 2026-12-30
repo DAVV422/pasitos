@@ -39,6 +39,7 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { canDo, formatCelular } from '@pasitos/dominio';
 import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
+import { EnviarInvitacionesComponent } from './enviar-invitaciones.component';
 import { EventoActualService } from './evento.layout';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import {
@@ -69,6 +70,7 @@ interface Candidato {
     BotonDirective,
     CampoComponent,
     ChipComponent,
+    EnviarInvitacionesComponent,
     EstadoComponent,
     ImportacionComponent,
     DialogoComponent,
@@ -95,8 +97,8 @@ interface Candidato {
           @if (!sinCorreos()) {
             <button
               type="button"
-              [disabled]="enviando() || sinCupoCorreos() || (estimacion()?.pendientes ?? 0) === 0"
-              (click)="send()"
+              [disabled]="sinCupoCorreos() || (estimacion()?.pendientes ?? 0) === 0"
+              (click)="seleccionando.set(true)"
             >
               Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
             </button>
@@ -122,6 +124,16 @@ interface Candidato {
 
     @if (importando()) {
       <adm-importacion [eventoId]="eventoId()" (importados)="onImportados($event)" />
+    }
+
+    @if (puedeEditar()) {
+      <adm-enviar-invitaciones
+        [eventoId]="eventoId()"
+        [abierto]="seleccionando()"
+        [caben]="correosQueCaben()"
+        (cerrado)="seleccionando.set(false)"
+        (enviadas)="onEnviadas()"
+      />
     }
 
     <pnl-dialogo
@@ -418,6 +430,12 @@ export class InvitadosPage implements OnInit {
   protected readonly sinCupoCorreos = computed(() =>
     isLimiteLleno(this.actual.evento(), 'correosPorEvento'),
   );
+  /** Los correos de invitación que quedan en el plan; `null`, sin límite. */
+  protected readonly correosQueCaben = computed(() => {
+    const evento = this.actual.evento();
+    const maximo = evento?.limites?.correosPorEvento ?? null;
+    return maximo === null ? null : Math.max(0, maximo - (evento?.uso?.correosPorEvento ?? 0));
+  });
   protected readonly puedeGrupos = computed(() => {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'grupos.update') && e.estado !== 'cerrado';
@@ -451,7 +469,8 @@ export class InvitadosPage implements OnInit {
 
   protected readonly importando = signal(false);
   protected readonly exportando = signal(false);
-  protected readonly enviando = signal(false);
+  /** El diálogo para elegir a quiénes mandarles su invitación. */
+  protected readonly seleccionando = signal(false);
   protected readonly estimacion = signal<EstimacionEnvio | null>(null);
   protected readonly enlaceVisto = signal<EnlaceInvitacion | null>(null);
   protected readonly tituloEnlace = computed(() => {
@@ -697,35 +716,10 @@ export class InvitadosPage implements OnInit {
     return 'atenuado';
   }
 
-  protected async send(): Promise<void> {
-    const e = this.estimacion();
-    if (!e || e.pendientes === 0) return;
-    const ultima = new Date(e.saleUltimaEl).toLocaleDateString('es-BO', {
-      timeZone: 'America/La_Paz',
-    });
-    const aviso =
-      e.diasEstimados > 1
-        ? `Se van a enviar ${e.pendientes} invitaciones. Por el límite diario de correos, salen en ${e.diasEstimados} días: la última el ${ultima}. Para que lleguen antes, descarga los enlaces y mándalos por WhatsApp.`
-        : `Se van a enviar ${e.pendientes} invitaciones hoy.`;
-    if (
-      !(await this.confirmacion.confirm({
-        titulo: '¿Enviar las invitaciones?',
-        texto: aviso,
-        aceptar: 'Enviar',
-      }))
-    )
-      return;
-    this.enviando.set(true);
+  protected async onEnviadas(): Promise<void> {
+    this.seleccionando.set(false);
     this.mensaje.set(null);
-    try {
-      const { encoladas } = await this.api.sendInvitaciones(this.eventoId());
-      this.avisos.ok(`Pusimos ${encoladas} invitaciones en la cola.`);
-      await Promise.all([this.load(), this.actual.refreshUso()]);
-    } catch (error) {
-      this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
-    } finally {
-      this.enviando.set(false);
-    }
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   protected async resend(a: AsistentePanel): Promise<void> {

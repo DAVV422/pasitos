@@ -78,7 +78,8 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await page.getByLabel('Nombre de la organización').fill('Comunidad e2e');
   await page.getByLabel('Nombre de la dueña o el dueño').fill('Duena Org e2e');
   await page.getByLabel('Su correo').fill(duenaEmail);
-  // HU-M505: sin un plan no se crea.
+  // HU-M505: sin un plan no se crea. Mientras los planes cargan, el botón no hace nada.
+  await expect(page.getByLabel('Plan', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Crear e invitar' }).click();
   await expect(page.getByText('Elige un plan.')).toBeVisible();
   await page.getByLabel('Plan', { exact: true }).selectOption({ label: 'Programa · versión 1' });
@@ -233,8 +234,17 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   // HU-211: envía su invitación; queda en la cola con la fecha en que sale.
   await page.getByRole('button', { name: 'Más' }).click();
   await page.getByRole('button', { name: 'Enviar invitaciones (1 pendientes)' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Enviar', exact: true }).click();
-  await expect(page.getByText('Pusimos 1 invitaciones en la cola.')).toBeVisible();
+  const envio = page.getByRole('dialog', { name: 'Enviar invitaciones' });
+  await expect(envio.getByTestId('contador-invitaciones')).toContainText('0 de 1 seleccionados');
+  await expect(envio.getByRole('button', { name: 'Enviar', exact: true })).toBeDisabled();
+  await envio.getByRole('button', { name: 'Seleccionar todos', exact: true }).click();
+  await expect(envio.getByRole('checkbox', { name: /Valeria Quispe/ })).toBeChecked();
+  await envio.getByRole('button', { name: 'Deseleccionar todos' }).click();
+  await envio.getByRole('checkbox', { name: /Valeria Quispe/ }).check();
+  await expect(envio.getByTestId('contador-invitaciones')).toContainText('1 de 1 seleccionados');
+  await expect(envio.getByText(/^Salen hoy|salen en \d+ días/)).toBeVisible();
+  await envio.getByRole('button', { name: 'Enviar (1)' }).click();
+  await expect(page.getByText('Pusimos 1 invitación en la cola.')).toBeVisible();
   await expect(page.getByText(/En cola \(sale el/)).toBeVisible();
 
   // HU-306: Valeria abre su enlace en el celular, toca Entrar y queda vinculada. El enlace sale de

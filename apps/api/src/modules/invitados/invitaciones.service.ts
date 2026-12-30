@@ -11,8 +11,8 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError } from '@pasitos/dominio';
-import { buildCsv } from '@pasitos/dominio/esquemas';
+import { AppError, isContactoOculto } from '@pasitos/dominio';
+import { buildCsv, maskEmail } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import { createTokenAleatorio, hashToken } from '../auth/auth.repository';
@@ -106,12 +106,28 @@ export class InvitacionesAsistentesService {
     this.condiciones = new CondicionesService(reloj);
   }
 
-  /** Lo que muestra el panel antes de enviar. */
-  async estimate(contexto: ContextoEvento) {
+  /** Los pendientes, en el orden de sus códigos: el panel elige de aquí a quiénes enviar. */
+  async listParaEnviar(contexto: ContextoEvento) {
+    const pendientes = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
+      this.listPendientes(tx, contexto, undefined),
+    );
+    return pendientes.map((a) => ({
+      id: a.id,
+      codigo: a.codigoAsistente,
+      nombre: a.nombre,
+      email: isContactoOculto(contexto.rol) ? maskEmail(a.email) : a.email,
+    }));
+  }
+
+  /** Lo que muestra el panel antes de enviar: los días para `cantidad`, o para todos. */
+  async estimate(contexto: ContextoEvento, cantidad?: number) {
     const pendientes = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       this.listPendientes(tx, contexto, undefined).then((p) => p.length),
     );
-    const { dias, ultimoDia } = await this.correos.estimateEntrega(Math.max(pendientes, 1), 4);
+    const { dias, ultimoDia } = await this.correos.estimateEntrega(
+      Math.max(cantidad ?? pendientes, 1),
+      4,
+    );
     return { pendientes, diasEstimados: dias, saleUltimaEl: ultimoDia.toISOString() };
   }
 

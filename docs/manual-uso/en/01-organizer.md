@@ -384,8 +384,9 @@ There are three ways for people to join the event. You can combine them.
 - **Agregar invitado** (add attendee): name and, optionally, email, phone and external code (from your ticketing system).
 - **Importar CSV** (import CSV): you see a preview with valid, invalid and duplicate rows before saving.
 - **Enviar invitaciones** (send invitations): each person receives their **personal link** by email. Opening it links their phone, so at the door they only need to show their pass.
+  - You choose who gets one: tick people one by one, search for them, or use **Seleccionar todos** (select all), **Seleccionar los primeros…** (select the first ones: as many as your plan still allows) and **Deseleccionar todos** (clear all). A counter shows how many you have picked, for example *"150 de 200 seleccionados"* (150 of 200 selected).
   - ⚠️ The limit is **80 emails a day**. The panel tells you how many days it will take, so **send them early**.
-  - Your plan sets how many emails each event includes, and **resending counts too**. If a batch doesn't fit, none are sent and you are told how many do fit. If your plan includes no emails, the send buttons don't appear: use the links or the cards, which have no limit.
+  - Your plan sets how many emails each event includes, and **resending counts too**. If you pick more than you have left, the send button is disabled and you are told how many to remove. If your plan includes no emails, the send buttons don't appear: use the links or the cards, which have no limit.
 - **Descargar enlaces** (download links) or **Imprimir tarjetas** (print cards), to share them on WhatsApp or on paper.
 - **Ver enlace** (see link) for one person is recorded in the activity log, because the link is personal.
 - Filters by status, group and **origin** (list, imported, door, self sign-up).

@@ -20,6 +20,7 @@ import {
   esquemaEditarAsistente,
   esquemaEnlaces,
   esquemaEnviarInvitaciones,
+  esquemaEstimarEnvio,
   esquemaExportar,
 } from '@pasitos/dominio/esquemas';
 import {
@@ -151,8 +152,15 @@ export class InvitadosController {
 
   @Get('eventos/:eventoId/invitaciones/envios/estimacion')
   @Permiso('invitados.read')
-  estimate(@Contexto() contexto: ContextoEvento) {
-    return this.invitaciones.estimate(contexto);
+  estimate(@Contexto() contexto: ContextoEvento, @Query() query: unknown) {
+    return this.invitaciones.estimate(contexto, esquemaEstimarEnvio.parse(query).cantidad);
+  }
+
+  /** Para elegir a quiénes enviar. */
+  @Get('eventos/:eventoId/invitaciones/pendientes')
+  @Permiso('invitados.read')
+  async listPendientes(@Contexto() contexto: ContextoEvento) {
+    return { items: await this.invitaciones.listParaEnviar(contexto) };
   }
 
   @Post('eventos/:eventoId/invitaciones/envios')

@@ -222,6 +222,14 @@ export interface EnlaceInvitacion {
   readonly enlace: string;
 }
 
+/** Quien tiene correo y todavía no recibió su invitación. */
+export interface InvitacionPendiente {
+  readonly id: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly email: string;
+}
+
 export interface EstimacionEnvio {
   readonly pendientes: number;
   readonly diasEstimados: number;
@@ -718,15 +726,32 @@ export class EventosApi {
     );
   }
 
-  estimateEnvio(eventoId: string): Promise<EstimacionEnvio> {
+  /** Sin `cantidad`, los días que tardarían todos los pendientes. */
+  estimateEnvio(eventoId: string, cantidad?: number): Promise<EstimacionEnvio> {
     return firstValueFrom(
-      this.http.get<EstimacionEnvio>(`${BASE}/eventos/${eventoId}/invitaciones/envios/estimacion`),
+      this.http.get<EstimacionEnvio>(`${BASE}/eventos/${eventoId}/invitaciones/envios/estimacion`, {
+        params: cantidad === undefined ? {} : { cantidad },
+      }),
     );
   }
 
-  sendInvitaciones(eventoId: string): Promise<{ encoladas: number }> {
+  async listInvitacionesPendientes(eventoId: string): Promise<readonly InvitacionPendiente[]> {
+    const { items } = await firstValueFrom(
+      this.http.get<{ items: readonly InvitacionPendiente[] }>(
+        `${BASE}/eventos/${eventoId}/invitaciones/pendientes`,
+      ),
+    );
+    return items;
+  }
+
+  sendInvitaciones(
+    eventoId: string,
+    asistenteIds: readonly string[],
+  ): Promise<{ encoladas: number }> {
     return firstValueFrom(
-      this.http.post<{ encoladas: number }>(`${BASE}/eventos/${eventoId}/invitaciones/envios`, {}),
+      this.http.post<{ encoladas: number }>(`${BASE}/eventos/${eventoId}/invitaciones/envios`, {
+        asistenteIds,
+      }),
     );
   }
 
