@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { esquemaEmail, esquemaPasswordNueva } from '../auth/esquemas';
+import { ROLES_EVENTO } from '../permisos/matriz';
 
 /** Entradas de la consola de plataforma (HU-202) y de aceptar una invitación (HU-203 §3). */
 export const esquemaNombrePersona = z.string().trim().min(2).max(80);
@@ -63,6 +64,54 @@ export const esquemaRestablecerSegundoFactor = z.object({
   motivo: z.string().trim().min(5).max(300),
   /** Cómo se comprobó la identidad (*"Videollamada con su CI, 21/11 15:00"*). */
   verificacion: z.string().trim().min(10).max(300),
+});
+
+export const ROLES_PLATAFORMA = ['superadmin', 'admin', 'soporte'] as const;
+
+/** Estado que ve la consola: *pendiente* es quien fue invitado y todavía no creó su contraseña. */
+export const ESTADOS_CUENTA = ['activa', 'pendiente', 'bloqueada'] as const;
+export type EstadoCuenta = (typeof ESTADOS_CUENTA)[number];
+
+export const NOMBRES_ESTADO_CUENTA: Readonly<Record<EstadoCuenta, string>> = {
+  activa: 'Activa',
+  pendiente: 'Invitación pendiente',
+  bloqueada: 'Bloqueada',
+};
+
+/** Los roles por los que se filtra la lista de usuarios: los de plataforma y los de un evento. */
+export const ROLES_FILTRO_CUENTA = [...ROLES_PLATAFORMA, ...ROLES_EVENTO] as const;
+export type RolFiltroCuenta = (typeof ROLES_FILTRO_CUENTA)[number];
+
+/** Lista de usuarios de la consola (HU-M501 §3). */
+export const esquemaBuscarCuentas = z.object({
+  q: z.string().trim().min(2).max(120).optional(),
+  rol: z.enum(ROLES_FILTRO_CUENTA).optional(),
+  organizacionId: z.uuid().optional(),
+  estado: z.enum(ESTADOS_CUENTA).optional(),
+  cursor: z.uuid().optional(),
+  limit: z.number().int().min(1).max(100).default(50),
+});
+
+/** Bloquear o desbloquear una cuenta (HU-M503). */
+export const esquemaEstadoCuenta = z.object({
+  estado: z.enum(['activo', 'bloqueado']),
+  motivo: z.string().trim().min(5).max(300),
+});
+
+/** Lo que dura el acceso de lectura de Pasitos al evento de un cliente (HU-M516 §2). */
+export const HORAS_ACCESO_PASITOS = 8;
+
+/** Abrir el evento de un cliente (HU-M516): el organizador lee el motivo en su bitácora. */
+export const esquemaAccesoPasitos = z.object({
+  motivo: z.string().trim().min(5).max(300).optional(),
+});
+
+/** Pausar o cerrar el evento de un cliente (HU-M517): el dueño lee el motivo. */
+export const esquemaPausarDesdePasitos = z.object({
+  motivo: z.string().trim().min(10).max(300),
+});
+export const esquemaCerrarDesdePasitos = esquemaPausarDesdePasitos.extend({
+  confirmacion: z.string().max(20),
 });
 
 export const esquemaIntervaloAnclaje = z.object({

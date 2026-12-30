@@ -1,8 +1,10 @@
 import {
   ACCIONES_EVENTO,
   ACCIONES_ESCRITURA,
+  ACCIONES_PASITOS,
   canDo,
   canManageRol,
+  isContactoOculto,
   PERMISOS,
   ROLES_EVENTO,
   type AccionEvento,
@@ -74,6 +76,16 @@ describe('Matriz de permisos (HU-204)', () => {
       (accion) => ACCIONES_ESCRITURA.has(accion) && canDo('financiador', accion),
     );
     expect(escribe).toEqual([]);
+  });
+
+  it('Pasitos solo lee, sin bajar datos personales ni ver los contactos (HU-M516)', () => {
+    const puede = ACCIONES_EVENTO.filter((accion) => canDo('pasitos', accion));
+    expect(puede.sort()).toEqual([...ACCIONES_PASITOS].sort());
+    // Toda acción de Pasitos es una lectura: por nombre y porque no está entre las de escritura.
+    expect(puede.every((a) => a.endsWith('.read') && !ACCIONES_ESCRITURA.has(a))).toBe(true);
+    expect(isContactoOculto('pasitos')).toBe(true);
+    expect(isContactoOculto('dueno')).toBe(false);
+    expect(canManageRol('pasitos', 'registrador')).toBe(false);
   });
 
   it('las acciones de escritura existen en la matriz', () => {

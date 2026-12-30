@@ -12,6 +12,20 @@ export const EJEMPLOS_CORREO: { readonly [T in TipoCorreo]: DatosCorreo<T> } = {
   password_cambiada: { nombre: 'Ana', fecha: '21/11/2026', hora: '15:00' },
   cuenta_bloqueada: { nombre: 'Ana', enlace: 'http://localhost:4200/admin/recuperar' },
   segundo_factor_restablecido: { nombre: 'Ana', enlace: 'http://localhost:4200/admin/entrar' },
+  cuenta_bloqueada_por_pasitos: { nombre: 'Ana' },
+  cuenta_desbloqueada: { nombre: 'Ana', enlace: 'http://localhost:4200/admin/entrar' },
+  evento_pausado_por_pasitos: {
+    nombre: 'Ana',
+    evento: 'Feria de prueba',
+    motivo: 'Una pantalla muestra un QR que no corresponde.',
+    enlace: 'http://localhost:4200/admin/eventos/1',
+  },
+  evento_cerrado_por_pasitos: {
+    nombre: 'Ana',
+    evento: 'Feria de prueba',
+    motivo: 'El evento no cumple los términos de uso.',
+    enlace: 'http://localhost:4200/admin/eventos/1',
+  },
   invitacion_organizacion: {
     nombre: 'Ana',
     quienInvita: 'Luis',

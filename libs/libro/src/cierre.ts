@@ -28,11 +28,11 @@ import { RutasService } from './rutas.service';
 const DIAS_DESPUES_DEL_CIERRE = 30;
 const LOTE_VENCIMIENTOS = 500;
 
-export type OrigenCierre = 'dueno' | 'programado' | 'automatico';
+export type OrigenCierre = 'dueno' | 'pasitos' | 'programado' | 'automatico';
 
 export interface OpcionesCierre {
   readonly eventoId: string;
-  /** Quién cerró: el dueño, o `null` si lo cerró Pasitos (programado o automático). */
+  /** Quién cerró: el dueño o alguien de Pasitos (HU-M517), o `null` (programado o automático). */
   readonly cerradoPor: string | null;
   readonly origen: OrigenCierre;
   readonly ahora: Date;

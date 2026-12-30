@@ -65,6 +65,13 @@ export const usuarios = pgTable(
       .on(t.rolPlataforma)
       .where(sql`${t.rolPlataforma} = 'superadmin'`),
     check('usuarios_estado', sql`${t.estado} in ('activo', 'bloqueado')`),
+    // HU-M501: buscar por parte del nombre o del correo, y ordenar por nombre.
+    index('usuarios_nombre_trgm').using('gin', sql`pasitos_normalizar(${t.nombre}) gin_trgm_ops`),
+    index('usuarios_email_trgm').using(
+      'gin',
+      sql`pasitos_normalizar(${t.email}::text) gin_trgm_ops`,
+    ),
+    index('usuarios_orden_nombre').on(sql`pasitos_normalizar(${t.nombre})`, t.id),
   ],
 );
 
@@ -209,4 +216,23 @@ export const aceptacionesTerminos = pgTable(
     check('aceptaciones_terminos_quien', sql`num_nonnulls(${t.usuarioId}, ${t.asistenteId}) = 1`),
     index('aceptaciones_terminos_usuario').on(t.usuarioId),
   ],
+);
+
+/**
+ * HU-M516: alguien de Pasitos abrió el evento de un cliente en modo lectura, con su motivo y hasta
+ * cuándo vale. Global, sin RLS: solo la usa `pasitos_sistema` (la consola y el guard).
+ */
+export const accesosPasitos = pgTable(
+  'accesos_pasitos',
+  {
+    id: uuid('id').primaryKey(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id),
+    eventoId: uuid('evento_id').notNull(),
+    motivo: text('motivo').notNull(),
+    venceAt: timestamp('vence_at', { withTimezone: true }).notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [index('accesos_pasitos_vigente').on(t.usuarioId, t.eventoId, t.venceAt.desc())],
 );

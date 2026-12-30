@@ -519,6 +519,20 @@
       "when": 1798300000000,
       "tag": "0073_ficha_y_reportes_sellados",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0074_lista_de_usuarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0075_accesos_de_pasitos",
+      "breakpoints": true
     }
   ]
 }

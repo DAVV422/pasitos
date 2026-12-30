@@ -149,6 +149,11 @@ export const ACCIONES_BITACORA = {
   'plataforma.usuario.accept': 'Aceptó el acceso a la consola',
   'plataforma.evento_prueba.create': 'Creó un evento de prueba',
   'usuario.segundo_factor.reset': 'Restableció el segundo factor de una persona',
+  // HU-M503.
+  'usuario.block': 'Bloqueó una cuenta',
+  'usuario.unblock': 'Desbloqueó una cuenta',
+  // HU-M516.
+  'evento.acceso_pasitos': 'Abrió el evento en modo lectura',
 } as const satisfies Record<string, string>;
 
 export type AccionBitacora = keyof typeof ACCIONES_BITACORA;

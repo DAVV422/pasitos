@@ -610,6 +610,10 @@ export const bitacora = pgTable(
   (t) => [
     check('bitacora_actor_tipo', sql`${t.actorTipo} in ('usuario', 'pantalla', 'mesa', 'sistema')`),
     index('bitacora_evento').on(t.eventoId, t.createdAt),
+    // HU-M502: lo que Pasitos hizo con una cuenta.
+    index('bitacora_usuario')
+      .on(t.objetoId, t.id.desc())
+      .where(sql`${t.objetoTipo} = 'usuario'`),
   ],
 );
 

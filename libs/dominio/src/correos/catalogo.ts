@@ -97,6 +97,54 @@ export const CORREOS = {
     boton: { texto: 'Entrar a Pasitos', enlace: '{enlace}' },
     pie: 'Te llega este correo para cuidar tu cuenta de Pasitos.',
   },
+  // HU-M503: la bloqueó Pasitos (`cuenta_bloqueada` es la espera por intentos).
+  cuenta_bloqueada_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Tu cuenta de Pasitos está bloqueada',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Bloqueamos tu cuenta y cerramos tus sesiones. Por ahora no puedes entrar.',
+      'Si crees que es un error o quieres saber más, escríbenos a {correoSoporte}.',
+    ],
+    pie: 'Te llega este correo porque cambió el estado de tu cuenta de Pasitos.',
+  },
+  cuenta_desbloqueada: {
+    prioridad: 1,
+    asunto: 'Ya puedes volver a entrar a Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Desbloqueamos tu cuenta. Entra con tu correo y tu contraseña de siempre.',
+      'Conservas tus organizaciones, tus eventos y tus roles.',
+    ],
+    boton: { texto: 'Entrar a Pasitos', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque cambió el estado de tu cuenta de Pasitos.',
+  },
+
+  // HU-M517: Pasitos frenó el evento de un cliente. El motivo es el que escribió la persona.
+  evento_pausado_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Pausamos tu evento {evento}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Pausamos {evento}: por ahora no se ganan ni se canjean puntos. La puerta sigue funcionando.',
+      'El motivo: {motivo}',
+      'Cuando esté resuelto, puedes reanudarlo desde el panel. Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de este evento en Pasitos.',
+  },
+  evento_cerrado_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Cerramos tu evento {evento}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Cerramos {evento}: vencieron los puntos sin usar y el evento ya no se puede volver a abrir.',
+      'El motivo: {motivo}',
+      'Su reporte queda disponible en el panel. Si crees que es un error, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de este evento en Pasitos.',
+  },
 
   // ── Equipo (HU-202, HU-203) ────────────────────────────────────────────────
   invitacion_organizacion: {
