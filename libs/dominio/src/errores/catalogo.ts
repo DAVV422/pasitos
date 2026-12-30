@@ -633,6 +633,27 @@ export const CATALOGO_ERRORES = {
     title: 'Demasiadas organizaciones',
     mensaje: 'Baja los PDF de a uno.',
   },
+  // Planes y suscripciones (HU-M504 y HU-M505)
+  PLAN_NO_DISPONIBLE: {
+    status: 409,
+    title: 'Plan no disponible',
+    mensaje: 'Ese plan o esa duración ya no se ofrece. Actualiza la página y elige otra vez.',
+  },
+  PLAN_SIN_CAMBIOS: {
+    status: 409,
+    title: 'Sin cambios para publicar',
+    mensaje: 'No hay cambios por publicar en este plan.',
+  },
+  SUSCRIPCION_SUPERPUESTA: {
+    status: 409,
+    title: 'Suscripciones superpuestas',
+    mensaje: 'Esas fechas se pisan con otra suscripción de la organización.',
+  },
+  SUSCRIPCION_ESTADO_NO_PERMITIDO: {
+    status: 409,
+    title: 'Acción no permitida',
+    mensaje: 'Esa acción no se puede hacer con la suscripción en su estado actual.',
+  },
 } as const satisfies Record<string, DefinicionError>;
 
 export interface DefinicionError {

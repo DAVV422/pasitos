@@ -58,3 +58,5 @@ export * from './premios/horario';
 export * from './premios/requisito';
 export * from './sorteos/listas';
 export * from './eventos/mapa';
+export * from './planes/condiciones';
+export * from './planes/suscripciones';

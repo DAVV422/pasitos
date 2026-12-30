@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { esquemaEmail, esquemaPasswordNueva } from '../auth/esquemas';
 import { ROLES_EVENTO } from '../permisos/matriz';
+import { esquemaAsignarSuscripcion } from '../planes/esquemas';
 
 /** Entradas de la consola de plataforma (HU-202) y de aceptar una invitación (HU-203 §3). */
 export const esquemaNombrePersona = z.string().trim().min(2).max(80);
@@ -18,6 +19,8 @@ export const esquemaCrearOrganizacion = z.object({
   slug: esquemaSlug.optional(),
   duenoEmail: esquemaEmail,
   duenoNombre: esquemaNombrePersona,
+  /** HU-M505: una organización nueva no queda sin suscripción. */
+  suscripcion: esquemaAsignarSuscripcion,
 });
 
 export const esquemaEditarOrganizacion = z

@@ -154,6 +154,21 @@ export const ACCIONES_BITACORA = {
   'usuario.unblock': 'Desbloqueó una cuenta',
   // HU-M516.
   'evento.acceso_pasitos': 'Abrió el evento en modo lectura',
+  // HU-M504.
+  'plan.create': 'Creó un plan',
+  'plan.update': 'Editó un plan',
+  'plan.archive': 'Archivó un plan',
+  'plan.unarchive': 'Volvió a ofrecer un plan',
+  'plan.version.save': 'Guardó el borrador de un plan',
+  'plan.version.publish': 'Publicó una versión de un plan',
+  // HU-M505.
+  'suscripcion.create': 'Asignó un plan a una organización',
+  'suscripcion.update': 'Ajustó una suscripción',
+  'suscripcion.renew': 'Renovó una suscripción',
+  'suscripcion.change_plan': 'Cambió el plan de una organización',
+  'suscripcion.suspend': 'Suspendió una suscripción',
+  'suscripcion.reactivate': 'Reactivó una suscripción',
+  'suscripcion.cancel': 'Canceló una suscripción',
 } as const satisfies Record<string, string>;
 
 export type AccionBitacora = keyof typeof ACCIONES_BITACORA;

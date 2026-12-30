@@ -21,3 +21,4 @@ export * from './registro/esquemas';
 export * from './grupos/esquemas';
 export * from './reporte/esquemas';
 export * from './sorteos/esquemas';
+export * from './planes/esquemas';
