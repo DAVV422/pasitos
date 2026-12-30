@@ -603,6 +603,15 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
+### Qué puede hacer Pasitos en tu evento
+
+- **Verlo, para ayudarte.** Alguien de Pasitos puede abrir tu panel en modo lectura durante 8 horas, y tiene que escribir el motivo. Ve los correos y celulares de tus invitados ocultos, y no puede descargar sus datos.
+- **Pausarlo o cerrarlo**, solo ante un problema grave y con un motivo. Te llega un correo en el momento. Si lo pausó, tú o un coorganizador pueden reanudarlo; un cierre no se deshace.
+- **Descargar las fotos autorizadas para redes:** solo las de quienes dieron su permiso.
+- **No puede** cambiar tus datos, retos o premios, publicar ni mover puntos.
+
+**Dónde se ve:** en **Bitácora** queda cada vez que Pasitos abrió, pausó o cerró tu evento, con el nombre de la persona y el motivo.
+
 ## 10. Preguntas frecuentes
 
 **Un asistente dice que escaneó y no le dio puntos.**

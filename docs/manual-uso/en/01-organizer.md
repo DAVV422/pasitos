@@ -613,6 +613,15 @@ To raffle a prize, download an Excel list of the people who can take part, with 
 - **Downloading the attendee list** or a **raffle list** is recorded in the activity log. Raffle lists are the only file with full ID numbers.
 - Never share lists of people through informal channels.
 
+### What Pasitos can do in your event
+
+- **View it, to help you.** Someone from Pasitos can open your panel in read-only mode for 8 hours, and must write down the reason. Your attendees' emails and phone numbers are masked, and their data can't be downloaded.
+- **Pause or close it**, only for a serious problem and with a reason. You get an email right away. If it was paused, you or a co-organizer can resume it; closing can't be undone.
+- **Download the photos authorized for social media:** only those from people who gave permission.
+- **It can't** change your details, challenges or rewards, publish, or move points.
+
+**Where to see it:** *Bitácora* (activity log) records every time Pasitos opened, paused or closed your event, with the person's name and the reason.
+
 ## 10. Frequently asked questions
 
 **An attendee says they scanned and got no points.**

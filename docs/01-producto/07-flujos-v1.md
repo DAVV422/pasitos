@@ -90,7 +90,7 @@ Las decisiones de este documento están resumidas en la [sección 12](#12-decisi
 
 ### 2.4 Roles y permisos (D19)
 
-**Plataforma:** *Administrador de Pasitos* (todo) y *Soporte de Pasitos* (lectura y acciones de ayuda, sección 3.8).
+**Plataforma:** *Administrador principal* (uno solo: además de todo lo demás, nombra a los otros, define los planes y bloquea cuentas), *Administrador* y *Soporte* (solo lectura). Qué pueden hacer en el evento de un cliente está en la sección 3.8.
 
 **Evento** (una persona tiene un rol por evento; puede tener otro rol en otro evento):
 
@@ -155,21 +155,29 @@ Correo y contraseña, y un **segundo factor obligatorio**: passkey (huella o Fac
 Para ventas del plan Programa. Se cargan los datos de la organización, el correo del dueño (que recibe la invitación) y su plan.
 
 ### 3.4 Planes
+> Las secciones 3.2 a 3.5 están especificadas en la fase M5 (30/12/2026) y **todavía no están construidas**. La 3.8 ya está construida.
+
 - Cada plan tiene:
   - **Nombre.**
-  - **Modalidad de cobro:** gratis, por evento o porcentaje de ventas.
-  - **Precio.**
-  - **Límites:** asistentes por evento, eventos activos a la vez, colaboradores, pantallas y mesas.
-  - **Módulos incluidos:** estadísticas avanzadas, retos on-chain, reporte con marca, soporte el día del evento.
+  - **Duraciones:** se configuran en meses, cada una con su precio en bolivianos y dólares. Se empieza con mensual y anual; también puede haber una prueba o una fecha exacta.
+  - **Límites:** eventos por mes o por paquete, borradores, y por evento: duración, asistentes, colaboradores, pantallas, mesas, retos y correos.
+  - **Módulos incluidos:** estadísticas avanzadas, reportes por sponsor y comparar eventos.
+- **Todo se configura desde la consola** y se puede ajustar para un cliente.
+- **Planes iniciales:** *Comunidad* (1 evento por mes de hasta 24 horas, 300 asistentes, 5 colaboradores, 10 pantallas y 3 mesas, sin módulos) y *Programa* (1 evento por mes de hasta 5 días, 500 asistentes, 10 colaboradores, 20 pantallas y 5 mesas, con todos los módulos).
 - **Los planes tienen versiones.** Si se cambia un plan, se crea una versión nueva y las suscripciones existentes conservan la suya.
-- **Los módulos se pueden vender sueltos** por evento, como el paquete de estadísticas avanzadas.
+- **Los módulos se pueden desbloquear para un evento**, para siempre. *Comunidad* trae un desbloqueo de cortesía y el dueño elige en qué evento usarlo.
 
 ### 3.5 Suscripciones y cobros
-- **Suscripción:** organización + versión del plan + vigencia.
-- **Cobros:** cargos por evento o por módulo (un evento Programa, un paquete de estadísticas).
-- **Estados:** *Activa*, *Por vencer* (aviso al dueño 15 días antes), *Vencida*, *Suspendida*, *Cancelada*.
+- **Suscripción:** organización + versión del plan + vigencia, con los ajustes propios de ese cliente.
+- **Se descuenta un evento al publicarlo**, del mes de la suscripción en que **empieza**. La suscripción, o su renovación ya cargada, tiene que cubrir esa fecha. Un evento publicado no se cancela: se cierra, y el cupo no vuelve.
+- **Extras:** un evento más, un límite mayor, más duración o un módulo, para la organización o para un evento.
+- **Estados:** *Activa*, *Por vencer* (avisos al dueño 7, 3 y 1 día antes, configurables), *Vencida*, *Suspendida*, *Cancelada*.
 - **Pago en la v1: manual.** El administrador registra cada pago con fecha, monto, método y comprobante. La pasarela de pago queda para después.
-- **Si una suscripción vence:** la organización no puede crear ni publicar eventos nuevos. **Un evento en curso nunca se corta,** y los reportes siguen visibles.
+- **Si una suscripción vence,** se avisa al dueño en el momento y:
+  - no puede crear, publicar ni iniciar eventos;
+  - **un evento en curso sigue hasta el fin que tenía al vencer, más 1 hora,** y ahí se cierra solo. Cambiar sus fechas después no mueve ese corte;
+  - si renueva antes del corte, el cierre se cancela;
+  - los reportes siguen visibles.
 - **Si un evento supera un límite del plan** (por ejemplo, más asistentes): se avisa al dueño y al administrador, pero **no se bloquea a nadie en pleno evento**. La diferencia se cobra o se perdona después.
 
 ### 3.6 Dashboard
@@ -185,7 +193,8 @@ Para ventas del plan Programa. Se cargan los datos de la organización, el corre
 - Todos se pueden exportar en CSV.
 
 ### 3.8 Ayudar a un organizador
-- **Ver como:** el administrador entra al evento en **modo lectura**. Queda en la bitácora del evento y se avisa al dueño.
+- **Ver un evento:** cualquier persona de Pasitos abre el panel y los reportes de un evento en **modo lectura**, con su propia cuenta y un motivo. Queda en la bitácora del evento, a la vista del organizador.
+- **Pausar o cerrar un evento:** solo un administrador, con un motivo que se le envía al dueño. **Pasitos no modifica nada más:** ni datos, ni puntos, ni canjes.
 - **Otras acciones:** reenviar la invitación del dueño, cambiar al dueño cuando perdió el acceso a su correo (con verificación manual, que queda registrada), y suspender una organización por abuso.
 
 ## 4. Organizador
@@ -530,7 +539,8 @@ Ver [Libro y anclaje §5](../04-tecnico/07-libro-y-anclaje.md#5-cómo-se-verific
 | Invitación al equipo | Colaboradores |
 | Solicitud aprobada, rechazada o con pedido de información | Comunidades que pidieron el plan |
 | Reporte listo | Dueño y financiadores |
-| Suscripción por vencer | Dueño de la organización |
+| Suscripción por vencer y vencida | Dueño de la organización |
+| Pasitos pausó o cerró el evento, con el motivo | Dueño de la organización |
 
 Opcional y configurable: recordatorio el día anterior al evento. **No se envía publicidad.**
 
