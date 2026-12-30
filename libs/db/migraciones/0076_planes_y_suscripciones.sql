@@ -191,13 +191,13 @@ INSERT INTO "plan_versiones" ("id", "plan_id", "numero", "estado", "condiciones"
 SELECT gen_random_uuid(), p.id, 1, 'vigente', v.condiciones::jsonb, v.opciones::jsonb, now()
 FROM (VALUES
   ('comunidad',
-   '{"eventos":{"cantidad":1,"ventana":"mes"},"borradores":1,"duracionMaximaHoras":24,"asistentesPorEvento":300,"colaboradoresPorEvento":5,"pantallasPorEvento":10,"mesasPorEvento":3,"retosPorEvento":null,"correosPorEvento":null,"modulos":[],"cortesias":1}',
+   '{"eventos":{"cantidad":1,"ventana":"mes"},"borradores":1,"duracionMaximaHoras":24,"asistentesPorEvento":300,"colaboradoresPorEvento":5,"pantallasPorEvento":10,"mesasPorEvento":3,"retosPorEvento":null,"correosPorEvento":0,"modulos":[],"cortesias":1}',
    '[{"codigo":"mensual","nombre":"Mensual","unidad":"meses","cantidad":1,"prueba":false,"precioBob":null,"precioUsd":null},{"codigo":"anual","nombre":"Anual","unidad":"meses","cantidad":12,"prueba":false,"precioBob":null,"precioUsd":null}]'),
   ('programa',
-   '{"eventos":{"cantidad":1,"ventana":"mes"},"borradores":3,"duracionMaximaHoras":120,"asistentesPorEvento":500,"colaboradoresPorEvento":10,"pantallasPorEvento":20,"mesasPorEvento":5,"retosPorEvento":null,"correosPorEvento":null,"modulos":["estadisticas_avanzadas","reportes_sponsor","comparar_eventos"],"cortesias":0}',
+   '{"eventos":{"cantidad":1,"ventana":"mes"},"borradores":3,"duracionMaximaHoras":120,"asistentesPorEvento":500,"colaboradoresPorEvento":10,"pantallasPorEvento":20,"mesasPorEvento":5,"retosPorEvento":null,"correosPorEvento":150,"modulos":["estadisticas_avanzadas","reportes_sponsor","comparar_eventos"],"cortesias":0}',
    '[{"codigo":"mensual","nombre":"Mensual","unidad":"meses","cantidad":1,"prueba":false,"precioBob":null,"precioUsd":null},{"codigo":"anual","nombre":"Anual","unidad":"meses","cantidad":12,"prueba":false,"precioBob":null,"precioUsd":null}]'),
   ('prueba',
-   '{"eventos":{"cantidad":1,"ventana":"vigencia"},"borradores":1,"duracionMaximaHoras":24,"asistentesPorEvento":50,"colaboradoresPorEvento":5,"pantallasPorEvento":10,"mesasPorEvento":3,"retosPorEvento":null,"correosPorEvento":null,"modulos":[],"cortesias":1}',
+   '{"eventos":{"cantidad":1,"ventana":"vigencia"},"borradores":1,"duracionMaximaHoras":24,"asistentesPorEvento":50,"colaboradoresPorEvento":5,"pantallasPorEvento":10,"mesasPorEvento":3,"retosPorEvento":null,"correosPorEvento":10,"modulos":[],"cortesias":1}',
    '[{"codigo":"14-dias","nombre":"14 días","unidad":"dias","cantidad":14,"prueba":true,"precioBob":null,"precioUsd":null}]'),
   ('piloto',
    '{"eventos":{"cantidad":0,"ventana":"vigencia"},"borradores":0,"duracionMaximaHoras":168,"asistentesPorEvento":null,"colaboradoresPorEvento":null,"pantallasPorEvento":null,"mesasPorEvento":null,"retosPorEvento":null,"correosPorEvento":null,"modulos":["estadisticas_avanzadas","reportes_sponsor","comparar_eventos"],"cortesias":0}',

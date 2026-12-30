@@ -174,6 +174,8 @@ export const eventoCondiciones = pgTable(
     periodoInicio: timestamp('periodo_inicio', { withTimezone: true }).notNull(),
     conExtra: boolean('con_extra').notNull().default(false),
     condiciones: jsonb('condiciones').notNull(),
+    // HU-M507 §3: el aviso de que llegó a los asistentes de su plan, una sola vez.
+    avisoAsistentesAt: timestamp('aviso_asistentes_at', { withTimezone: true }),
     createdAt: creadoEn(),
   },
   (t) => [index('evento_condiciones_periodo').on(t.suscripcionId, t.periodoInicio)],

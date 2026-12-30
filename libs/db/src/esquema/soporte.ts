@@ -11,6 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { eventos } from './eventos';
+import { organizaciones } from './plataforma';
 import { bytea, citext } from './tipos';
 import { lotes } from './libro';
 
@@ -194,5 +195,30 @@ export const mensajesContacto = pgTable(
     ),
     index('mensajes_contacto_estado_fecha').on(t.estado, t.createdAt),
     index('mensajes_contacto_borrar').on(t.borrarAt),
+  ],
+);
+
+/**
+ * HU-M508 §3: de qué organización es un mensaje que llegó desde *Mi plan* y qué pide. Aparte de
+ * `mensajes_contacto`, que es global, para que tenga RLS. Se borra con su mensaje.
+ */
+export const pedidosPlan = pgTable(
+  'pedidos_plan',
+  {
+    mensajeId: uuid('mensaje_id')
+      .primaryKey()
+      .references(() => mensajesContacto.id, { onDelete: 'cascade' }),
+    organizacionId: uuid('organizacion_id')
+      .notNull()
+      .references(() => organizaciones.id),
+    pedido: text('pedido').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'pedidos_plan_pedido',
+      sql`${t.pedido} in ('renovar', 'ampliar', 'evento_extra', 'otro')`,
+    ),
+    index('pedidos_plan_organizacion').on(t.organizacionId, t.createdAt),
   ],
 );

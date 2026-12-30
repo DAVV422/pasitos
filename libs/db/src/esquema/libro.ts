@@ -593,7 +593,8 @@ export const bitacora = pgTable(
     id: uuid('id').primaryKey(),
     // Nulo en las acciones de la consola de plataforma (solo las escribe pasitos_sistema).
     organizacionId: uuid('organizacion_id').references(() => organizaciones.id),
-    eventoId: uuid('evento_id').references(() => eventos.id),
+    // Sin referencia: la bitácora sigue aunque se borre el borrador (HU-M506 §1).
+    eventoId: uuid('evento_id'),
     actorTipo: text('actor_tipo').notNull(),
     actorId: uuid('actor_id'),
     actorNombre: text('actor_nombre').notNull(),
