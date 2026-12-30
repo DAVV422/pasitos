@@ -7,6 +7,7 @@ import {
 } from '@pasitos/dominio';
 import { eventos, organizaciones, transaccionesStellar, type Db } from '@pasitos/db';
 import { BitacoraService, toActorBitacora } from '../bitacora/bitacora.service';
+import { buildExcedente } from './eventos-cliente.repository';
 
 /** Quién actúa desde la consola de plataforma. Con HU-201 es la persona con sesión; antes, un comando. */
 export interface ActorPlataforma {
@@ -115,6 +116,7 @@ export class EventosPlataformaService {
         organizacion: { id: organizaciones.id, nombre: organizaciones.nombre },
         ultimoLoteConfirmadoAt: sql<Date | null>`(select max(l.confirmado_at) from lotes l
           where l.evento_id = "eventos"."id")`,
+        excedente: buildExcedente(sql`"eventos"."id"`),
       })
       .from(eventos)
       .innerJoin(organizaciones, eq(organizaciones.id, eventos.organizacionId))

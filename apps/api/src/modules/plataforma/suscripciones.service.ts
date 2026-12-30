@@ -39,6 +39,7 @@ import { uuidv7 } from 'uuidv7';
 import type { z } from 'zod';
 import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, diff, type ActorBitacora } from '../bitacora/bitacora.service';
+import { lockSuscripcion } from '../planes/candado';
 import { describeCondiciones } from './planes.service';
 import { SuscripcionesRepository } from './suscripciones.repository';
 
@@ -68,7 +69,7 @@ function errorCampo(field: string, message: string): AppError {
 
 /**
  * Las suscripciones desde la consola (HU-M505). Todo se hace a mano: nada se renueva solo. Cada
- * escritura bloquea la fila de la organización, para que dos administradores no se pisen, y queda en
+ * escritura bloquea la organización, para que dos administradores no se pisen, y queda en
  * la bitácora de la consola (no en la del organizador).
  */
 export class SuscripcionesService {
@@ -468,6 +469,8 @@ export class SuscripcionesService {
   ): Promise<T> {
     try {
       return await this.sistema.transaction(async (tx) => {
+        // Antes que la fila de la organización: el mismo orden que al publicar (T-M503 §2).
+        await lockSuscripcion(tx, organizacionId);
         const [organizacion] = await tx
           .select({
             id: organizaciones.id,

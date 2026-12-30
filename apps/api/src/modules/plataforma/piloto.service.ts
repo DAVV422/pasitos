@@ -10,6 +10,7 @@ import {
 } from '@pasitos/db';
 import { getFinHasta } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
+import { lockSuscripcion } from '../planes/candado';
 import { ACTOR_SISTEMA, BitacoraService } from '../bitacora/bitacora.service';
 
 const ABIERTOS = ['publicado', 'en_curso', 'pausado'];
@@ -51,6 +52,15 @@ export class PilotoService {
         .where(and(eq(planes.codigo, 'piloto'), eq(planVersiones.estado, 'vigente')));
       if (!piloto) {
         throw new Error('Falta el plan Piloto: aplica las migraciones primero.');
+      }
+      // En el mismo orden que la consola y que publicar: el candado antes que las filas.
+      const candados = await tx
+        .select({ id: organizaciones.id })
+        .from(organizaciones)
+        .where(eq(organizaciones.esDemo, false))
+        .orderBy(asc(organizaciones.id));
+      for (const { id } of candados) {
+        await lockSuscripcion(tx, id);
       }
       const lista = await tx
         .select({

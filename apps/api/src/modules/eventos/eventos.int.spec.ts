@@ -184,7 +184,7 @@ describe('Eventos (HU-205)', () => {
     );
     await base.sistema.db
       .update(eventos)
-      .set({ contratoId: 'C'.repeat(56) })
+      .set({ contratoId: 'C'.repeat(56), inicioAt: new Date('2026-11-15T16:00:00Z') })
       .where(eq(eventos.id, evento.eventoId));
     expect((await pedir('POST', `/eventos/${evento.eventoId}/abrir`, dueno)).json().estado).toBe(
       'en_curso',

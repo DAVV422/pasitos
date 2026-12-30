@@ -1,5 +1,16 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  esquemaBorrarEvento,
   esquemaCrearEvento,
   esquemaEditarEvento,
   type TransicionEvento,
@@ -85,6 +96,15 @@ export class EventosController {
   @AccionBitacoraDe('evento.update')
   update(@Contexto() contexto: ContextoEvento, @Body() cuerpo: unknown) {
     return this.eventos.update(contexto, esquemaEditarEvento.parse(cuerpo));
+  }
+
+  /** Solo el dueño y solo en borrador (HU-M506 §1). */
+  @Delete('eventos/:eventoId')
+  @Permiso('evento.delete')
+  @AccionBitacoraDe('evento.delete')
+  @HttpCode(204)
+  async remove(@Contexto() contexto: ContextoEvento, @Body() cuerpo: unknown): Promise<void> {
+    await this.eventos.remove(contexto, esquemaBorrarEvento.parse(cuerpo).confirmacion);
   }
 
   /** Todos los roles la leen: dice qué falta, sin datos sensibles. Publicar es de D C. */

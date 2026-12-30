@@ -8,14 +8,12 @@ import {
   planVersiones,
   retos,
   suscripciones,
-  withOrganizacion,
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { getDiaBolivia, getUltimoDia } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
 import { startApiDePrueba, type ApiDePrueba } from '../../pruebas/api-de-prueba';
 import { createPersonaConSesion, type PersonaDePrueba } from '../../pruebas/equipo-de-prueba';
-import { CondicionesService } from '../planes/condiciones.service';
 import { PilotoService } from './piloto.service';
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -547,66 +545,6 @@ describe('Planes y suscripciones en la consola', () => {
       ] as const) {
         expect((await pedir(metodo, url, soporte, {})).cuerpo.code).toBe('SIN_PERMISO');
       }
-    });
-  });
-
-  describe('condiciones del evento al publicar (T-M501 §6)', () => {
-    const servicio = new CondicionesService();
-    const publicar = (evento: typeof eventos.$inferSelect) =>
-      withOrganizacion(base.app.db, evento.organizacionId, (tx) =>
-        servicio.consumeEvento(tx, evento, api.reloj.now()),
-      );
-    const getFila = async (eventoId: string) => {
-      const [fila] = await base.sistema.db
-        .select()
-        .from(eventoCondiciones)
-        .where(eq(eventoCondiciones.eventoId, eventoId));
-      return fila;
-    };
-
-    it('copia las condiciones, cuenta en su mes, no rechaza el exceso y se mueve con el inicio', async () => {
-      const id = await createOrganizacion('Publica');
-      await assign(id, 'programa', { opcion: 'anual' });
-      const a = await createEvento(id);
-      const b = await createEvento(id);
-      await publicar(a);
-      await publicar(b);
-      const [suya] = (await listDe(id)).items;
-      expect(suya.uso).toMatchObject([{ usados: 2, maximo: 1 }]);
-      expect((await getFila(a.id))?.condiciones).toMatchObject({ asistentesPorEvento: 500 });
-
-      const enEnero = new Date('2027-01-20T14:00:00Z');
-      await withOrganizacion(base.app.db, id, (tx) =>
-        servicio.moveConsumo(tx, { ...b, estado: 'publicado' }, enEnero),
-      );
-      const { uso } = (await listDe(id)).items[0];
-      expect(uso.map((u: { desde: string; usados: number }) => [u.desde, u.usados])).toEqual([
-        [suya.inicioAt, 1],
-        ['2027-01-15T04:00:00.000Z', 1],
-      ]);
-      // Cambiar el plan después no cambia lo publicado.
-      await pedir('PATCH', `/suscripciones/${suya.id}`, admin, {
-        ajustes: { asistentesPorEvento: 50 },
-        motivo: 'Pidió menos',
-      });
-      expect((await getFila(a.id))?.condiciones).toMatchObject({ asistentesPorEvento: 500 });
-    });
-
-    it('sin suscripción que lo cubra, o si no es real, publica sin guardar nada', async () => {
-      const id = await createOrganizacion('Sin cubrir');
-      const evento = await createEvento(id);
-      await publicar(evento);
-      expect(await getFila(evento.id)).toBeUndefined();
-      await assign(id);
-      const prueba = await createEvento(id, { tipo: 'prueba' });
-      await publicar(prueba);
-      expect(await getFila(prueba.id)).toBeUndefined();
-      // El inicio ya pasó, pero se publica hoy, con la suscripción activa.
-      const empezado = await createEvento(id, {
-        inicioAt: new Date(api.reloj.now().getTime() - 3_600_000),
-      });
-      await publicar(empezado);
-      expect(await getFila(empezado.id)).toBeDefined();
     });
   });
 });

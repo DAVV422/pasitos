@@ -272,6 +272,17 @@ export class ArchivosService {
     });
   }
 
+  /** Las imágenes de un evento que se borró, con lo que quedaba en cuarentena (HU-M506 §1). */
+  async deleteCarpeta(contexto: ContextoEvento, ids: readonly string[]): Promise<void> {
+    await rm(join(this.archivosDir, 'eventos', contexto.organizacionId, contexto.eventoId), {
+      recursive: true,
+      force: true,
+    });
+    for (const id of ids) {
+      await rm(join(this.archivosDir, 'cuarentena', id), { force: true });
+    }
+  }
+
   /** Un archivo aprobado de este evento y de ese propósito, o VALIDACION en el campo. */
   async checkUsable(
     contexto: ContextoEvento,

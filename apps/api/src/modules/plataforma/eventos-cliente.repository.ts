@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@pasitos/db';
 import type { RolEvento, TipoEvento } from '@pasitos/dominio';
 
@@ -18,6 +18,27 @@ export interface FichaEventoFila extends Record<string, unknown> {
   readonly ultimoLoteConfirmadoAt: Date | null;
   readonly organizacionId: string;
   readonly organizacion: string;
+  readonly excedente: ExcedenteAsistentes | null;
+}
+
+export interface ExcedenteAsistentes {
+  readonly presentes: number;
+  readonly maximo: number;
+}
+
+/**
+ * Los asistentes por encima de los del plan (HU-M507 §3), *"620 de 500"*. `null` si no se pasó. Se
+ * cuentan los presentes solo en los eventos con un límite.
+ */
+export function buildExcedente(eventoId: SQL): SQL<ExcedenteAsistentes | null> {
+  return sql<ExcedenteAsistentes | null>`(
+    select json_build_object('presentes', p.total, 'maximo', c.maximo)
+      from (select (ec.condiciones ->> 'asistentesPorEvento')::int as maximo
+              from evento_condiciones ec where ec.evento_id = ${eventoId}) c
+      cross join lateral (select count(*)::int as total from asistentes a
+              where a.evento_id = ${eventoId} and c.maximo is not null
+                and a.estado = 'presente' and a.sacado_at is null) p
+     where p.total > c.maximo)`;
 }
 
 export interface DuenoDeEvento extends Record<string, unknown> {
@@ -47,6 +68,7 @@ export class EventosClienteRepository {
              e.intervalo_anclaje_min as "intervaloAnclajeMin",
              (select max(l.confirmado_at) from lotes l where l.evento_id = e.id)
                as "ultimoLoteConfirmadoAt",
+             ${buildExcedente(sql`e.id`)} as excedente,
              e.organizacion_id as "organizacionId", o.nombre as organizacion
         from eventos e join organizaciones o on o.id = e.organizacion_id
        where e.id = ${id}`);

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { ne, and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
+  archivos,
   asistentes,
   desbloqueos,
   eventos,
@@ -23,7 +24,12 @@ import {
   TOPE_VERIFICACION_CI,
   AppError,
   canDo,
+  getAperturaDesde,
+  getInicioMaximo,
+  LIMITES_EVENTO,
+  type LimitesEvento,
   type RolContexto,
+  type UsoEvento,
 } from '@pasitos/dominio';
 import {
   buildListaChequeo,
@@ -37,6 +43,7 @@ import {
 import { uuidv7 } from 'uuidv7';
 import type { z } from 'zod';
 import type { ContextoEvento } from '../../common/permisos/marcas';
+import { formatFechaHora } from '../auth/auth.service';
 import type { ContextoSesion, Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
@@ -98,14 +105,16 @@ function isSlugRepetido(error: unknown): boolean {
  */
 export class EventosService {
   private readonly bitacora = new BitacoraService();
-  private readonly condiciones = new CondicionesService();
+  private readonly condiciones: CondicionesService;
 
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
     private readonly red: 'local' | 'testnet',
     private readonly archivos: ArchivosService,
-  ) {}
+  ) {
+    this.condiciones = new CondicionesService(reloj);
+  }
 
   /** Solo el dueño de la organización; una organización suspendida no crea eventos. */
   async create(sesion: ContextoSesion, organizacionId: string, datos: DatosCrearEvento) {
@@ -131,14 +140,17 @@ export class EventosService {
       if (organizacion.estado === 'suspendida') {
         throw new AppError('SIN_PERMISO', { meta: { motivo: 'organizacion_suspendida' } });
       }
+      const fechas = { inicioAt: new Date(datos.inicioAt), finAt: new Date(datos.finAt) };
+      if (!organizacion.esDemo) {
+        await this.condiciones.checkBorradorNuevo(tx, organizacionId, fechas);
+      }
       const id = uuidv7();
       const slug = await this.insertConSlugLibre(tx, toSlug(datos.nombre), {
         id,
         organizacionId,
         nombre: datos.nombre,
         tipo: organizacion.esDemo ? 'demo' : 'real',
-        inicioAt: new Date(datos.inicioAt),
-        finAt: new Date(datos.finAt),
+        ...fechas,
         zonaHoraria: datos.zonaHoraria,
       });
       await this.bitacora.record(tx, {
@@ -166,8 +178,95 @@ export class EventosService {
       return {
         ...this.toEvento(evento, contexto.rol, contadores, contexto.sponsorAlcance),
         miDaRetos: await this.hasRetosParaDar(tx, contexto),
+        ...(await this.getPlan(tx, evento, contexto)),
       };
     });
+  }
+
+  /** Los límites y lo usado, para el dueño y el coorganizador: sin fechas ni montos (HU-M508 §4). */
+  private async getPlan(tx: Tx, evento: typeof eventos.$inferSelect, contexto: ContextoEvento) {
+    if (!canDo(contexto.rol, 'evento.update')) {
+      return { limites: null, uso: null, personasConInvitacion: null };
+    }
+    const condiciones = await this.condiciones.findDeEvento(tx, evento);
+    const limites = Object.fromEntries(
+      ([...LIMITES_EVENTO, 'asistentesPorEvento'] as const).map((limite) => [
+        limite,
+        condiciones?.[limite] ?? null,
+      ]),
+    ) as LimitesEvento;
+    const uso: UsoEvento = {
+      ...(await this.condiciones.getUso(tx, evento.id)),
+      asistentesPorEvento: await tx.$count(
+        asistentes,
+        and(
+          eq(asistentes.eventoId, evento.id),
+          eq(asistentes.estado, 'presente'),
+          isNull(asistentes.sacadoAt),
+        ),
+      ),
+    };
+    return {
+      limites,
+      uso,
+      personasConInvitacion:
+        contexto.rol === 'dueno' && evento.estado === 'borrador'
+          ? await this.countConInvitacion(tx, evento.id)
+          : null,
+    };
+  }
+
+  /**
+   * Borra un borrador con todo lo que tiene (HU-M506 §1). No se recupera: pide su nombre. Uno
+   * publicado se cierra. La bitácora conserva quién lo borró.
+   */
+  async remove(contexto: ContextoEvento, confirmacion: string): Promise<void> {
+    if (contexto.rol !== 'dueno') {
+      throw new AppError('SIN_PERMISO');
+    }
+    const pendientes = await withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      const [evento] = await tx
+        .select()
+        .from(eventos)
+        .where(eq(eventos.id, contexto.eventoId))
+        .for('update');
+      if (!evento) {
+        throw new AppError('NO_ENCONTRADO');
+      }
+      if (evento.estado !== 'borrador') {
+        throw new AppError('TRANSICION_NO_PERMITIDA', {
+          detail: 'Solo se borra un borrador. Un evento publicado se termina con «Cerrar».',
+          meta: { estado: evento.estado },
+        });
+      }
+      if (confirmacion.trim() !== evento.nombre) {
+        throw errorCampo('confirmacion', 'Escribe el nombre del evento, tal como está.');
+      }
+      const suyos = await tx
+        .select({ id: archivos.id })
+        .from(archivos)
+        .where(eq(archivos.eventoId, evento.id));
+      await this.bitacora.record(tx, {
+        actor: toActor(contexto),
+        accion: 'evento.delete',
+        organizacionId: evento.organizacionId,
+        eventoId: evento.id,
+        objeto: { tipo: 'evento', id: evento.id, nombre: evento.nombre },
+        antes: { inicioAt: evento.inicioAt, finAt: evento.finAt },
+      });
+      await tx.execute(sql`select borrar_borrador(${evento.id})`);
+      return suyos.map((a) => a.id);
+    });
+    await this.archivos.deleteCarpeta(contexto, pendientes);
+  }
+
+  /** Cuántas personas ya recibieron su correo: si se borra, su enlace deja de servir. */
+  private async countConInvitacion(tx: Tx, eventoId: string): Promise<number> {
+    const { rows } = await tx.execute<{ total: number }>(sql`
+      select count(distinct i.asistente_id)::int as total
+        from envios_correo e join invitaciones i on i.id = e.ref_id
+       where i.evento_id = ${eventoId} and e.tipo = 'invitacion_evento' and e.estado = 'enviado'`);
+    return rows[0]?.total ?? 0;
   }
 
   /** HU-415: si ve *Dar un reto* (D y C, o responsable de algún reto otorgado). */
@@ -235,6 +334,24 @@ export class EventosService {
           'Con el evento publicado, el inicio no puede quedar en el pasado.',
         );
       }
+      if (movioElInicio && actual.iniciadoAt && actual.tipo === 'real') {
+        const maximo = getInicioMaximo(actual.iniciadoAt);
+        if (inicio > maximo) {
+          const { hora } = formatFechaHora(maximo);
+          throw errorCampo(
+            'inicioAt',
+            `El evento ya se abrió: el inicio puede ser hasta las ${hora}.`,
+          );
+        }
+      }
+      if (datos.inicioAt !== undefined || datos.finAt !== undefined) {
+        await this.condiciones.checkFechas(
+          tx,
+          actual,
+          { inicioAt: inicio, finAt: fin },
+          contexto.rol === 'dueno',
+        );
+      }
       const resto: Omit<DatosEditarEvento, 'inicioAt' | 'finAt'> = { ...datos };
       delete (resto as DatosEditarEvento).inicioAt;
       delete (resto as DatosEditarEvento).finAt;
@@ -257,9 +374,6 @@ export class EventosService {
           throw errorCampo('slug', 'Ese enlace ya lo usa otro evento.');
         }
         throw error;
-      }
-      if (movioElInicio) {
-        await this.condiciones.moveConsumo(tx, actual, inicio);
       }
       const puntosAntes = await this.syncRetoVerificacion(tx, actual, datos);
       // T-M202: las pantallas abiertas toman el valor nuevo sin recargar.
@@ -339,7 +453,7 @@ export class EventosService {
 
   getListaChequeo(contexto: ContextoEvento) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) =>
-      this.buildChequeo(tx, await this.getFila(tx, contexto.eventoId)),
+      this.buildChequeo(tx, await this.getFila(tx, contexto.eventoId), contexto.rol === 'dueno'),
     );
   }
 
@@ -377,19 +491,28 @@ export class EventosService {
         if (organizacion?.estado === 'suspendida') {
           throw new AppError('SIN_PERMISO', { meta: { motivo: 'organizacion_suspendida' } });
         }
-        const chequeo = await this.buildChequeo(tx, evento);
+        // Primero el plan: descuenta el cupo. Si después falta algo, la transacción lo deshace.
+        await this.condiciones.consumeEvento(tx, evento, contexto.rol === 'dueno');
+        const chequeo = await this.buildChequeo(tx, evento, contexto.rol === 'dueno');
         if (!chequeo.completa) {
           throw new AppError('EVENTO_NO_PUBLICABLE', {
             meta: { faltantes: chequeo.items.filter((i) => !i.ok) },
           });
         }
-        await this.condiciones.consumeEvento(tx, evento, ahora);
         cambios.publicadoAt = ahora;
         cambios.publicadoPor = contexto.usuarioId;
       }
       if (transicion === 'abrir') {
         if (!evento.contratoId) {
           throw new AppError('EVENTO_SIN_CONTRATO');
+        }
+        const desde = getAperturaDesde(evento.inicioAt);
+        if (evento.tipo === 'real' && ahora < desde) {
+          const { fecha, hora } = formatFechaHora(desde);
+          throw new AppError('EVENTO_ANTES_DE_HORA', {
+            detail: `Podrás abrirlo el ${fecha} desde las ${hora}.`,
+            meta: { desde: desde.toISOString() },
+          });
         }
         cambios.iniciadoAt = evento.iniciadoAt ?? ahora;
       }
@@ -465,7 +588,7 @@ export class EventosService {
     return evento;
   }
 
-  private async buildChequeo(tx: Tx, evento: typeof eventos.$inferSelect) {
+  private async buildChequeo(tx: Tx, evento: typeof eventos.$inferSelect, esDueno: boolean) {
     const [lista, conPantallas] = await Promise.all([
       tx
         .select({
@@ -492,7 +615,10 @@ export class EventosService {
     const lugaresConPantalla = new Set(conPantallas.map((p) => p.lugarId));
     const dentro = (fecha: Date | null) =>
       fecha === null || (fecha >= evento.inicioAt && fecha <= evento.finAt);
-    return buildListaChequeo({
+    // Publicado, ya tiene su plan: solo se revisa un borrador.
+    const plan =
+      evento.estado === 'borrador' ? await this.condiciones.review(tx, evento, esDueno) : null;
+    const chequeo = buildListaChequeo({
       inicioAt: evento.inicioAt,
       finAt: evento.finAt,
       ahora: this.reloj.now(),
@@ -506,7 +632,21 @@ export class EventosService {
       })),
       premiosActivos: premiosActivos?.total ?? 0,
       mesas: await tx.$count(mesas, eq(mesas.eventoId, evento.id)),
+      plan: (plan?.problemas ?? []).map((p) => ({
+        condicion: p.condicion,
+        texto: p.error.message,
+      })),
     });
+    return {
+      ...chequeo,
+      // Lo que gasta publicarlo, para la confirmación. La fecha, solo al dueño.
+      cupo: plan?.consumo?.hayCupo
+        ? {
+            disponibles: plan.consumo.disponibles,
+            suscripcionTerminaAt: esDueno ? plan.terminaAt : null,
+          }
+        : null,
+    };
   }
 
   /**
