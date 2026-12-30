@@ -1,5 +1,5 @@
 /**
- * Los grupos del evento (HU-325, D62): por ejemplo, *VIP*. Dan retos y premios exclusivos, incluso
+ * Los grupos del evento (HU-325, D69): por ejemplo, *VIP*. Dan retos y premios exclusivos, incluso
  * souvenirs de 0 puntos, sin otra moneda. El color es una variante de los chips de `libs/ui`.
  */
 export const COLORES_GRUPO = ['puntos', 'ok', 'peligro', 'atenuado'] as const;

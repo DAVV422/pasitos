@@ -1,5 +1,5 @@
 /**
- * El carnet de identidad (HU-321, D60): texto libre, sin validar su formato. Para no verificar el
+ * El carnet de identidad (HU-321, D67): texto libre, sin validar su formato. Para no verificar el
  * mismo carnet en dos cuentas se compara el número **normalizado**: solo los dígitos y el
  * complemento en mayúsculas, sin la extensión del departamento ni espacios.
  *

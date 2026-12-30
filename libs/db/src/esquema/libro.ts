@@ -106,7 +106,7 @@ export const asistentes = pgTable(
       'asistentes_celular',
       sql`${t.celular} is null or ${t.celular} ~ '^[+][1-9][0-9]{7,14}$'`,
     ),
-    // Ajuste 7: en el autorregistro el correo se repite sin problema (D60).
+    // Ajuste 7: en el autorregistro el correo se repite sin problema (D67).
     uniqueIndex('asistentes_email')
       .on(t.eventoId, t.email)
       // HU-M204: una persona sacada deja de ocupar el correo (puede volver a registrarse; A12).
@@ -618,7 +618,7 @@ export const bitacora = pgTable(
 );
 
 /**
- * Los grupos del evento (HU-325, D62): por ejemplo, *VIP*. Dan retos y premios exclusivos, sin otra
+ * Los grupos del evento (HU-325, D69): por ejemplo, *VIP*. Dan retos y premios exclusivos, sin otra
  * moneda. El color es una de las variantes de los chips de `libs/ui`.
  */
 export const grupos = pgTable(

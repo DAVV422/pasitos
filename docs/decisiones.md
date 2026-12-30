@@ -75,8 +75,14 @@
 | D64 | Suscripción vencida | ✅ Vigente | Avisos 7, 3 y 1 día antes (configurables) y al vencer. No se publica ni se inicia ningún evento. **Uno en curso sigue hasta el fin que tenía al vencer, más 1 hora**, y se cierra solo; cambiar las fechas después no mueve el corte y renovar lo cancela. Los reportes siguen visibles | 2026-12-30 |
 | D65 | Módulos por plan | ✅ Vigente | Estadísticas avanzadas, reportes por sponsor y comparar eventos van en Programa. Comunidad ve el **reporte simple**, el mismo que es público, y puede desbloquear un evento para siempre, con 1 de cortesía. Los tipos de reto están en todos los planes. Los eventos anteriores conservan su reporte completo | 2026-12-30 |
 | D66 | Pasitos en el evento de un cliente | ✅ Vigente | **Solo ver**, con sus reportes, y a lo sumo **pausar o cerrar** indicando un motivo que recibe el dueño. Nunca corrige datos, publica, mueve puntos o canjes ni descarga datos personales, con **una excepción**: un administrador puede bajar las fotos que los asistentes autorizaron para redes. Si Pasitos pausa un evento, su equipo puede reanudarlo. El reporte vale porque quien lo sella no puede cambiar lo que pasó | 2026-12-30 |
+| D67 | Autorregistro sin lista | ✅ Vigente | Para eventos sin lista, las cuentas se crean con un **QR de registro con nombre**, rotativo o fijo (los fijos, con una advertencia y la opción de invalidarlos). El correo y el carnet se escriben libres, sin validar y sin dar acceso. En este modo no se envían correos. Ajusta D33 | 2026-11-17 |
+| D68 | Fotos de los asistentes | ✅ Vigente | Las de los retos de foto (cámara o galería) las revisa **solo el personal asignado a cada reto**. No son públicas ni van a Stellar. La autorización para usarlas en redes es **opcional o requerida, según el reto**. Se conservan para *Mis fotos*; solo las inapropiadas se borran, a los 7 días (ajuste del 02/12/2026) | 2026-11-17 |
+| D69 | Grupos en vez de monedas | ✅ Vigente | Un evento tiene **una sola moneda**. Para VIP y similares hay grupos, con retos y premios exclusivos, incluso de 0 puntos | 2026-11-17 |
+| D70 | Verificación de carnet | ✅ Vigente | Contra el documento físico, en el stand de Pasitos o en la puerta. Verifican los **registradores** y las personas elegidas. **El mismo carnet no se verifica en dos cuentas** del evento. Suma puntos una vez y bloquea el carnet de esa cuenta; escribirlo, por sí solo, no da nada | 2026-11-17 |
 
 ## Notas
+
+**Sobre D67 a D70:** se tomaron en la fase 3 con los números D60 a D63 y se sumaron a este registro el 30/12/2026. En los commits anteriores a esa fecha pueden aparecer con el número viejo.
 
 **Sobre D3:** en el MVP del hackathon, la red Stellar sí permitía un `transfer` entre dos asistentes autorizados si alguien firmaba con la llave del asistente. Con D22 ese hueco desaparece, porque los puntos no son un token y solo existen en el libro del evento.
 
