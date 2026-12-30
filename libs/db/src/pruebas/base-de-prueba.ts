@@ -3,6 +3,8 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { createConexion, type ConexionDb } from '../cliente';
 
+export { assignPlanDesarrollo } from '../semillas/plan-desarrollo';
+
 const CLAVES = {
   owner: 'owner-test',
   app: 'app-test',

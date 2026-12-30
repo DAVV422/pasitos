@@ -533,6 +533,13 @@
       "when": 1798500000000,
       "tag": "0075_accesos_de_pasitos",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0076_planes_y_suscripciones",
+      "breakpoints": true
     }
   ]
 }

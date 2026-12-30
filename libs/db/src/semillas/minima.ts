@@ -1,5 +1,6 @@
 import { uuidv7 } from 'uuidv7';
 import type { Db } from '../cliente';
+import { assignPlanDesarrollo } from './plan-desarrollo';
 import { eventos, miembrosOrganizacion, organizaciones, usuarios } from '../esquema';
 
 /**
@@ -32,6 +33,8 @@ export async function seedMinima(db: Db): Promise<void> {
       .insert(miembrosOrganizacion)
       .values({ id: uuidv7(), organizacionId: organizacion.id, usuarioId: dueno.id, rol: 'dueno' })
       .onConflictDoNothing();
+
+    await assignPlanDesarrollo(tx, organizacion.id);
 
     const inicio = new Date();
     const fin = new Date(inicio.getTime() + 8 * 60 * 60 * 1000);
