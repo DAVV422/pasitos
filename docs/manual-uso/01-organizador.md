@@ -6,11 +6,12 @@
 
 ## 1. Tu rol
 
-Eres quien arma el evento y responde por él. Puedes hacer **todo** en tu evento, y hay tres cosas que **solo tú** puedes hacer:
+Eres quien arma el evento y responde por él. Puedes hacer **todo** en tu evento, y hay cosas que **solo tú** puedes hacer:
 
 - **Cerrar el evento.**
 - **Compartir el reporte con un enlace público.**
 - Nombrar o quitar **coorganizadores**.
+- **Crear eventos**, **borrar un borrador** y ver **tu plan**.
 
 Tu equipo te ayuda con el resto: coorganizadores, registradores en la puerta, operadores de mesa y operadores de stand.
 
@@ -42,13 +43,28 @@ Borrador ──Publicar──▶ Publicado ──llega la hora (o «Abrir ahora�
 | **Pausado** | *"Pausamos un momento. Tus puntos están seguros"*. No se ganan ni se canjean puntos | La configuración |
 | **Cerrado** | Su saldo final, su historial y el resumen, en solo lectura durante 30 días | Nada. Solo consultar y compartir el reporte |
 
-**El evento se abre solo** a la hora de inicio. Si quieres abrirlo antes, usa **Abrir ahora** en el *Resumen*.
+**El evento se abre solo** a la hora de inicio. Si quieres abrirlo antes, usa **Abrir ahora** en el *Resumen*: funciona **desde 2 horas antes** del inicio, y esas horas de preparación no cuentan como duración. Un evento de prueba se abre cuando quieras.
 
 **Reglas una vez publicado:**
 - Al publicar, el evento y sus retos se registran en Stellar.
 - **El tope de un reto que ya activaste solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto. Uno que nunca activaste se corrige entero y se puede borrar.
 - **Un reto con participaciones no se borra: se desactiva.**
 - Si cambias los puntos de un reto o el precio de un premio, el cambio vale **solo para lo que viene**.
+- **No se puede cancelar ni devuelve el lugar de tu plan.** Si no lo vas a hacer, ciérralo.
+
+### Tu plan
+
+En **Mis eventos → Mi plan** ves qué incluye tu suscripción, cuánto usaste y hasta cuándo dura. Solo la ve el dueño.
+
+- **Eventos:** cada uno se descuenta **al publicarlo**, del mes de tu suscripción en que **empieza**. El mes corre desde el día en que empezó tu plan, no desde el 1. Un borrador no gasta nada.
+- **Tu suscripción tiene que cubrir la fecha de inicio.** Si termina antes, renuévala para publicarlo. Alcanza con que la renovación esté cargada.
+- **Por evento:** cuánto dura como máximo y cuántos colaboradores, pantallas, mesas, retos e invitaciones por correo entran. En cada pantalla ves cuánto llevas, por ejemplo *"18 de 20 pantallas"*. Al llegar, el botón se deshabilita y dice qué hacer.
+- **Reemplazar una tablet rota siempre se puede**, aunque estés en el límite.
+- **Asistentes: nunca se frena a nadie en la puerta.** Te avisamos al 80 % y al llegar al 100 %. Si te pasas, la gente sigue entrando y Pasitos lo conversa contigo después.
+
+**Hablar con Pasitos** envía un mensaje para renovar, ampliar un límite, pedir un evento extra u otra cosa. Te respondemos a tu correo. Se pueden enviar hasta 3 cada 24 horas.
+
+**Si tu suscripción vence**, puedes seguir editando tus borradores, pero no crear ni publicar.
 
 ## 4. Preparar el evento, paso a paso
 
@@ -66,8 +82,12 @@ El menú abre solo el grupo que toca según el estado del evento.
 ### Paso 1 · Crear el evento
 
 1. En **Mis eventos**, toca **Crear evento**.
-2. Escribe el nombre y las fechas de inicio y fin (un evento dura como máximo 7 días).
-3. Se crea en **Borrador**. Nadie lo ve todavía.
+2. Escribe el nombre y las fechas de inicio y fin (la duración máxima depende de tu plan, hasta 7 días). El formulario dice de qué mes de tu plan se va a descontar.
+3. Se crea en **Borrador**. Nadie lo ve todavía y no gasta tu plan.
+
+**Si el botón está deshabilitado**, el texto de al lado dice por qué: no tienes un plan activo o ya tienes todos los borradores que permite.
+
+**Borrar un borrador:** en **Configuración → Datos**, abajo de todo. Pide escribir el nombre del evento y **no se puede recuperar**: se borran sus retos, pantallas, equipo, invitados e imágenes. Si ya enviaste invitaciones, te dice cuántas personas la recibieron, porque sus enlaces dejan de servir. Un evento publicado no se borra: se cierra.
 
 > 💡 **Para ensayar**, pide a Pasitos un evento de **prueba**: funciona igual, pero no se mezcla con los reales.
 
@@ -361,6 +381,7 @@ Menú **Preparar → Invitados**.
 - **Importar CSV:** el sistema te muestra una vista previa con los válidos, los inválidos y los duplicados antes de guardar.
 - **Enviar invitaciones:** cada persona recibe su **enlace personal** por correo. Al abrirlo en el celular, el celular queda vinculado y llega a la puerta solo a mostrar su entrada.
   - ⚠️ Hay un tope de **80 correos por día**. El panel te dice cuántos días tardará el envío: **envíalas con anticipación**.
+  - Tu plan dice cuántos correos entran por evento, y **los reenvíos también cuentan**. Si una tanda no entra completa, no se envía ninguna y te dice cuántas caben. Si tu plan no incluye correos, los botones de enviar no aparecen: usa los enlaces o las tarjetas, que no tienen límite.
 - **Descargar enlaces** o **Imprimir tarjetas**, para repartirlos por WhatsApp o en papel.
 - **Ver enlace** de una persona: queda en la bitácora, porque el enlace es personal.
 - Filtros por estado, grupo y **origen** (lista, importados, puerta, autorregistro).
@@ -402,8 +423,11 @@ En el **Resumen** aparece la lista **Para publicar**. Cada punto pendiente lleva
 - Cada reto con QR tiene una pantalla en su lugar.
 - Si hay premios, hay al menos una mesa de canje.
 - El horario de cada reto queda dentro del evento.
+- El evento entra en tu plan: la fecha, la duración y lo que cargaste.
 
-Cuando dice **Listo para publicar**, toca **Publicar**. El evento y sus retos se registran en Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+Cuando dice **Listo para publicar**, toca **Publicar**. La confirmación te dice cuántos eventos te quedan: **una vez publicado no se puede cancelar ni recuperar el lugar**. El evento y sus retos se registran en Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+
+**Cambiar las fechas después de publicar:** dentro del mismo mes de tu plan, no gasta nada. Si el inicio pasa a otro mes, libera el lugar del anterior y usa el del nuevo; si ese mes está lleno, no se puede. Terminar antes siempre se puede. Con el evento ya abierto, el inicio no se mueve más de 2 horas después de cuando lo abriste.
 
 ## 5. El día del evento
 
@@ -613,6 +637,9 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 **Dónde se ve:** en **Bitácora** queda cada vez que Pasitos abrió, pausó o cerró tu evento, con el nombre de la persona y el motivo.
 
 ## 10. Preguntas frecuentes
+
+**No puedo agregar otra pantalla o mesa.**
+Llegaste al límite de tu plan. Las pantallas y mesas no se borran, pero **se reutilizan**: cámbiale el nombre y el lugar a una que no uses y conéctala en otra tablet. O pide ampliar desde *Mi plan*.
 
 **Un asistente dice que escaneó y no le dio puntos.**
 Revisa si tiene check-in y si el reto no estaba agotado o fuera de horario. Si de verdad falló, usa *Ajustes → Dar por cumplido un reto*.

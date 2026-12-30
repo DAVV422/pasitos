@@ -98,6 +98,7 @@ Las decisiones de este documento están resumidas en la [sección 12](#12-decisi
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Plan, facturación y transferir el evento | ✅ | — | — | — | — | — |
 | Cerrar el evento | ✅ | — | — | — | — | — |
+| Borrar un borrador (nunca publicado) | ✅ | — | — | — | — | — |
 | Configurar el evento y publicarlo | ✅ | ✅ | — | — | — | — |
 | Crear y editar retos, agenda, mapa, stands y catálogo | ✅ | ✅ | — | — | — | — |
 | Invitar y quitar colaboradores | ✅ | ✅ ¹ | — | — | — | — |

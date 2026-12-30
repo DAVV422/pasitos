@@ -8,11 +8,12 @@
 
 ## 1. Your role
 
-You set up the event and are responsible for it. You can do **everything** in your event, and three things **only you** can do:
+You set up the event and are responsible for it. You can do **everything** in your event, and some things **only you** can do:
 
 - **Close the event.**
 - **Share the report with a public link.**
 - Appoint or remove **co-organizers**.
+- **Create events**, **delete a draft** and see **your plan**.
 
 Your team helps with the rest: co-organizers, door staff, desk operators and booth operators.
 
@@ -46,13 +47,28 @@ Borrador ──Publicar──▶ Publicado ──start time (or «Abrir ahora»)
 | **Pausado** (paused) | *"Pausamos un momento. Tus puntos están seguros"* (paused for a moment; your points are safe). No points are earned or redeemed | The settings |
 | **Cerrado** (closed) | Their final balance, history and summary, read-only for 30 days | Nothing. You can only consult and share the report |
 
-**The event opens by itself** at its start time. To open it earlier, use **Abrir ahora** in *Resumen* (summary).
+**The event opens by itself** at its start time. To open it earlier, use **Abrir ahora** in *Resumen* (summary). It works **from 2 hours before** the start, and that preparation time doesn't count towards the event's length. A test event can be opened at any time.
 
 **Rules once it is published:**
 - Publishing registers the event and its challenges on Stellar.
 - **The cap of an activated challenge can only go up**, never down. If you set it too high, deactivate the challenge. One you never activated can be fully edited or deleted.
 - **A challenge that people have completed can't be deleted, only deactivated.**
 - If you change a challenge's points or a reward's price, the change applies **only from then on**.
+- **It can't be cancelled, and you don't get the slot in your plan back.** If the event won't happen, close it.
+
+### Your plan
+
+**Mis eventos → Mi plan** (my events → my plan) shows what your subscription includes, how much you have used and when it ends. Only the owner sees it.
+
+- **Events:** each one is taken from your plan **when you publish it**, from the subscription month in which it **starts**. That month runs from the day your plan began, not from the 1st. A draft uses nothing.
+- **Your subscription must cover the start date.** If it ends earlier, renew it to publish. It is enough for the renewal to be set up.
+- **Per event:** the maximum length, and how many team members, screens, desks, challenges and email invitations are included. Each screen shows your count, such as *"18 de 20 pantallas"* (18 of 20 screens). When you reach the limit, the button is disabled and tells you what to do.
+- **You can always replace a broken tablet**, even at the limit.
+- **Attendees: nobody is ever stopped at the door.** We let you know at 80% and at 100%. If you go over, people keep coming in and Pasitos talks to you afterwards.
+
+**Hablar con Pasitos** (talk to Pasitos) sends a message to renew, raise a limit, ask for an extra event or anything else. We reply by email. You can send up to 3 every 24 hours.
+
+**If your subscription ends**, you can keep editing your drafts, but you can't create or publish events.
 
 ## 4. Preparing the event, step by step
 
@@ -70,8 +86,12 @@ The menu opens the group that matches the event's state.
 ### Step 1 · Create the event
 
 1. In **Mis eventos**, tap **Crear evento** (create event).
-2. Enter the name and the start and end dates (an event can last up to 7 days).
-3. It is created as a **draft**. Nobody can see it yet.
+2. Enter the name and the start and end dates (the maximum length depends on your plan, up to 7 days). The form tells you which month of your plan it will be taken from.
+3. It is created as a **draft**. Nobody can see it yet, and it doesn't use up your plan.
+
+**If the button is disabled**, the text next to it says why: you have no active plan, or you already have as many drafts as it allows.
+
+**Deleting a draft:** at the bottom of **Configuración → Datos** (settings → details). You have to type the event's name, and **it can't be recovered**: its challenges, screens, team, attendees and images are deleted. If you already sent invitations, it tells you how many people received one, because their links will stop working. A published event can't be deleted, only closed.
 
 > 💡 **To rehearse**, ask Pasitos for a **test** event: it works the same but is kept apart from real ones.
 
@@ -365,6 +385,7 @@ There are three ways for people to join the event. You can combine them.
 - **Importar CSV** (import CSV): you see a preview with valid, invalid and duplicate rows before saving.
 - **Enviar invitaciones** (send invitations): each person receives their **personal link** by email. Opening it links their phone, so at the door they only need to show their pass.
   - ⚠️ The limit is **80 emails a day**. The panel tells you how many days it will take, so **send them early**.
+  - Your plan sets how many emails each event includes, and **resending counts too**. If a batch doesn't fit, none are sent and you are told how many do fit. If your plan includes no emails, the send buttons don't appear: use the links or the cards, which have no limit.
 - **Descargar enlaces** (download links) or **Imprimir tarjetas** (print cards), to share them on WhatsApp or on paper.
 - **Ver enlace** (see link) for one person is recorded in the activity log, because the link is personal.
 - Filters by status, group and **origin** (list, imported, door, self sign-up).
@@ -406,8 +427,11 @@ In **Configuración → Grupos**, create a group with a name and color. Add peop
 - Every QR challenge has a screen at its place.
 - If there are rewards, there is at least one redemption desk.
 - Every challenge's schedule falls within the event.
+- The event fits your plan: its date, its length and what you added.
 
-When it says **Listo para publicar** (ready to publish), tap **Publicar**. The event and its challenges are registered on Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+When it says **Listo para publicar** (ready to publish), tap **Publicar**. The confirmation tells you how many events you have left: **once published, it can't be cancelled and you don't get the slot back**. The event and its challenges are registered on Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+
+**Changing the dates after publishing:** within the same month of your plan, it costs nothing. If the start moves to another month, the old month is freed and the new one is used; if that month is full, it can't be moved there. You can always end earlier. Once the event is open, the start can't move more than 2 hours after you opened it.
 
 ## 5. The day of the event
 
@@ -623,6 +647,9 @@ To raffle a prize, download an Excel list of the people who can take part, with 
 **Where to see it:** *Bitácora* (activity log) records every time Pasitos opened, paused or closed your event, with the person's name and the reason.
 
 ## 10. Frequently asked questions
+
+**I can't add another screen or desk.**
+You reached your plan's limit. Screens and desks can't be deleted, but they **can be reused**: change the name and place of one you don't need and connect it on another tablet. Or ask for more from *Mi plan*.
 
 **An attendee says they scanned and got no points.**
 Check that they are checked in and that the challenge wasn't sold out or outside its schedule. If it really failed, use *Ajustes → Dar por cumplido un reto*.

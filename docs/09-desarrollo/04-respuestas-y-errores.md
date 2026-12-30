@@ -241,6 +241,14 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `PLAN_SIN_CAMBIOS` | 409 | No hay cambios por publicar en este plan. |
 | `SUSCRIPCION_SUPERPUESTA` | 409 | Esas fechas se pisan con otra suscripción de la organización. |
 | `SUSCRIPCION_ESTADO_NO_PERMITIDO` | 409 | Esa acción no se puede hacer con la suscripción en su estado actual. |
+| `SUSCRIPCION_REQUERIDA` | 409 | La organización todavía no tiene un plan. |
+| `SUSCRIPCION_NO_ACTIVA` | 409 | El plan de la organización no cubre esta acción. |
+| `CUPO_EVENTOS_AGOTADO` | 409 | El plan ya no tiene eventos disponibles para esa fecha. |
+| `LIMITE_DEL_PLAN` | 409 | Llegaste al límite del plan. |
+| `EVENTO_ANTES_DE_HORA` | 409 | Puedes abrir el evento desde 2 horas antes de que empiece. |
+| `MODULO_NO_INCLUIDO` | 403 | Esta función no está incluida en el plan de este evento. |
+
+En estos seis, el `detail` cambia según quién lo lee: al dueño le dice sus fechas y cómo resolverlo; a los demás, que hablen con el dueño. `meta` nunca lleva precios.
 | `EVENTO_NO_PUBLICABLE` | 422 | Todavía falta completar algo para publicar el evento. |
 | `EVENTO_SIN_CONTRATO` | 409 | Todavía estamos registrando el evento en Stellar. Prueba en un minuto. |
 | `TRANSICION_NO_PERMITIDA` | 409 | El evento no está en un estado que permita este cambio. Recarga la página. |
