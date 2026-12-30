@@ -20,7 +20,12 @@ import {
   esquemaRegistroPuerta,
 } from '@pasitos/dominio/esquemas';
 import type { FastifyRequest } from 'fastify';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { getPedidoIdempotente } from '../acceso/idempotencia';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { AccesosPuertaService } from './accesos-puerta';
@@ -46,6 +51,7 @@ export class PuertaController {
   /** HU-305: el registrador solo ve los *No fui yo*. */
   @Get('eventos/:eventoId/alertas')
   @Permiso('invitados.read')
+  @AccesoPasitos()
   listAlertas(@Contexto() contexto: ContextoEvento, @Query() query: unknown) {
     return this.alertas.list(contexto, esquemaListarAlertas.parse(query));
   }

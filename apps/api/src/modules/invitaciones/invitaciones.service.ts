@@ -162,6 +162,10 @@ export class InvitacionesService {
         .from(usuarios)
         .where(eq(usuarios.email, descripcion.email))
         .for('update');
+      // HU-M503: una cuenta bloqueada no acepta invitaciones, tampoco si todavía no tenía contraseña.
+      if (existente?.estado === 'bloqueado') {
+        throw new AppError('ENLACE_VENCIDO');
+      }
 
       let usuario: { id: string; nombre: string };
       let crearSesion = false;

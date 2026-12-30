@@ -1,5 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { canDo, type RolEvento } from '@pasitos/dominio';
+import { canDo, type RolContexto } from '@pasitos/dominio';
 import type { RecursoEvento } from '../common/permisos/marcas';
 import { listRutas, type RutaRegistrada } from '../common/permisos/rutas';
 
@@ -11,7 +11,7 @@ export interface ActorV9 {
   readonly nombre: string;
   readonly cookie: string;
   /** `null`: sin rol en el evento A (no es miembro, o es miembro de otro evento). */
-  readonly rol: RolEvento | null;
+  readonly rol: RolContexto | null;
 }
 
 export interface FixturesV9 {
@@ -64,7 +64,8 @@ function getEsperado(ruta: RutaRegistrada, actor: ActorV9): ResultadoV9['esperad
   if (!accion || actor.rol === null) {
     return 'NO_ENCONTRADO';
   }
-  if (!canDo(actor.rol, accion)) {
+  // HU-M516: Pasitos solo entra a las rutas marcadas con @AccesoPasitos.
+  if (!canDo(actor.rol, accion) || (actor.rol === 'pasitos' && !ruta.accesoPasitos)) {
     return 'SIN_PERMISO';
   }
   return 'pasa';

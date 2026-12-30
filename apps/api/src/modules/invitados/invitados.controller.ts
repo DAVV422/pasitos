@@ -22,7 +22,12 @@ import {
   esquemaEnviarInvitaciones,
   esquemaExportar,
 } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { readArchivo } from '../archivos/archivos.controller';
 import { ArchivosService } from '../archivos/archivos.service';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
@@ -51,6 +56,7 @@ export class InvitadosController {
   /** También el registrador (puerta, fase 3): para él, el correo va enmascarado. */
   @Get('eventos/:eventoId/asistentes')
   @Permiso('invitados.read')
+  @AccesoPasitos()
   async search(@Contexto() contexto: ContextoEvento, @Query() query: unknown) {
     const { items, nextCursor } = await this.asistentes.search(
       contexto,
@@ -61,6 +67,7 @@ export class InvitadosController {
 
   @Get('eventos/:eventoId/asistentes/contadores')
   @Permiso('invitados.read')
+  @AccesoPasitos()
   count(@Contexto() contexto: ContextoEvento) {
     return this.asistentes.countPorEstado(contexto);
   }

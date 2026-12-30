@@ -80,6 +80,7 @@ export class EventosPlataformaService {
 
   /** Eventos de todas las organizaciones (HU-202 §3), del más nuevo al más viejo. */
   async listEventos(filtros: {
+    q?: string | undefined;
     organizacionId?: string | undefined;
     estado?: string | undefined;
     tipo?: string | undefined;
@@ -89,6 +90,13 @@ export class EventosPlataformaService {
     const condiciones: SQL[] = [];
     if (filtros.organizacionId)
       condiciones.push(eq(eventos.organizacionId, filtros.organizacionId));
+    if (filtros.q) {
+      // `%` y `_` son texto, no comodines (como en la lista de usuarios).
+      const patron = `%${filtros.q.replace(/[\\%_]/g, '\\$&')}%`;
+      condiciones.push(
+        sql`pasitos_normalizar(${eventos.nombre}) like pasitos_normalizar(${patron})`,
+      );
+    }
     if (filtros.estado) condiciones.push(eq(eventos.estado, filtros.estado));
     if (filtros.tipo) condiciones.push(eq(eventos.tipo, filtros.tipo));
     if (filtros.cursor) condiciones.push(lt(eventos.id, filtros.cursor));

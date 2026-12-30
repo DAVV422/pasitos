@@ -10,7 +10,7 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { maskCelular, maskCi, AppError } from '@pasitos/dominio';
+import { AppError, isContactoOculto, maskCelular, maskCi } from '@pasitos/dominio';
 import {
   isCodigoAsistente,
   maskEmail,
@@ -432,7 +432,7 @@ export class AsistentesService {
     }));
   }
 
-  /** El registrador ve el correo enmascarado (HU-210 §3). */
+  /** El registrador y Pasitos ven el correo enmascarado (HU-210 §3, HU-M516 §4). */
   toFila(
     a: Asistente,
     contexto: Pick<ContextoEvento, 'rol'>,
@@ -442,9 +442,9 @@ export class AsistentesService {
       id: a.id,
       codigo: a.codigoAsistente,
       nombre: a.nombre,
-      email: contexto.rol === 'registrador' ? maskEmail(a.email) : a.email,
-      // HU-411: completo para D y C; el registrador, oculto.
-      celular: contexto.rol === 'registrador' ? maskCelular(a.celular) : a.celular,
+      email: isContactoOculto(contexto.rol) ? maskEmail(a.email) : a.email,
+      // HU-411: completo para D y C; para el resto, oculto.
+      celular: isContactoOculto(contexto.rol) ? maskCelular(a.celular) : a.celular,
       codigoExterno: a.codigoExterno,
       estado: a.estado,
       // HU-M204: sacada del evento (no solo quitada de la lista).

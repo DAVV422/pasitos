@@ -1,5 +1,6 @@
 import { and, count, eq, gt, inArray, sql } from 'drizzle-orm';
 import {
+  bitacora,
   canjes,
   enviosFoto,
   eventos,
@@ -20,6 +21,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { getNombreCorto } from '../puerta/check-in.service';
+import type { IntervencionPasitos } from './eventos.service';
 import { findDatosRevision } from './revision-nombres.repository';
 
 const HORA_MS = 3_600_000;
@@ -94,6 +96,13 @@ export class CierreService {
           .from(usuarios)
           .where(eq(usuarios.id, evento.cerradoPor));
         cerradoPor = getNombreCorto(usuario?.nombre ?? null);
+        // HU-M517: si lo cerró Pasitos, se dice. Su rol quedó en la bitácora del evento.
+        const [cierre] = await tx
+          .select({ rol: bitacora.actorRol })
+          .from(bitacora)
+          .where(and(eq(bitacora.eventoId, evento.id), eq(bitacora.accion, 'evento.close')))
+          .limit(1);
+        if (cerradoPor && cierre?.rol === 'Pasitos') cerradoPor = `${cerradoPor}, de Pasitos`;
       }
       return {
         estado: evento.estado,
@@ -113,15 +122,16 @@ export class CierreService {
   }
 
   /** Cerrar ahora, escribiendo CERRAR (HU-401 §2 y §3). */
-  async close(contexto: ContextoEvento, confirmacion: string) {
+  async close(contexto: ContextoEvento, confirmacion: string, intervencion?: IntervencionPasitos) {
     if (!isConfirmacionCierre(confirmacion)) throw new AppError('CONFIRMACION_INVALIDA');
+    const origen = intervencion ? 'pasitos' : 'dueno';
     const resultado = await withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const cierre = await closeEvento(
         tx,
         {
           eventoId: contexto.eventoId,
           cerradoPor: contexto.usuarioId,
-          origen: 'dueno',
+          origen,
           ahora: this.reloj.now(),
         },
         this.libro,
@@ -135,12 +145,14 @@ export class CierreService {
         antes: { estado: cierre.estadoAnterior },
         despues: {
           estado: 'cerrado',
-          origen: 'dueno',
+          origen,
+          ...(intervencion ? { motivo: intervencion.motivo } : {}),
           vencimientos: cierre.vencimientos,
           puntosVencidos: cierre.puntosVencidos,
           cobrosCancelados: cierre.cobrosCancelados,
         },
       });
+      await intervencion?.notify(tx, { id: cierre.eventoId, nombre: cierre.nombre });
       return cierre;
     });
     return {

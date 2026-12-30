@@ -28,6 +28,6 @@ import { EventosService } from './eventos.service';
         new CierreService(db.db, reloj, config.STELLAR_RED),
     },
   ],
-  exports: [EventosService],
+  exports: [EventosService, CierreService],
 })
 export class EventosModule {}

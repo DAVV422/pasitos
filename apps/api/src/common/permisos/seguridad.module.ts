@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { APP_GUARD, DiscoveryModule, Reflector } from '@nestjs/core';
 import { DbSistemaService } from '../../infra/db/db.module';
 import { AuthModule } from '../../modules/auth/auth.module';
-import { SesionesService } from '../../modules/auth/sesiones.service';
+import { RELOJ, SesionesService, type Reloj } from '../../modules/auth/sesiones.service';
 import { SessionGuard } from '../sesion/sesion';
 import { PermisosGuard } from './permisos.guard';
 import { MisEventosService, RolesCache, RolesRepository } from './roles.repository';
@@ -35,9 +35,9 @@ import { MisEventosService, RolesCache, RolesRepository } from './roles.reposito
     },
     {
       provide: APP_GUARD,
-      inject: [Reflector, RolesRepository, RolesCache],
-      useFactory: (reflector: Reflector, roles: RolesRepository, cache: RolesCache) =>
-        new PermisosGuard(reflector, roles, cache),
+      inject: [Reflector, RolesRepository, RolesCache, RELOJ],
+      useFactory: (reflector: Reflector, roles: RolesRepository, cache: RolesCache, reloj: Reloj) =>
+        new PermisosGuard(reflector, roles, cache, reloj),
     },
   ],
   exports: [RolesCache, RolesRepository, MisEventosService],

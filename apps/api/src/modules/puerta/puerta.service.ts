@@ -12,9 +12,14 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { maskCi, AppError, describeMotivoAnulacion } from '@pasitos/dominio';
+import {
+  AppError,
+  describeMotivoAnulacion,
+  isContactoOculto,
+  maskCelular,
+  maskCi,
+} from '@pasitos/dominio';
 import { maskEmail } from '@pasitos/dominio/esquemas';
-import { maskCelular } from '@pasitos/dominio';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import type { FirmaVerificada } from '../../common/sesion/asistente';
 import { buildQrEntradaFija, verifyQrEntrada } from '../acceso/entrada';
@@ -302,9 +307,9 @@ export class PuertaService {
       id: fila.id,
       codigo: fila.codigo,
       nombre: fila.nombre,
-      email: contexto.rol === 'registrador' ? maskEmail(fila.email) : fila.email,
-      // HU-411: completo para D y C; el registrador, oculto.
-      celular: contexto.rol === 'registrador' ? maskCelular(fila.celular) : fila.celular,
+      email: isContactoOculto(contexto.rol) ? maskEmail(fila.email) : fila.email,
+      // HU-411: completo para D y C; para el resto, oculto.
+      celular: isContactoOculto(contexto.rol) ? maskCelular(fila.celular) : fila.celular,
       estado: fila.estado,
       saldo: fila.saldo ?? 0,
       dispositivo: dispositivo

@@ -1,7 +1,12 @@
 import { Controller, Get, Req, Res } from '@nestjs/common';
 import { AppError } from '@pasitos/dominio';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { Publica, type RequestConSesion } from '../../common/sesion/sesion';
 import { hashToken } from '../auth/auth.repository';
 import { ConexionService } from '../terminales/conexion.service';
@@ -20,6 +25,7 @@ export class EnVivoController {
   /** HU-M306: qué atender y cómo va, solo con los totales que el rol puede ver. */
   @Get('eventos/:eventoId/en-vivo/resumen')
   @Permiso('evento.read')
+  @AccesoPasitos()
   getResumen(@Contexto() contexto: ContextoEvento) {
     return this.resumen.get(contexto);
   }

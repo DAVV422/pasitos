@@ -216,7 +216,16 @@ export class ArchivosService {
             estado: archivo.estadoEvento,
           })
         : null;
-      if (!rol) {
+      // HU-M516: Pasitos ve las imágenes del evento mientras vale su acceso.
+      const abierto =
+        !rol && persona?.usuario.rolPlataforma
+          ? await this.roles.findAccesoPasitos(
+              persona.usuario.id,
+              archivo.eventoId,
+              this.reloj.now(),
+            )
+          : null;
+      if (!rol && !abierto) {
         throw new AppError('NO_ENCONTRADO');
       }
     }

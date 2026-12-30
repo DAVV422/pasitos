@@ -13,6 +13,7 @@ import {
 import { esquemaContenidoCuestionario, esquemaResultados } from '@pasitos/dominio/esquemas';
 import type { FastifyReply } from 'fastify';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -80,6 +81,7 @@ export class CuestionariosController {
 
   @Get('retos/:id/resultados')
   @Permiso('reporte.read', { recurso: 'retos' })
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   getResultados(
     @Contexto() contexto: ContextoEvento,

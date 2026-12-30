@@ -3,7 +3,12 @@ import { and, desc, eq, gte, ilike, isNotNull, lt, or, type SQL } from 'drizzle-
 import { bitacora, withOrganizacion } from '@pasitos/db';
 import { getTextoAccion } from '@pasitos/dominio';
 import * as z from 'zod';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { DbService } from '../../infra/db/db.module';
 
 const UUID = z.uuid();
@@ -23,6 +28,7 @@ export class BitacoraController {
 
   @Get()
   @Permiso('bitacora.read')
+  @AccesoPasitos()
   async list(@Contexto() contexto: ContextoEvento, @Query() consulta: unknown) {
     const filtros = esquemaFiltros.parse(consulta);
     const condiciones: (SQL | undefined)[] = [eq(bitacora.eventoId, contexto.eventoId)];

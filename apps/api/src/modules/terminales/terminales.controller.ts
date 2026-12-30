@@ -24,7 +24,12 @@ import {
   esquemaPantalla,
   esquemaRevisarConexion,
 } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { Publica } from '../../common/sesion/sesion';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
@@ -52,6 +57,7 @@ export class TerminalesController {
 
   @Get('eventos/:eventoId/pantallas')
   @Permiso('terminales.read')
+  @AccesoPasitos()
   async listPantallas(@Contexto() contexto: ContextoEvento) {
     return {
       items: await this.terminales.listPantallas(contexto),
@@ -107,6 +113,7 @@ export class TerminalesController {
 
   @Get('eventos/:eventoId/mesas')
   @Permiso('terminales.read')
+  @AccesoPasitos()
   async listMesas(@Contexto() contexto: ContextoEvento) {
     return { items: await this.terminales.listMesas(contexto), pagination: { nextCursor: null } };
   }

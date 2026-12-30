@@ -134,6 +134,15 @@ export class CanalesEnVivo {
     return this.canales.size;
   }
 
+  /** HU-M503: los canales del panel de una persona, al bloquear su cuenta. */
+  closeUsuario(usuarioId: string): void {
+    for (const canal of [...this.canales]) {
+      if (canal.suscriptor.tipo === 'equipo' && canal.suscriptor.usuarioId === usuarioId) {
+        canal.close();
+      }
+    }
+  }
+
   closeAll(): void {
     for (const canal of [...this.canales]) canal.close();
   }

@@ -1,7 +1,12 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { esquemaAnularConexion } from '@pasitos/dominio/esquemas';
 import type { FastifyRequest } from 'fastify';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { getPedidoIdempotente } from '../acceso/idempotencia';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { ConexionesEquipoService } from './conexiones-equipo.service';
@@ -13,6 +18,7 @@ export class ConexionesController {
 
   @Get('retos/:id/conexiones/resumen')
   @Permiso('bitacora.read', { recurso: 'retos' })
+  @AccesoPasitos()
   getResumen(@Contexto() contexto: ContextoEvento, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.conexiones.getResumen(contexto, id);
   }

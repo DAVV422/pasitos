@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { esquemaPremio, type DatosPremio } from '@pasitos/dominio/esquemas';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -32,6 +33,7 @@ export class PremiosController {
 
   @Get('eventos/:eventoId/premios')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.premios.list(contexto), pagination: { nextCursor: null } };

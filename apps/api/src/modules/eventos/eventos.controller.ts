@@ -5,6 +5,7 @@ import {
   type TransicionEvento,
 } from '@pasitos/dominio/esquemas';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -73,6 +74,7 @@ export class EventosController {
 
   @Get('eventos/:eventoId')
   @Permiso('evento.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   get(@Contexto() contexto: ContextoEvento) {
     return this.eventos.get(contexto);
@@ -88,6 +90,7 @@ export class EventosController {
   /** Todos los roles la leen: dice qué falta, sin datos sensibles. Publicar es de D C. */
   @Get('eventos/:eventoId/lista-de-chequeo')
   @Permiso('evento.read')
+  @AccesoPasitos()
   getListaChequeo(@Contexto() contexto: ContextoEvento) {
     return this.eventos.getListaChequeo(contexto);
   }

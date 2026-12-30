@@ -1,6 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { esquemaCerrarEvento, esquemaProgramarCierre } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { CierreService } from './cierre.service';
 
@@ -11,6 +16,7 @@ export class CierreController {
 
   @Get('eventos/:eventoId/cierre')
   @Permiso('evento.read')
+  @AccesoPasitos()
   getEstado(@Contexto() contexto: ContextoEvento) {
     return this.cierre.getEstado(contexto);
   }

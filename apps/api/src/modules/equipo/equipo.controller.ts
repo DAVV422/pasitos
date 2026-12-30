@@ -12,7 +12,12 @@ import {
 import { ROLES_INVITABLES } from '@pasitos/dominio';
 import { esquemaEmail } from '@pasitos/dominio/esquemas';
 import * as z from 'zod';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { EquipoService } from './equipo.service';
 
@@ -72,6 +77,7 @@ export class EquipoController {
 
   @Get('eventos/:eventoId/miembros')
   @Permiso('equipo.read')
+  @AccesoPasitos()
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.equipo.list(contexto), pagination: { nextCursor: null } };
   }

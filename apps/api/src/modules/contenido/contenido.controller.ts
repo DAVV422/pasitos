@@ -13,6 +13,7 @@ import {
 import { ESQUEMAS_CONTENIDO, esquemaOrden } from '@pasitos/dominio/esquemas';
 import type { z } from 'zod';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -44,6 +45,7 @@ export class ContenidoController {
   // ── lugares ──
   @Get('eventos/:eventoId/lugares')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async listLugares(@Contexto() contexto: ContextoEvento) {
     return toLista(await this.contenido.list(contexto, 'lugares'));
@@ -86,6 +88,7 @@ export class ContenidoController {
   // ── actividades ──
   @Get('eventos/:eventoId/actividades')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async listActividades(@Contexto() contexto: ContextoEvento) {
     return toLista(await this.contenido.list(contexto, 'actividades'));
@@ -132,6 +135,7 @@ export class ContenidoController {
   // ── sponsors ──
   @Get('eventos/:eventoId/sponsors')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async listSponsors(@Contexto() contexto: ContextoEvento) {
     return toLista(await this.contenido.list(contexto, 'sponsors'));
@@ -174,6 +178,7 @@ export class ContenidoController {
   // ── preguntas ──
   @Get('eventos/:eventoId/preguntas')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async listPreguntas(@Contexto() contexto: ContextoEvento) {
     return toLista(await this.contenido.list(contexto, 'preguntas'));

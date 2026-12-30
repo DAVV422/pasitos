@@ -23,7 +23,7 @@ import {
   TOPE_VERIFICACION_CI,
   AppError,
   canDo,
-  type RolEvento,
+  type RolContexto,
 } from '@pasitos/dominio';
 import {
   buildListaChequeo,
@@ -59,6 +59,16 @@ const ACCION_POR_TRANSICION = {
   pausar: 'evento.pause',
   reanudar: 'evento.resume',
 } as const;
+
+/** HU-M517: Pasitos pausa o cierra el evento de un cliente, con un motivo que lee el dueño. */
+export interface IntervencionPasitos {
+  readonly motivo: string;
+  /** El correo al dueño, en la misma transacción. */
+  readonly notify: (
+    tx: Tx,
+    evento: { readonly id: string; readonly nombre: string },
+  ) => Promise<void>;
+}
 
 /** Lo que el trabajador hace con cada transición (HU-205 §4): `outbox` en la misma transacción. */
 const OUTBOX_POR_TRANSICION: Partial<Record<TransicionEvento, string>> = {
@@ -332,7 +342,11 @@ export class EventosService {
    * Publicar, abrir, pausar o reanudar (HU-205 §3). La fila del evento queda bloqueada: dos
    * clics no publican dos veces (el segundo recibe TRANSICION_NO_PERMITIDA).
    */
-  async transition(contexto: ContextoEvento, transicion: TransicionGenerica) {
+  async transition(
+    contexto: ContextoEvento,
+    transicion: TransicionGenerica,
+    intervencion?: IntervencionPasitos,
+  ) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const [evento] = await tx
         .select()
@@ -403,8 +417,12 @@ export class EventosService {
         eventoId: evento.id,
         objeto: { tipo: 'evento', id: evento.id, nombre: evento.nombre },
         antes: { estado: evento.estado },
-        despues: { estado: cambios.estado },
+        despues: {
+          estado: cambios.estado,
+          ...(intervencion ? { motivo: intervencion.motivo } : {}),
+        },
       });
+      await intervencion?.notify(tx, evento);
       const actualizado = await this.getFila(tx, evento.id);
       return this.toEvento(actualizado, contexto.rol, await this.getContadores(tx, evento.id));
     });
@@ -591,7 +609,7 @@ export class EventosService {
 
   private toEvento(
     evento: typeof eventos.$inferSelect,
-    rol: RolEvento,
+    rol: RolContexto,
     contadores: Awaited<ReturnType<EventosService['getContadores']>>,
     sponsorAlcance: string | null = null,
   ) {

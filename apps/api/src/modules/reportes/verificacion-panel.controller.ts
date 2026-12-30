@@ -4,6 +4,7 @@ import { AppError } from '@pasitos/dominio';
 import { eq } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -92,18 +93,21 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/verificacion')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   getDelEvento(@Contexto() contexto: ContextoEvento) {
     return this.verificacion.getDelEvento(contexto);
   }
 
   @Get('eventos/:eventoId/reporte/sellado')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   getSellado(@Contexto() contexto: ContextoEvento) {
     return this.verificacion.getSellado(contexto, null);
   }
 
   @Get('eventos/:eventoId/reporte/lotes/:numero')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   async getLote(
     @Contexto() contexto: ContextoEvento,
     @Param('numero') numero: string,
@@ -114,6 +118,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/evidencia')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   async getEvidencia(
     @Contexto() contexto: ContextoEvento,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -123,6 +128,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/verificacion')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   getDelSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.verificacion.getDelSponsor(contexto, sponsorId);
@@ -130,6 +136,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/sellado')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   getSelladoSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.verificacion.getSellado(contexto, sponsorId);
@@ -137,6 +144,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/lotes/:numero')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   async getLoteSponsor(
     @Contexto() contexto: ContextoEvento,
@@ -148,6 +156,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/evidencia')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   async getEvidenciaSponsor(
     @Contexto() contexto: ContextoEvento,
