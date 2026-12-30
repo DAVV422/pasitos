@@ -881,3 +881,40 @@ export async function seedPlan(nombre: string): Promise<{ archive: () => Promise
       }),
   };
 }
+
+/**
+ * Pasa a esa dueña del plan de las pruebas (sin límites) a uno real, activo desde ahora por 30 días
+ * (M5, etapa 3).
+ */
+export function assignPlanReal(email: string, codigo: 'comunidad' | 'programa'): Promise<void> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ id: string }>(
+      `select m.organizacion_id as id from miembros_organizacion m
+         join usuarios u on u.id = m.usuario_id where u.email = $1`,
+      [email],
+    );
+    const organizacionId = rows[0]?.id;
+    await cliente.query(
+      `update suscripciones set estado = 'cancelada' where organizacion_id = $1`,
+      [organizacionId],
+    );
+    await cliente.query(
+      `insert into suscripciones (id, organizacion_id, plan_version_id, inicio_at, fin_at)
+       select gen_random_uuid(), $1, v.id, now(), now() + interval '30 days'
+         from plan_versiones v join planes p on p.id = v.plan_id
+        where p.codigo = $2 and v.estado = 'vigente'`,
+      [organizacionId, codigo],
+    );
+  });
+}
+
+/** Un reto otorgado y activo: con eso alcanza para que el evento esté listo para publicar. */
+export function addRetoListo(eventoId: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into retos (id, organizacion_id, evento_id, nombre, tipo, puntos, tope_total)
+       select $1, organizacion_id, id, 'Participar', 'otorgado', 10, 100 from eventos where id = $2`,
+      [uuidv7(), eventoId],
+    );
+  });
+}

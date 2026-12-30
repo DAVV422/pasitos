@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createEmailPrueba, createIpPrueba, createPersona, seedPlan } from './apoyo/base';
+import {
+  addRetoListo,
+  assignPlanReal,
+  createEmailPrueba,
+  createIpPrueba,
+  createPersona,
+  seedPlan,
+} from './apoyo/base';
 
 /**
  * Suscripciones de punta a punta (HU-M505): asignar un plan al crear la organización, ajustarlo solo
@@ -11,10 +18,7 @@ test.beforeEach(async ({ browserName, page }, testInfo) => {
   await page.setExtraHTTPHeaders({ 'X-Forwarded-For': createIpPrueba() });
 });
 
-async function entrar(page: Page): Promise<void> {
-  const email = createEmailPrueba('planes');
-  const password = 'una frase larga para los planes';
-  await createPersona({ email, password, nombre: 'Admin e2e', rolPlataforma: 'admin' });
+async function addAutenticador(page: Page): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -27,6 +31,13 @@ async function entrar(page: Page): Promise<void> {
       automaticPresenceSimulation: true,
     },
   });
+}
+
+async function entrar(page: Page): Promise<void> {
+  const email = createEmailPrueba('planes');
+  const password = 'una frase larga para los planes';
+  await createPersona({ email, password, nombre: 'Admin e2e', rolPlataforma: 'admin' });
+  await addAutenticador(page);
   await page.goto('/plataforma/entrar');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
@@ -85,4 +96,78 @@ test('asignar un plan, ajustarlo para un cliente y renovarlo', async ({ page }) 
   await page.getByLabel('Plan', { exact: true }).selectOption({ label: plan });
   await expect(page.getByRole('row', { name: organizacion })).toContainText('Ya renovada');
   await archive();
+});
+
+/** HU-M506 a HU-M508: con un evento por mes, crear, borrar, publicar y quedarse sin cupo. */
+test('una dueña con Comunidad publica su evento y agota el mes', async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = createEmailPrueba('duena-comunidad');
+  const password = 'una frase larga para mi plan';
+  await createPersona({ email, password, nombre: 'Dora Dueña', dueno: true });
+  await assignPlanReal(email, 'comunidad');
+  await addAutenticador(page);
+  await page.goto('/admin/entrar');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Usar una passkey (recomendado)' }).click();
+  await page.getByRole('button', { name: 'Crear la passkey' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis eventos');
+  await expect(page.getByTestId('linea-plan')).toContainText('Te queda 1 evento este mes.');
+
+  // De más de 24 horas no entra en Comunidad.
+  const dia = (dias: number) =>
+    new Date(Date.now() + dias * 86_400_000 - 4 * 3_600_000)
+      .toISOString()
+      .slice(0, 10)
+      .split('-')
+      .reverse()
+      .join('/');
+  const crear = async (nombre: string, fin: string) => {
+    await page.getByRole('button', { name: 'Crear evento' }).click();
+    await page.getByLabel('Nombre del evento').fill(nombre);
+    await page.getByLabel('Empieza').fill(`${dia(3)} 09:00`);
+    await page.getByLabel('Termina').fill(fin);
+  };
+  await crear('Para borrar', `${dia(5)} 18:00`);
+  await expect(page.getByText('Tu plan permite eventos de hasta 24 horas.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crear el evento' })).toBeDisabled();
+  await page.getByLabel('Termina').fill(`${dia(3)} 18:00`);
+  await expect(page.getByTestId('descuento')).toContainText('Te queda 1 para el');
+  await page.getByRole('button', { name: 'Crear el evento' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Para borrar');
+
+  // Con un borrador ya no se crea otro, hasta borrarlo.
+  await page.goto('/admin/eventos');
+  await expect(page.getByRole('button', { name: 'Crear evento' })).toBeDisabled();
+  await expect(page.getByTestId('linea-plan')).toContainText('hasta 1 borrador a la vez');
+  await page.getByRole('link', { name: 'Para borrar' }).click();
+  await page.getByRole('link', { name: 'Configuración', exact: true }).click();
+  await page.getByRole('button', { name: 'Borrar el borrador' }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo.getByRole('button', { name: 'Borrar', exact: true })).toBeDisabled();
+  await dialogo.getByLabel('Escribe «Para borrar» para confirmar').fill('Para borrar');
+  await dialogo.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(page.getByText('Todavía no tienes eventos')).toBeVisible();
+
+  await crear('Feria del plan', `${dia(3)} 18:00`);
+  await page.getByRole('button', { name: 'Crear el evento' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feria del plan');
+  await addRetoListo(new URL(page.url()).pathname.split('/').pop() ?? '');
+  await page.reload();
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Usarás el único evento que queda');
+  await page.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByTestId('abre-desde')).toContainText('Podrás abrirlo el');
+  await expect(page.getByRole('button', { name: 'Abrir ahora' })).toBeDisabled();
+
+  await page.goto('/admin/eventos');
+  await expect(page.getByTestId('linea-plan')).toContainText('Ya usaste los eventos de tu plan.');
+  await page.getByRole('link', { name: 'Ver mi plan' }).click();
+  await expect(page.getByTestId('plan-periodos')).toContainText('1 de 1 usado');
+  await expect(page.getByTestId('plan-eventos')).toContainText('Feria del plan');
+  await page.getByRole('button', { name: 'Hablar con Pasitos' }).click();
+  await page.getByLabel('Cuéntanos').fill('Necesito un evento extra para este mes.');
+  await page.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.getByText('Recibimos tu mensaje.')).toBeVisible();
 });
