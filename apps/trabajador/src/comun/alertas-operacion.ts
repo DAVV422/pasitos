@@ -12,7 +12,8 @@ export type CodigoAlertaOperacion =
   | 'SALDO_OPERADOR_BAJO'
   | 'EVENTO_SIN_CONTRATO_A_TIEMPO'
   | 'LOTE_NO_PUBLICABLE'
-  | 'REPORTE_NO_SELLABLE';
+  | 'REPORTE_NO_SELLABLE'
+  | 'ASISTENTES_DEL_PLAN_100';
 
 export interface AlertaOperacion {
   readonly codigo: CodigoAlertaOperacion;

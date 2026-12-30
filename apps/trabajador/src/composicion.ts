@@ -16,6 +16,7 @@ import { CostoRedService } from './costo/costo-red.service';
 import { PurgaArchivosService } from './archivos/purga.service';
 import { AperturaEventosService } from './eventos/outbox.service';
 import { CierresEventosService } from './eventos/cierres.service';
+import { AsistentesDelPlanService } from './eventos/asistentes-del-plan.service';
 import { EvaluarRutasService } from './eventos/rutas.service';
 import { VencerConexionesService } from './eventos/vencer-conexiones.service';
 import { CuposEncuestaService } from './eventos/cupos-encuesta.service';
@@ -41,6 +42,7 @@ export interface Composicion {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly asistentesDelPlan: AsistentesDelPlanService;
   readonly rutas: EvaluarRutasService;
   readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
@@ -76,7 +78,7 @@ export function buildComposicion(
   // con lugar para todas las colas a la vez.
   const candados = createConexion(
     config.DATABASE_URL_SISTEMA,
-    { max: 12 },
+    { max: 13 },
     opciones.alErrorInactivo,
   ).pool;
   const stellar =
@@ -158,6 +160,13 @@ export function buildComposicion(
     apertura,
     cierres: new CierresEventosService(
       conexion.db,
+      reloj,
+      { topeDiario: config.CORREO_TOPE_DIARIO, reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD },
+      config.PUBLIC_URL,
+    ),
+    asistentesDelPlan: new AsistentesDelPlanService(
+      conexion.db,
+      alertas,
       reloj,
       { topeDiario: config.CORREO_TOPE_DIARIO, reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD },
       config.PUBLIC_URL,
