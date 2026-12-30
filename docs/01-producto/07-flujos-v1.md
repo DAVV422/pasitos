@@ -159,11 +159,11 @@ Para ventas del plan Programa. Se cargan los datos de la organización, el corre
 
 - Cada plan tiene:
   - **Nombre.**
-  - **Duraciones:** se configuran en meses, cada una con su precio en bolivianos y dólares. Se empieza con mensual y anual; también puede haber una prueba o una fecha exacta.
+  - **Duraciones:** se configuran en meses, en días o hasta una fecha límite, cada una con su precio en bolivianos y dólares. Se empieza con mensual y anual.
   - **Límites:** eventos por mes o por paquete, borradores, y por evento: duración, asistentes, colaboradores, pantallas, mesas, retos y correos.
   - **Módulos incluidos:** estadísticas avanzadas, reportes por sponsor y comparar eventos.
 - **Todo se configura desde la consola** y se puede ajustar para un cliente.
-- **Planes iniciales:** *Comunidad* (1 evento por mes de hasta 24 horas, 300 asistentes, 5 colaboradores, 10 pantallas y 3 mesas, sin módulos) y *Programa* (1 evento por mes de hasta 5 días, 500 asistentes, 10 colaboradores, 20 pantallas y 5 mesas, con todos los módulos).
+- **Planes iniciales:** *Comunidad* (1 evento por mes de hasta 24 horas, 300 asistentes, 5 colaboradores, 10 pantallas y 3 mesas, sin módulos) y *Programa* (1 evento por mes de hasta 5 días, 500 asistentes, 10 colaboradores, 20 pantallas y 5 mesas, con todos los módulos). Aparte, *Prueba*: 14 días y 1 evento de hasta 50 asistentes.
 - **Los planes tienen versiones.** Si se cambia un plan, se crea una versión nueva y las suscripciones existentes conservan la suya.
 - **Los módulos se pueden desbloquear para un evento**, para siempre. *Comunidad* trae un desbloqueo de cortesía y el dueño elige en qué evento usarlo.
 

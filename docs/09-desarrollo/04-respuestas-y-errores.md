@@ -236,6 +236,11 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `PREMIO_CON_CANJES` | 409 | Este premio ya tuvo canjes. Puedes ocultarlo. |
 | `LUGAR_EN_USO` | 409 | Este lugar se usa en otra parte. Quita esa referencia primero. |
 | `RECURSO_EN_USO` | 409 | Se usa en otra parte. Quita esa referencia primero. |
+| **Planes (consola de Pasitos)** | | |
+| `PLAN_NO_DISPONIBLE` | 409 | Ese plan o esa duración ya no se ofrece. Actualiza la página y elige otra vez. |
+| `PLAN_SIN_CAMBIOS` | 409 | No hay cambios por publicar en este plan. |
+| `SUSCRIPCION_SUPERPUESTA` | 409 | Esas fechas se pisan con otra suscripción de la organización. |
+| `SUSCRIPCION_ESTADO_NO_PERMITIDO` | 409 | Esa acción no se puede hacer con la suscripción en su estado actual. |
 | `EVENTO_NO_PUBLICABLE` | 422 | Todavía falta completar algo para publicar el evento. |
 | `EVENTO_SIN_CONTRATO` | 409 | Todavía estamos registrando el evento en Stellar. Prueba en un minuto. |
 | `TRANSICION_NO_PERMITIDA` | 409 | El evento no está en un estado que permita este cambio. Recarga la página. |
