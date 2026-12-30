@@ -119,6 +119,11 @@ const ESPERA_MS = 300;
                   @if (e.tipo !== 'real') {
                     <px-chip variante="violeta">{{ nombresTipo[e.tipo] }}</px-chip>
                   }
+                  @if (e.excedente; as x) {
+                    <px-chip variante="rosa" data-testid="excedente"
+                      >{{ x.presentes }} de {{ x.maximo }} asistentes</px-chip
+                    >
+                  }
                   <px-chip [variante]="varianteEstado(e.estado)">{{
                     nombreEstado(e.estado)
                   }}</px-chip>

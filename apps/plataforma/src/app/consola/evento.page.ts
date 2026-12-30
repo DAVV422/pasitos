@@ -111,6 +111,13 @@ const MINIMO_MOTIVO = 10;
             </dd>
           </div>
         </dl>
+        @if (e.excedente; as x) {
+          <!-- HU-M507 §3: se conversa con el dueño después del evento. -->
+          <px-aviso class="mt-3" variante="advertencia" data-testid="excedente">
+            Pasó los asistentes de su plan: {{ miles(x.presentes) }} de {{ miles(x.maximo) }}. La
+            gente sigue entrando con normalidad.
+          </px-aviso>
+        }
         <div class="pnl-numeros mt-3">
           @if (e.dia.asistencia; as a) {
             <div class="pnl-numero">

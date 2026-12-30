@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, type OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PEDIDOS_PLAN } from '@pasitos/dominio';
 import { ASISTENTES_CONTACTO, TIPOS_EVENTO_CONTACTO } from '@pasitos/dominio/esquemas';
 import { FiltrosComponent, valorDe } from '@pasitos/panel';
 import {
@@ -42,7 +43,7 @@ export function textoAsistentes(valor: string | null): string {
   template: `
     <px-encabezado-pagina
       titulo="Contactos"
-      descripcion="Los mensajes del formulario de la landing. Se borran a los 12 meses."
+      descripcion="Los mensajes del formulario de la landing y los pedidos desde Mi plan. Se borran a los 12 meses."
     />
     <pnl-filtros>
       <select class="px-control sm:w-56" aria-label="Estado" (change)="setEstado(valorDe($event))">
@@ -72,8 +73,12 @@ export function textoAsistentes(valor: string | null): string {
                     {{ c.organizacion ?? c.nombre }}
                   </span>
                   <span class="text-muted text-secundario">
-                    {{ c.nombre }} · {{ textoTipoEvento(c.tipoEvento) }} ·
-                    {{ textoAsistentes(c.asistentesAprox) }}
+                    @if (c.pedido; as pedido) {
+                      {{ c.nombre }} · Desde Mi plan: {{ pedidos[pedido] }}
+                    } @else {
+                      {{ c.nombre }} · {{ textoTipoEvento(c.tipoEvento) }} ·
+                      {{ textoAsistentes(c.asistentesAprox) }}
+                    }
                   </span>
                 </span>
                 <span class="flex items-center gap-2">
@@ -102,6 +107,7 @@ export class ContactosPage implements OnInit {
 
   protected readonly valorDe = valorDe;
   protected readonly textoEstado = TEXTO_ESTADO_CONTACTO;
+  protected readonly pedidos = PEDIDOS_PLAN;
   protected readonly textoTipoEvento = textoTipoEvento;
   protected readonly textoAsistentes = textoAsistentes;
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');

@@ -1,6 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { EstadoConexion, ResumenEnVivo, RolEvento, TipoEvento } from '@pasitos/dominio';
+import type {
+  EstadoConexion,
+  PedidoPlan,
+  ResumenEnVivo,
+  RolEvento,
+  TipoEvento,
+} from '@pasitos/dominio';
 import type { EstadoCuenta, RolFiltroCuenta } from '@pasitos/dominio/esquemas';
 import type {
   esquemaCrearPlan,
@@ -70,6 +76,8 @@ export interface EventoFila {
   readonly contratoId: string | null;
   readonly intervaloAnclajeMin: number | null;
   readonly ultimoLoteConfirmadoAt: string | null;
+  /** HU-M507 §3: más presentes que los de su plan. */
+  readonly excedente?: { readonly presentes: number; readonly maximo: number } | null;
   readonly organizacion: { readonly id: string; readonly nombre: string };
 }
 
@@ -86,6 +94,8 @@ export interface EventoDetalle {
   readonly contratoId: string | null;
   readonly intervaloAnclajeMin: number | null;
   readonly ultimoLoteConfirmadoAt: string | null;
+  /** HU-M507 §3: más presentes que los de su plan. */
+  readonly excedente?: { readonly presentes: number; readonly maximo: number } | null;
   readonly organizacion: { readonly id: string; readonly nombre: string };
   readonly dueno: {
     readonly nombre: string | null;
@@ -244,6 +254,8 @@ export interface ContactoFila {
   readonly asistentesAprox: string | null;
   readonly estado: 'nuevo' | 'respondido' | 'descartado';
   readonly createdAt: string;
+  /** HU-M508 §3: si llegó desde *Mi plan*, qué necesita. */
+  readonly pedido?: PedidoPlan | null;
 }
 
 export interface ContactoDetalle extends ContactoFila {
@@ -252,6 +264,10 @@ export interface ContactoDetalle extends ContactoFila {
   readonly notaInterna: string | null;
   readonly atendidoAt: string | null;
   readonly borrarAt: string;
+  readonly pedidoPlan?: {
+    readonly pedido: PedidoPlan;
+    readonly organizacion: { readonly id: string; readonly nombre: string };
+  } | null;
 }
 
 function toParams(valores: Readonly<Record<string, string | null | undefined>>): HttpParams {
