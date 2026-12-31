@@ -13,8 +13,11 @@ import {
   type ReporteSponsor,
   type SeccionReporte,
 } from '@pasitos/dominio';
-import { buildDatosReporte, buildDatosSponsor, getStellarReporte } from '@pasitos/libro';
+import { buildDatosReporte, buildDatosSponsor } from '@pasitos/libro';
 import { getTokenReporte, hashTokenReporte } from '../reportes/reportes.service';
+import { getStellarEnPantalla, type OpcionesVerificacion } from '../reportes/verificacion-reporte';
+
+type OpcionesStellar = Pick<OpcionesVerificacion, 'red' | 'lotesPublicos'>;
 
 /** El token es base64url de 32 bytes (43 letras). */
 export const FORMATO_TOKEN_REPORTE = /^[A-Za-z0-9_-]{43}$/;
@@ -28,12 +31,12 @@ export const FORMATO_TOKEN_REPORTE = /^[A-Za-z0-9_-]{43}$/;
 export async function getReportePublico(
   sistema: Db,
   token: string,
-  red: 'local' | 'testnet',
+  opciones: OpcionesStellar,
   ahora: Date,
 ): Promise<Reporte | null> {
   const fila = await findReporteCompartido(sistema, token, ahora);
   if (!fila) return null;
-  const stellar = await getStellarReporte(sistema, fila.eventoId, red);
+  const stellar = await getStellarEnPantalla(sistema, fila.eventoId, opciones);
   return {
     datos: fila.datos,
     // Uno de antes se selló en una sola pieza: si se oculta algo, no se compara entero (§4.1).
@@ -110,7 +113,7 @@ export async function getCaminoReporte(
 export async function getReporteSponsorPublico(
   sistema: Db,
   token: string,
-  red: 'local' | 'testnet',
+  opciones: OpcionesStellar,
   ahora: Date,
 ): Promise<ReporteSponsor | null> {
   const fila = await findReporteSponsorCompartido(sistema, token, ahora);
@@ -120,10 +123,10 @@ export async function getReporteSponsorPublico(
 
   return {
     datos: toReporteSponsorPublico(datosSponsor),
-    stellar: await getStellarReporte(
+    stellar: await getStellarEnPantalla(
       sistema,
       fila.eventoId,
-      red,
+      opciones,
       datosSponsor.porReto.map((r) => r.numero),
     ),
   };

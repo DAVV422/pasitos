@@ -246,6 +246,8 @@ export interface StellarReporte {
   readonly reporteSellado?: boolean;
   /** HU-M513 §4.1: se selló por partes, y se comprueba justo lo que se muestra. */
   readonly selladoPorPartes?: boolean;
+  /** HU-M518: los datos sellados se pueden descargar, y la página hace la revisión completa. */
+  readonly detallePublicado?: boolean;
   readonly enlaceContrato: string | null;
   readonly estado: 'registrado' | 'pendiente';
   readonly lotes: readonly {

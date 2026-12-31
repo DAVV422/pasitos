@@ -22,6 +22,7 @@ import { TurnstileCloudflare, VERIFICADOR_TURNSTILE, type VerificadorTurnstile }
       useFactory: (sistema: DbSistemaService, reloj: Reloj, config: AppConfig) =>
         new EventosPublicosService(sistema.db, reloj, {
           red: config.STELLAR_RED,
+          lotesPublicos: config.LOTES_PUBLICOS === 'si',
           llaveDatos: config.LLAVE_CIFRADO_DATOS,
         }),
     },

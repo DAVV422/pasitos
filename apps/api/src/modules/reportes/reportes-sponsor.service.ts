@@ -31,6 +31,7 @@ import { BitacoraService } from '../bitacora/bitacora.service';
 import { renderPdfSponsor, type EnlacePdfSponsor } from './pdf/sponsor-pdf';
 import { checkModulo, getModulosReporte } from './modulos-reporte';
 import { getTokenReporte, hashTokenReporte, type OpcionesReportes } from './reportes.service';
+import { getStellarEnPantalla } from './verificacion-reporte';
 import { buildZip, type EntradaZip } from '../../common/archivos/zip';
 
 type FilaReporteSponsor = typeof reportesSponsor.$inferSelect;
@@ -119,10 +120,10 @@ export class ReportesSponsorService {
       const { evento, datosEvento } = await this.loadEventoYDatos(tx, contexto);
       const datos = await buildDatosSponsor(tx, evento.id, sponsorId, datosEvento);
       if (!datos) throw new AppError('NO_ENCONTRADO');
-      const stellar = await getStellarReporte(
+      const stellar = await getStellarEnPantalla(
         tx,
         evento.id,
-        this.opciones.red,
+        this.opciones,
         datos.porReto.map((r) => r.numero),
       );
       const [enlaceFila] = await tx

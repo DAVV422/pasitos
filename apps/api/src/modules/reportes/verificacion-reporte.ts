@@ -1,9 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { normalize, resolve, sep } from 'node:path';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { eventos, lotes, type Db, type Tx } from '@pasitos/db';
-import { AppError, omitKeys } from '@pasitos/dominio';
-import { buildManifiesto, getSelladoManifiesto, type OpcionesManifiesto } from '@pasitos/libro';
+import { AppError, omitKeys, type StellarReporte } from '@pasitos/dominio';
+import {
+  buildManifiesto,
+  getSelladoManifiesto,
+  getStellarReporte,
+  type OpcionesManifiesto,
+} from '@pasitos/libro';
 import { joinSellado, type ManifiestoVerificacion } from '@pasitos/verificacion';
 import type { AppConfig } from '../../config/app.config';
 
@@ -20,6 +25,40 @@ export function toOpcionesVerificacion(config: AppConfig): OpcionesVerificacion 
     archivosDir: config.ARCHIVOS_DIR,
     lotesPublicos: config.LOTES_PUBLICOS === 'si',
   };
+}
+
+/**
+ * La tarjeta de Stellar de un reporte en pantalla, con si sus datos sellados están publicados (HU-M518
+ * §3): la página dice qué se compara y qué todavía no.
+ */
+export async function getStellarEnPantalla(
+  tx: Db | Tx,
+  eventoId: string,
+  { red, lotesPublicos }: Pick<OpcionesVerificacion, 'red' | 'lotesPublicos'>,
+  soloRetos: readonly number[] | null = null,
+): Promise<StellarReporte> {
+  const stellar = await getStellarReporte(tx, eventoId, red, soloRetos);
+  return {
+    ...stellar,
+    detallePublicado: lotesPublicos && (await hasDetallePublicado(tx, eventoId)),
+  };
+}
+
+/** La misma regla del manifiesto: si falta un lote, no se ofrece verificar a medias. */
+async function hasDetallePublicado(tx: Db | Tx, eventoId: string): Promise<boolean> {
+  const [evento] = await tx
+    .select({ detalle: eventos.lotesPublicados })
+    .from(eventos)
+    .where(eq(eventos.id, eventoId));
+  if (!evento?.detalle) return false;
+  const [sinArchivo] = await tx
+    .select({ id: lotes.id })
+    .from(lotes)
+    .where(
+      and(eq(lotes.eventoId, eventoId), eq(lotes.estado, 'confirmado'), isNull(lotes.archivoRuta)),
+    )
+    .limit(1);
+  return !sinArchivo;
 }
 
 export interface ArchivoVerificacion {

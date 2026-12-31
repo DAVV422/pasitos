@@ -33,6 +33,7 @@ import { toOpcionesVerificacion } from './verificacion-reporte';
       useFactory: (db: DbService, reloj: Reloj, config: AppConfig) =>
         new ReportesService(db.db, reloj, {
           red: config.STELLAR_RED,
+          lotesPublicos: config.LOTES_PUBLICOS === 'si',
           publicUrl: config.PUBLIC_URL,
           llaveDatos: config.LLAVE_CIFRADO_DATOS,
           archivosDir: config.ARCHIVOS_DIR,
@@ -44,6 +45,7 @@ import { toOpcionesVerificacion } from './verificacion-reporte';
       useFactory: (db: DbService, reloj: Reloj, config: AppConfig) =>
         new ReportesSponsorService(db.db, reloj, {
           red: config.STELLAR_RED,
+          lotesPublicos: config.LOTES_PUBLICOS === 'si',
           publicUrl: config.PUBLIC_URL,
           llaveDatos: config.LLAVE_CIFRADO_DATOS,
           archivosDir: config.ARCHIVOS_DIR,

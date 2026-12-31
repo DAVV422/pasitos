@@ -36,9 +36,12 @@ import {
   type ModulosReporte,
 } from './modulos-reporte';
 import { renderPdfReporte } from './reporte-pdf';
+import { getStellarEnPantalla } from './verificacion-reporte';
 
 export interface OpcionesReportes {
   readonly red: 'local' | 'testnet';
+  /** `LOTES_PUBLICOS`: la pantalla dice si se puede hacer la revisión completa (HU-M518). */
+  readonly lotesPublicos: boolean;
   readonly publicUrl: string;
   /** Para calcular el token del enlace público (HMAC): así se puede volver a mostrar. */
   readonly llaveDatos: string;
@@ -354,7 +357,7 @@ export class ReportesService {
     fila: FilaReporte,
   ): Promise<ReportePanel> {
     const modulos = await this.getModulos(tx, contexto, evento);
-    const stellar = await getStellarReporte(tx, fila.eventoId, this.opciones.red);
+    const stellar = await getStellarEnPantalla(tx, fila.eventoId, this.opciones);
     const completo = hasModulo(modulos, 'estadisticas_avanzadas');
     return {
       datos: toReporteDelPanel(fila.datos as DatosReporte, modulos),
