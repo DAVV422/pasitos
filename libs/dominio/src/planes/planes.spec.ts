@@ -123,8 +123,9 @@ describe('fechas de una suscripción', () => {
     const a = (iso: string) => getEstadoSuscripcion(s, new Date(iso));
     expect(a('2027-01-01T03:59:59.999Z')).toBe('programada');
     expect(a('2027-01-01T04:00:00Z')).toBe('activa');
-    expect(a('2027-01-25T03:59:59.999Z')).toBe('activa');
-    expect(a('2027-01-25T04:00:00Z')).toBe('por_vencer');
+    // Incluye hasta el 31/01: el aviso de 7 días sale el 24/01 a las 9:00 de Bolivia.
+    expect(a('2027-01-24T12:59:59.999Z')).toBe('activa');
+    expect(a('2027-01-24T13:00:00Z')).toBe('por_vencer');
     expect(a('2027-02-01T03:59:59.999Z')).toBe('por_vencer');
     expect(a('2027-02-01T04:00:00Z')).toBe('vencida');
     const suspendida = { ...s, estado: 'suspendida' as const };

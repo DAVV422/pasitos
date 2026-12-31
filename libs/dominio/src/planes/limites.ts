@@ -57,7 +57,7 @@ const UNIDADES: Readonly<Record<LimiteEvento | 'asistentesPorEvento' | 'borrador
 
 export type LimiteConTexto = keyof typeof UNIDADES;
 
-function buildCantidad(clave: LimiteConTexto, cantidad: number): string {
+export function buildCantidad(clave: LimiteConTexto, cantidad: number): string {
   const [uno = '', varios = ''] = UNIDADES[clave];
   return `${String(cantidad)} ${cantidad === 1 ? uno : varios}`;
 }

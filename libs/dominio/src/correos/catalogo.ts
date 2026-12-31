@@ -230,6 +230,138 @@ export const CORREOS = {
     pie: 'Te llega este correo porque eres el dueño de {evento}.',
   },
 
+  // ── La suscripción (HU-M510, HU-M511 y HU-M512) ───────────────────────────
+  suscripcion_por_vencer: {
+    prioridad: 2,
+    asunto: 'Tu suscripción de Pasitos vence el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El plan **{plan}** de **{organizacion}** vence el **{fecha}**. Ese día todavía está incluido.',
+      '[{sinCubrir}]',
+      'Escríbenos desde «Mi plan» y lo renovamos.',
+    ],
+    boton: { texto: 'Renovar', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  piloto_por_terminar: {
+    prioridad: 2,
+    asunto: 'Tu acceso piloto termina el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Tu acceso piloto termina el **{fecha}**. Elige un plan para tus próximos eventos.',
+      '[{sinCubrir}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Elegir un plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  // Los urgentes tienen reserva propia: salen aunque las invitaciones agoten el tope del día (D57).
+  suscripcion_vencida: {
+    prioridad: 1,
+    asunto: 'Tu suscripción de Pasitos venció',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El plan **{plan}** de **{organizacion}** venció el **{fecha}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Renovar', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  piloto_terminado: {
+    prioridad: 1,
+    asunto: 'Tu acceso piloto de Pasitos terminó',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Tu acceso piloto terminó el **{fecha}**. Elige un plan para tus próximos eventos.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Elegir un plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_suspendida: {
+    prioridad: 1,
+    asunto: 'Tu suscripción de Pasitos está suspendida',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Suspendimos el plan **{plan}** de **{organizacion}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_cancelada: {
+    prioridad: 1,
+    asunto: 'Cancelamos tu suscripción de Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Cancelamos el plan **{plan}** de **{organizacion}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles. Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_renovada: {
+    prioridad: 2,
+    asunto: 'Renovamos tu suscripción de Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      '**{organizacion}** tiene el plan **{plan}** del **{desde}** al **{hasta}**.',
+      'En «Mi plan» ves todo lo que incluye.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  evento_sin_iniciar: {
+    prioridad: 1,
+    asunto: '{evento} no pudo iniciar',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Ya es la hora de **{evento}** y no pudo iniciar: {motivo}.',
+      '**Se abre solo** apenas tengas un plan activo, si todavía no terminó. Escríbenos cuanto antes.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  evento_sin_iniciar_pasitos: {
+    prioridad: 1,
+    asunto: '{evento} no pudo iniciar',
+    parrafos: [
+      '**{evento}**, de **{organizacion}**, no pudo iniciar: {motivo}. Puede haber gente esperando.',
+      'Al renovar o reactivar su suscripción se abre solo, si todavía no terminó.',
+    ],
+    boton: { texto: 'Ver la organización', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+  },
+  extra_sumado: {
+    prioridad: 2,
+    asunto: 'Sumamos {extra} a {destino}',
+    parrafos: ['Hola, {nombre}.', 'Sumamos **{extra}** a {destino}.', '[{detalle}]'],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  extra_de_borrador_borrado: {
+    prioridad: 2,
+    asunto: '{organizacion} borró un borrador con un extra cobrado',
+    parrafos: [
+      '**{organizacion}** borró el borrador **{evento}**, que tenía un extra con un monto acordado: {extra}.',
+      'El extra quedó anulado. Dale otro o devuélvele el pago desde su ficha.',
+    ],
+    boton: { texto: 'Ver la organización', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+  },
+
   // ── Cierre del evento (HU-401) ────────────────────────────────────────────
   cierre_automatico: {
     prioridad: 2,

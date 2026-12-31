@@ -685,6 +685,32 @@ export const CATALOGO_ERRORES = {
     title: 'Función no incluida',
     mensaje: 'Esta función no está incluida en el plan de este evento.',
   },
+  // Extras (HU-M510) y pagos (HU-M509).
+  EXTRA_EN_USO: {
+    status: 409,
+    title: 'Extra en uso',
+    mensaje: 'Ese extra ya se usó.',
+  },
+  EXTRA_CON_PAGOS: {
+    status: 409,
+    title: 'Extra con pagos',
+    mensaje: 'Ese extra tiene pagos. Primero anúlalos o devuélvelos.',
+  },
+  DEVOLUCION_MAYOR_AL_PAGO: {
+    status: 409,
+    title: 'Devolución mayor a lo pagado',
+    mensaje: 'No se puede devolver más de lo que se pagó en esa moneda.',
+  },
+  PAGO_YA_ANULADO: {
+    status: 409,
+    title: 'Registro ya anulado',
+    mensaje: 'Ese registro ya está anulado.',
+  },
+  REFERENCIA_REPETIDA: {
+    status: 409,
+    title: 'Comprobante repetido',
+    mensaje: 'Ya hay otro pago con esa referencia y ese método.',
+  },
 } as const satisfies Record<string, DefinicionError>;
 
 export interface DefinicionError {

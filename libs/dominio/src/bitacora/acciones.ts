@@ -170,6 +170,18 @@ export const ACCIONES_BITACORA = {
   'suscripcion.suspend': 'Suspendió una suscripción',
   'suscripcion.reactivate': 'Reactivó una suscripción',
   'suscripcion.cancel': 'Canceló una suscripción',
+  // HU-M510.
+  'extra.create': 'Dio un extra a una organización',
+  'extra.annul': 'Anuló un extra',
+  'extra.pass': 'Pasó un extra a otra suscripción',
+  // HU-M511.
+  'avisos_vencimiento.update': 'Cambió cuándo se avisa que vence una suscripción',
+  // HU-M509.
+  'pago.create': 'Registró un pago',
+  'pago.refund': 'Registró una devolución',
+  'pago.settle': 'Marcó como pagada',
+  'pago.annul': 'Anuló un registro de pagos',
+  'pago.export': 'Descargó los pagos',
   // HU-M508.
   'plan.solicitud': 'Escribió a Pasitos por su plan',
 } as const satisfies Record<string, string>;

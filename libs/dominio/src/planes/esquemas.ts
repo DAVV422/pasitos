@@ -1,6 +1,9 @@
 import * as z from 'zod';
+import { AVISOS_MAXIMO, DIAS_AVISO_MAXIMO } from './avisos';
 import { DURACION_MAXIMA_HORAS, MODULOS_PLAN, VENTANAS_EVENTOS } from './condiciones';
+import { CONDICIONES_EXTRA, CONDICIONES_EXTRA_EVENTO } from './extras';
 import { PEDIDOS_PLAN, type PedidoPlan } from './limites';
+import { METODOS_PAGO, type MetodoPago } from './pagos';
 import { ESTADOS_SUSCRIPCION, MONEDAS_PLAN } from './suscripciones';
 
 /** Lo que se escribe desde la consola: planes (HU-M504) y suscripciones (HU-M505). */
@@ -106,14 +109,18 @@ interface DuracionYPrecio {
   readonly moneda: string | null;
 }
 const isUnaDuracion = (d: DuracionYPrecio) => (d.opcion === null) !== (d.hasta === null);
-const isPrecioConMoneda = (d: DuracionYPrecio) =>
+const isPrecioConMoneda = (d: Pick<DuracionYPrecio, 'precioAcordado' | 'moneda'>) =>
   (d.precioAcordado === null) === (d.moneda === null);
 const ERROR_DURACION = { error: 'Elige una duración o una fecha.', path: ['opcion'] };
 const ERROR_MONEDA = { error: 'El precio va con su moneda.', path: ['precioAcordado'] };
 
 /** Renovar y cambiar de plan: el inicio lo pone el servidor. */
 export const esquemaContinuarSuscripcion = z
-  .object(camposSuscripcion)
+  .object({
+    ...camposSuscripcion,
+    /** Los extras de la anterior que siguen en la nueva (HU-M510 §2). */
+    extras: z.array(z.uuid()).max(100).default([]),
+  })
   .refine(isUnaDuracion, ERROR_DURACION)
   .refine(isPrecioConMoneda, ERROR_MONEDA);
 
@@ -151,6 +158,8 @@ export const esquemaCancelarSuscripcion = z.object({
 export const esquemaListarSuscripciones = z.object({
   estado: z.enum([...ESTADOS_SUSCRIPCION, 'sin_suscripcion']).optional(),
   planId: z.uuid().optional(),
+  /** Le falta pagar algo de una suscripción no cancelada, o de uno de sus extras (HU-M509). */
+  conSaldo: z.enum(['true']).optional(),
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -163,3 +172,130 @@ export const esquemaPedidoPlan = z.object({
 
 /** Borrar un borrador pide su nombre: no se recupera (HU-M506 §1). */
 export const esquemaBorrarEvento = z.object({ confirmacion: z.string().max(200) });
+
+// ── Extras (HU-M510) ─────────────────────────────────────────────────────────
+
+const cantidadExtra = entero.min(1, { error: 'Al menos 1.' }).max(1_000_000);
+/** A una suscripción o a un evento: uno de los dos. */
+const destinoExtra = {
+  suscripcionId: z.uuid().nullable().default(null),
+  eventoId: z.uuid().nullable().default(null),
+};
+const cobroExtra = {
+  motivo,
+  precioAcordado: esquemaPrecio.nullable().default(null),
+  moneda: z.enum(MONEDAS_PLAN).nullable().default(null),
+};
+export const esquemaDarExtra = z
+  .discriminatedUnion('tipo', [
+    z.strictObject({
+      ...destinoExtra,
+      ...cobroExtra,
+      tipo: z.literal('eventos'),
+      cantidad: cantidadExtra,
+    }),
+    z.strictObject({
+      ...destinoExtra,
+      ...cobroExtra,
+      tipo: z.literal('limite'),
+      condicion: z.enum(CONDICIONES_EXTRA),
+      cantidad: cantidadExtra,
+    }),
+    z.strictObject({
+      ...destinoExtra,
+      ...cobroExtra,
+      tipo: z.literal('modulo'),
+      condicion: z.enum(MODULOS_PLAN),
+      accesoDias: entero
+        .min(1, { error: 'Al menos 1 día.' })
+        .max(3650, { error: 'Hasta 3650 días.' })
+        .nullable()
+        .default(null),
+      accesoHasta: z.iso.date({ error: 'Elige una fecha.' }).nullable().default(null),
+    }),
+  ])
+  .refine((d) => (d.suscripcionId === null) !== (d.eventoId === null), {
+    error: 'Elige a quién se lo das.',
+    path: ['suscripcionId'],
+  })
+  .refine((d) => d.tipo !== 'eventos' || d.eventoId === null, {
+    error: 'Los eventos se suman a la suscripción.',
+    path: ['eventoId'],
+  })
+  .refine(
+    (d) =>
+      d.tipo !== 'limite' ||
+      d.eventoId === null ||
+      CONDICIONES_EXTRA_EVENTO.some((c) => c === d.condicion),
+    { error: 'Ese límite es de toda la suscripción.', path: ['condicion'] },
+  )
+  .refine((d) => d.tipo !== 'modulo' || d.accesoDias === null || d.accesoHasta === null, {
+    error: 'Elige los días o la fecha.',
+    path: ['accesoDias'],
+  })
+  .refine(
+    (d) =>
+      d.tipo !== 'modulo' ||
+      d.eventoId !== null ||
+      (d.accesoDias === null && d.accesoHasta === null),
+    { error: 'Para una suscripción, el módulo dura lo que ella.', path: ['accesoDias'] },
+  )
+  .refine(isPrecioConMoneda, ERROR_MONEDA);
+export type DatosExtra = z.infer<typeof esquemaDarExtra>;
+export const esquemaPasarExtra = z.object({
+  suscripcionId: z.uuid({ error: 'Elige una suscripción.' }),
+});
+
+// ── Avisos de vencimiento (HU-M511) ──────────────────────────────────────────
+
+export const esquemaAvisosVencimiento = z.object({
+  dias: z
+    .array(
+      entero
+        .min(1, { error: 'Desde 1 día.' })
+        .max(DIAS_AVISO_MAXIMO, { error: `Hasta ${String(DIAS_AVISO_MAXIMO)} días.` }),
+    )
+    .min(1, { error: 'Deja al menos un aviso.' })
+    .max(AVISOS_MAXIMO, { error: `Hasta ${String(AVISOS_MAXIMO)} avisos.` })
+    .refine((dias) => new Set(dias).size === dias.length, { error: 'Hay un día repetido.' })
+    .transform((dias) => [...dias].sort((a, b) => b - a)),
+});
+
+// ── Pagos (HU-M509) ──────────────────────────────────────────────────────────
+
+const camposPago = {
+  /** De un extra; vacío, de la suscripción. */
+  extraId: z.uuid().nullable().default(null),
+  nota: z.string().trim().max(300).nullable().default(null),
+};
+const camposMonto = {
+  ...camposPago,
+  monto: esquemaPrecio.refine((m) => !/^0\.00$/.test(m), { error: 'El monto es mayor que 0.' }),
+  moneda: z.enum(MONEDAS_PLAN),
+  metodo: z.enum(Object.keys(METODOS_PAGO) as [MetodoPago], { error: 'Elige cómo se pagó.' }),
+  pagadoEl: z.iso.date({ error: 'Elige la fecha.' }),
+  referencia: z.string().trim().max(120).nullable().default(null),
+};
+export const esquemaRegistrarPago = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    ...camposMonto,
+    tipo: z.literal('pago'),
+    /** Ya se avisó que otro pago tiene la misma referencia. */
+    aceptaRepetida: z.boolean().default(false),
+  }),
+  z.strictObject({ ...camposMonto, tipo: z.literal('devolucion'), motivo }),
+  z.strictObject({ ...camposPago, tipo: z.literal('saldado'), motivo }),
+]);
+export type DatosPago = z.infer<typeof esquemaRegistrarPago>;
+
+export const esquemaFiltrosPagos = z.object({
+  desde: z.iso.date().optional(),
+  hasta: z.iso.date().optional(),
+  organizacionId: z.uuid().optional(),
+  moneda: z.enum(MONEDAS_PLAN).optional(),
+  metodo: z.enum(Object.keys(METODOS_PAGO) as [MetodoPago]).optional(),
+});
+export const esquemaListarPagos = esquemaFiltrosPagos.extend({
+  cursor: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});

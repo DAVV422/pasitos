@@ -102,8 +102,15 @@ export const NOMBRES_ESTADO_SUSCRIPCION: Readonly<Record<EstadoSuscripcion, stri
   cancelada: 'Cancelada',
 };
 
-/** Cuándo empieza a verse *Por vencer*, hasta que HU-M511 lo haga configurable. */
-export const DIAS_AVISO_VENCIMIENTO = 7;
+/** Cuántos días antes se avisa que vence, si nadie lo cambió en *Planes → Avisos* (HU-M511). */
+export const DIAS_AVISO_VENCIMIENTO: readonly number[] = [7, 3, 1];
+/** Los avisos salen a las 9:00 de Bolivia. */
+const HORA_AVISO_MS = 9 * 60 * 60 * 1000;
+
+/** Se cuenta desde el último día incluido: es la fecha que ve el dueño. */
+export function getMomentoAviso(finAt: Date, dias: number): Date {
+  return new Date(getInicioDelDia(addDias(getUltimoDia(finAt), -dias)).getTime() + HORA_AVISO_MS);
+}
 
 export interface VigenciaSuscripcion {
   /** `vigente`, `suspendida` o `cancelada`: solo lo que decide una persona. */
@@ -116,13 +123,14 @@ export interface VigenciaSuscripcion {
 export function getEstadoSuscripcion(
   suscripcion: VigenciaSuscripcion,
   ahora: Date,
-  diasAviso: number = DIAS_AVISO_VENCIMIENTO,
+  diasAviso: readonly number[] = DIAS_AVISO_VENCIMIENTO,
 ): EstadoSuscripcion {
   if (suscripcion.estado === 'cancelada') return 'cancelada';
   if (ahora >= suscripcion.finAt) return 'vencida';
   if (suscripcion.estado === 'suspendida') return 'suspendida';
   if (ahora < suscripcion.inicioAt) return 'programada';
-  return suscripcion.finAt.getTime() - ahora.getTime() <= diasAviso * DIA_MS
+  // Desde el primer aviso.
+  return ahora >= getMomentoAviso(suscripcion.finAt, Math.max(...diasAviso))
     ? 'por_vencer'
     : 'activa';
 }

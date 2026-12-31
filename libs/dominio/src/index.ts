@@ -61,3 +61,6 @@ export * from './eventos/mapa';
 export * from './planes/condiciones';
 export * from './planes/suscripciones';
 export * from './planes/limites';
+export * from './planes/extras';
+export * from './planes/avisos';
+export * from './planes/pagos';
