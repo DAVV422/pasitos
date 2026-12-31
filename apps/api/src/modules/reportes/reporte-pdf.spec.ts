@@ -303,6 +303,12 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(paginas).toBe(readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null)).paginas);
   });
 
+  it('la nota de las horas no queda pegada al título de abajo', () => {
+    const { porPagina } = readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null));
+    const getY = (inicio: string) => porPagina[0]?.find((t) => t.texto.startsWith(inicio))?.y ?? 0;
+    expect(getY('Personas activas: ') - getY('Puntos')).toBeGreaterThanOrEqual(20);
+  });
+
   it('Stellar pendiente: el pie lo dice', () => {
     const stellar = { ...stellarPiloto, estado: 'pendiente' as const };
     const { textos } = readPdf(renderPdfReporte(datosPilotoV1, stellar, null));

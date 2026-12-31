@@ -357,8 +357,9 @@ function buildBloqueHorasSponsor(datos: DatosSponsor): Bloque {
       );
       y -= 20;
 
-      const altoZona = 66;
-      const altoMax = 52;
+      // Con estas medidas quedan 20 puntos entre la nota y el título de abajo.
+      const altoZona = 57;
+      const altoMax = 43;
       const yBase = y - altoZona + 8;
       const max = Math.max(1, ...lista.map((f) => f.activos ?? 0));
       const n = Math.max(1, lista.length);

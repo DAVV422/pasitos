@@ -391,8 +391,9 @@ function buildBloqueFranjasColumnas(datos: DatosReporte): Bloque {
       }
       y -= 12;
 
-      const altoZonaColumnas = 66;
-      const altoMaximoBarra = 52;
+      // Con estas medidas quedan 20 puntos entre la nota y el título de abajo.
+      const altoZonaColumnas = 55;
+      const altoMaximoBarra = 41;
       const yBase = y - altoZonaColumnas + 8;
       const max = Math.max(1, ...lista.map((f) => f.activos ?? 0));
       const n = Math.max(1, lista.length);
