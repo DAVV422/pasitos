@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { AVISOS_MAXIMO, DIAS_AVISO_MAXIMO } from './avisos';
 import { DURACION_MAXIMA_HORAS, MODULOS_PLAN, VENTANAS_EVENTOS } from './condiciones';
-import { CONDICIONES_EXTRA, CONDICIONES_EXTRA_EVENTO } from './extras';
+import { ACCESO_DIAS_MAXIMO, CONDICIONES_EXTRA, CONDICIONES_EXTRA_EVENTO } from './extras';
 import { PEDIDOS_PLAN, type PedidoPlan } from './limites';
 import { METODOS_PAGO, type MetodoPago } from './pagos';
 import { ESTADOS_SUSCRIPCION, MONEDAS_PLAN } from './suscripciones';
@@ -23,6 +23,10 @@ export const esquemaCondiciones = z.strictObject({
   retosPorEvento: limite,
   correosPorEvento: limite,
   modulos: z.array(z.enum(MODULOS_PLAN)).transform((lista) => [...new Set(lista)]),
+  modulosDias: entero
+    .min(1, { error: 'Al menos 1 día.' })
+    .max(ACCESO_DIAS_MAXIMO, { error: `Hasta ${String(ACCESO_DIAS_MAXIMO)} días.` })
+    .nullable(),
   cortesias: entero.min(0, { error: 'Desde 0.' }).max(1_000),
 });
 
@@ -165,10 +169,18 @@ export const esquemaListarSuscripciones = z.object({
 });
 
 /** *Hablar con Pasitos*, desde *Mi plan* (HU-M508 §3). */
-export const esquemaPedidoPlan = z.object({
-  pedido: z.enum(Object.keys(PEDIDOS_PLAN) as [PedidoPlan]),
-  mensaje: z.string().trim().min(10, 'Cuéntanos un poco más (al menos 10 letras).').max(2000),
-});
+export const esquemaPedidoPlan = z
+  .object({
+    pedido: z.enum(Object.keys(PEDIDOS_PLAN) as [PedidoPlan]),
+    mensaje: z.string().trim().min(10, 'Cuéntanos un poco más (al menos 10 letras).').max(2000),
+    /** Solo al pedir que se desbloquee uno (HU-M514 §1). */
+    eventoId: z.uuid().nullable().default(null),
+  })
+  .refine((d) => (d.eventoId !== null) === (d.pedido === 'desbloquear_evento'), {
+    error: 'Elige el evento.',
+    path: ['eventoId'],
+  });
+export type DatosPedidoPlan = z.infer<typeof esquemaPedidoPlan>;
 
 /** Borrar un borrador pide su nombre: no se recupera (HU-M506 §1). */
 export const esquemaBorrarEvento = z.object({ confirmacion: z.string().max(200) });
@@ -208,7 +220,7 @@ export const esquemaDarExtra = z
       condicion: z.enum(MODULOS_PLAN),
       accesoDias: entero
         .min(1, { error: 'Al menos 1 día.' })
-        .max(3650, { error: 'Hasta 3650 días.' })
+        .max(ACCESO_DIAS_MAXIMO, { error: `Hasta ${String(ACCESO_DIAS_MAXIMO)} días.` })
         .nullable()
         .default(null),
       accesoHasta: z.iso.date({ error: 'Elige una fecha.' }).nullable().default(null),
@@ -259,7 +271,17 @@ export const esquemaAvisosVencimiento = z.object({
     .max(AVISOS_MAXIMO, { error: `Hasta ${String(AVISOS_MAXIMO)} avisos.` })
     .refine((dias) => new Set(dias).size === dias.length, { error: 'Hay un día repetido.' })
     .transform((dias) => [...dias].sort((a, b) => b - a)),
+  /** Antes de que termine el acceso a los módulos de un evento (HU-M513 §7). */
+  diasModulos: entero
+    .min(1, { error: 'Desde 1 día.' })
+    .max(DIAS_AVISO_MAXIMO, { error: `Hasta ${String(DIAS_AVISO_MAXIMO)} días.` }),
+  /** Solicitudes de Comunidad por mes (HU-M515 §3.1). `null`: sin máximo. */
+  maximoAprobacionesMes: entero
+    .min(1, { error: 'Desde 1, o déjalo vacío.' })
+    .max(1000, { error: 'Hasta 1000.' })
+    .nullable(),
 });
+export type AjustesAvisos = z.infer<typeof esquemaAvisosVencimiento>;
 
 // ── Pagos (HU-M509) ──────────────────────────────────────────────────────────
 

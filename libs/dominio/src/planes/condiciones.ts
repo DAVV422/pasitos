@@ -38,6 +38,8 @@ export type Condiciones = {
   readonly eventos: { readonly cantidad: number | null; readonly ventana: VentanaEventos };
   readonly duracionMaximaHoras: number;
   readonly modulos: readonly ModuloPlan[];
+  /** Cuánto valen los módulos desde que cierra el evento (HU-M513 §2). `null`: sin límite. */
+  readonly modulosDias: number | null;
   /** Eventos que el dueño puede desbloquear sin pagar (HU-M514). */
   readonly cortesias: number;
 } & { readonly [limite in LimitePlan]: number | null };
@@ -59,6 +61,7 @@ export const CLAVES_CONDICION = [
   'retosPorEvento',
   'correosPorEvento',
   'modulos',
+  'modulosDias',
   'cortesias',
 ] as const satisfies readonly ClaveCondicion[];
 
@@ -73,6 +76,7 @@ export const NOMBRES_CONDICION: Readonly<Record<ClaveCondicion, string>> = {
   retosPorEvento: 'Retos por evento',
   correosPorEvento: 'Correos por evento',
   modulos: 'Módulos',
+  modulosDias: 'Acceso a los módulos',
   cortesias: 'Desbloqueos de cortesía',
 };
 
@@ -88,6 +92,7 @@ export const CONDICIONES_POR_DEFECTO: Condiciones = {
   retosPorEvento: null,
   correosPorEvento: null,
   modulos: [],
+  modulosDias: null,
   cortesias: 0,
 };
 
@@ -182,6 +187,11 @@ export function getTextoCondicion(clave: ClaveCondicion, condiciones: Condicione
   }
   if (clave === 'duracionMaximaHoras') {
     return `${String(condiciones.duracionMaximaHoras)} horas`;
+  }
+  if (clave === 'modulosDias') {
+    const dias = condiciones.modulosDias;
+    if (dias === null) return 'Sin límite';
+    return `${String(dias)} ${dias === 1 ? 'día' : 'días'} desde el cierre`;
   }
   const valor = condiciones[clave];
   return valor === null ? 'Sin límite' : String(valor);

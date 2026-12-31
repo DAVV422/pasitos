@@ -92,6 +92,8 @@ export const PERMISOS = {
   'reporte.regenerate': DC,
   /** HU-402 §5: hacerlo público, dejar de compartir y cambiar el enlace. */
   'reporte.share': ['dueno'],
+  /** HU-M514: usar una cortesía para abrir el reporte completo. */
+  'evento.desbloquear': ['dueno'],
 } as const satisfies Record<string, readonly RolEvento[]>;
 
 export type AccionEvento = keyof typeof PERMISOS;

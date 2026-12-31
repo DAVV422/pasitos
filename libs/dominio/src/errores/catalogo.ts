@@ -685,6 +685,29 @@ export const CATALOGO_ERRORES = {
     title: 'Función no incluida',
     mensaje: 'Esta función no está incluida en el plan de este evento.',
   },
+  ACCESO_REPORTE_TERMINADO: {
+    status: 410,
+    title: 'Acceso terminado',
+    mensaje: 'El acceso a este reporte terminó. Pídele al organizador que lo amplíe.',
+  },
+  // Las solicitudes de Comunidad (HU-M515).
+  SOLICITUD_RESUELTA: {
+    status: 409,
+    title: 'La solicitud ya se resolvió',
+    mensaje: 'Otra persona ya resolvió esta solicitud. Actualiza la página para ver cómo quedó.',
+  },
+  // Desbloquear un evento (HU-M514).
+  CORTESIA_AGOTADA: {
+    status: 409,
+    title: 'Sin desbloqueos de cortesía',
+    mensaje:
+      'Ya usaste los desbloqueos de cortesía de tu plan. Puedes pedir este evento a Pasitos.',
+  },
+  DESBLOQUEO_NO_DISPONIBLE: {
+    status: 409,
+    title: 'No hace falta desbloquear',
+    mensaje: 'Este evento ya tiene el reporte completo.',
+  },
   // Extras (HU-M510) y pagos (HU-M509).
   EXTRA_EN_USO: {
     status: 409,

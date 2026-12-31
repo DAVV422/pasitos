@@ -19,6 +19,8 @@ export const ACCIONES_BITACORA = {
   'reporte.publicar': 'Compartió el reporte con un enlace público',
   'reporte.despublicar': 'Dejó de compartir el reporte',
   'reporte.cambiar_enlace': 'Cambió el enlace público del reporte',
+  // HU-M513 §4.
+  'reporte.elegir_secciones': 'Cambió qué muestra el enlace público del reporte',
   'reporte.descargar': 'Descargó el reporte',
   'reporte.regenerar': 'Regeneró el reporte',
   // Listas para sorteos (HU-M210)
@@ -146,6 +148,14 @@ export const ACCIONES_BITACORA = {
   // HU-410: la bandeja de contactos.
   'contacto.ver': 'Vio un mensaje de contacto',
   'contacto.actualizar': 'Actualizó un mensaje de contacto',
+  // HU-M515: las solicitudes del plan Comunidad.
+  'solicitud.ver': 'Vio una solicitud de Comunidad',
+  'solicitud.aprobar': 'Aprobó una solicitud de Comunidad',
+  'solicitud.rechazar': 'Rechazó una solicitud de Comunidad',
+  'solicitud.pedir_informacion': 'Pidió más información sobre una solicitud',
+  'solicitud.anotar': 'Cambió la nota de una solicitud de Comunidad',
+  'solicitud.reenviar_invitacion': 'Reenvió la invitación de una solicitud aprobada',
+  'solicitud.borrar_datos': 'Borró los datos personales de una solicitud',
   'plataforma.usuario.update': 'Cambió el rol de una persona de Pasitos',
   'plataforma.usuario.accept': 'Aceptó el acceso a la consola',
   'plataforma.evento_prueba.create': 'Creó un evento de prueba',
@@ -173,9 +183,11 @@ export const ACCIONES_BITACORA = {
   // HU-M510.
   'extra.create': 'Dio un extra a una organización',
   'extra.annul': 'Anuló un extra',
+  // HU-M514.
+  'evento.desbloquear': 'Desbloqueó el reporte completo con una cortesía',
   'extra.pass': 'Pasó un extra a otra suscripción',
   // HU-M511.
-  'avisos_vencimiento.update': 'Cambió cuándo se avisa que vence una suscripción',
+  'avisos_vencimiento.update': 'Cambió los avisos de la plataforma',
   // HU-M509.
   'pago.create': 'Registró un pago',
   'pago.refund': 'Registró una devolución',

@@ -49,6 +49,7 @@ const FLUJOS_2_4: Readonly<Record<AccionEvento, string>> = {
   'reporte.operacion.read': 'DC', // Reporte de operación interno (HU-M110)
   'reporte.regenerate': 'DC', // Regenerar el reporte (HU-402)
   'reporte.share': 'D', // Compartir el reporte con un enlace (HU-402)
+  'evento.desbloquear': 'D', // Usar una cortesía (HU-M514)
 };
 
 const LETRA: Readonly<Record<RolEvento, string>> = {

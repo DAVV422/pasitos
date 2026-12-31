@@ -2,6 +2,7 @@ import {
   LIMITES_PLAN,
   MODULOS_PLAN,
   NOMBRES_MODULO_PLAN,
+  type Condiciones,
   type ExtraPlan,
   type LimitePlan,
   type ModuloPlan,
@@ -18,6 +19,11 @@ export const CONDICIONES_EXTRA_EVENTO = CONDICIONES_EXTRA.filter((c) => c !== 'b
 
 export const TIPOS_EXTRA = ['eventos', 'limite', 'modulo'] as const;
 export type TipoExtra = (typeof TIPOS_EXTRA)[number];
+
+export const ACCESO_DIAS_MAXIMO = 3650;
+
+/** Lo que abre desbloquear un evento (HU-M514 §1): comparar es de varios eventos y no entra. */
+export const MODULOS_DESBLOQUEO = ['estadisticas_avanzadas', 'reportes_sponsor'] as const;
 
 /** El acceso a un módulo dado a un evento: por días, hasta un día incluido o sin límite. */
 export interface AccesoModulo {
@@ -59,6 +65,45 @@ export function getExtrasVigentes<T extends ExtraPlan & AccesoModulo>(
     const fin = e.tipo === 'modulo' ? getFinAcceso(e, cerradoAt) : null;
     return fin === null || ahora < fin;
   });
+}
+
+/** Cómo está un módulo en un evento. `fin` no se incluye; `null`, sin límite o todavía sin saberse. */
+export interface EstadoModulo {
+  readonly estado: 'vigente' | 'terminado' | 'sin_modulo';
+  readonly fin: Date | null;
+}
+
+/**
+ * Si un evento tiene un módulo, y hasta cuándo (HU-M513 §2): por su plan, por un extra o por los dos;
+ * cuenta el que termina más tarde. Sin condiciones guardadas (los de antes de los planes, los demo y
+ * los de prueba), los tiene todos. `extras`: los de ese evento, sin los anulados.
+ */
+export function getEstadoModulo(
+  modulo: ModuloPlan,
+  condiciones: Pick<Condiciones, 'modulos' | 'modulosDias'> | null,
+  extras: readonly (Pick<ExtraPlan, 'tipo' | 'condicion'> & AccesoModulo)[],
+  cerradoAt: Date | null,
+  ahora: Date,
+): EstadoModulo {
+  if (!condiciones) return { estado: 'vigente', fin: null };
+  const accesos = getAccesosModulo(modulo, condiciones, extras);
+  if (accesos.length === 0) return { estado: 'sin_modulo', fin: null };
+  const fin = getFinAccesoModulo(accesos, cerradoAt);
+  return { estado: fin === null || ahora < fin ? 'vigente' : 'terminado', fin };
+}
+
+export function getAccesosModulo(
+  modulo: ModuloPlan,
+  condiciones: Pick<Condiciones, 'modulos' | 'modulosDias'>,
+  extras: readonly (Pick<ExtraPlan, 'tipo' | 'condicion'> & AccesoModulo)[],
+): AccesoModulo[] {
+  return [
+    // El del plan está desde antes del cierre: sus días cuentan siempre desde ahí.
+    ...(condiciones.modulos.includes(modulo)
+      ? [{ accesoDias: condiciones.modulosDias, accesoHasta: null, createdAt: new Date(0) }]
+      : []),
+    ...extras.filter((e) => e.tipo === 'modulo' && e.condicion === modulo),
+  ];
 }
 
 /** *"1 evento"*, *"200 asistentes"*, *"12 horas de duración"*, *"Reportes por sponsor"*. */

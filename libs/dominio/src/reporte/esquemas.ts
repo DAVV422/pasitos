@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { SECCIONES_REPORTE } from './secciones';
 
 /** `GET /eventos/:eventoId/reporte/tramo` y `/reporte/csv?desde&hasta` (HU-402 §3.1). */
 export const esquemaTramoReporte = z
@@ -13,6 +14,11 @@ export const esquemaCompartirReporte = z.object({
   publico: z.boolean(),
   /** Con `true`, genera un enlace nuevo y el anterior deja de servir. */
   cambiarEnlace: z.boolean().optional(),
+  /** Qué suma el enlace al reporte simple (HU-M513 §4). Sin esto, queda como estaba. */
+  secciones: z
+    .array(z.enum(SECCIONES_REPORTE))
+    .transform((lista) => SECCIONES_REPORTE.filter((s) => lista.includes(s)))
+    .optional(),
 });
 export type DatosCompartirReporte = z.infer<typeof esquemaCompartirReporte>;
 

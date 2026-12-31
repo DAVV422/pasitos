@@ -141,6 +141,8 @@ export const PEDIDOS_PLAN = {
   renovar: 'Renovar',
   ampliar: 'Ampliar un límite',
   evento_extra: 'Un evento extra',
+  // Se pide desde el reporte de ese evento, no desde *Mi plan* (HU-M514 §1).
+  desbloquear_evento: 'Desbloquear un evento',
   otro: 'Otra cosa',
 } as const;
 export type PedidoPlan = keyof typeof PEDIDOS_PLAN;

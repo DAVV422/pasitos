@@ -180,28 +180,28 @@ export const CORREOS = {
     boton: { texto: 'Entrar a la consola', enlace: '{enlace}' },
     pie: 'Te llega este correo porque te dieron acceso a la consola de Pasitos.',
   },
-  // ── Contacto de la landing (HU-410) ─────────────────────────────────────────
-  // El mensaje no va en el correo (puede traer datos de otros): solo en la consola.
-  nuevo_contacto: {
+  // HU-M515: quien pidió el plan Comunidad no tiene otra forma de enterarse.
+  solicitud_rechazada: {
     prioridad: 2,
-    asunto: 'Nuevo contacto: {quien}',
+    asunto: 'Tu solicitud del plan Comunidad',
     parrafos: [
-      'Llegó un mensaje desde el formulario de la landing.',
-      '**{nombre}** · {organizacion} · {tipoEvento} · {asistentes}',
-      'Por privacidad, el mensaje está solo en la consola.',
+      'Hola, {nombre}.',
+      'Gracias por tu interés en usar Pasitos con **{comunidad}**. Revisamos tu solicitud y, por ahora, no podemos aprobarla.',
+      '{motivo}',
+      'Si algo cambia, puedes enviar otra solicitud cuando quieras.',
     ],
-    boton: { texto: 'Ver en la consola', enlace: '{enlace}' },
-    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+    pie: 'Te llega este correo porque solicitaste el plan Comunidad de Pasitos.',
   },
-  nuevos_contactos: {
+  solicitud_informacion: {
     prioridad: 2,
-    asunto: 'Llegaron {cantidad} contactos nuevos',
+    asunto: 'Una pregunta sobre tu solicitud del plan Comunidad',
     parrafos: [
-      'Llegaron {cantidad} mensajes desde el formulario de la landing en la última hora.',
-      'Por privacidad, los mensajes están solo en la consola.',
+      'Hola, {nombre}.',
+      'Estamos revisando la solicitud de **{comunidad}** y necesitamos un dato más:',
+      '{pregunta}',
+      'Responde a este correo y seguimos con la revisión.',
     ],
-    boton: { texto: 'Ver en la consola', enlace: '{enlace}' },
-    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+    pie: 'Te llega este correo porque solicitaste el plan Comunidad de Pasitos.',
   },
 
   // Desde *Mi plan* (HU-M508). El mensaje tampoco va en el correo.
@@ -231,6 +231,19 @@ export const CORREOS = {
   },
 
   // ── La suscripción (HU-M510, HU-M511 y HU-M512) ───────────────────────────
+  // HU-M513 §7: el acceso a los módulos de un evento tiene un plazo.
+  acceso_por_terminar: {
+    prioridad: 2,
+    asunto: 'El reporte completo de {evento} termina el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El acceso a **{modulos}** de **{evento}** vale hasta el **{fecha}**, inclusive.',
+      'Descarga tus reportes antes de ese día. Después vas a ver el reporte simple, y los enlaces que compartiste con tus sponsors dejarán de abrir.',
+      'No se borra nada: si quieres más tiempo, pídelo desde el reporte.',
+    ],
+    boton: { texto: 'Ver el reporte', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {evento} en Pasitos.',
+  },
   suscripcion_por_vencer: {
     prioridad: 2,
     asunto: 'Tu suscripción de Pasitos vence el {fecha}',

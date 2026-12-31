@@ -63,17 +63,15 @@ export const EJEMPLOS_CORREO: { readonly [T in TipoCorreo]: DatosCorreo<T> } = {
     organizacion: 'Comunidad de Ejemplo',
     enlace: 'http://localhost:4200/app/acceso/invitacion/ejemplo',
   },
-  nuevo_contacto: {
-    quien: 'Comunidad de Ejemplo',
+  solicitud_rechazada: {
     nombre: 'Carla',
-    organizacion: 'Comunidad de Ejemplo',
-    tipoEvento: 'Meetup o comunidad',
-    asistentes: 'Entre 100 y 300',
-    enlace: 'http://localhost:8080/plataforma/contactos/ejemplo',
+    comunidad: 'Comunidad de Ejemplo',
+    motivo: 'El plan Comunidad es para eventos de entrada gratuita o con un costo simbólico.',
   },
-  nuevos_contactos: {
-    cantidad: '6',
-    enlace: 'http://localhost:8080/plataforma/contactos',
+  solicitud_informacion: {
+    nombre: 'Carla',
+    comunidad: 'Comunidad de Ejemplo',
+    pregunta: '¿Cuándo es su próximo evento y dónde lo publican?',
   },
   pedido_plan: {
     organizacion: 'Comunidad de Ejemplo',
@@ -86,6 +84,13 @@ export const EJEMPLOS_CORREO: { readonly [T in TipoCorreo]: DatosCorreo<T> } = {
     evento: 'Encuentro de Ejemplo 2026',
     maximo: '300',
     enlace: 'http://localhost:4200/admin/eventos/ejemplo',
+  },
+  acceso_por_terminar: {
+    nombre: 'Ana',
+    evento: 'Encuentro de Ejemplo',
+    modulos: 'Estadísticas avanzadas y Reportes por sponsor',
+    fecha: '30/04/2027',
+    enlace: 'http://localhost:4200/admin/eventos/ejemplo/reporte',
   },
   suscripcion_por_vencer: {
     nombre: 'Ana',

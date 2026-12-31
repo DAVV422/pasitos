@@ -270,8 +270,9 @@ describe('los pagos (HU-M509)', () => {
   });
 
   it('los días de aviso: de 1 a 5, entre 1 y 60, sin repetir y ordenados', () => {
-    const leer = (dias: number[]) => esquemaAvisosVencimiento.safeParse({ dias });
-    expect(leer([2, 10]).data).toEqual({ dias: [10, 2] });
+    const leer = (dias: number[]) =>
+      esquemaAvisosVencimiento.safeParse({ dias, diasModulos: 7, maximoAprobacionesMes: null });
+    expect(leer([2, 10]).data).toMatchObject({ dias: [10, 2] });
     for (const mal of [[], [0], [61], [3, 3], [1, 2, 3, 4, 5, 6]]) {
       expect(leer(mal).success).toBe(false);
     }
