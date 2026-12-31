@@ -616,18 +616,21 @@ It normally stays open with no time limit. If it has an end date, the panel show
 
 ### Checking it on Stellar
 
-Under *Reporte verificable* (verifiable report), anyone with the public link, including each organization's link, can press **Comprobar en Stellar** (check on Stellar). Their browser reads the closing directly from the network and compares it, row by row, with each challenge's participation. The event's report also compares the points. It works the same way in the panel.
+Under *Reporte verificable* (verifiable report), anyone with the public link, including each organization's link, can press **Comprobar en Stellar** (check on Stellar). Their browser reads the closing directly from the network and says **how many numbers it compared**, with a table: what the report says, what Stellar says and whether they are the same. It covers each challenge's participations and, in the event's report, the points too. It works the same way in the panel.
 
+- **Reto 7** (challenge 7): next to each name is the number that challenge has on Stellar.
 - **Coincide, con anuladas** (matches, with cancellations): Stellar counts every participation, and the report subtracts those you cancelled. The row explains it.
-- **The network didn't respond:** this says nothing bad about the report. Tap **Reintentar** (try again).
-- **No coincide** (doesn't match): the row is marked. Write to us.
-- **Not everything is on Stellar:** below the table you see what was checked against the seals and what was sealed at closing with the report. For the first pilot events, only Pasitos recorded the second part.
-- **Ver los sellos del evento** (see the event's seals): when each part was sealed, with its link. Seals are made every few minutes, not per person or per point.
+- **Stellar no respondió** (Stellar didn't respond): this says nothing bad about the report. Tap **Reintentar** (try again).
+- **No es igual** (not the same): that row comes first, in red. Write to us.
+- **¿Qué no está en esta tabla?** (what isn't in this table?): different people, photos and prizes, for example. For the first pilot events, only Pasitos recorded those.
+- **Compruébalo tú mismo, fuera de Pasitos** (check it yourself, outside Pasitos): three steps to find the same numbers on stellar.expert, using one of that report's challenges as the example. It is also at [pasitos.com.bo/como-comprobar](https://pasitos.com.bo/como-comprobar) (in Spanish).
+- **Detalles técnicos** (technical details): the event's fingerprint, contract and seals, each explained. Seals are made every few minutes, not per person or per point.
 
-The button appears once the closing is on Stellar.
+The button appears once the closing is on Stellar. The **PDF** also says how to check it: if you share the public link, it includes the QR code.
 
 **The full check:** if the event's sealed data is published, it continues by itself after the totals. It downloads the records **without names** and checks that they are the ones that were sealed, that the QR codes were signed by the event's screens, that limits were respected and that the report's numbers come from them. It takes a few seconds and can be stopped (**Detener**).
 
+- **Did anyone change, add or delete participations afterwards?** *No, nada cambió* (no, nothing changed) is the good answer.
 - **Todo coincide** (everything matches): nobody added, deleted or changed a participation after it was sealed.
 - **Fewer than 30 people:** it is also green, without the details. With so few people, a time would be enough to recognize someone.
 - **Verificación incompleta** (incomplete): the network didn't respond for one part. Tap **Revisar de nuevo** (check again).
@@ -638,7 +641,14 @@ The button appears once the closing is on Stellar.
 - **Were these challenges this brand's?** Each challenge's name, brand, type and place are sealed when you publish. If you correct one during the event, it is sealed again, and the check says **at what time and how many participations it had**. That is why it is worth checking the names before publishing.
 - **Is it the same report as at closing?** The report you share is sealed **in full** at closing, and so is each organization's. If it is corrected later, the check says so, shows what changed and lets people see the sealed data. Logos and authorized photos aren't sealed, because they can change.
 
-**If an organization asks what it proves:** that the data didn't change after being sealed, every few minutes during the event. It doesn't prove what happened before each seal, or that photos or attendees were counted correctly; only that they didn't change. To check it without using our page, they can run the open program [pasitos-verificar](../../../tools/pasitos-verificar/README.md) (instructions in Spanish).
+**What to tell a sponsor**
+
+| If they ask | Answer |
+|---|---|
+| What does it prove? | That the numbers didn't change after being saved, every few minutes during the event |
+| What doesn't it prove? | What happened before each seal, or that photos or attendees were counted correctly; only that they didn't change |
+| What is the fingerprint (*huella*)? | A code that sums up every record of the event. If one changed, the code would be different. The button compares it for you |
+| How can I check without your page? | With *Compruébalo tú mismo*, inside the report. To check everything, with the open program [pasitos-verificar](../../../tools/pasitos-verificar/README.md) (instructions in Spanish) |
 
 ## 8. Raffles
 

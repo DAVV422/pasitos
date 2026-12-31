@@ -606,18 +606,21 @@ Casi siempre queda abierto sin límite de tiempo. Si tiene una fecha, el panel l
 
 **Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada organización ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así ninguna ve los de otra. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
 
-**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y lo compara, fila por fila, con las participaciones de cada reto. En el reporte del evento, también con los puntos. En el panel lo haces igual.
+**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y dice **cuántos números comparó**, con una tabla: qué dice el reporte, qué dice Stellar y si son iguales. Son las participaciones de cada reto y, en el reporte del evento, también los puntos. En el panel lo haces igual.
 
+- **Reto 7:** al lado de cada nombre está el número con el que ese reto figura en Stellar.
 - **Coincide, con anuladas:** Stellar cuenta todas las participaciones y el reporte descuenta las que anulaste. La fila lo explica.
-- **La red no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
-- **No coincide:** la fila queda marcada. Escríbenos.
-- **No todo está en Stellar:** debajo de la tabla dice qué se comprobó con los sellos y qué se selló al cerrar, junto con el reporte. En los primeros eventos piloto, esto último lo registró solo Pasitos.
-- **Ver los sellos del evento:** cuándo se selló cada parte y su enlace. Se sella cada pocos minutos, no por persona ni por punto.
+- **Stellar no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
+- **No es igual:** esa fila va primero, en rojo. Escríbenos.
+- **¿Qué no está en esta tabla?** Las personas distintas, las fotos y los premios, por ejemplo. En los primeros eventos piloto, eso lo registró solo Pasitos.
+- **Compruébalo tú mismo, fuera de Pasitos:** tres pasos para encontrar los mismos números en stellar.expert, con un reto de ese reporte de ejemplo. Está también en [pasitos.com.bo/como-comprobar](https://pasitos.com.bo/como-comprobar).
+- **Detalles técnicos:** la huella, el contrato y los sellos del evento, con su explicación. Se sella cada pocos minutos, no por persona ni por punto.
 
-El botón aparece cuando el cierre ya está en Stellar.
+El botón aparece cuando el cierre ya está en Stellar. El **PDF** también dice cómo comprobarlo: con el enlace público compartido, lleva el QR.
 
 **La revisión completa:** si los datos sellados del evento están publicados, sigue sola después de los totales. Descarga los movimientos **sin nombres** y comprueba que son los que se sellaron, que los QR los firmaron las pantallas del evento, que se respetaron los límites y que los números del reporte salen de ahí. Tarda unos segundos y se puede **Detener**.
 
+- **¿Alguien cambió, agregó o borró participaciones después?** *No, nada cambió* es la buena respuesta.
 - **Todo coincide:** nadie agregó, borró ni cambió una participación después de su sello.
 - **Menos de 30 personas:** también sale en verde, sin el detalle. Con tan poca gente, un horario alcanzaría para reconocer a alguien.
 - **Verificación incompleta:** la red no respondió por una parte. Toca **Revisar de nuevo**.
@@ -628,7 +631,14 @@ El botón aparece cuando el cierre ya está en Stellar.
 - **¿Estos retos eran de esta marca?** El nombre, la marca, el tipo y el lugar de cada reto se sellan al publicar. Si corriges uno durante el evento, se sella de nuevo y la verificación dice **a qué hora y cuántas participaciones tenía**. Por eso conviene revisar los nombres antes de publicar.
 - **¿El reporte es el mismo del cierre?** El reporte que compartes se sella **completo** al cerrar, y el de cada organización también. Si después se corrige, dice *Este reporte se corrigió después del cierre*, qué cambió, y deja ver los datos sellados. No se sellan los logos ni las fotos con autorización, porque pueden cambiar.
 
-**Si una organización te pregunta qué prueba:** que los datos no cambiaron después de sellarse, cada pocos minutos durante el evento. No prueba lo que pasó antes de cada sello, ni que las fotos o los invitados se contaron bien: solo que no cambiaron. Si quiere comprobarlo sin usar nuestra página, puede correr el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md).
+**Qué responderle a un sponsor**
+
+| Si pregunta | Respuesta |
+|---|---|
+| ¿Qué prueba? | Que los números no cambiaron después de guardarse, cada pocos minutos durante el evento |
+| ¿Qué no prueba? | Lo que pasó antes de cada sello, ni que las fotos o los invitados se contaron bien: solo que no cambiaron |
+| ¿Qué es la huella? | Un código que resume todos los movimientos del evento. Si uno cambiara, el código sería otro. El botón la compara solo |
+| ¿Cómo lo miro sin su página? | Con *Compruébalo tú mismo*, dentro del reporte. Para comprobar todo, con el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md) |
 
 ## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
 

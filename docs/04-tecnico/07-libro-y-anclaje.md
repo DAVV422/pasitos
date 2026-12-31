@@ -140,3 +140,23 @@ Cada paso *coincide*, *no coincide*, *no se publica* o *no se pudo revisar*. En 
 - permitir pausar y cambiar la llave del operador.
 
 Lo que **no** hará: guardar saldos de personas, emitir tokens ni tener cuentas de asistentes.
+
+### 8.1 Cambiar la cuenta con la que Pasitos guarda los eventos
+
+Cada contrato recuerda qué cuenta (el *operador*) puede escribir en él. Por eso el cambio no afecta igual a todos los eventos:
+
+| Evento | Qué pasa al cambiar la cuenta |
+|---|---|
+| **Cerrado** | Nada. Sus sellos y su comprobación siguen igual, con la cuenta anterior a la vista |
+| **Publicado o en curso** | Su contrato **rechaza a la cuenta nueva**: no se sella ni se cierra hasta autorizarla con la llave de administración (`set_operador`) |
+| **Publicándose** | La dirección del contrato depende de la cuenta: hay que esperar a que termine |
+| **Futuro** | Nada: nace con la cuenta nueva |
+
+**Cómo se hace, en orden:**
+
+1. Elegir un momento **sin eventos publicados, en curso ni cerrándose**. Si no se puede, autorizar antes la cuenta nueva en cada uno con `set_operador`.
+2. Crear la cuenta nueva y cargarle saldo.
+3. Sumarla a `CUENTAS_STELLAR` (`apps/sitio/src/app/como-comprobar/textos.ts`) y ponerle `hasta` a la anterior, **sin borrarla**: es la que muestran los eventos que ya guardó. Publicar el sitio.
+4. Cambiar la llave en el servidor, reiniciar el trabajador y revisar en su registro de inicio que muestre la cuenta nueva.
+5. Publicar y cerrar un evento de prueba, y comprobar su reporte.
+6. Guardar la llave anterior hasta confirmar que ningún evento la necesita. Si la robaron, primero pausar y autorizar la nueva en los eventos abiertos.
