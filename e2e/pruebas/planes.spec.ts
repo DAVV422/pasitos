@@ -6,8 +6,11 @@ import {
   createIpPrueba,
   createPersona,
   expireSuscripcion,
+  getEnlaceCorreo,
+  seedEventoCerrado,
   seedEventoDelPlan,
   seedPlan,
+  setCondicionesComunidad,
 } from './apoyo/base';
 
 /**
@@ -201,6 +204,109 @@ test('una dueña con Comunidad publica su evento y agota el mes', async ({ page 
   await page.getByLabel('Cuéntanos').fill('Necesito un evento extra para este mes.');
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByText('Recibimos tu mensaje.')).toBeVisible();
+});
+
+/** HU-M515: pedir el plan en el sitio, aprobarlo en un paso, aceptar y crear el primer evento. */
+test('una comunidad pide el plan, se le aprueba y crea su evento', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const nombre = `Comunidad ${String(Date.now())}`;
+  const email = createEmailPrueba('comunidad');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Conoce el plan Comunidad' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan Comunidad');
+  const formulario = page.getByTestId('comunidad-form');
+  // El formulario cabe en un celular angosto.
+  const escritorio = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  if (escritorio) await page.setViewportSize(escritorio);
+  await formulario.getByLabel('Nombre de la organización').fill(nombre);
+  await formulario.getByLabel('Enlace a sus redes').fill('example.com/comunidad');
+  await formulario.getByLabel('Tu nombre').fill('Carla Rojas');
+  await formulario.getByLabel('Tu correo').fill(email);
+  await formulario.getByLabel('Tipo de organización').selectOption('comunidad');
+  await formulario.getByLabel('La entrada a tus eventos').selectOption('gratuita');
+  await formulario.getByLabel('Asistentes por evento').selectOption('100_300');
+  await formulario.getByLabel('Eventos al año').selectOption('2_4');
+  for (const casilla of await formulario.getByRole('checkbox').all()) await casilla.check();
+  await formulario.getByRole('button', { name: 'Enviar la solicitud' }).click();
+  await expect(page.getByTestId('enviada')).toContainText('Recibimos tu solicitud.');
+
+  await entrar(page);
+  await page.getByRole('link', { name: /^Solicitudes/ }).click();
+  await expect(page.getByTestId('mes')).toContainText('aprobada');
+  await page.getByRole('link', { name: nombre }).click();
+  await page.getByRole('button', { name: 'Aprobar', exact: true }).click();
+  const panel = page.getByRole('dialog');
+  // Las comunidades de otras corridas tienen un nombre parecido, y el panel propone una.
+  await panel.getByLabel('Crear una nueva').check();
+  await expect(panel.getByLabel('Duración', { exact: true })).toHaveValue('anual');
+  await panel.getByText('Condiciones de este cliente').click();
+  await panel.getByLabel('Asistentes por evento').fill('400');
+  await panel.getByText('Extras para esta suscripción').click();
+  await panel.getByRole('button', { name: 'Agregar un extra' }).click();
+  await expect(panel.getByTestId('resumen')).toContainText('400 asistentes');
+  await expect(panel.getByTestId('resumen')).toContainText('extra: 1 evento.');
+  await panel.getByRole('button', { name: 'Confirmar y avisarle' }).click();
+  await expect(page.getByTestId('organizacion')).toContainText('Todavía no aceptó la invitación');
+
+  // Acepta en otro navegador: la consola queda abierta en este.
+  const suya = await browser.newContext({
+    extraHTTPHeaders: { 'X-Forwarded-For': createIpPrueba() },
+  });
+  const duena = await suya.newPage();
+  await addAutenticador(duena);
+  const enlace = await getEnlaceCorreo(email, 'invitacion_organizacion');
+  await duena.goto(new URL(enlace).pathname);
+  await duena.getByLabel('Tu nombre').fill('Carla Rojas');
+  await duena.getByLabel('Elige tu contraseña').fill('una frase larga para la comunidad');
+  await duena.getByRole('checkbox').check();
+  await duena.getByRole('button', { name: 'Crear mi cuenta y aceptar' }).click();
+  await passSegundoFactor(duena);
+  await expect(duena.getByRole('heading', { level: 1 })).toHaveText('Mis eventos');
+  await duena.getByRole('button', { name: 'Crear evento' }).click();
+  await duena.getByLabel('Nombre del evento').fill('Primer meetup');
+  const dia = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  const texto = dia.split('-').reverse().join('/');
+  await duena.getByLabel('Empieza').fill(`${texto} 09:00`);
+  await duena.getByLabel('Termina').fill(`${texto} 18:00`);
+  await duena.getByRole('button', { name: 'Crear el evento' }).click();
+  await expect(duena.getByRole('heading', { level: 1 })).toHaveText('Primer meetup');
+  await suya.close();
+
+  await page.reload();
+  await expect(page.getByTestId('organizacion')).toContainText('Ya aceptó la invitación');
+});
+
+/** HU-M513 y HU-M514: el reporte simple, y una cortesía que abre el completo. */
+test('con Comunidad se ve el reporte simple, y una cortesía abre el completo', async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = createEmailPrueba('duena-cortesia');
+  const password = 'una frase larga para la cortesia';
+  await createPersona({ email, password, nombre: 'Dora Dueña', dueno: true });
+  await assignPlanReal(email, 'comunidad');
+  const { eventoId } = await seedEventoCerrado({ email }, 'Feria de la comunidad');
+  await setCondicionesComunidad(eventoId);
+  await addAutenticador(page);
+  await page.goto('/admin/entrar');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await passSegundoFactor(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis eventos');
+
+  await page.goto(`/admin/eventos/${eventoId}/reporte`);
+  const bloqueado = page.getByTestId('bloqueado');
+  await expect(bloqueado).toContainText('Te queda 1.');
+  await expect(page.getByRole('button', { name: /CSV/ })).toHaveCount(0);
+  await bloqueado.getByRole('button', { name: 'Usar mi cortesía' }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toContainText('sin límite de tiempo');
+  await dialogo.getByRole('button', { name: 'Usar la cortesía' }).click();
+  await expect(bloqueado).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /CSV/ })).toBeVisible();
+  await page.goto('/admin/plan');
+  await expect(page.getByTestId('plan-cortesias')).toContainText('Tu plan incluye 1 desbloqueo');
 });
 
 /** HU-M511 y HU-M512: vencer no toca un evento en curso, y frena el que iba a empezar. */

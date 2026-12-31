@@ -290,6 +290,21 @@ export function seedEventoPublicoConInvitado(
  * presentes y un reto completado, para el reporte (HU-402). Los datos son inventados. Devuelve el
  * id y el slug.
  */
+/** Le pone a un evento cerrado las condiciones de Comunidad: el reporte simple y una cortesía. */
+export function setCondicionesComunidad(eventoId: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into evento_condiciones (evento_id, organizacion_id, suscripcion_id, periodo_inicio, condiciones)
+       select e.id, e.organizacion_id, s.id, s.inicio_at, v.condiciones
+         from eventos e
+         join suscripciones s on s.organizacion_id = e.organizacion_id
+         join plan_versiones v on v.id = s.plan_version_id
+        where e.id = $1 and s.estado = 'vigente' and s.fin_at > now()`,
+      [eventoId],
+    );
+  });
+}
+
 export function seedEventoCerrado(
   duena: { email: string },
   nombre: string,
