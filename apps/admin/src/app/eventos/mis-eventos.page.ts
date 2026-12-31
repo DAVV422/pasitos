@@ -9,7 +9,11 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { canDo, getTextoHoras, isEnMarcha, NOMBRES_ROL, sortMisEventos } from '@pasitos/dominio';
-import { esquemaCrearEvento, NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
+import {
+  esquemaCrearEvento,
+  MAX_NOMBRE_EVENTO,
+  NOMBRES_ESTADO_EVENTO,
+} from '@pasitos/dominio/esquemas';
 import { getErrorCampo, getMensajeError, LayoutComponent, valorDe } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
@@ -141,13 +145,14 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
             }
             <px-campo
               etiqueta="Nombre del evento"
+              [ayuda]="nombre().length + ' de ' + maxNombre + ' letras'"
               [error]="errores()['nombre'] ?? null"
               #cn="pxCampo"
             >
               <input
                 [id]="cn.idControl"
                 [attr.aria-describedby]="cn.idDescripcion"
-                maxlength="120"
+                [attr.maxlength]="maxNombre"
                 [value]="nombre()"
                 (input)="nombre.set(valorDe($event))"
               />
@@ -313,6 +318,7 @@ export class MisEventosPage implements OnInit {
   protected readonly comparando = signal(false);
   protected readonly seleccionados = signal<readonly string[]>([]);
   protected readonly organizacionId = signal('');
+  protected readonly maxNombre = MAX_NOMBRE_EVENTO;
   protected readonly nombre = signal('');
   protected readonly inicio = signal('');
   protected readonly fin = signal('');

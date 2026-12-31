@@ -187,9 +187,17 @@ function isZonaHoraria(zona: string): boolean {
   }
 }
 
+/** Lo que entra en el cartel del QR y en los PDF con una letra que se lea. */
+export const MAX_NOMBRE_EVENTO = 90;
+export const esquemaNombreEvento = z
+  .string()
+  .trim()
+  .min(3)
+  .max(MAX_NOMBRE_EVENTO, { error: `Usa hasta ${MAX_NOMBRE_EVENTO} letras.` });
+
 export const esquemaCrearEvento = z
   .object({
-    nombre: z.string().trim().min(3).max(120),
+    nombre: esquemaNombreEvento,
     inicioAt: z.iso.datetime({ offset: true }),
     finAt: z.iso.datetime({ offset: true }),
     zonaHoraria: z

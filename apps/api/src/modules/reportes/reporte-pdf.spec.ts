@@ -291,6 +291,18 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(real.textos.map((t) => t.texto)).not.toContain('Evento de prueba');
   });
 
+  it('un nombre largo va entero, en dos líneas y con letra más chica', () => {
+    const nombre =
+      'Stellar Hack: Full Orbit - Satelite Presencial Santa Cruz (DEMO HACKATHON - NO REAL)';
+    const datos = conCambios(datosPilotoV1, { evento: { nombre } });
+    const { textos, paginas } = readPdf(renderPdfReporte(datos, stellarPiloto, null));
+    const lineas = textos.map((t) => t.texto);
+    const i = lineas.findIndex((l) => l.startsWith('Stellar Hack'));
+    expect(`${lineas[i]} ${lineas[i + 1]}`).toBe(nombre);
+    expect(textos[i]?.y).toBeGreaterThan(textos[i + 1]?.y ?? 0);
+    expect(paginas).toBe(readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null)).paginas);
+  });
+
   it('Stellar pendiente: el pie lo dice', () => {
     const stellar = { ...stellarPiloto, estado: 'pendiente' as const };
     const { textos } = readPdf(renderPdfReporte(datosPilotoV1, stellar, null));

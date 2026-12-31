@@ -9,6 +9,7 @@ import {
 import { canDo } from '@pasitos/dominio';
 import {
   esquemaEditarEvento,
+  MAX_NOMBRE_EVENTO,
   NOMBRES_SECCION,
   SECCIONES_PUBLICAS,
   type SeccionPublica,
@@ -106,11 +107,16 @@ function toIso(local: string): string {
             @case ('datos') {
               <px-tarjeta>
                 <form class="flex flex-col gap-4" (submit)="saveDatos($event)" novalidate>
-                  <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #c1="pxCampo">
+                  <px-campo
+                    etiqueta="Nombre"
+                    [ayuda]="datos().nombre.length + ' de ' + maxNombre + ' letras'"
+                    [error]="errores()['nombre'] ?? null"
+                    #c1="pxCampo"
+                  >
                     <input
                       [id]="c1.idControl"
                       [attr.aria-describedby]="c1.idDescripcion"
-                      maxlength="120"
+                      [attr.maxlength]="maxNombre"
                       [value]="datos().nombre"
                       (input)="setDato('nombre', valorDe($event))"
                     />
@@ -393,6 +399,7 @@ export class ConfiguracionPage implements OnInit {
     contacto: '',
     wifi: '',
   });
+  protected readonly maxNombre = MAX_NOMBRE_EVENTO;
   protected readonly ubicacion = signal({ nombre: '', direccion: '', lat: '', lng: '' });
   protected readonly visibilidad = signal<string>('privado');
   protected readonly seccionesMarcadas = signal<readonly string[]>([]);
@@ -442,8 +449,10 @@ export class ConfiguracionPage implements OnInit {
   protected async saveDatos(evento: Event): Promise<void> {
     evento.preventDefault();
     const d = this.datos();
+    const nombre = d.nombre.trim();
     const cambios = {
-      nombre: d.nombre.trim(),
+      // Uno de antes puede pasar el límite: solo se revisa si lo cambian.
+      ...(nombre === this.actual.evento()?.nombre ? {} : { nombre }),
       inicioAt: toIso(d.inicio),
       finAt: toIso(d.fin),
       descripcion: d.descripcion,

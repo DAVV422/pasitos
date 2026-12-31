@@ -17,7 +17,7 @@ import {
 } from '@pasitos/dominio';
 import type { ImagenPdf } from '../../registro/imprimible';
 import { drawLogoPdf } from './imagen';
-import type { Lienzo } from './lienzo';
+import { ANCHO, buildTitulo, MARGEN, type Lienzo } from './lienzo';
 import type { Bloque, PiePagina } from './pagina';
 
 export interface OpcionesPdfReporte {
@@ -86,8 +86,17 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
   const esPrueba = datos.evento.tipo === 'prueba';
   const avisoUsoInterno = opciones.horas === 'mostrar';
   const conLogo = Boolean(opciones.logo);
+  const anchoTexto = ANCHO - 2 * MARGEN - (conLogo ? LADO_LOGO + 10 : 0);
+  const titulo = buildTitulo(datos.evento.nombre, anchoTexto, [20, 16]);
   const altoTotal =
-    18 + 14 + 13 + (esPrueba ? 14 : 0) + (avisoUsoInterno ? 14 : 0) + (datos.pequeno ? 14 : 0) + 8;
+    titulo.extra +
+    18 +
+    14 +
+    13 +
+    (esPrueba ? 14 : 0) +
+    (avisoUsoInterno ? 14 : 0) +
+    (datos.pequeno ? 14 : 0) +
+    8;
 
   return {
     clave: 'encabezado',
@@ -96,7 +105,6 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
     dibujar(lienzo, yInicial) {
       const partes: string[] = [];
       let y = yInicial;
-      const anchoTexto = lienzo.ancho - 2 * lienzo.margen - (conLogo ? LADO_LOGO + 10 : 0);
 
       if (opciones.logo) {
         partes.push(
@@ -104,17 +112,8 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
         );
       }
 
-      partes.push(
-        lienzo.gris(0),
-        lienzo.texto(
-          lienzo.margen,
-          y,
-          20,
-          lienzo.cortar(datos.evento.nombre, 20, anchoTexto),
-          true,
-        ),
-      );
-      y -= 18;
+      partes.push(lienzo.gris(0), ...titulo.dibujar(lienzo.margen, y));
+      y -= titulo.extra + 18;
       const subtitulo = [
         datos.evento.organizacion,
         formatFechaLarga(datos.evento.inicioAt, zona),

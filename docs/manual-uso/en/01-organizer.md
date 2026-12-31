@@ -105,6 +105,8 @@ The menu opens the group that matches the event's state.
 
 **If the button is disabled**, the text next to it says why: you have no active plan, or you already have as many drafts as it allows.
 
+**The event's name** can have up to 90 characters. It appears in full on the registration QR poster and in the PDFs: if it's long, it takes two or three lines in smaller letters. A short one is easier to read from a distance.
+
 **Deleting a draft:** at the bottom of **Configuración → Datos** (settings → details). You have to type the event's name, and **it can't be recovered**: its challenges, screens, team, attendees and images are deleted. If you already sent invitations, it tells you how many people received one, because their links will stop working. A published event can't be deleted, only closed.
 
 > 💡 **To rehearse**, ask Pasitos for a **test** event: it works the same but is kept apart from real ones.

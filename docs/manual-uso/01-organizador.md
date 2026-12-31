@@ -101,6 +101,8 @@ El menú abre solo el grupo que toca según el estado del evento.
 
 **Si el botón está deshabilitado**, el texto de al lado dice por qué: no tienes un plan activo o ya tienes todos los borradores que permite.
 
+**El nombre del evento** tiene hasta 90 letras. En el cartel del QR de registro y en los PDF sale completo: si es largo, va en dos o tres líneas con letra más chica. Uno corto se lee mejor de lejos.
+
 **Borrar un borrador:** en **Configuración → Datos**, abajo de todo. Pide escribir el nombre del evento y **no se puede recuperar**: se borran sus retos, pantallas, equipo, invitados e imágenes. Si ya enviaste invitaciones, te dice cuántas personas la recibieron, porque sus enlaces dejan de servir. Un evento publicado no se borra: se cierra.
 
 > 💡 **Para ensayar**, pide a Pasitos un evento de **prueba**: funciona igual, pero no se mezcla con los reales.

@@ -1,4 +1,12 @@
-import { buildListaChequeo, canTransicion, esquemaCrearEvento, type DatosChequeo } from './ciclo';
+import { esquemaEventoPrueba } from '../plataforma/esquemas';
+import {
+  buildListaChequeo,
+  canTransicion,
+  esquemaCrearEvento,
+  MAX_NOMBRE_EVENTO,
+  type DatosChequeo,
+} from './ciclo';
+import { esquemaEditarEvento } from './esquemas';
 
 const BASE: DatosChequeo = {
   inicioAt: new Date('2026-12-05T14:00:00Z'),
@@ -70,6 +78,19 @@ describe('Ciclo de vida del evento (HU-205)', () => {
       aviso: true,
     });
     expect(buildListaChequeo(BASE).items.some((i) => i.clave === 'retos_inactivos')).toBe(false);
+  });
+
+  it('el nombre del evento tiene hasta 90 letras, al crear y al editar', () => {
+    const bien = {
+      nombre: 'a'.repeat(MAX_NOMBRE_EVENTO),
+      inicioAt: '2026-12-05T14:00:00Z',
+      finAt: '2026-12-05T22:00:00Z',
+    };
+    const largo = { ...bien, nombre: `${bien.nombre}a` };
+    for (const esquema of [esquemaCrearEvento, esquemaEditarEvento, esquemaEventoPrueba]) {
+      expect(esquema.safeParse(bien).success).toBe(true);
+      expect(esquema.safeParse(largo).error?.issues[0]?.message).toBe('Usa hasta 90 letras.');
+    }
   });
 
   it('crear: fechas en orden, hasta 7 días y zona horaria conocida', () => {

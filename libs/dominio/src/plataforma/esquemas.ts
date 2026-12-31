@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { esquemaNombreEvento } from '../eventos/ciclo';
 import { esquemaEmail, esquemaPasswordNueva } from '../auth/esquemas';
 import { ROLES_EVENTO } from '../permisos/matriz';
 import { esquemaAsignarSuscripcion } from '../planes/esquemas';
@@ -41,7 +42,7 @@ export const esquemaCambiarDueno = z.object({
 
 export const esquemaEventoPrueba = z
   .object({
-    nombre: z.string().trim().min(3).max(120),
+    nombre: esquemaNombreEvento,
     inicioAt: z.iso.datetime({ offset: true }),
     finAt: z.iso.datetime({ offset: true }),
   })

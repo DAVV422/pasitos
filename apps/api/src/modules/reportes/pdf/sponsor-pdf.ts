@@ -15,7 +15,7 @@ import {
 import { buildPieStellar } from './bloques';
 import { buildBloqueConexiones } from './conexiones';
 import { buildBloqueCuestionarios } from './cuestionarios';
-import { LIENZO_A4 } from './lienzo';
+import { ANCHO, buildTitulo, LIENZO_A4, MARGEN } from './lienzo';
 import { buildPagina, type Bloque } from './pagina';
 
 export interface OpcionesPdfSponsor {
@@ -98,7 +98,13 @@ function buildBloqueEncabezadoSponsor(datos: DatosSponsor, opciones: OpcionesPdf
   const zona = datos.evento.zonaHoraria;
   const esPrueba = datos.evento.tipo === 'prueba';
   const avisoUsoInterno = opciones.horas === 'mostrar';
+  const titulo = buildTitulo(
+    `${datos.sponsor.nombre} en ${datos.evento.nombre}`,
+    ANCHO - 2 * MARGEN,
+    [18, 15, 13],
+  );
   const altoTotal =
+    titulo.extra +
     18 +
     14 +
     13 +
@@ -115,12 +121,8 @@ function buildBloqueEncabezadoSponsor(datos: DatosSponsor, opciones: OpcionesPdf
       const partes: string[] = [];
       let y = yInicial;
       const ancho = lienzo.ancho - 2 * lienzo.margen;
-      const titulo = `${datos.sponsor.nombre} en ${datos.evento.nombre}`;
-      partes.push(
-        lienzo.gris(0),
-        lienzo.texto(lienzo.margen, y, 18, lienzo.cortar(titulo, 18, ancho), true),
-      );
-      y -= 18;
+      partes.push(lienzo.gris(0), ...titulo.dibujar(lienzo.margen, y));
+      y -= titulo.extra + 18;
       const stand = datos.sponsor.stand
         ? datos.sponsor.stand.numeroMapa
           ? `${datos.sponsor.stand.nombre} (#${datos.sponsor.stand.numeroMapa})`
