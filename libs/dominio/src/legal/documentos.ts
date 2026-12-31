@@ -1,10 +1,12 @@
 import { CONFIG_LEGAL, type ConfigLegal } from './config';
-import { DOCUMENTOS_LEGALES } from './documentos.generado';
+import { DOCUMENTOS_ANTERIORES, DOCUMENTOS_LEGALES } from './documentos.generado';
 
 export type TipoDocumentoLegal = keyof typeof DOCUMENTOS_LEGALES;
+/** Una versión reemplazada: `privacidad-beta-1.6`. */
+export type ClaveDocumentoLegal = TipoDocumentoLegal | keyof typeof DOCUMENTOS_ANTERIORES;
 
 export interface DocumentoLegal {
-  readonly tipo: TipoDocumentoLegal;
+  readonly tipo: ClaveDocumentoLegal;
   readonly titulo: string;
   readonly version: string;
   /** `19/11/2026`. */
@@ -39,22 +41,31 @@ export function formatFechaLegal(iso: string): string {
  * salen como enlace `mailto:`; uno vacío, como *"(correo por publicar)"*.
  */
 export function getDocumentoLegal(
-  tipo: TipoDocumentoLegal,
+  tipo: ClaveDocumentoLegal,
   config: ConfigLegal = CONFIG_LEGAL,
 ): DocumentoLegal {
-  const documento = DOCUMENTOS_LEGALES[tipo];
+  const { documento, vigenteDesde } =
+    tipo === 'terminos' || tipo === 'privacidad'
+      ? {
+          documento: DOCUMENTOS_LEGALES[tipo],
+          vigenteDesde: formatFechaLegal(config.vigenteDesde[tipo]),
+        }
+      : {
+          documento: DOCUMENTOS_ANTERIORES[tipo],
+          vigenteDesde: DOCUMENTOS_ANTERIORES[tipo].vigenteDesde,
+        };
   const sitio = config.sitio.trim().replace(/\/$/, '');
   const valores: Readonly<Record<string, string>> = {
     correoContacto: toCorreo(config.correoContacto),
     correoPrivacidad: toCorreo(config.correoPrivacidad),
     sitio: `<a href="${escapar(sitio)}">${escapar(sitio.replace(/^https?:\/\//, ''))}</a>`,
-    vigenteDesde: formatFechaLegal(config.vigenteDesde),
+    vigenteDesde,
   };
   return {
     tipo,
     titulo: documento.titulo,
     version: documento.version,
-    vigenteDesde: formatFechaLegal(config.vigenteDesde),
+    vigenteDesde,
     html: documento.html.replace(
       /\{([a-zA-Z]+)\}/g,
       (marca, nombre: string) => valores[nombre] ?? marca,

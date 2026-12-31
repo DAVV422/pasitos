@@ -21,6 +21,14 @@ const DOCUMENTOS = {
   terminos: { archivo: '03-terminos-y-condiciones.md', ruta: '/terminos', fin: '## Textos cortos' },
   privacidad: { archivo: '04-politica-de-privacidad.md', ruta: '/privacidad', fin: null },
 };
+/** Las versiones que ya no valen, con su fecha escrita: siguen publicadas en `/privacidad/<versión>`. */
+const ANTERIORES = {
+  'privacidad-beta-1.6': {
+    archivo: 'anteriores/privacidad-beta-1.6.md',
+    ruta: '/privacidad/beta-1.6',
+    fin: null,
+  },
+};
 const RUTA_DE = Object.fromEntries(Object.values(DOCUMENTOS).map((d) => [d.archivo, d.ruta]));
 const MARCAS = new Set(['correoContacto', 'correoPrivacidad', 'sitio', 'vigenteDesde']);
 
@@ -41,6 +49,7 @@ function buildDocumento(tipo, { archivo, ruta, fin }) {
   );
   const titulo = md.match(/^# (.+)$/m)?.[1];
   const version = md.match(/^\*\*Versión:\*\* ([^·]+?) ·/m)?.[1];
+  const vigenteDesde = md.match(/\*\*Vigente desde:\*\* (\S+)/)?.[1];
   const inicio = md.indexOf('\n**Versión:**');
   const corte = fin ? md.indexOf(`\n${fin}`) : md.length;
   if (!titulo || !version || inicio < 0 || corte < 0) {
@@ -64,7 +73,7 @@ function buildDocumento(tipo, { archivo, ruta, fin }) {
       },
       link({ href, tokens }) {
         const texto = this.parser.parseInline(tokens);
-        const [destino, ancla] = href.split('#');
+        const [destino, ancla] = href.replace(/^\.\.\//, '').split('#');
         if (!destino) return `<a href="${ruta}#${ancla}">${texto}</a>`;
         if (RUTA_DE[destino])
           return `<a href="${RUTA_DE[destino]}${ancla ? `#${ancla}` : ''}">${texto}</a>`;
@@ -77,10 +86,11 @@ function buildDocumento(tipo, { archivo, ruta, fin }) {
   for (const [, marca] of html.matchAll(/\{([a-zA-Z]+)\}/g)) {
     if (!MARCAS.has(marca)) throw new Error(`${archivo}: marca desconocida {${marca}}`);
   }
-  return { tipo, titulo, version, html };
+  return { tipo, titulo, version, vigenteDesde, html };
 }
 
 const documentos = Object.entries(DOCUMENTOS).map(([tipo, d]) => buildDocumento(tipo, d));
+const anteriores = Object.entries(ANTERIORES).map(([clave, d]) => buildDocumento(clave, d));
 const fuente = `// Generado por tools/legal.mjs desde docs/05-seguridad-legal. No editar a mano: \`pnpm legal\`.
 
 /** Los términos y la política de privacidad, en HTML, con las marcas de \`CONFIG_LEGAL\` sin completar. */
@@ -89,6 +99,16 @@ ${documentos
   .map(
     (d) =>
       `  ${d.tipo}: { titulo: ${JSON.stringify(d.titulo)}, version: ${JSON.stringify(d.version)}, html: ${JSON.stringify(d.html)} },`,
+  )
+  .join('\n')}
+} as const;
+
+/** Las que reemplazó otra, con la fecha desde la que valieron. */
+export const DOCUMENTOS_ANTERIORES = {
+${anteriores
+  .map(
+    (d) =>
+      `  ${JSON.stringify(d.tipo)}: { titulo: ${JSON.stringify(d.titulo)}, version: ${JSON.stringify(d.version)}, vigenteDesde: ${JSON.stringify(d.vigenteDesde)}, html: ${JSON.stringify(d.html)} },`,
   )
   .join('\n')}
 } as const;

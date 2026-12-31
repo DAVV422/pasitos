@@ -13,8 +13,13 @@ export const CONFIG_LEGAL = {
   correoPrivacidad: '',
   /** La dirección pública del sitio, sin `/` al final. */
   sitio: 'https://pasitos.com.bo',
-  /** Desde cuándo valen los textos publicados, `AAAA-MM-DD`. */
-  vigenteDesde: '2026-12-28',
+  /** Desde cuándo vale cada texto publicado, `AAAA-MM-DD`. */
+  vigenteDesde: { terminos: '2026-12-28', privacidad: '2026-12-31' },
 } as const;
 
-export type ConfigLegal = { readonly [K in keyof typeof CONFIG_LEGAL]: string };
+export interface ConfigLegal {
+  readonly correoContacto: string;
+  readonly correoPrivacidad: string;
+  readonly sitio: string;
+  readonly vigenteDesde: { readonly terminos: string; readonly privacidad: string };
+}
