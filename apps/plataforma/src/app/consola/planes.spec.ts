@@ -92,6 +92,7 @@ function buildSuscripcion(datos: Partial<SuscripcionDetalle> = {}): SuscripcionD
     motivo: null,
     renuevaA: null,
     uso: [{ desde: enDias(-10), hasta: enDias(20), usados: 1, maximo: 1 }],
+    cortesias: [],
     pagos: [],
     saldo: { pagado: [], pendiente: '8.00', saldado: false },
     ...datos,
@@ -780,15 +781,20 @@ describe('Pagos (HU-M509)', () => {
   });
 });
 
-describe('Avisos de vencimiento (HU-M511 §1)', () => {
+describe('Avisos (HU-M511 §1, HU-M513 §7 y HU-M515 §3.1)', () => {
   it('los cambia solo el principal, y revisa lo escrito', async () => {
     const api = {
       listPlanes: async () => ({ items: [buildPlan()] }),
-      getAvisosVencimiento: async () => ({ dias: [7, 3, 1] }),
+      getAvisosVencimiento: async () => ({
+        dias: [7, 3, 1],
+        diasModulos: 7,
+        maximoAprobacionesMes: null,
+      }),
       updateAvisosVencimiento: vi.fn(async () => undefined),
     };
     const { click, write, texto } = await render(PlanesPage, api);
     expect(texto()).toContain('7, 3, 1 días antes');
+    expect(texto()).toContain('sin máximo por mes');
     await click('Cambiar los avisos');
     for (const mal of ['7, x', '3, 3', '0', '']) {
       await write('[name=dias-aviso]', mal);
@@ -796,8 +802,18 @@ describe('Avisos de vencimiento (HU-M511 §1)', () => {
     }
     expect(api.updateAvisosVencimiento).not.toHaveBeenCalled();
     await write('[name=dias-aviso]', '2, 10');
+    await write('[name=maximo-aprobaciones]', '0');
     await click('Guardar');
-    expect(api.updateAvisosVencimiento).toHaveBeenCalledWith([10, 2]);
+    expect(texto()).toContain('Desde 1, o déjalo vacío.');
+    await write('[name=maximo-aprobaciones]', '20');
+    await write('[name=dias-modulos]', '5');
+    await click('Guardar');
+    expect(api.updateAvisosVencimiento).toHaveBeenCalledExactlyOnceWith({
+      dias: [10, 2],
+      diasModulos: 5,
+      maximoAprobacionesMes: 20,
+    });
+    expect(texto()).toContain('hasta 20 por mes');
     TestBed.resetTestingModule();
     const otro = await render(PlanesPage, api, { rol: 'admin' });
     expect(otro.findBoton('Cambiar los avisos')).toBeUndefined();

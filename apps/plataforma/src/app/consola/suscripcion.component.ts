@@ -150,6 +150,14 @@ const DIA_MS = 24 * 60 * 60 * 1000;
                 {{ textoUso(u.usados, u.maximo) }}
               </p>
             }
+            @if (s.condiciones.cortesias > 0 || s.cortesias.length > 0) {
+              <p class="text-muted text-secundario" data-testid="cortesias">
+                Cortesías usadas: {{ s.cortesias.length }} de {{ s.condiciones.cortesias }}
+                @for (e of s.cortesias; track e.id) {
+                  · <a class="underline" [routerLink]="['/eventos', e.id]">{{ e.nombre }}</a>
+                }
+              </p>
+            }
             @for (ajuste of listAjustes(s); track ajuste) {
               <p class="text-secundario">{{ ajuste }}</p>
             }

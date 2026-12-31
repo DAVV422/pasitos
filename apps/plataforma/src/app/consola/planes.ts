@@ -78,6 +78,8 @@ export interface SuscripcionDetalle {
     readonly usados: number;
     readonly maximo: number | null;
   }[];
+  /** Los eventos que se desbloquearon con una cortesía (HU-M514). */
+  readonly cortesias: readonly { readonly id: string; readonly nombre: string }[];
   readonly pagos: readonly PagoFila[];
   readonly saldo: SaldoPago;
 }

@@ -148,6 +148,38 @@ const AYUDAS: Partial<Record<LimitePlan, string>> = {
         <px-chip variante="turquesa">{{ ajuste }}</px-chip>
       }
       <px-campo
+        etiqueta="Días de acceso a los módulos"
+        ayuda="Se cuentan desde el cierre de cada evento. También valen para una cortesía."
+        [error]="errores()['modulosDias'] ?? null"
+        #cm="pxCampo"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <input
+            class="px-control max-w-28"
+            type="number"
+            min="1"
+            name="modulosDias"
+            [id]="cm.idControl"
+            [attr.aria-describedby]="cm.idDescripcion"
+            [disabled]="c.modulosDias === null"
+            [value]="toTexto(c.modulosDias)"
+            (input)="set('modulosDias', toNumero(valorDe($event)))"
+          />
+          <label class="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="modulosDias-sin-limite"
+              [checked]="c.modulosDias === null"
+              (change)="toggleSinLimite('modulosDias')"
+            />
+            Sin límite
+          </label>
+        </div>
+      </px-campo>
+      @if (textoAjuste('modulosDias'); as ajuste) {
+        <px-chip variante="turquesa">{{ ajuste }}</px-chip>
+      }
+      <px-campo
         etiqueta="Desbloqueos de cortesía"
         ayuda="Eventos cuyo reporte completo puede abrir el dueño sin pagar."
         [error]="errores()['cortesias'] ?? null"
@@ -210,7 +242,7 @@ export class CondicionesFormComponent {
   }
 
   /** Al quitar *Sin límite* vuelve el número del plan, o queda vacío para escribirlo. */
-  protected toggleSinLimite(limite: LimitePlan): void {
+  protected toggleSinLimite(limite: LimitePlan | 'modulosDias'): void {
     this.set(
       limite,
       this.condiciones()[limite] === null ? (this.plan()?.[limite] ?? Number.NaN) : null,

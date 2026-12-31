@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CONDICIONES_POR_DEFECTO } from '@pasitos/dominio';
-import { esquemaAvisosVencimiento } from '@pasitos/dominio/esquemas';
+import { esquemaAvisosVencimiento, type AjustesAvisos } from '@pasitos/dominio/esquemas';
 import {
   AvisosService,
   FiltrosComponent,
@@ -96,7 +96,7 @@ import { PlataformaApi } from './plataforma-api.service';
     </pnl-panel-lateral>
 
     <pnl-panel-lateral
-      titulo="Avisos de vencimiento"
+      titulo="Avisos"
       [abierto]="editandoAvisos()"
       [guardando]="enviando()"
       (guardar)="submitAvisos()"
@@ -106,7 +106,7 @@ import { PlataformaApi } from './plataforma-api.service';
         <px-campo
           etiqueta="Días antes del último día"
           ayuda="De 1 a 5 números, entre 1 y 60, separados por comas. Valen para todas las organizaciones."
-          [error]="errorAvisos()"
+          [error]="erroresAvisos()['dias'] ?? null"
           #ca="pxCampo"
         >
           <input
@@ -119,17 +119,66 @@ import { PlataformaApi } from './plataforma-api.service';
           />
         </px-campo>
         <p class="text-muted text-secundario">El correo de que ya venció sale siempre.</p>
+        <px-campo
+          etiqueta="Días antes de que termine un reporte completo"
+          ayuda="Se avisa una vez al dueño, si el acceso de ese evento tiene un plazo."
+          [error]="erroresAvisos()['diasModulos'] ?? null"
+          #cd="pxCampo"
+        >
+          <input
+            class="max-w-28"
+            name="dias-modulos"
+            inputmode="numeric"
+            autocomplete="off"
+            [id]="cd.idControl"
+            [attr.aria-describedby]="cd.idDescripcion"
+            [value]="textoDiasModulos()"
+            (input)="textoDiasModulos.set(valorDe($event))"
+          />
+        </px-campo>
+        <px-campo
+          etiqueta="Máximo de solicitudes de Comunidad por mes"
+          ayuda="Vacío: sin máximo. Al llegar avisa, y se puede aprobar igual."
+          [opcional]="true"
+          [error]="erroresAvisos()['maximoAprobacionesMes'] ?? null"
+          #cx="pxCampo"
+        >
+          <input
+            class="max-w-28"
+            name="maximo-aprobaciones"
+            inputmode="numeric"
+            autocomplete="off"
+            [id]="cx.idControl"
+            [attr.aria-describedby]="cx.idDescripcion"
+            [value]="textoMaximo()"
+            (input)="textoMaximo.set(valorDe($event))"
+          />
+        </px-campo>
+        @if (errorAvisos(); as mensaje) {
+          <px-aviso variante="peligro">{{ mensaje }}</px-aviso>
+        }
       }
     </pnl-panel-lateral>
 
-    @if (avisos(); as dias) {
+    @if (avisos(); as a) {
       <div class="flex flex-wrap items-center gap-3" data-testid="avisos">
-        <p>
-          <b>Avisos de vencimiento:</b> {{ dias.join(', ') }} días antes, a las 9:00, por correo al
-          dueño.
-        </p>
+        <div>
+          <p>
+            <b>Avisos de vencimiento:</b> {{ a.dias.join(', ') }} días antes, a las 9:00, por correo
+            al dueño.
+          </p>
+          <p class="text-muted text-secundario">
+            Fin de un reporte completo: {{ a.diasModulos }}
+            {{ a.diasModulos === 1 ? 'día' : 'días' }} antes. Solicitudes de Comunidad:
+            {{
+              a.maximoAprobacionesMes === null
+                ? 'sin máximo por mes'
+                : 'hasta ' + a.maximoAprobacionesMes + ' por mes'
+            }}.
+          </p>
+        </div>
         @if (permisos.esPrincipal()) {
-          <button type="button" pxBoton="secundario" [chico]="true" (click)="openAvisos(dias)">
+          <button type="button" pxBoton="secundario" [chico]="true" (click)="openAvisos(a)">
             Cambiar los avisos
           </button>
         }
@@ -230,10 +279,13 @@ export class PlanesPage implements OnInit {
   protected readonly descripcion = signal('');
   protected readonly errorNombre = signal<string | null>(null);
   protected readonly errorCrear = signal<string | null>(null);
-  /** HU-M511 §1: cuándo salen los avisos previos. */
-  protected readonly avisos = signal<readonly number[] | null>(null);
+  /** Cuándo salen los avisos previos (HU-M511 §1) y el máximo de solicitudes (HU-M515 §3.1). */
+  protected readonly avisos = signal<AjustesAvisos | null>(null);
   protected readonly editandoAvisos = signal(false);
   protected readonly textoDias = signal('');
+  protected readonly textoDiasModulos = signal('');
+  protected readonly textoMaximo = signal('');
+  protected readonly erroresAvisos = signal<Readonly<Record<string, string>>>({});
   protected readonly errorAvisos = signal<string | null>(null);
   protected readonly valorDe = valorDe;
   protected readonly textoOpcion = getTextoOpcion;
@@ -246,34 +298,43 @@ export class PlanesPage implements OnInit {
   /** Si falla, la lista de planes sigue andando sin esta línea. */
   private async loadAvisos(): Promise<void> {
     const ajustes = await this.api.getAvisosVencimiento().catch(() => null);
-    if (ajustes) this.avisos.set(ajustes.dias);
+    if (ajustes) this.avisos.set(ajustes);
   }
 
-  protected openAvisos(dias: readonly number[]): void {
-    this.textoDias.set(dias.join(', '));
+  protected openAvisos(ajustes: AjustesAvisos): void {
+    this.textoDias.set(ajustes.dias.join(', '));
+    this.textoDiasModulos.set(String(ajustes.diasModulos));
+    this.textoMaximo.set(ajustes.maximoAprobacionesMes?.toString() ?? '');
+    this.erroresAvisos.set({});
     this.errorAvisos.set(null);
     this.editandoAvisos.set(true);
   }
 
   protected async submitAvisos(): Promise<void> {
     if (this.enviando()) return;
-    const textos = this.textoDias()
-      .split(',')
-      .map((t) => t.trim());
-    const datos = textos.every((t) => /^\d+$/.test(t))
-      ? esquemaAvisosVencimiento.safeParse({ dias: textos.map(Number) })
-      : null;
-    if (!datos?.success) {
-      this.errorAvisos.set(
-        datos?.error.issues[0]?.message ?? 'Escribe números separados por comas.',
-      );
-      return;
-    }
-    this.enviando.set(true);
+    // Vacío no es 0: queda sin número y el esquema lo pide.
+    const toNumero = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t) : Number.NaN);
+    const datos = esquemaAvisosVencimiento.safeParse({
+      dias: this.textoDias().split(',').map(toNumero),
+      diasModulos: toNumero(this.textoDiasModulos()),
+      maximoAprobacionesMes: this.textoMaximo().trim() ? toNumero(this.textoMaximo()) : null,
+    });
     this.errorAvisos.set(null);
+    this.erroresAvisos.set(
+      Object.fromEntries(
+        (datos.error?.issues ?? []).map(({ path, message }) => [
+          String(path[0]),
+          path[0] === 'dias' && message === 'Escribe un número.'
+            ? 'Escribe números separados por comas.'
+            : message,
+        ]),
+      ),
+    );
+    if (!datos.success) return;
+    this.enviando.set(true);
     try {
-      await this.api.updateAvisosVencimiento(datos.data.dias);
-      this.avisos.set(datos.data.dias);
+      await this.api.updateAvisosVencimiento(datos.data);
+      this.avisos.set(datos.data);
       this.editandoAvisos.set(false);
       this.toasts.ok('Guardado. Vale desde el próximo aviso.');
     } catch (error) {

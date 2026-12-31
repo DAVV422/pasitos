@@ -7,8 +7,18 @@ import type {
   RolEvento,
   TipoEvento,
 } from '@pasitos/dominio';
-import type { EstadoCuenta, RolFiltroCuenta } from '@pasitos/dominio/esquemas';
 import type {
+  AjustesAvisos,
+  AsistentesContacto,
+  EntradaComunidad,
+  EstadoCuenta,
+  EstadoSolicitud,
+  EventosAnio,
+  RolFiltroCuenta,
+  TipoComunidad,
+} from '@pasitos/dominio/esquemas';
+import type {
+  esquemaAprobarSolicitud,
   esquemaCrearPlan,
   esquemaDarExtra,
   esquemaEditarPlan,
@@ -275,7 +285,61 @@ export interface ContactoDetalle extends ContactoFila {
   readonly pedidoPlan?: {
     readonly pedido: PedidoPlan;
     readonly organizacion: { readonly id: string; readonly nombre: string };
+    /** Al pedir el reporte completo de un evento (HU-M514). */
+    readonly evento: { readonly id: string; readonly nombre: string } | null;
   } | null;
+}
+
+type EstadoInvitacion = 'aceptada' | 'pendiente' | 'vencida';
+
+/** Una solicitud del plan Comunidad, en la lista (HU-M515). */
+export interface SolicitudFila {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: TipoComunidad;
+  /** `null`: se borraron sus datos personales. */
+  readonly responsable: string | null;
+  readonly asistentesAprox: AsistentesContacto;
+  readonly estado: EstadoSolicitud;
+  readonly createdAt: string;
+  readonly posibleDuplicada: boolean;
+  readonly invitacion: EstadoInvitacion | null;
+}
+
+/** Cuántas se aprobaron en el mes. `maximo` nulo: sin máximo. */
+export interface AprobacionesMes {
+  readonly aprobadas: number;
+  readonly maximo: number | null;
+}
+
+export interface SolicitudDetalle extends Omit<SolicitudFila, 'posibleDuplicada' | 'invitacion'> {
+  readonly email: string | null;
+  readonly enlace: string | null;
+  readonly eventosAnio: EventosAnio;
+  readonly entrada: EntradaComunidad;
+  readonly comentario: string | null;
+  readonly pregunta: string | null;
+  readonly motivo: string | null;
+  readonly notaInterna: string | null;
+  readonly atendidaPor: string | null;
+  readonly resueltaAt: string | null;
+  readonly datosBorradosAt: string | null;
+  readonly organizacion: { readonly id: string; readonly nombre: string } | null;
+  readonly duplicadas: {
+    readonly solicitudes: readonly {
+      readonly id: string;
+      readonly nombre: string;
+      readonly estado: EstadoSolicitud;
+      readonly createdAt: string;
+    }[];
+    readonly organizaciones: readonly {
+      readonly id: string;
+      readonly nombre: string;
+      readonly duenos: readonly string[];
+    }[];
+  };
+  readonly invitacion: { readonly estado: EstadoInvitacion; readonly vence: string | null } | null;
+  readonly mes: AprobacionesMes;
 }
 
 function toParams(valores: Readonly<Record<string, string | null | undefined>>): HttpParams {
@@ -475,13 +539,64 @@ export class PlataformaApi {
   }
 
   getAvisosVencimiento() {
+    return firstValueFrom(this.http.get<AjustesAvisos>(`${BASE}/avisos-vencimiento`));
+  }
+
+  updateAvisosVencimiento(ajustes: AjustesAvisos) {
+    return firstValueFrom(this.http.put<void>(`${BASE}/avisos-vencimiento`, ajustes));
+  }
+
+  /** Lo que nadie atendió, para los números del menú (HU-M515 §3). */
+  getPendientes() {
     return firstValueFrom(
-      this.http.get<{ readonly dias: readonly number[] }>(`${BASE}/avisos-vencimiento`),
+      this.http.get<{ readonly solicitudes: number; readonly contactos: number }>(
+        `${BASE}/pendientes`,
+      ),
     );
   }
 
-  updateAvisosVencimiento(dias: readonly number[]) {
-    return firstValueFrom(this.http.put<void>(`${BASE}/avisos-vencimiento`, { dias }));
+  listSolicitudes(filtros: { estado?: string | null; cursor?: string | null }) {
+    return firstValueFrom(
+      this.http.get<Pagina<SolicitudFila> & { readonly mes: AprobacionesMes }>(
+        `${BASE}/solicitudes`,
+        { params: toParams(filtros) },
+      ),
+    );
+  }
+
+  getSolicitud(id: string) {
+    return firstValueFrom(this.http.get<SolicitudDetalle>(`${BASE}/solicitudes/${id}`));
+  }
+
+  /** Devuelve la organización que quedó con el plan. */
+  approveSolicitud(id: string, datos: z.input<typeof esquemaAprobarSolicitud>) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`${BASE}/solicitudes/${id}/aprobar`, datos),
+    );
+  }
+
+  rejectSolicitud(id: string, motivo: string) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/solicitudes/${id}/rechazar`, { motivo }));
+  }
+
+  askSolicitud(id: string, pregunta: string) {
+    return firstValueFrom(
+      this.http.post<void>(`${BASE}/solicitudes/${id}/pedir-informacion`, { pregunta }),
+    );
+  }
+
+  resendInvitacionSolicitud(id: string) {
+    return firstValueFrom(
+      this.http.post<void>(`${BASE}/solicitudes/${id}/reenviar-invitacion`, {}),
+    );
+  }
+
+  deleteDatosSolicitud(id: string) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/solicitudes/${id}/borrar-datos`, {}));
+  }
+
+  updateNotaSolicitud(id: string, notaInterna: string | null) {
+    return firstValueFrom(this.http.patch<void>(`${BASE}/solicitudes/${id}`, { notaInterna }));
   }
 
   listContactos(filtros: { estado?: string | null; cursor?: string | null }) {

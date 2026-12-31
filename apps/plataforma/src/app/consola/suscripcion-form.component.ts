@@ -8,12 +8,14 @@ import {
 } from '@angular/core';
 import {
   applyAjustes,
+  formatMiles,
   formatMonto,
   getAjustes,
   getDiaBolivia,
   getFinHasta,
   getFinOpcion,
   getInicioDelDia,
+  getTextoCondicion,
   getTextoDuracion,
   isOpcionDisponible,
   NOMBRES_CONDICION,
@@ -39,6 +41,7 @@ import {
 interface VersionElegible {
   readonly id: string;
   readonly planId: string;
+  readonly nombre: string;
   readonly texto: string;
   readonly condiciones: Condiciones;
   readonly opciones: readonly OpcionPlan[];
@@ -63,22 +66,27 @@ const FECHA_EXACTA = '#fecha';
     SeccionComponent,
   ],
   template: `
-    <px-campo etiqueta="Plan" [error]="errores()['planVersionId'] ?? null" #cp="pxCampo">
-      <select
-        name="plan"
-        [id]="cp.idControl"
-        [attr.aria-describedby]="cp.idDescripcion"
-        (change)="versionId.set(valorDe($event))"
-      >
-        <option value="" [selected]="!version()">Elige un plan</option>
-        @for (v of versiones(); track v.id) {
-          <option [value]="v.id" [selected]="v.id === versionId()">{{ v.texto }}</option>
-        }
-      </select>
-    </px-campo>
+    @if (planCodigo() && !version()) {
+      <px-aviso variante="peligro">Ese plan no está publicado: revísalo en Planes.</px-aviso>
+    }
+    @if (!planCodigo()) {
+      <px-campo etiqueta="Plan" [error]="errores()['planVersionId'] ?? null" #cp="pxCampo">
+        <select
+          name="plan"
+          [id]="cp.idControl"
+          [attr.aria-describedby]="cp.idDescripcion"
+          (change)="versionId.set(valorDe($event))"
+        >
+          <option value="" [selected]="!version()">Elige un plan</option>
+          @for (v of versiones(); track v.id) {
+            <option [value]="v.id" [selected]="v.id === versionId()">{{ v.texto }}</option>
+          }
+        </select>
+      </px-campo>
+    }
 
     @if (version(); as v) {
-      @if (!tienePrecio(v.opciones)) {
+      @if (!planCodigo() && !tienePrecio(v.opciones)) {
         <px-aviso variante="info">
           Este plan todavía no tiene precio. Si acordaste uno, escríbelo abajo.
         </px-aviso>
@@ -117,7 +125,7 @@ const FECHA_EXACTA = '#fecha';
           />
         </px-campo>
       }
-      @if (modo() === 'asignar') {
+      @if (modo() === 'asignar' && !planCodigo()) {
         <px-campo
           etiqueta="Empieza"
           ayuda="Vacío: desde ahora."
@@ -141,34 +149,36 @@ const FECHA_EXACTA = '#fecha';
         <px-aviso variante="advertencia">Esta organización ya tuvo una prueba.</px-aviso>
       }
 
-      <px-campo
-        etiqueta="Precio acordado"
-        [ayuda]="ayudaPrecio()"
-        [opcional]="true"
-        [error]="errores()['precioAcordado'] ?? null"
-        #cr="pxCampo"
-      >
-        <div class="flex flex-wrap gap-3">
-          <input
-            class="px-control max-w-44"
-            name="precio"
-            inputmode="decimal"
-            [id]="cr.idControl"
-            [attr.aria-describedby]="cr.idDescripcion"
-            [value]="precio()"
-            (input)="precio.set(valorDe($event))"
-          />
-          <select
-            class="px-control max-w-28"
-            name="moneda"
-            aria-label="Moneda"
-            (change)="setMoneda(valorDe($event))"
-          >
-            <option value="BOB" [selected]="moneda() === 'BOB'">Bs</option>
-            <option value="USD" [selected]="moneda() === 'USD'">USD</option>
-          </select>
-        </div>
-      </px-campo>
+      @if (!planCodigo()) {
+        <px-campo
+          etiqueta="Precio acordado"
+          [ayuda]="ayudaPrecio()"
+          [opcional]="true"
+          [error]="errores()['precioAcordado'] ?? null"
+          #cr="pxCampo"
+        >
+          <div class="flex flex-wrap gap-3">
+            <input
+              class="px-control max-w-44"
+              name="precio"
+              inputmode="decimal"
+              [id]="cr.idControl"
+              [attr.aria-describedby]="cr.idDescripcion"
+              [value]="precio()"
+              (input)="precio.set(valorDe($event))"
+            />
+            <select
+              class="px-control max-w-28"
+              name="moneda"
+              aria-label="Moneda"
+              (change)="setMoneda(valorDe($event))"
+            >
+              <option value="BOB" [selected]="moneda() === 'BOB'">Bs</option>
+              <option value="USD" [selected]="moneda() === 'USD'">USD</option>
+            </select>
+          </div>
+        </px-campo>
+      }
 
       <pnl-seccion
         titulo="Condiciones de este cliente"
@@ -185,23 +195,25 @@ const FECHA_EXACTA = '#fecha';
         <px-aviso variante="peligro">{{ texto }}</px-aviso>
       }
 
-      <px-campo
-        etiqueta="Motivo"
-        [ayuda]="ayudaMotivo()"
-        [opcional]="modo() !== 'cambiar'"
-        [error]="errores()['motivo'] ?? null"
-        #cm="pxCampo"
-      >
-        <textarea
-          name="motivo"
-          rows="3"
-          maxlength="300"
-          [id]="cm.idControl"
-          [attr.aria-describedby]="cm.idDescripcion"
-          [value]="motivo()"
-          (input)="motivo.set(valorDe($event))"
-        ></textarea>
-      </px-campo>
+      @if (!planCodigo()) {
+        <px-campo
+          etiqueta="Motivo"
+          [ayuda]="ayudaMotivo()"
+          [opcional]="modo() !== 'cambiar'"
+          [error]="errores()['motivo'] ?? null"
+          #cm="pxCampo"
+        >
+          <textarea
+            name="motivo"
+            rows="3"
+            maxlength="300"
+            [id]="cm.idControl"
+            [attr.aria-describedby]="cm.idDescripcion"
+            [value]="motivo()"
+            (input)="motivo.set(valorDe($event))"
+          ></textarea>
+        </px-campo>
+      }
     }
   `,
 })
@@ -211,6 +223,11 @@ export class SuscripcionFormComponent {
   /** La que se renueva o se cambia. */
   readonly anterior = input<SuscripcionDetalle | null>(null);
   readonly tuvoPrueba = input(false);
+  /**
+   * Con un plan ya decidido, como al aprobar una solicitud (HU-M515): no se elige el plan, empieza
+   * ahora, se propone la duración anual y no lleva precio ni motivo.
+   */
+  readonly planCodigo = input<string | null>(null);
   /** El día que se propone para empezar, al asignar. */
   readonly inicioPropuesto = input('');
 
@@ -233,12 +250,14 @@ export class SuscripcionFormComponent {
   protected readonly versiones = computed<VersionElegible[]>(() => {
     const lista = this.planes()
       .filter((p) => p.estado === 'activo' && !p.interno)
+      .filter((p) => !this.planCodigo() || p.codigo === this.planCodigo())
       .flatMap(({ id, nombre, vigente }) =>
         vigente
           ? [
               {
                 id: vigente.id,
                 planId: id,
+                nombre,
                 texto: `${nombre} · versión ${String(vigente.numero)}`,
                 condiciones: vigente.condiciones,
                 opciones: vigente.opciones,
@@ -257,6 +276,7 @@ export class SuscripcionFormComponent {
       lista.push({
         id: anterior.version.id,
         planId: anterior.plan.id,
+        nombre: anterior.plan.nombre,
         texto: `${anterior.plan.nombre} · versión ${String(anterior.version.numero)}, la que ya tenía`,
         condiciones: anterior.condicionesPlan,
         opciones: anterior.opciones,
@@ -267,6 +287,7 @@ export class SuscripcionFormComponent {
 
   /** Viene marcada la versión vigente del plan que tenía. */
   protected readonly versionId = linkedSignal<string>(() => {
+    if (this.planCodigo()) return this.versiones()[0]?.id ?? '';
     const planId = this.repetida()?.plan.id;
     return this.versiones().find((v) => v.planId === planId)?.id ?? '';
   });
@@ -305,7 +326,7 @@ export class SuscripcionFormComponent {
     (this.version()?.opciones ?? []).filter((o) => isOpcionDisponible(o, this.inicioAt())),
   );
   protected readonly duracion = linkedSignal<string>(() => {
-    const codigo = this.repetida()?.opcion?.codigo;
+    const codigo = this.planCodigo() ? 'anual' : this.repetida()?.opcion?.codigo;
     return this.version()?.opciones.some((o) => o.codigo === codigo) ? (codigo ?? '') : '';
   });
   protected readonly opcion = computed(() =>
@@ -340,7 +361,31 @@ export class SuscripcionFormComponent {
         : 'Obligatorio si ajustas las condiciones.',
   );
 
+  /** *"Comunidad · del 05/01/2027 al 04/01/2028 · 1 evento por mes · 400 asistentes · 2 cortesías"*. */
+  readonly resumen = computed(() => {
+    const vigencia = this.vigencia();
+    const plan = this.version();
+    if (!vigencia || !plan) return null;
+    const condiciones = this.condiciones();
+    const { asistentesPorEvento: asistentes, cortesias } = condiciones;
+    return [
+      plan.nombre,
+      `del ${vigencia.desde} al ${vigencia.hasta}`,
+      `eventos: ${getTextoCondicion('eventos', condiciones).toLowerCase()}`,
+      asistentes === null ? 'asistentes sin límite' : `${formatMiles(asistentes)} asistentes`,
+      `${String(cortesias)} ${cortesias === 1 ? 'cortesía' : 'cortesías'}`,
+    ].join(' · ');
+  });
+
   protected readonly textoVigencia = computed(() => {
+    const vigencia = this.vigencia();
+    const opcion = this.opcion();
+    if (!vigencia) return null;
+    const duracion = opcion && opcion.unidad !== 'fecha' ? ` (${getTextoDuracion(opcion)})` : '';
+    return `Del ${vigencia.desde} al ${vigencia.hasta}, incluido${duracion}.`;
+  });
+
+  private readonly vigencia = computed(() => {
     const inicioAt = this.inicioAt();
     const opcion = this.opcion();
     const finAt = opcion
@@ -350,8 +395,7 @@ export class SuscripcionFormComponent {
         : null;
     if (!finAt || finAt <= inicioAt) return null;
     const desde = getDiaBolivia(inicioAt).split('-').reverse().join('/');
-    const duracion = opcion && opcion.unidad !== 'fecha' ? ` (${getTextoDuracion(opcion)})` : '';
-    return `Del ${desde} al ${getTextoFin(finAt.toISOString())}, incluido${duracion}.`;
+    return { desde, hasta: getTextoFin(finAt.toISOString()) };
   });
 
   /** Pone el precio de la duración en esa moneda, si tiene; uno escrito a mano no se borra. */

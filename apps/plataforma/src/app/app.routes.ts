@@ -68,6 +68,16 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./consola/usuario.page').then((m) => m.UsuarioPage),
       },
       {
+        path: 'solicitudes',
+        title: 'Solicitudes · Consola',
+        loadComponent: () => import('./consola/solicitudes.page').then((m) => m.SolicitudesPage),
+      },
+      {
+        path: 'solicitudes/:id',
+        title: 'Solicitud · Consola',
+        loadComponent: () => import('./consola/solicitud.page').then((m) => m.SolicitudPage),
+      },
+      {
         path: 'contactos',
         title: 'Contactos · Consola',
         loadComponent: () => import('./consola/contactos.page').then((m) => m.ContactosPage),

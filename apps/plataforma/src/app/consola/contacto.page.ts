@@ -76,6 +76,12 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
             </dd>
             <dt class="text-muted">Necesita</dt>
             <dd>{{ pedidos[p.pedido] }}</dd>
+            @if (p.evento; as evento) {
+              <dt class="text-muted">Evento</dt>
+              <dd>
+                <a class="underline" [routerLink]="['/eventos', evento.id]">{{ evento.nombre }}</a>
+              </dd>
+            }
           } @else {
             <dd>{{ c.organizacion ?? '—' }}</dd>
             <dt class="text-muted">Tipo de evento</dt>
