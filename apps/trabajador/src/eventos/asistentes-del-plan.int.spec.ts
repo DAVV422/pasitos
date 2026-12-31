@@ -7,6 +7,7 @@ import {
   miembrosOrganizacion,
   planes,
   planVersiones,
+  suscripcionExtras,
   suscripciones,
   usuarios,
 } from '@pasitos/db';
@@ -66,7 +67,17 @@ describe('avisar-asistentes', () => {
       organizacionId,
       suscripcionId,
       periodoInicio: inicioAt,
-      condiciones: { asistentesPorEvento: 3 },
+      condiciones: { asistentesPorEvento: 2 },
+    });
+    // 2 de la copia y 1 que se le dio a este evento (HU-M510): son 3.
+    await db.insert(suscripcionExtras).values({
+      id: uuidv7(),
+      organizacionId,
+      suscripcionId,
+      eventoId,
+      tipo: 'limite',
+      condicion: 'asistentesPorEvento',
+      cantidad: 1,
     });
     const [persona] = await db
       .select({ id: asistentes.id })

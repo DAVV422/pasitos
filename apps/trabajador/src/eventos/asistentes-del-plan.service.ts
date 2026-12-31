@@ -1,14 +1,12 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { asistentes, eventoCondiciones, eventos, suscripcionExtras, type Db } from '@pasitos/db';
+import { CorreosService, listDuenos, type OpcionesCupo } from '@pasitos/correos';
 import {
-  asistentes,
-  eventoCondiciones,
-  eventos,
-  miembrosOrganizacion,
-  usuarios,
-  type Db,
-} from '@pasitos/db';
-import { CorreosService, type OpcionesCupo } from '@pasitos/correos';
-import { completeCondiciones, type AjustesCondiciones } from '@pasitos/dominio';
+  applyExtras,
+  completeCondiciones,
+  type AjustesCondiciones,
+  type ExtraPlan,
+} from '@pasitos/dominio';
 import type { AlertasOperacionPort } from '../comun/alertas-operacion';
 import type { Reloj } from '../comun/reloj';
 
@@ -50,8 +48,14 @@ export class AsistentesDelPlanService {
       );
     const avisados: string[] = [];
     for (const evento of abiertos) {
-      const maximo = completeCondiciones(
-        evento.condiciones as AjustesCondiciones,
+      // La copia va sin lo que se le dio a este evento: se suma al leer (HU-M510 §4).
+      const extras = await this.db
+        .select()
+        .from(suscripcionExtras)
+        .where(and(eq(suscripcionExtras.eventoId, evento.id), isNull(suscripcionExtras.anuladoAt)));
+      const maximo = applyExtras(
+        completeCondiciones(evento.condiciones as AjustesCondiciones),
+        extras as ExtraPlan[],
       ).asistentesPorEvento;
       if (maximo === null || maximo === 0 || evento.presentes < maximo) continue;
       const avisado = await this.db.transaction(async (tx) => {
@@ -66,18 +70,7 @@ export class AsistentesDelPlanService {
           )
           .returning({ id: eventoCondiciones.eventoId });
         if (marcadas.length === 0) return false;
-        const duenos = await tx
-          .select({ nombre: usuarios.nombre, email: usuarios.email })
-          .from(miembrosOrganizacion)
-          .innerJoin(usuarios, eq(usuarios.id, miembrosOrganizacion.usuarioId))
-          .where(
-            and(
-              eq(miembrosOrganizacion.organizacionId, evento.organizacionId),
-              eq(miembrosOrganizacion.rol, 'dueno'),
-              eq(miembrosOrganizacion.estado, 'activo'),
-            ),
-          );
-        for (const dueno of duenos) {
+        for (const dueno of await listDuenos(tx, evento.organizacionId)) {
           await this.correos.enqueue(tx, {
             tipo: 'asistentes_del_plan',
             destinatario: dueno.email,

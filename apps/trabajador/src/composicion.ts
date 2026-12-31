@@ -17,6 +17,7 @@ import { PurgaArchivosService } from './archivos/purga.service';
 import { AperturaEventosService } from './eventos/outbox.service';
 import { CierresEventosService } from './eventos/cierres.service';
 import { AsistentesDelPlanService } from './eventos/asistentes-del-plan.service';
+import { AvisosSuscripcionService } from './eventos/avisos-suscripcion.service';
 import { EvaluarRutasService } from './eventos/rutas.service';
 import { VencerConexionesService } from './eventos/vencer-conexiones.service';
 import { CuposEncuestaService } from './eventos/cupos-encuesta.service';
@@ -43,6 +44,7 @@ export interface Composicion {
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
   readonly asistentesDelPlan: AsistentesDelPlanService;
+  readonly avisosSuscripcion: AvisosSuscripcionService;
   readonly rutas: EvaluarRutasService;
   readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
@@ -78,7 +80,7 @@ export function buildComposicion(
   // con lugar para todas las colas a la vez.
   const candados = createConexion(
     config.DATABASE_URL_SISTEMA,
-    { max: 13 },
+    { max: 14 },
     opciones.alErrorInactivo,
   ).pool;
   const stellar =
@@ -146,7 +148,11 @@ export function buildComposicion(
       ),
     },
   );
-  const apertura = new AperturaEventosService(conexion.db, alertas, reloj);
+  const cupo = {
+    topeDiario: config.CORREO_TOPE_DIARIO,
+    reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD,
+  };
+  const apertura = new AperturaEventosService(conexion.db, alertas, reloj, cupo, config.PUBLIC_URL);
   return {
     conexion,
     candados,
@@ -171,6 +177,7 @@ export function buildComposicion(
       { topeDiario: config.CORREO_TOPE_DIARIO, reservaSeguridad: config.CORREO_RESERVA_SEGURIDAD },
       config.PUBLIC_URL,
     ),
+    avisosSuscripcion: new AvisosSuscripcionService(conexion.db, reloj, cupo, config.PUBLIC_URL),
     rutas: new EvaluarRutasService(conexion.db, reloj),
     cuposEncuesta: new CuposEncuestaService(conexion.db),
     borrado: new BorradoDispositivosService(conexion.db, reloj),

@@ -1,6 +1,35 @@
 import { Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
-import { bitacora, eventos, idempotencia, outbox, type Db } from '@pasitos/db';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
+import {
+  bitacora,
+  eventos,
+  idempotencia,
+  lockSuscripcion,
+  organizaciones,
+  outbox,
+  suscripciones,
+  type Db,
+  type Tx,
+} from '@pasitos/db';
+import {
+  CorreosService,
+  listAdministradores,
+  listDuenos,
+  type OpcionesCupo,
+} from '@pasitos/correos';
+import { getMotivoSinIniciar, getSituacion, type SituacionSuscripcion } from '@pasitos/dominio';
 import { AVISOS_RUTA } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
 import type { NombreTrabajoStellar, TrabajoStellar } from '../colas/colas';
@@ -123,79 +152,160 @@ export class OutboxService {
 const ESPERA_CONTRATO_MS = 5 * 60 * 1000;
 
 /**
- * Trabajo `open-eventos` (HU-205 §3), cada minuto: los publicados con `inicio_at <= ahora` y el
- * contrato creado pasan a `en_curso`, con bitácora de *Pasitos (automático)*. Sin contrato a los 5
- * minutos de la hora de inicio, alerta `EVENTO_SIN_CONTRATO_A_TIEMPO`.
+ * Trabajo `open-eventos` (HU-205 §3), cada minuto: los publicados con `inicio_at <= ahora`, que
+ * todavía no terminaron y con el contrato creado pasan a `en_curso`, con bitácora de *Pasitos
+ * (automático)*. Sin contrato a los 5 minutos de la hora de inicio, alerta
+ * `EVENTO_SIN_CONTRATO_A_TIEMPO`.
+ *
+ * Un evento real necesita además que su organización tenga hoy una suscripción activa (HU-M512). Si
+ * no, se avisa una vez al dueño y a Pasitos, y se abre solo en la vuelta siguiente a que la tenga.
  */
 export class AperturaEventosService {
+  private readonly correos: CorreosService;
+
   constructor(
     private readonly db: Db,
     private readonly alertas: AlertasOperacionPort,
     private readonly reloj: Reloj,
-  ) {}
+    cupo: OpcionesCupo,
+    private readonly publicUrl: string,
+  ) {
+    this.correos = new CorreosService(db, cupo, () => reloj.now());
+  }
 
-  async openEventos(): Promise<{ abiertos: string[]; sinContrato: string[] }> {
+  async openEventos(): Promise<{
+    abiertos: string[];
+    sinContrato: string[];
+    sinSuscripcion: string[];
+  }> {
     const ahora = this.reloj.now();
     const listos = await this.db
-      .select({
-        id: eventos.id,
-        organizacionId: eventos.organizacionId,
-        nombre: eventos.nombre,
-        inicioAt: eventos.inicioAt,
-        contratoId: eventos.contratoId,
-      })
+      .select({ id: eventos.id })
       .from(eventos)
-      .where(and(eq(eventos.estado, 'publicado'), sql`${eventos.inicioAt} <= ${ahora}`));
-    const abiertos: string[] = [];
-    const sinContrato: string[] = [];
-    for (const evento of listos) {
-      if (!evento.contratoId) {
-        if (ahora.getTime() - evento.inicioAt.getTime() >= ESPERA_CONTRATO_MS) {
-          sinContrato.push(evento.id);
-          await this.alertas.raise({
-            codigo: 'EVENTO_SIN_CONTRATO_A_TIEMPO',
-            gravedad: 'aviso',
-            eventoId: evento.id,
-            detalle: { inicioAt: evento.inicioAt.toISOString() },
-          });
-        }
-        continue;
-      }
-      const abierto = await this.db.transaction(async (tx) => {
-        const filas = await tx
-          .update(eventos)
-          .set({ estado: 'en_curso', iniciadoAt: ahora, updatedAt: ahora })
-          .where(and(eq(eventos.id, evento.id), eq(eventos.estado, 'publicado')))
-          .returning({ id: eventos.id });
-        if (filas.length === 0) {
-          return false;
-        }
-        await tx.insert(bitacora).values({
-          id: uuidv7(),
-          organizacionId: evento.organizacionId,
-          eventoId: evento.id,
-          actorTipo: 'sistema',
-          actorNombre: 'Pasitos (automático)',
-          accion: 'evento.open',
-          objetoTipo: 'evento',
-          objetoId: evento.id,
-          objetoNombre: evento.nombre,
-          antes: { estado: 'publicado' },
-          despues: { estado: 'en_curso' },
+      .where(
+        and(
+          eq(eventos.estado, 'publicado'),
+          lte(eventos.inicioAt, ahora),
+          gt(eventos.finAt, ahora),
+        ),
+      );
+    const resultado = {
+      abiertos: [] as string[],
+      sinContrato: [] as string[],
+      sinSuscripcion: [] as string[],
+    };
+    for (const { id } of listos) {
+      const { que, inicioAt } = await this.db.transaction((tx) => this.open(tx, id, ahora));
+      if (que) resultado[que].push(id);
+      if (que === 'sinContrato') {
+        await this.alertas.raise({
+          codigo: 'EVENTO_SIN_CONTRATO_A_TIEMPO',
+          gravedad: 'aviso',
+          eventoId: id,
+          detalle: { inicioAt: inicioAt?.toISOString() ?? null },
         });
-        // El aviso en vivo (T-301): la app y el panel pasan a "en curso" sin recargar.
-        await tx.insert(outbox).values({
-          id: uuidv7(),
-          tipo: 'evento.abierto',
-          eventoId: evento.id,
-          payload: { eventoId: evento.id },
-        });
-        return true;
-      });
-      if (abierto) {
-        abiertos.push(evento.id);
       }
     }
-    return { abiertos, sinContrato };
+    return resultado;
+  }
+
+  private async open(
+    tx: Tx,
+    id: string,
+    ahora: Date,
+  ): Promise<{
+    que: 'abiertos' | 'sinContrato' | 'sinSuscripcion' | null;
+    inicioAt?: Date;
+  }> {
+    const [evento] = await tx
+      .select()
+      .from(eventos)
+      .where(and(eq(eventos.id, id), eq(eventos.estado, 'publicado')))
+      .for('update');
+    // Mientras tanto lo abrieron, lo cerraron o cambió de hora.
+    if (!evento || evento.inicioAt > ahora || evento.finAt <= ahora) return { que: null };
+    if (evento.tipo === 'real') {
+      await lockSuscripcion(tx, evento.organizacionId);
+      const suyas = await tx
+        .select()
+        .from(suscripciones)
+        .where(eq(suscripciones.organizacionId, evento.organizacionId));
+      const { situacion } = getSituacion(suyas, ahora);
+      if (situacion !== 'activa') {
+        await this.notifySinIniciar(tx, evento, situacion, ahora);
+        return { que: 'sinSuscripcion' };
+      }
+    }
+    if (!evento.contratoId) {
+      return ahora.getTime() - evento.inicioAt.getTime() >= ESPERA_CONTRATO_MS
+        ? { que: 'sinContrato', inicioAt: evento.inicioAt }
+        : { que: null };
+    }
+    await tx
+      .update(eventos)
+      .set({ estado: 'en_curso', iniciadoAt: ahora, updatedAt: ahora })
+      .where(eq(eventos.id, evento.id));
+    await tx.insert(bitacora).values({
+      id: uuidv7(),
+      organizacionId: evento.organizacionId,
+      eventoId: evento.id,
+      actorTipo: 'sistema',
+      actorNombre: 'Pasitos (automático)',
+      accion: 'evento.open',
+      objetoTipo: 'evento',
+      objetoId: evento.id,
+      objetoNombre: evento.nombre,
+      antes: { estado: 'publicado' },
+      despues: { estado: 'en_curso' },
+    });
+    // El aviso en vivo (T-301): la app y el panel pasan a "en curso" sin recargar.
+    await tx.insert(outbox).values({
+      id: uuidv7(),
+      tipo: 'evento.abierto',
+      eventoId: evento.id,
+      payload: { eventoId: evento.id },
+    });
+    return { que: 'abiertos' };
+  }
+
+  /** Una vez por evento y por fecha de inicio: hay gente esperando. A los asistentes, nada. */
+  private async notifySinIniciar(
+    tx: Tx,
+    evento: typeof eventos.$inferSelect,
+    situacion: SituacionSuscripcion,
+    ahora: Date,
+  ): Promise<void> {
+    if (evento.avisoSinIniciarAt) return;
+    await tx.update(eventos).set({ avisoSinIniciarAt: ahora }).where(eq(eventos.id, evento.id));
+    const [organizacion] = await tx
+      .select({ nombre: organizaciones.nombre })
+      .from(organizaciones)
+      .where(eq(organizaciones.id, evento.organizacionId));
+    const comunes = { evento: evento.nombre, organizacion: organizacion?.nombre ?? '' };
+    for (const { nombre, email } of await listDuenos(tx, evento.organizacionId)) {
+      await this.correos.enqueue(tx, {
+        tipo: 'evento_sin_iniciar',
+        destinatario: email,
+        refId: evento.id,
+        datos: {
+          ...comunes,
+          nombre,
+          motivo: getMotivoSinIniciar(situacion, true),
+          enlace: `${this.publicUrl}/admin/plan?organizacion=${evento.organizacionId}`,
+        },
+      });
+    }
+    for (const { email } of await listAdministradores(tx)) {
+      await this.correos.enqueue(tx, {
+        tipo: 'evento_sin_iniciar_pasitos',
+        destinatario: email,
+        refId: evento.id,
+        datos: {
+          ...comunes,
+          motivo: getMotivoSinIniciar(situacion, false),
+          enlace: `${this.publicUrl}/plataforma/organizaciones/${evento.organizacionId}`,
+        },
+      });
+    }
   }
 }
