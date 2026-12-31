@@ -58,6 +58,7 @@ The recommended order is the organizer's. Each screen is explained in the [organ
 - A challenge that people have completed **can't be deleted, only deactivated**.
 - **Every new challenge starts inactive.** Tap **Activar ahora** (activate now) when it is ready.
 - **The plan limits** screens, desks, challenges, team members and email invitations. You see the count next to the title, such as *"18 de 20 pantallas"* (18 of 20 screens). At the limit, reuse what you don't need or talk to the owner. Attendees are never stopped.
+- **If you see the notice *"La suscripción de la organización vence en 3 días"*** (the organization's subscription ends in 3 days), tell the owner: once it ends, a published event can't start. One that is already open carries on as normal.
 - **Abrir ahora** (open now) works from 2 hours before the start.
 - Prefer **rotating** sign-up QR codes. A **fixed** one can be photographed and shared.
 

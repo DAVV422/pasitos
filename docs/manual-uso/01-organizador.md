@@ -64,7 +64,20 @@ En **Mis eventos → Mi plan** ves qué incluye tu suscripción, cuánto usaste 
 
 **Hablar con Pasitos** envía un mensaje para renovar, ampliar un límite, pedir un evento extra u otra cosa. Te respondemos a tu correo. Se pueden enviar hasta 3 cada 24 horas.
 
-**Si tu suscripción vence**, puedes seguir editando tus borradores, pero no crear ni publicar.
+- **Precio y pagos:** lo que acordaste con Pasitos, lo que pagaste y lo que falta. Los pagos los carga Pasitos; tardar en pagar no apaga nada solo. Tu equipo no ve esto.
+
+**Antes de que venza tu suscripción** te avisamos por correo, normalmente 7, 3 y 1 día antes, y con una franja en el panel. Cuando esté renovada, te llega la confirmación.
+
+**Si tu suscripción vence, se suspende o se cancela:**
+
+| Tu evento está | Qué pasa |
+|---|---|
+| En **borrador** | Lo sigues editando. No puedes crear otro ni publicarlo |
+| **Publicado**, sin empezar | **No puede iniciar**, ni a mano ni a su hora. Su página y las entradas siguen visibles. Al renovar se abre solo, si ya es la hora y todavía no terminó |
+| **En curso** o **en pausa** | **Sigue normal**: la puerta, los puntos y los canjes no cambian, y lo puedes pausar y reanudar. Lo que no puedes es alargarlo |
+| **Cerrado** | Sus reportes y enlaces siguen |
+
+A tus asistentes no les decimos nada de tu suscripción.
 
 ## 4. Preparar el evento, paso a paso
 

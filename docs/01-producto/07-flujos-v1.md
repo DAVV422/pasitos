@@ -166,7 +166,7 @@ Para ventas del plan Programa. Se cargan los datos de la organización, el corre
 - **Todo se configura desde la consola** y se puede ajustar para un cliente.
 - **Planes iniciales:** *Comunidad* (1 evento por mes de hasta 24 horas, 300 asistentes, 5 colaboradores, 10 pantallas y 3 mesas, sin módulos) y *Programa* (1 evento por mes de hasta 5 días, 500 asistentes, 10 colaboradores, 20 pantallas y 5 mesas, con todos los módulos). Aparte, *Prueba*: 14 días y 1 evento de hasta 50 asistentes.
 - **Los planes tienen versiones.** Si se cambia un plan, se crea una versión nueva y las suscripciones existentes conservan la suya.
-- **Los módulos se pueden desbloquear para un evento**, para siempre. *Comunidad* trae un desbloqueo de cortesía y el dueño elige en qué evento usarlo.
+- **Los módulos se pueden desbloquear para un evento**, sin límite de tiempo por defecto, por días o hasta una fecha. *Comunidad* trae un desbloqueo de cortesía y el dueño elige en qué evento usarlo.
 
 ### 3.5 Suscripciones y cobros
 - **Suscripción:** organización + versión del plan + vigencia, con los ajustes propios de ese cliente.
@@ -176,8 +176,8 @@ Para ventas del plan Programa. Se cargan los datos de la organización, el corre
 - **Pago en la v1: manual.** El administrador registra cada pago con fecha, monto, método y comprobante. La pasarela de pago queda para después.
 - **Si una suscripción vence,** se avisa al dueño en el momento y:
   - no puede crear, publicar ni iniciar eventos;
-  - **un evento en curso sigue hasta el fin que tenía al vencer, más 1 hora,** y ahí se cierra solo. Cambiar sus fechas después no mueve ese corte;
-  - si renueva antes del corte, el cierre se cancela;
+  - **un evento en curso sigue normal,** con las condiciones que tenía, hasta que el dueño lo cierre o hasta el cierre automático, 24 horas después de su fin. No se puede alargar sin renovar;
+  - al renovar, se le confirma al dueño, y un evento publicado que no pudo iniciar se abre solo si todavía no terminó;
   - los reportes siguen visibles.
 - **Si un evento supera un límite del plan** (por ejemplo, más asistentes): se avisa al dueño y al administrador, pero **no se bloquea a nadie en pleno evento**. La diferencia se cobra o se perdona después.
 

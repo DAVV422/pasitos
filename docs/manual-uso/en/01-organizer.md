@@ -68,7 +68,20 @@ Borrador ──Publicar──▶ Publicado ──start time (or «Abrir ahora»)
 
 **Hablar con Pasitos** (talk to Pasitos) sends a message to renew, raise a limit, ask for an extra event or anything else. We reply by email. You can send up to 3 every 24 hours.
 
-**If your subscription ends**, you can keep editing your drafts, but you can't create or publish events.
+- **Precio y pagos** (price and payments): what you agreed with Pasitos, what you have paid and what is left. Pasitos records the payments, and a late payment doesn't switch anything off by itself. Your team can't see this.
+
+**Before your subscription ends** we let you know by email, usually 7, 3 and 1 day before, and with a notice in the panel. Once it is renewed, you get a confirmation.
+
+**If your subscription ends, is suspended or is cancelled:**
+
+| Your event is | What happens |
+|---|---|
+| A **draft** | You can keep editing it. You can't create another one or publish it |
+| **Published**, not started | **It can't start**, either by hand or at its time. Its page and tickets stay visible. When you renew it opens by itself, if it is already time and it hasn't ended yet |
+| **Open** or **paused** | **It carries on as normal**: the door, the points and the redemptions don't change, and you can pause and resume it. You just can't make it longer |
+| **Closed** | Its reports and links keep working |
+
+We never tell your attendees anything about your subscription.
 
 ## 4. Preparing the event, step by step
 

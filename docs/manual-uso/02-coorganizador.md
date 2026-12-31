@@ -58,6 +58,7 @@ El orden recomendado es el mismo que sigue el organizador. El detalle de cada pa
 - Un reto con participaciones **no se borra, se desactiva**.
 - **Todo reto nuevo nace inactivo:** tócale **Activar ahora** cuando esté listo.
 - **El plan pone límites** a pantallas, mesas, retos, equipo e invitaciones por correo: los ves junto al título, por ejemplo *"18 de 20 pantallas"*. Si llegaste, reutiliza lo que no uses o habla con el dueño. Los asistentes nunca se frenan.
+- **Si ves la franja *"La suscripción de la organización vence en 3 días"***, avísale al dueño: si vence, un evento publicado no puede iniciar. Uno que ya está en curso sigue normal.
 - **Abrir ahora** funciona desde 2 horas antes del inicio.
 - Prefiere los QR de registro **rotativos**; un QR **fijo** se puede fotografiar y compartir.
 
