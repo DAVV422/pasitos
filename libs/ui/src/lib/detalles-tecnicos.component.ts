@@ -4,9 +4,6 @@ import type { PasoVerificado } from '@pasitos/verificacion';
 import { SellosEventoComponent } from './sellos-evento.component';
 import { RESPUESTAS } from './verificar-detalle.component';
 
-export const URL_PASITOS_VERIFICAR =
-  'https://github.com/DAVV422/pasitos/tree/main/tools/pasitos-verificar';
-
 /**
  * Los códigos del evento en Stellar, juntos y con una frase cada uno (HU-M520). Cerrado de entrada: quien
  * no los entiende no los necesita. La huella va también como la escribe stellar.expert: es la misma, pero
@@ -49,7 +46,10 @@ export const URL_PASITOS_VERIFICAR =
                 </div>
               }
               @if (huellas().length > 1) {
-                <p class="text-muted">Son la misma huella, escrita de dos maneras.</p>
+                <p class="text-muted">
+                  Son la misma huella, escrita en dos formatos: hexadecimal y base64. Si conviertes
+                  una al otro formato, obtienes la otra.
+                </p>
               }
               <p class="px-sr-only" aria-live="polite">{{ copiada() ? 'Huella copiada' : '' }}</p>
             </section>
@@ -90,15 +90,6 @@ export const URL_PASITOS_VERIFICAR =
               </ol>
             </section>
           }
-          <section class="flex flex-col gap-1">
-            <h3 class="font-bold">Verificador abierto</h3>
-            <p class="text-muted">
-              Para comprobar todo sin usar esta página, con el programa
-              <a class="underline" [href]="urlPrograma" target="_blank" rel="noopener"
-                >pasitos-verificar</a
-              >.
-            </p>
-          </section>
         </div>
       </details>
     }
@@ -110,7 +101,6 @@ export class DetallesTecnicosComponent {
   /** Los pasos de la revisión completa, si terminó. */
   readonly pasos = input<readonly PasoVerificado[]>([]);
 
-  protected readonly urlPrograma = URL_PASITOS_VERIFICAR;
   protected readonly respuestas = RESPUESTAS;
   /** La clave de la recién copiada, por dos segundos. */
   protected readonly copiada = signal<string | null>(null);
@@ -119,12 +109,12 @@ export class DetallesTecnicosComponent {
     const { huellaFinal, red } = this.stellar();
     if (!huellaFinal) return [];
     return [
-      { clave: 'huella', titulo: 'En este reporte y en su PDF', valor: huellaFinal },
+      { clave: 'huella', titulo: 'En este reporte y en su PDF (hexadecimal)', valor: huellaFinal },
       ...(red === 'testnet'
         ? [
             {
               clave: 'huella-explorador',
-              titulo: 'Así figura en stellar.expert',
+              titulo: 'Así figura en stellar.expert (base64)',
               valor: toBase64(huellaFinal),
             },
           ]

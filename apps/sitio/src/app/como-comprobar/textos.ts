@@ -35,7 +35,7 @@ export const DUDAS = [
   {
     pregunta: 'La huella que veo allá es distinta.',
     respuesta:
-      'La misma huella se puede escribir de dos maneras. En los detalles técnicos del reporte están las dos, para compararlas.',
+      'Es la misma, escrita en otro formato: el reporte la muestra en hexadecimal y stellar.expert, en base64. En los detalles técnicos del reporte están las dos, para compararlas.',
   },
   {
     pregunta: 'Dice que Stellar no respondió.',

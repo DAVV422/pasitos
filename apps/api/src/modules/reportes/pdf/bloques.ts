@@ -730,7 +730,9 @@ function getLineasStellar(
     ...(stellar.contratoId
       ? [{ texto: `Datos técnicos. Contrato: ${stellar.contratoId}`, tamano: 7 }]
       : []),
-    ...(stellar.huellaFinal ? [{ texto: `Huella final: ${stellar.huellaFinal}`, tamano: 7 }] : []),
+    ...(stellar.huellaFinal
+      ? [{ texto: `Huella final (hexadecimal): ${stellar.huellaFinal}`, tamano: 7 }]
+      : []),
   ];
 }
 

@@ -244,7 +244,9 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(textos.some((t) => t.texto.startsWith('Reporte público:'))).toBe(false);
     // HU-M521: dice qué hacer para comprobarlo, y la huella va entera.
     expect(textos.some((t) => t.texto.includes('pide el enlace del reporte'))).toBe(true);
-    expect(textos.map((t) => t.texto)).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
+    expect(textos.map((t) => t.texto)).toContain(
+      `Huella final (hexadecimal): ${stellarPiloto.huellaFinal}`,
+    );
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie).toHaveLength(0);
   });
@@ -257,7 +259,7 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const lineas = textos.map((t) => t.texto);
     expect(lineas).toContain('Para comprobarlo, escanea el QR y toca "Comprobar en Stellar".');
     expect(lineas).toContain(`Datos técnicos. Contrato: ${stellarPiloto.contratoId}`);
-    expect(lineas).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
+    expect(lineas).toContain(`Huella final (hexadecimal): ${stellarPiloto.huellaFinal}`);
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie.length).toBeGreaterThan(20);
   });

@@ -293,6 +293,9 @@ describe('Detalles técnicos (HU-M520)', () => {
       c.textContent?.trim(),
     );
     expect(nuestra).toBe(hex);
+    const titulos = [...html.querySelectorAll('[id^="huella-"]')].map((t) => t.textContent);
+    expect(titulos[0]).toContain('hexadecimal');
+    expect(titulos[1]).toContain('base64');
     const bytes = [...atob(explorador ?? '')].map((c) => c.charCodeAt(0));
     expect(bytes.map((b) => b.toString(16).padStart(2, '0')).join('')).toBe(hex);
     expect(explorador).toHaveLength(44);
