@@ -45,6 +45,8 @@ function render() {
   fixture.componentRef.setInput('base', '/api/v1/publico/reportes/x');
   fixture.componentRef.setInput('reporte', REPORTE);
   fixture.detectChanges();
+  const pasos: number[] = [];
+  fixture.componentInstance.revisado.subscribe((p) => pasos.push(p.length));
   const html = fixture.nativeElement as HTMLElement;
   const get = (id: string) => html.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   const end = async (fin: FinVerificacion) => {
@@ -55,12 +57,12 @@ function render() {
     });
   };
   const getTexto = () => (html.textContent ?? '').replace(/\s+/g, ' ');
-  return { fixture, html, get, end, llamadas, getTexto };
+  return { fixture, html, get, end, llamadas, getTexto, pasos };
 }
 
 describe('La revisión completa (HU-M430)', () => {
   it('empieza sola, muestra el avance y termina en verde con las cuatro preguntas', async () => {
-    const { fixture, html, get, end, llamadas, getTexto } = render();
+    const { fixture, html, get, end, llamadas, getTexto, pasos } = render();
     expect(llamadas[0]?.args[0]).toEqual({
       base: '/api/v1/publico/reportes/x',
       reporte: REPORTE,
@@ -76,8 +78,11 @@ describe('La revisión completa (HU-M430)', () => {
     expect(get('resumen-retos')?.textContent).toBe(
       'Los 2 retos del reporte: 76 participaciones, todas selladas. 74 con la firma de una pantalla del evento y 2 sin QR (a mano, con foto, clave o código).',
     );
-    expect(html.querySelectorAll('[data-testid="pasos"] li')).toHaveLength(7);
-    expect(html.querySelector('details')?.open).toBe(false);
+    // Aquí el *no* es la buena noticia (HU-M518 §4), y lo dice con palabras.
+    expect(get('preguntas')?.querySelector('li')?.textContent).toMatch(
+      /¿Alguien cambió, agregó o borró.*✓\s*No, nada cambió/s,
+    );
+    expect(pasos.at(-1)).toBe(7);
   });
 
   /** Los siete pasos de siempre más los dos que solo están si el reporte se selló (HU-M431). */
@@ -146,7 +151,7 @@ describe('La revisión completa (HU-M430)', () => {
     expect(aviso).toContain('Detalle 2.');
     expect(aviso).not.toContain('Detalle 3');
     expect(html.querySelector('a[href="/#contacto"]')).not.toBeNull();
-    expect(get('preguntas')?.querySelector('li')?.textContent).toMatch(/✗\s*No/);
+    expect(get('preguntas')?.querySelector('li')?.textContent).toMatch(/✗\s*Sí, algo cambió/);
     expect(get('resumen-retos')).toBeNull();
   });
 

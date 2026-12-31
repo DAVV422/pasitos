@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -21,15 +22,13 @@ import { AvisoComponent, type VarianteAviso } from './aviso.component';
 import { BotonDirective } from './boton.directive';
 import { VERIFICAR_REPORTE, type FinVerificacion } from './verificar-reporte';
 
-export const URL_PASITOS_VERIFICAR =
-  'https://github.com/DAVV422/pasitos/tree/main/tools/pasitos-verificar';
-
 interface Pregunta {
   readonly texto: string;
   /** En el reporte del evento completo, si se pregunta distinto. */
   readonly delEvento?: string;
   readonly pasos: readonly number[];
-  readonly si?: string;
+  /** Las respuestas que no son un sí o un no a secas. */
+  readonly respuestas?: Partial<Record<EstadoPaso, string>>;
   readonly conDetalle?: boolean;
 }
 
@@ -38,20 +37,31 @@ interface Pregunta {
  * guarda esos sellos (HU-M431): si no, no aparecen.
  */
 const PREGUNTAS: readonly Pregunta[] = [
-  { texto: '¿Los datos son los que se sellaron?', pasos: [1, 2, 3, 4] },
+  {
+    // Aquí el *no* es la buena noticia: la respuesta lo dice con palabras, no solo con el color.
+    texto: '¿Alguien cambió, agregó o borró participaciones después?',
+    pasos: [1, 2, 3, 4],
+    respuestas: { coincide: 'No, nada cambió', no_coincide: 'Sí, algo cambió' },
+  },
   { texto: '¿Los QR son de pantallas del evento?', pasos: [5] },
   { texto: '¿Se respetaron los límites de cada reto?', pasos: [6] },
-  { texto: '¿Los números del reporte salen de esos datos?', pasos: [7] },
+  { texto: '¿Los números del reporte salen de esas participaciones?', pasos: [7] },
   {
     texto: '¿Estos retos eran de esta marca?',
     delEvento: '¿Los retos son los que se registraron?',
     pasos: [8],
     conDetalle: true,
   },
-  { texto: '¿El reporte es el mismo del cierre?', pasos: [9], si: 'Sí, completo' },
+  {
+    texto: '¿El reporte es el mismo del cierre?',
+    pasos: [9],
+    respuestas: { coincide: 'Sí, completo' },
+  },
 ];
 
-const RESPUESTAS: Readonly<Record<EstadoPaso, { marca: string; texto: string; clase: string }>> = {
+export const RESPUESTAS: Readonly<
+  Record<EstadoPaso, { marca: string; texto: string; clase: string }>
+> = {
   coincide: { marca: '✓', texto: 'Sí', clase: 'text-success' },
   no_coincide: { marca: '✗', texto: 'No', clase: 'text-danger' },
   corregido: { marca: '!', texto: 'Se corrigió después', clase: 'text-muted' },
@@ -123,7 +133,7 @@ const DE_PEOR_A_MEJOR: readonly EstadoPaso[] = [
         {{ detenida() ? 'Seguir con la revisión completa' : 'Revisar de nuevo' }}
       </button>
     }
-    @if (resultado(); as r) {
+    @if (resultado()) {
       <ul class="mt-3 flex flex-col text-secundario" data-testid="preguntas">
         @for (p of preguntas(); track p.texto) {
           <li class="border-line border-t py-2">
@@ -142,26 +152,6 @@ const DE_PEOR_A_MEJOR: readonly EstadoPaso[] = [
       @if (resumen(); as texto) {
         <p class="mt-2 text-secundario" data-testid="resumen-retos">{{ texto }}</p>
       }
-      <details class="mt-1 text-secundario">
-        <summary class="min-h-11 cursor-pointer py-2 font-semibold">Ver qué se revisó</summary>
-        <ol class="flex flex-col gap-1" data-testid="pasos">
-          @for (p of r.pasos; track p.numero) {
-            <li>
-              <span [class]="respuestas[p.estado].clase"
-                ><span aria-hidden="true">{{ respuestas[p.estado].marca }}</span>
-                <span class="px-sr-only">{{ respuestas[p.estado].texto }}: </span></span
-              >
-              {{ p.detalle }}.
-            </li>
-          }
-        </ol>
-        <p class="text-muted mt-2">
-          Puedes comprobarlo tú mismo, sin confiar en esta página, con el programa abierto
-          <a class="underline" [href]="urlPrograma" target="_blank" rel="noopener"
-            >pasitos-verificar</a
-          >.
-        </p>
-      </details>
     }
   `,
 })
@@ -171,12 +161,12 @@ export class VerificarDetalleComponent {
   readonly reporte = input.required<ReporteAComparar>();
   /** Los datos de la página en su versión pública: los que se sellan al cerrar (T-M417). */
   readonly datos = input<unknown>(null);
+  /** Los pasos revisados, para *Detalles técnicos* (HU-M520). Vacío mientras revisa. */
+  readonly revisado = output<readonly PasoVerificado[]>();
 
   private readonly verificar = inject(VERIFICAR_REPORTE);
   private control: AbortController | null = null;
 
-  protected readonly respuestas = RESPUESTAS;
-  protected readonly urlPrograma = URL_PASITOS_VERIFICAR;
   protected readonly revisando = signal(false);
   protected readonly detenida = signal(false);
   protected readonly avance = signal<Avance | null>(null);
@@ -216,7 +206,7 @@ export class VerificarDetalleComponent {
           texto: (delEvento && pregunta.delEvento) || pregunta.texto,
           marca,
           clase,
-          respuesta: (estado === 'coincide' && pregunta.si) || respuesta,
+          respuesta: pregunta.respuestas?.[estado] ?? respuesta,
           notas: [
             ...(pregunta.conDetalle && estado === 'coincide'
               ? suyos.map((p) => `${p.detalle}.`)
@@ -267,6 +257,7 @@ export class VerificarDetalleComponent {
     const control = new AbortController();
     this.control = control;
     this.fin.set(null);
+    this.revisado.emit([]);
     this.avance.set(null);
     this.detenida.set(false);
     this.revisando.set(true);
@@ -280,6 +271,7 @@ export class VerificarDetalleComponent {
     ).catch((): FinVerificacion => 'sin_respuesta');
     if (this.control !== control || control.signal.aborted) return;
     this.fin.set(fin);
+    this.revisado.emit(this.resultado()?.pasos ?? []);
     this.revisando.set(false);
   }
 

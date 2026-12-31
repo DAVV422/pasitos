@@ -26,6 +26,8 @@ export * from './lib/fila.component';
 export * from './lib/destacado.component';
 export * from './lib/conexion.component';
 export * from './lib/comprobar-stellar.component';
+export * from './lib/comprobar-tu-mismo.component';
+export * from './lib/detalles-tecnicos.component';
 export * from './lib/verificar-detalle.component';
 export * from './lib/verificar-reporte';
 export * from './lib/sellos-evento.component';

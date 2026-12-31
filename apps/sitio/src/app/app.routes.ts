@@ -27,6 +27,13 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./comunidad/comunidad.page').then((m) => m.ComunidadPage),
   },
   {
+    // HU-M519: a dónde llevan los reportes para saber cómo comprobarlos.
+    path: 'como-comprobar',
+    title: 'Cómo comprobar un reporte · Pasitos',
+    loadComponent: () =>
+      import('./como-comprobar/como-comprobar.page').then((m) => m.ComoComprobarPage),
+  },
+  {
     // HU-405: aparte del paquete inicial (el sitio tiene 80 KB).
     path: 'eventos',
     title: 'Eventos · Pasitos',

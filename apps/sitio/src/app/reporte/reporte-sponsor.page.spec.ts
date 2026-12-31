@@ -121,7 +121,7 @@ describe('reporte público por sponsor (HU-M114)', () => {
     await new Promise((r) => setTimeout(r, 0));
     TestBed.inject(ApplicationRef).tick();
     const seccion = pagina.querySelector('[data-testid="stellar"]');
-    expect(seccion?.textContent).toContain('Los números coinciden con Stellar');
+    expect(seccion?.textContent).toMatch(/Comparamos \d+ números? de este reporte/);
     expect(seccion?.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(seccion?.textContent).not.toContain('99');
     expect(seccion?.querySelector('[data-testid="sellos-evento"] details')).not.toBeNull();
