@@ -254,7 +254,7 @@ Como asistente, solo te pedimos tu **nombre**. **El correo, el celular y el carn
 
 ## 12. Cambios a esta política
 
-Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las anteriores siguen disponibles. Si el cambio es importante, te lo avisaremos en la app o por correo antes de que se aplique.
+Si cambiamos esta política, publicaremos la nueva versión con su fecha. Si el cambio es importante, te lo avisaremos en la app o por correo antes de que se aplique.
 
 ## 13. Contacto
 
