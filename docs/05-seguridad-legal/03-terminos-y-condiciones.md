@@ -108,7 +108,7 @@ Pasitos guarda una **huella** de los movimientos de cada evento en **Stellar**, 
 
 ## 11. Cambios a estos términos
 
-Podemos actualizar estos términos. La nueva versión se publica con su fecha, y las anteriores siguen disponibles. Si el cambio es importante, lo avisamos en la app o por correo. **Los cambios no afectan a un evento que ya está en curso.**
+Podemos actualizar estos términos. La nueva versión se publica con su fecha. Si el cambio es importante, lo avisamos en la app o por correo. **Los cambios no afectan a un evento que ya está en curso.**
 
 ## 12. Ley aplicable
 
