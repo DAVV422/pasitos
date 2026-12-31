@@ -26,6 +26,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
 import { notifyHermanas } from './hermanas';
+import { CondicionesService } from '../planes/condiciones.service';
 
 export type TipoTerminal = 'pantalla' | 'mesa';
 
@@ -113,12 +114,24 @@ export async function createTokensConexion(
  */
 export class TerminalesService {
   private readonly bitacora = new BitacoraService();
+  private readonly condiciones: CondicionesService;
 
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
     private readonly publicUrl: string,
-  ) {}
+  ) {
+    this.condiciones = new CondicionesService(reloj);
+  }
+
+  /** Solo al crear: reemplazar una tablet rota y las pestañas no pasan por aquí (HU-M507 §1). */
+  private checkLimite(
+    tx: Tx,
+    contexto: ContextoEvento,
+    limite: 'pantallasPorEvento' | 'mesasPorEvento',
+  ): Promise<void> {
+    return this.condiciones.checkLimite(tx, contexto.eventoId, limite, contexto.rol === 'dueno');
+  }
 
   // ── Pantallas ──────────────────────────────────────────────────────────────
 
@@ -167,6 +180,7 @@ export class TerminalesService {
   ) {
     const pinHash = await hashPassword(datos.pin);
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      await this.checkLimite(tx, contexto, 'pantallasPorEvento');
       await this.checkLugar(tx, contexto, datos.lugarId);
       const id = uuidv7();
       await tx.insert(pantallas).values({
@@ -266,6 +280,7 @@ export class TerminalesService {
 
   createMesa(contexto: ContextoEvento, datos: { nombre: string; lugarId: string | null }) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      await this.checkLimite(tx, contexto, 'mesasPorEvento');
       if (datos.lugarId) {
         await this.checkLugar(tx, contexto, datos.lugarId);
       }

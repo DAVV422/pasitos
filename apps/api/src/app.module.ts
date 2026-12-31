@@ -29,6 +29,7 @@ import { CuestionariosModule } from './modules/cuestionarios/cuestionarios.modul
 import { ReclamosModule } from './modules/reclamos/reclamos.module';
 import { CanjesModule } from './modules/canjes/canjes.module';
 import { AjustesModule } from './modules/movimientos/ajustes.module';
+import { PlanesModule } from './modules/planes/planes.module';
 import { EventosModule } from './modules/eventos/eventos.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { SorteosModule } from './modules/sorteos/sorteos.module';
@@ -55,6 +56,7 @@ export class AppModule {
         PlataformaModule,
         PublicoModule,
         EventosModule,
+        PlanesModule,
         EquipoModule,
         ArchivosModule,
         ContenidoModule,

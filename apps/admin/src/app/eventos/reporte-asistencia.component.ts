@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { getEmbudo, getFranjasVista, type DatosReporte } from '@pasitos/dominio';
+import {
+  getEmbudo,
+  getFranjasVista,
+  getHastaElFinal,
+  TEXTOS_REPORTE,
+  type DatosReporte,
+} from '@pasitos/dominio';
 import { TarjetaComponent } from '@pasitos/ui';
 import { BarrasReporteComponent, type Barra } from './barras-reporte.component';
 import { getBarrasForma, getBarrasHora, toBarras } from './reporte-vista';
@@ -25,6 +31,18 @@ import { getBarrasForma, getBarrasHora, toBarras } from './reporte-vista';
       @if (d.asistencia.porForma.length > 0) {
         <h3 class="mb-1 font-bold">Cómo entraron</h3>
         <adm-barras-reporte [barras]="porForma()" />
+      }
+      @if (hastaElFinal(); as final) {
+        <div class="mt-3" data-testid="hasta-el-final">
+          <h3 class="mb-1 font-bold">{{ textos.hastaElFinal }}</h3>
+          <p class="text-secundario">
+            <b>{{ final.numero }}</b> {{ final.texto }}
+          </p>
+          @if (final.cierre; as cierre) {
+            <p class="text-secundario">{{ cierre }}</p>
+          }
+          <p class="text-muted mt-1 text-etiqueta">{{ textos.notaHastaElFinal }}</p>
+        </div>
       }
       @if (d.asistencia.porRegistrador; as registradores) {
         @if (registradores.length > 0) {
@@ -74,6 +92,8 @@ export class ReporteAsistenciaComponent {
   readonly zona = input.required<string>();
 
   protected readonly toBarras = toBarras;
+  protected readonly textos = TEXTOS_REPORTE;
+  protected readonly hastaElFinal = computed(() => getHastaElFinal(this.datos()));
   protected readonly porForma = computed(() => getBarrasForma(this.datos()));
   protected readonly franjasVista = computed(() => getFranjasVista(this.datos(), this.zona()));
   protected readonly porHora = computed(() => getBarrasHora(this.franjasVista()));

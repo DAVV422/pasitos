@@ -33,6 +33,7 @@ import {
   TarjetaComponent,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
 import { EventoActualService } from './evento.layout';
 import {
   EventosApi,
@@ -76,6 +77,7 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
   selector: 'adm-terminales-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     DatePipe,
     AvisoComponent,
     BotonDirective,
@@ -93,8 +95,11 @@ function isPestanaCerrada(terminal: TerminalPanel): boolean {
   template: `
     <px-encabezado-pagina [titulo]="textos().titulo" [descripcion]="textos().detalle">
       @if (puedeEditar()) {
-        <button type="button" pxBoton (click)="start(null)">{{ textos().nuevo }}</button>
+        <button type="button" pxBoton [deshabilitado]="lleno()" (click)="start(null)">
+          {{ textos().nuevo }}
+        </button>
       }
+      <adm-limite-plan pxDetalle [clave]="limite()" />
     </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -349,6 +354,10 @@ export class TerminalesPage implements OnInit {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'terminales.update') && e.estado !== 'cerrado';
   });
+  protected readonly limite = computed(() =>
+    this.tipo() === 'pantalla' ? ('pantallasPorEvento' as const) : ('mesasPorEvento' as const),
+  );
+  protected readonly lleno = computed(() => isLimiteLleno(this.actual.evento(), this.limite()));
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
   protected readonly traceId = signal<string | null>(null);
   protected readonly terminales = signal<readonly TerminalPanel[]>([]);
@@ -452,7 +461,7 @@ export class TerminalesPage implements OnInit {
       }
       this.editando.set(null);
       this.avisos.ok('Guardado.');
-      await this.load();
+      await Promise.all([this.load(), editando === 'nuevo' ? this.actual.refreshUso() : null]);
     } catch (error) {
       const campos = ['nombre', 'lugarId', 'pin'];
       this.errores.set(Object.fromEntries(campos.map((c) => [c, getErrorCampo(error, c)])));

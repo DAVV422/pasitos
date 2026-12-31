@@ -73,11 +73,11 @@ export function getComparativo(
       tasa: datos.asistencia.tasa,
       conRetoPorcentaje:
         presentes > 0
-          ? Math.min(100, Math.round((datos.participacion.conReto / presentes) * 100))
+          ? Math.min(100, Math.round(((datos.participacion.conReto ?? 0) / presentes) * 100))
           : null,
       conCanjePorcentaje:
         presentes > 0
-          ? Math.min(100, Math.round((datos.participacion.conCanje / presentes) * 100))
+          ? Math.min(100, Math.round(((datos.participacion.conCanje ?? 0) / presentes) * 100))
           : null,
       participaciones: datos.participacion.participaciones,
       participacionesPorPersona:

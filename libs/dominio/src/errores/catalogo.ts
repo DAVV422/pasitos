@@ -633,6 +633,107 @@ export const CATALOGO_ERRORES = {
     title: 'Demasiadas organizaciones',
     mensaje: 'Baja los PDF de a uno.',
   },
+  // Planes y suscripciones (HU-M504 y HU-M505)
+  PLAN_NO_DISPONIBLE: {
+    status: 409,
+    title: 'Plan no disponible',
+    mensaje: 'Ese plan o esa duración ya no se ofrece. Actualiza la página y elige otra vez.',
+  },
+  PLAN_SIN_CAMBIOS: {
+    status: 409,
+    title: 'Sin cambios para publicar',
+    mensaje: 'No hay cambios por publicar en este plan.',
+  },
+  SUSCRIPCION_SUPERPUESTA: {
+    status: 409,
+    title: 'Suscripciones superpuestas',
+    mensaje: 'Esas fechas se pisan con otra suscripción de la organización.',
+  },
+  SUSCRIPCION_ESTADO_NO_PERMITIDO: {
+    status: 409,
+    title: 'Acción no permitida',
+    mensaje: 'Esa acción no se puede hacer con la suscripción en su estado actual.',
+  },
+  // Límites según la suscripción (T-M503 §3). El `detail` lleva el texto según quién lo lee.
+  SUSCRIPCION_REQUERIDA: {
+    status: 409,
+    title: 'Falta un plan',
+    mensaje: 'La organización todavía no tiene un plan.',
+  },
+  SUSCRIPCION_NO_ACTIVA: {
+    status: 409,
+    title: 'Suscripción no activa',
+    mensaje: 'El plan de la organización no cubre esta acción.',
+  },
+  CUPO_EVENTOS_AGOTADO: {
+    status: 409,
+    title: 'Sin eventos disponibles',
+    mensaje: 'El plan ya no tiene eventos disponibles para esa fecha.',
+  },
+  LIMITE_DEL_PLAN: {
+    status: 409,
+    title: 'Límite del plan',
+    mensaje: 'Llegaste al límite del plan.',
+  },
+  EVENTO_ANTES_DE_HORA: {
+    status: 409,
+    title: 'Todavía no se puede abrir',
+    mensaje: 'Puedes abrir el evento desde 2 horas antes de que empiece.',
+  },
+  MODULO_NO_INCLUIDO: {
+    status: 403,
+    title: 'Función no incluida',
+    mensaje: 'Esta función no está incluida en el plan de este evento.',
+  },
+  ACCESO_REPORTE_TERMINADO: {
+    status: 410,
+    title: 'Acceso terminado',
+    mensaje: 'El acceso a este reporte terminó. Pídele al organizador que lo amplíe.',
+  },
+  // Las solicitudes de Comunidad (HU-M515).
+  SOLICITUD_RESUELTA: {
+    status: 409,
+    title: 'La solicitud ya se resolvió',
+    mensaje: 'Otra persona ya resolvió esta solicitud. Actualiza la página para ver cómo quedó.',
+  },
+  // Desbloquear un evento (HU-M514).
+  CORTESIA_AGOTADA: {
+    status: 409,
+    title: 'Sin desbloqueos de cortesía',
+    mensaje:
+      'Ya usaste los desbloqueos de cortesía de tu plan. Puedes pedir este evento a Pasitos.',
+  },
+  DESBLOQUEO_NO_DISPONIBLE: {
+    status: 409,
+    title: 'No hace falta desbloquear',
+    mensaje: 'Este evento ya tiene el reporte completo.',
+  },
+  // Extras (HU-M510) y pagos (HU-M509).
+  EXTRA_EN_USO: {
+    status: 409,
+    title: 'Extra en uso',
+    mensaje: 'Ese extra ya se usó.',
+  },
+  EXTRA_CON_PAGOS: {
+    status: 409,
+    title: 'Extra con pagos',
+    mensaje: 'Ese extra tiene pagos. Primero anúlalos o devuélvelos.',
+  },
+  DEVOLUCION_MAYOR_AL_PAGO: {
+    status: 409,
+    title: 'Devolución mayor a lo pagado',
+    mensaje: 'No se puede devolver más de lo que se pagó en esa moneda.',
+  },
+  PAGO_YA_ANULADO: {
+    status: 409,
+    title: 'Registro ya anulado',
+    mensaje: 'Ese registro ya está anulado.',
+  },
+  REFERENCIA_REPETIDA: {
+    status: 409,
+    title: 'Comprobante repetido',
+    mensaje: 'Ya hay otro pago con esa referencia y ese método.',
+  },
 } as const satisfies Record<string, DefinicionError>;
 
 export interface DefinicionError {

@@ -519,6 +519,55 @@
       "when": 1798300000000,
       "tag": "0073_ficha_y_reportes_sellados",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0074_lista_de_usuarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0075_accesos_de_pasitos",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0076_planes_y_suscripciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798700000000,
+      "tag": "0077_limites_de_la_suscripcion",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0078_extras_avisos_y_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0079_modulos_y_cortesias",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1799000000000,
+      "tag": "0080_solicitudes_comunidad",
+      "breakpoints": true
     }
   ]
 }

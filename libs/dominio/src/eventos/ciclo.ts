@@ -66,13 +66,14 @@ export interface ItemChequeo {
     | 'retos_con_pantalla'
     | 'catalogo_con_mesa'
     | 'retos_en_horario'
-    | 'retos_inactivos';
+    | 'retos_inactivos'
+    | 'plan';
   readonly ok: boolean;
   /** Solo avisa: no frena la publicación (HU-M404 §4). */
   readonly aviso?: true;
   readonly texto: string;
   /** Pantalla del panel que lo resuelve, relativa al evento. */
-  readonly enlace: 'configuracion' | 'retos' | 'pantallas' | 'mesas';
+  readonly enlace: 'configuracion' | 'retos' | 'pantallas' | 'mesas' | 'equipo' | 'plan';
 }
 
 export interface DatosChequeo {
@@ -91,7 +92,18 @@ export interface DatosChequeo {
   }[];
   readonly premiosActivos: number;
   readonly mesas: number;
+  /** Lo que el plan no deja publicar, con su texto (HU-M506 §2). */
+  readonly plan?: readonly { readonly condicion: string; readonly texto: string }[];
 }
+
+/** Dónde se resuelve cada límite; lo demás se ve en *Mi plan*. */
+const ENLACE_POR_CONDICION: Readonly<Record<string, ItemChequeo['enlace']>> = {
+  duracionMaximaHoras: 'configuracion',
+  colaboradoresPorEvento: 'equipo',
+  pantallasPorEvento: 'pantallas',
+  mesasPorEvento: 'mesas',
+  retosPorEvento: 'retos',
+};
 
 /** La lista de chequeo. La usan `GET …/lista-de-chequeo` y `publicar`, con la misma función. */
 export function buildListaChequeo(datos: DatosChequeo): {
@@ -101,6 +113,12 @@ export function buildListaChequeo(datos: DatosChequeo): {
   const activos = datos.retos.filter((r) => r.activo);
   const inactivos = datos.retos.length - activos.length;
   const items: ItemChequeo[] = [
+    ...(datos.plan ?? []).map(({ condicion, texto }): ItemChequeo => ({
+      clave: 'plan',
+      ok: false,
+      texto,
+      enlace: ENLACE_POR_CONDICION[condicion] ?? 'plan',
+    })),
     {
       clave: 'fechas',
       ok: datos.inicioAt < datos.finAt && datos.finAt > datos.ahora,
@@ -169,9 +187,17 @@ function isZonaHoraria(zona: string): boolean {
   }
 }
 
+/** Lo que entra en el cartel del QR y en los PDF con una letra que se lea. */
+export const MAX_NOMBRE_EVENTO = 90;
+export const esquemaNombreEvento = z
+  .string()
+  .trim()
+  .min(3)
+  .max(MAX_NOMBRE_EVENTO, { error: `Usa hasta ${MAX_NOMBRE_EVENTO} letras.` });
+
 export const esquemaCrearEvento = z
   .object({
-    nombre: z.string().trim().min(3).max(120),
+    nombre: esquemaNombreEvento,
     inicioAt: z.iso.datetime({ offset: true }),
     finAt: z.iso.datetime({ offset: true }),
     zonaHoraria: z

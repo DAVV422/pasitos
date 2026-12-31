@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PEDIDOS_PLAN } from '@pasitos/dominio';
 import { AvisosService, getMensajeError, valorDe } from '@pasitos/panel';
 import {
   EncabezadoPaginaComponent,
@@ -67,11 +68,27 @@ import { PlataformaApi, type ContactoDetalle, type ContactoFila } from './plataf
             <a class="underline" [href]="'mailto:' + c.email">{{ c.email }}</a>
           </dd>
           <dt class="text-muted">Organización</dt>
-          <dd>{{ c.organizacion ?? '—' }}</dd>
-          <dt class="text-muted">Tipo de evento</dt>
-          <dd>{{ textoTipoEvento(c.tipoEvento) }}</dd>
-          <dt class="text-muted">Asistentes</dt>
-          <dd>{{ textoAsistentes(c.asistentesAprox) }}</dd>
+          @if (c.pedidoPlan; as p) {
+            <dd>
+              <a class="underline" [routerLink]="['/organizaciones', p.organizacion.id]">{{
+                p.organizacion.nombre
+              }}</a>
+            </dd>
+            <dt class="text-muted">Necesita</dt>
+            <dd>{{ pedidos[p.pedido] }}</dd>
+            @if (p.evento; as evento) {
+              <dt class="text-muted">Evento</dt>
+              <dd>
+                <a class="underline" [routerLink]="['/eventos', evento.id]">{{ evento.nombre }}</a>
+              </dd>
+            }
+          } @else {
+            <dd>{{ c.organizacion ?? '—' }}</dd>
+            <dt class="text-muted">Tipo de evento</dt>
+            <dd>{{ textoTipoEvento(c.tipoEvento) }}</dd>
+            <dt class="text-muted">Asistentes</dt>
+            <dd>{{ textoAsistentes(c.asistentesAprox) }}</dd>
+          }
         </dl>
         <p class="mt-4 whitespace-pre-line" data-testid="mensaje">{{ c.mensaje }}</p>
         <p class="text-muted mt-3 text-secundario">
@@ -114,6 +131,7 @@ export class ContactoPage implements OnInit {
 
   protected readonly valorDe = valorDe;
   protected readonly textoEstado = TEXTO_ESTADO_CONTACTO;
+  protected readonly pedidos = PEDIDOS_PLAN;
   protected readonly textoTipoEvento = textoTipoEvento;
   protected readonly textoAsistentes = textoAsistentes;
   protected readonly contacto = signal<ContactoDetalle | null>(null);

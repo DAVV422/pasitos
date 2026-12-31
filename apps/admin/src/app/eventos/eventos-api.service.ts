@@ -3,10 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import type {
   ConQuienConectar,
   FormaPuntosConexion,
+  FranjaSuscripcion,
+  LimitesEvento,
+  ModuloPlan,
+  UsoEvento,
   EnlaceReto,
   ModoQr,
   ResumenEnVivo,
   RevisionNombres,
+  RolContexto,
   RolEvento,
   TipoReglaRuta,
   TipoReto,
@@ -105,7 +110,8 @@ export interface EventoDetalle {
     readonly lng: number | null;
     readonly mapaEstaticoArchivoId: string | null;
   };
-  readonly miRol: RolEvento;
+  /** `pasitos` (HU-M516): alguien de Pasitos, solo lectura. */
+  readonly miRol: RolContexto;
   readonly miSponsorAlcance?: string | null;
   /** HU-415: ve *Dar un reto* (D y C, o responsable de algún reto otorgado). */
   readonly miDaRetos?: boolean;
@@ -125,11 +131,27 @@ export interface EventoDetalle {
     /** Registrados en la puerta (HU-210). */
     readonly registrosPuerta?: number;
   };
+  /** HU-M508 §4: para el dueño y el coorganizador; `null` para los demás. */
+  readonly limites?: LimitesEvento | null;
+  readonly uso?: UsoEvento | null;
+  /** Los módulos de su plan (HU-M513). `null`: todos. */
+  readonly modulos?: readonly ModuloPlan[] | null;
+  /** Solo al dueño y en borrador: cuántas personas pierden su enlace si lo borra (HU-M506 §1). */
+  readonly personasConInvitacion?: number | null;
+  /** HU-M511 §4: al dueño, siempre; al coorganizador, si este evento queda afectado. */
+  readonly suscripcion?: FranjaSuscripcion | null;
 }
 
 export interface ListaChequeo {
   readonly completa: boolean;
   readonly items: readonly ItemChequeo[];
+  /** Lo que gasta publicarlo (HU-M506 §2). `null`: no gasta, o su plan no alcanza. */
+  readonly cupo?: {
+    /** Con los extras. `null`: sin límite. */
+    readonly disponibles: number | null;
+    /** Solo al dueño: su suscripción termina ese día, antes que el evento. */
+    readonly suscripcionTerminaAt: string | null;
+  } | null;
 }
 
 export interface FilaBitacoraEvento {
@@ -204,6 +226,14 @@ export interface EnlaceInvitacion {
   readonly codigo: string;
   readonly nombre: string;
   readonly enlace: string;
+}
+
+/** Quien tiene correo y todavía no recibió su invitación. */
+export interface InvitacionPendiente {
+  readonly id: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly email: string;
 }
 
 export interface EstimacionEnvio {
@@ -702,15 +732,32 @@ export class EventosApi {
     );
   }
 
-  estimateEnvio(eventoId: string): Promise<EstimacionEnvio> {
+  /** Sin `cantidad`, los días que tardarían todos los pendientes. */
+  estimateEnvio(eventoId: string, cantidad?: number): Promise<EstimacionEnvio> {
     return firstValueFrom(
-      this.http.get<EstimacionEnvio>(`${BASE}/eventos/${eventoId}/invitaciones/envios/estimacion`),
+      this.http.get<EstimacionEnvio>(`${BASE}/eventos/${eventoId}/invitaciones/envios/estimacion`, {
+        params: cantidad === undefined ? {} : { cantidad },
+      }),
     );
   }
 
-  sendInvitaciones(eventoId: string): Promise<{ encoladas: number }> {
+  async listInvitacionesPendientes(eventoId: string): Promise<readonly InvitacionPendiente[]> {
+    const { items } = await firstValueFrom(
+      this.http.get<{ items: readonly InvitacionPendiente[] }>(
+        `${BASE}/eventos/${eventoId}/invitaciones/pendientes`,
+      ),
+    );
+    return items;
+  }
+
+  sendInvitaciones(
+    eventoId: string,
+    asistenteIds: readonly string[],
+  ): Promise<{ encoladas: number }> {
     return firstValueFrom(
-      this.http.post<{ encoladas: number }>(`${BASE}/eventos/${eventoId}/invitaciones/envios`, {}),
+      this.http.post<{ encoladas: number }>(`${BASE}/eventos/${eventoId}/invitaciones/envios`, {
+        asistenteIds,
+      }),
     );
   }
 
@@ -744,6 +791,13 @@ export class EventosApi {
 
   getOperacion(id: string): Promise<Operacion> {
     return firstValueFrom(this.http.get<Operacion>(`${BASE}/operaciones/${id}`));
+  }
+
+  /** Solo un borrador, y solo su dueño: se borra con todo lo que tiene. */
+  async deleteEvento(id: string, confirmacion: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${BASE}/eventos/${id}`, { body: { confirmacion } }),
+    );
   }
 
   getListaChequeo(id: string): Promise<ListaChequeo> {

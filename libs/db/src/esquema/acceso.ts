@@ -380,7 +380,7 @@ export const escaneos = pgTable(
 );
 
 /**
- * Los QR de registro (HU-319, D60): con ellos la gente crea su cuenta sola. Con RLS; al abrirlos se
+ * Los QR de registro (HU-319, D67): con ellos la gente crea su cuenta sola. Con RLS; al abrirlos se
  * busca su organización con el rol de sistema. El rotativo firma cada franja de 30 s con su
  * secreto (que no sale del servidor); el fijo lleva un token, guardado como hash y cifrado para
  * volver a descargarlo. `usuario_id` es la persona del equipo que lo muestra en su celular.

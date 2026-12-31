@@ -53,6 +53,13 @@ describe('Consola de plataforma (HU-202)', () => {
     });
   }
 
+  /** HU-M505: una organización nueva lleva su suscripción. */
+  async function getSuscripcion() {
+    const { items } = (await pedir('GET', '/plataforma/planes', superadmin)).json();
+    const plan = items.find((p: { codigo: string }) => p.codigo === 'programa');
+    return { planVersionId: plan.vigente.id, opcion: 'mensual' };
+  }
+
   async function getEnlace(destinatario: string, tipo: string): Promise<string> {
     const [fila] = await base.sistema.db
       .select({ datos: enviosCorreo.datos })
@@ -67,6 +74,7 @@ describe('Consola de plataforma (HU-202)', () => {
       nombre: 'Feria de Ciencias Ñandú',
       duenoEmail: 'duena.feria@example.com',
       duenoNombre: 'Ana Dueña',
+      suscripcion: await getSuscripcion(),
     });
     expect(creada.statusCode).toBe(201);
     expect(creada.json().slug).toBe('feria-de-ciencias-nandu');
@@ -123,6 +131,7 @@ describe('Consola de plataforma (HU-202)', () => {
       nombre: 'Organización con cuenta',
       duenoEmail: 'con.cuenta@example.com',
       duenoNombre: 'Dueña Con Cuenta',
+      suscripcion: await getSuscripcion(),
     });
     const token =
       (await getEnlace('con.cuenta@example.com', 'invitacion_organizacion')).split('/').at(-1) ??
@@ -158,6 +167,7 @@ describe('Consola de plataforma (HU-202)', () => {
         nombre: 'Para suspender',
         duenoEmail: 'suspender@example.com',
         duenoNombre: 'Dueña',
+        suscripcion: await getSuscripcion(),
       })
     ).json();
     expect(

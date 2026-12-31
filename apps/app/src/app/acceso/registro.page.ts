@@ -54,7 +54,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
 };
 
 /**
- * El autorregistro (HU-320 §3, D60): la persona escaneó un QR de registro, escribe su nombre y
+ * El autorregistro (HU-320 §3, D67): la persona escaneó un QR de registro, escribe su nombre y
  * entra. Va en el paquete inicial de la app (es lo primero que ve), sin el lector de QR.
  */
 @Component({

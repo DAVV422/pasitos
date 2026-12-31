@@ -25,6 +25,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import type { InvitacionesService, TipoInvitacion } from '../invitaciones/invitaciones.service';
+import { CondicionesService } from '../planes/condiciones.service';
 
 type RolInvitable = Exclude<RolEvento, 'dueno'>;
 
@@ -66,6 +67,7 @@ function errorCampo(field: string, message: string): AppError {
  */
 export class EquipoService {
   private readonly bitacora = new BitacoraService();
+  private readonly condiciones: CondicionesService;
 
   constructor(
     private readonly db: Db,
@@ -74,7 +76,9 @@ export class EquipoService {
     private readonly roles: RolesCache,
     private readonly reloj: Reloj,
     private readonly publicUrl: string,
-  ) {}
+  ) {
+    this.condiciones = new CondicionesService(reloj);
+  }
 
   async list(contexto: ContextoEvento) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
@@ -140,6 +144,7 @@ export class EquipoService {
       throw new AppError('ROL_NO_PERMITIDO');
     }
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      await this.checkLimite(tx, contexto);
       const evento = await this.getEvento(tx, contexto.eventoId);
       await this.markVencidos(tx, contexto.eventoId);
       const [existente] = await tx
@@ -221,6 +226,9 @@ export class EquipoService {
       if (miembro.estado !== 'invitado' && miembro.estado !== 'vencido') {
         throw errorCampo('estado', 'Solo se reenvía una invitación que no se aceptó.');
       }
+      // La anterior se revoca antes de contar: si seguía vigente, ya ocupaba su lugar.
+      await this.invitaciones.revokeToken(tx, 'invitacion_equipo', miembroId);
+      await this.checkLimite(tx, contexto);
       const evento = await this.getEvento(tx, contexto.eventoId);
       await tx
         .update(miembrosEvento)
@@ -367,6 +375,16 @@ export class EquipoService {
     if (usuarioId) {
       this.roles.invalidate(usuarioId);
     }
+  }
+
+  /** Una invitación vencida no ocupa lugar: reenviarla vuelve a comprobarlo (HU-M507 §1). */
+  private checkLimite(tx: Tx, contexto: ContextoEvento): Promise<void> {
+    return this.condiciones.checkLimite(
+      tx,
+      contexto.eventoId,
+      'colaboradoresPorEvento',
+      contexto.rol === 'dueno',
+    );
   }
 
   // ── Ayudantes ──────────────────────────────────────────────────────────────

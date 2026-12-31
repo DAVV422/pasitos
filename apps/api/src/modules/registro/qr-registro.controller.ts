@@ -33,7 +33,12 @@ import { COOKIE_ASISTENTE } from '../acceso/sesiones-asistente';
 import { AutoregistroService } from './autoregistro.service';
 import { CarnetsService } from './carnets.service';
 import { MisDatosService } from './mis-datos.service';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { ConexionService } from '../terminales/conexion.service';
@@ -50,6 +55,7 @@ export class QrRegistroController {
 
   @Get('eventos/:eventoId/qr-registro')
   @Permiso('qr_registro.read')
+  @AccesoPasitos()
   list(@Contexto() contexto: ContextoEvento) {
     return this.qr.list(contexto);
   }

@@ -22,6 +22,8 @@ export interface ReporteAComparar {
 
 export interface FilaComparada {
   readonly clave: string;
+  /** El número con el que el reto figura en Stellar. `null` en las filas de puntos. */
+  readonly numero: number | null;
   readonly nombre: string;
   /** `null` si el reporte no lo muestra y Stellar sí. */
   readonly reporte: number | null;
@@ -55,6 +57,7 @@ export function compareConCierre(cierre: CierreSellado, reporte: ReporteACompara
     const anuladas = reporte.anuladas.get(reto.numero) ?? 0;
     return {
       clave: `reto-${reto.numero}`,
+      numero: reto.numero,
       nombre: reto.nombre,
       reporte: reto.participaciones,
       sellado,
@@ -70,6 +73,7 @@ export function compareConCierre(cierre: CierreSellado, reporte: ReporteACompara
       if (mostrados.has(numero) || sellado === 0) continue;
       retos.push({
         clave: `reto-${numero}`,
+        numero,
         nombre: `Reto ${numero}, que no está en el reporte`,
         reporte: null,
         sellado,
@@ -81,6 +85,7 @@ export function compareConCierre(cierre: CierreSellado, reporte: ReporteACompara
   const filasPuntos: FilaComparada[] = puntos
     ? (Object.keys(NOMBRES_PUNTOS) as (keyof PuntosSellados)[]).map((clave) => ({
         clave,
+        numero: null,
         nombre: NOMBRES_PUNTOS[clave],
         reporte: puntos[clave],
         sellado: cierre.puntos[clave],

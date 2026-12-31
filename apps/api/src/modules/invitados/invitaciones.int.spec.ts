@@ -71,6 +71,23 @@ describe('Invitaciones por correo (HU-211)', () => {
       await pedir('GET', `/eventos/${evento.eventoId}/invitaciones/envios/estimacion`)
     ).json();
     expect(estimacion).toMatchObject({ pendientes: 3, diasEstimados: 1 });
+    // Para elegir: en el orden de sus códigos y sin quien no tiene correo.
+    const rutaEnvio = `/eventos/${evento.eventoId}/invitaciones`;
+    const { items } = (await pedir('GET', `${rutaEnvio}/pendientes`)).json();
+    expect(items).toEqual(
+      conCorreo.map((a, i) => ({
+        id: a.id,
+        codigo: a.codigo,
+        nombre: `Invitado Número ${i + 1}`,
+        email: `invitado${i + 1}@example.com`,
+      })),
+    );
+    // Los días, para los elegidos y no para todos.
+    expect(
+      (await pedir('GET', `${rutaEnvio}/envios/estimacion?cantidad=100`)).json().diasEstimados,
+    ).toBe(2);
+    // Una selección vacía no significa «todos».
+    expect((await pedir('POST', `${rutaEnvio}/envios`, { asistenteIds: [] })).statusCode).toBe(400);
 
     const envio = await pedir('POST', `/eventos/${evento.eventoId}/invitaciones/envios`, {});
     expect(envio.statusCode).toBe(202);

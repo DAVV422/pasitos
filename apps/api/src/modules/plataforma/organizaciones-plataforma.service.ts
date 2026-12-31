@@ -14,6 +14,15 @@ import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
 import type { InvitacionesService } from '../invitaciones/invitaciones.service';
 import { findSlugLibre, toSlug } from './slug';
+import type { DatosAsignar, SuscripcionesService } from './suscripciones.service';
+
+export interface DatosOrganizacion {
+  readonly nombre: string;
+  readonly slug?: string | undefined;
+  readonly duenoEmail: string;
+  readonly duenoNombre: string;
+  readonly suscripcion: DatosAsignar;
+}
 
 export interface FiltrosOrganizaciones {
   readonly q?: string | undefined;
@@ -33,6 +42,7 @@ export class OrganizacionesPlataformaService {
     private readonly sistema: Db,
     private readonly correos: CorreosService,
     private readonly invitaciones: InvitacionesService,
+    private readonly suscripciones: SuscripcionesService,
     private readonly reloj: Reloj,
     private readonly publicUrl: string,
   ) {}
@@ -121,25 +131,40 @@ export class OrganizacionesPlataformaService {
 
   async create(
     actor: ActorBitacora & { tipo: 'usuario' },
-    datos: { nombre: string; slug?: string | undefined; duenoEmail: string; duenoNombre: string },
+    datos: DatosOrganizacion,
   ): Promise<{ id: string; slug: string }> {
-    return this.sistema.transaction(async (tx) => {
-      const slug = datos.slug
-        ? await this.checkSlugLibre(tx, datos.slug)
-        : await findSlugLibre(toSlug(datos.nombre), (s) => this.existsSlug(tx, s));
-      const id = uuidv7();
-      await tx.insert(organizaciones).values({ id, nombre: datos.nombre, slug });
-      await this.inviteDuenoEnTx(tx, actor, id, datos.nombre, datos.duenoEmail, datos.duenoNombre);
-      await this.bitacora.record(tx, {
-        actor,
-        accion: 'organizacion.create',
-        organizacionId: null,
-        eventoId: null,
-        objeto: { tipo: 'organizacion', id, nombre: datos.nombre },
-        despues: { nombre: datos.nombre, slug, dueno: datos.duenoNombre },
-      });
-      return { id, slug };
+    const { id, slug } = await this.sistema.transaction((tx) => this.createEnTx(tx, actor, datos));
+    return { id, slug };
+  }
+
+  /** La organización, la invitación a su dueño y su suscripción: todo o nada. */
+  async createEnTx(
+    tx: Tx,
+    actor: ActorBitacora & { tipo: 'usuario' },
+    datos: DatosOrganizacion,
+  ): Promise<{ id: string; slug: string; suscripcionId: string }> {
+    const slug = datos.slug
+      ? await this.checkSlugLibre(tx, datos.slug)
+      : await findSlugLibre(toSlug(datos.nombre), (s) => this.existsSlug(tx, s));
+    const id = uuidv7();
+    await tx.insert(organizaciones).values({ id, nombre: datos.nombre, slug });
+    await this.inviteDuenoEnTx(tx, actor, id, datos.nombre, datos.duenoEmail, datos.duenoNombre);
+    await this.bitacora.record(tx, {
+      actor,
+      accion: 'organizacion.create',
+      organizacionId: null,
+      eventoId: null,
+      objeto: { tipo: 'organizacion', id, nombre: datos.nombre },
+      despues: { nombre: datos.nombre, slug, dueno: datos.duenoNombre },
     });
+    // HU-M505: todo junto; no queda una organización nueva sin suscripción.
+    const suscripcion = await this.suscripciones.createEnTx(
+      tx,
+      actor,
+      { id, nombre: datos.nombre, esDemo: false },
+      datos.suscripcion,
+    );
+    return { id, slug, suscripcionId: suscripcion.id };
   }
 
   async update(
@@ -266,7 +291,7 @@ export class OrganizacionesPlataformaService {
     });
   }
 
-  private async inviteDuenoEnTx(
+  async inviteDuenoEnTx(
     tx: Tx,
     actor: ActorBitacora & { tipo: 'usuario' },
     organizacionId: string,

@@ -24,6 +24,7 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { CuestionarioContenidoComponent } from './cuestionario-contenido.component';
 import { CuestionarioResultadosComponent } from './cuestionario-resultados.component';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type RetoPanel } from './eventos-api.service';
 import { GruposApi } from './grupos-api.service';
@@ -53,6 +54,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
   selector: 'adm-retos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     AvisoComponent,
     BotonDirective,
     CuestionarioContenidoComponent,
@@ -74,8 +76,11 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
       descripcion="Lo que la gente hace para ganar puntos: escanear un QR, mandar una foto, recibirlos del equipo, responder o completar una ruta."
     >
       @if (puedeEditar()) {
-        <button type="button" pxBoton (click)="start(null)">Nuevo reto</button>
+        <button type="button" pxBoton [deshabilitado]="lleno()" (click)="start(null)">
+          Nuevo reto
+        </button>
       }
+      <adm-limite-plan pxDetalle clave="retosPorEvento" />
     </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -121,6 +126,7 @@ const PUBLICADOS = new Set(['publicado', 'en_curso', 'pausado']);
           [publicado]="publicado()"
           [puedeEditar]="puedeEditar()"
           [puedeExportar]="puedeExportar()"
+          [verResultadosSinEditar]="actual.evento()?.miRol === 'pasitos'"
           (editar)="start($event)"
           (verComoAsistente)="previewReto($event)"
           (cambiarActivo)="toggleActivo($event)"
@@ -197,7 +203,7 @@ export class RetosPage implements OnInit {
   private readonly personasApi = inject(PersonasApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly avisos = inject(AvisosService);
-  private readonly actual = inject(EventoActualService);
+  protected readonly actual = inject(EventoActualService);
 
   private readonly gruposApi = inject(GruposApi);
 
@@ -213,6 +219,7 @@ export class RetosPage implements OnInit {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'invitados.export');
   });
+  protected readonly lleno = computed(() => isLimiteLleno(this.actual.evento(), 'retosPorEvento'));
   protected readonly eventoSlug = computed(() => this.actual.evento()?.slug ?? 'evento');
   protected readonly listaSorteo = signal<ObjetoListaSorteo | null>(null);
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
@@ -335,6 +342,7 @@ export class RetosPage implements OnInit {
           ...datos,
           activo: activo && !paraRuta,
         });
+        void this.actual.refreshUso();
         if (paraRuta) {
           await this.load();
           this.resumeRuta(creado.id);
@@ -427,6 +435,7 @@ export class RetosPage implements OnInit {
       return;
     await this.run(async () => {
       const { desactivado } = await this.api.deleteReto(reto.id);
+      void this.actual.refreshUso();
       if (desactivado) {
         this.mensaje.set({
           variante: 'ok',

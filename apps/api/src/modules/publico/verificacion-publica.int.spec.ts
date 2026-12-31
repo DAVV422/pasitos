@@ -12,6 +12,7 @@ import {
   sponsors,
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
+import type { Reporte } from '@pasitos/dominio';
 import { buildReportesSellados, listHojasFicha } from '@pasitos/libro';
 import {
   buildRaizFicha,
@@ -212,6 +213,13 @@ describe('Verificación pública de un reporte (HU-403 §2)', () => {
     const url = `/publico/reportes/${token}`;
     const sinDetalle = await pedir(`${url}/verificacion`, { en: apagado });
     expect(sinDetalle.json()).toMatchObject({ detalle: null, conEvidencia: false });
+    // HU-M518 §3: la página dice si se puede hacer la revisión completa, también en el panel.
+    const hasDetalle = async (ruta: string, opciones = {}) =>
+      (await pedir(ruta, opciones)).json<Reporte>().stellar.detallePublicado;
+    const panel = `/eventos/${evento.eventoId}/reporte`;
+    expect(await hasDetalle(url)).toBe(true);
+    expect(await hasDetalle(url, { en: apagado })).toBe(false);
+    expect(await hasDetalle(panel, { quien: dueno })).toBe(true);
     expect((await pedir(`${url}/lotes/1`, { en: apagado })).statusCode).toBe(404);
     expect((await pedir(`${url}/evidencia`, { en: apagado })).statusCode).toBe(404);
 
@@ -220,6 +228,7 @@ describe('Verificación pública de un reporte (HU-403 §2)', () => {
       .set({ archivoRuta: null, archivoSha256: null })
       .where(and(eq(lotes.eventoId, evento.eventoId), eq(lotes.numero, 2)));
     expect((await pedir(`${url}/verificacion`)).json()).toMatchObject({ detalle: null });
+    expect(await hasDetalle(url)).toBe(false);
     // Una ruta que sale de la carpeta pública no se lee, aunque esté en la base.
     await base.sistema.db
       .update(lotes)

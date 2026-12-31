@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SesionService } from '@pasitos/panel';
+import { PlanApi } from '../plan/plan-api.service';
 import { EventosApi, type EventoResumen } from './eventos-api.service';
 import { MisEventosPage } from './mis-eventos.page';
 
@@ -21,7 +22,7 @@ function evento(nombre: string, estado: string, dia: string): EventoResumen {
 }
 
 describe('MisEventosPage (HU-M307)', () => {
-  async function render(lista: readonly EventoResumen[]) {
+  async function render(lista: readonly EventoResumen[], planes: readonly object[] = []) {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [MisEventosPage],
@@ -30,12 +31,33 @@ describe('MisEventosPage (HU-M307)', () => {
         { provide: SesionService, useValue: { sesion: signal(null), usuario: signal(null) } },
         {
           provide: EventosApi,
-          useValue: { listEventos: async () => lista, listOrganizaciones: async () => [] },
+          useValue: {
+            listEventos: async () => lista,
+            listOrganizaciones: async () =>
+              planes.map((_p, i) => ({ id: `org-${i}`, nombre: `Org ${i}`, estado: 'activa' })),
+          },
+        },
+        {
+          provide: PlanApi,
+          useValue: {
+            getMiPlan: async (id: string) => ({
+              organizacion: { id },
+              sinLimites: false,
+              actual: null,
+              siguientes: [],
+              borradores: 0,
+              eventos: [],
+              franja: null,
+              cuenta: { cargos: [], pagos: [] },
+              ...planes[Number(id.slice(4))],
+            }),
+          },
         },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(MisEventosPage);
     fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     const html = fixture.nativeElement as HTMLElement;
@@ -71,5 +93,20 @@ describe('MisEventosPage (HU-M307)', () => {
     fixture.detectChanges();
     const casillas = [...html.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
     expect(casillas.map((c) => c.disabled)).toEqual([true, false, false]);
+  });
+
+  it('sin plan no se crea, y dice por qué; con otra organización que sí puede, empieza por esa', async () => {
+    const crear = (html: HTMLElement) =>
+      [...html.querySelectorAll('button')].find((b) => b.textContent.includes('Crear evento'));
+    const sola = await render([], [{}]);
+    expect(crear(sola.html)?.disabled).toBe(true);
+    expect(sola.html.querySelector('[data-testid="linea-plan"]')?.textContent).toContain(
+      'todavía no tiene un plan',
+    );
+    const dos = await render([], [{}, { sinLimites: true }]);
+    expect(crear(dos.html)?.disabled).toBe(false);
+    crear(dos.html)?.click();
+    dos.fixture.detectChanges();
+    expect(dos.html.querySelector('select')?.value).toBe('org-1');
   });
 });

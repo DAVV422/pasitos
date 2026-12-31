@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -11,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { eventos } from './eventos';
+import { organizaciones, usuarios } from './plataforma';
 import { bytea, citext } from './tipos';
 import { lotes } from './libro';
 
@@ -194,5 +196,99 @@ export const mensajesContacto = pgTable(
     ),
     index('mensajes_contacto_estado_fecha').on(t.estado, t.createdAt),
     index('mensajes_contacto_borrar').on(t.borrarAt),
+  ],
+);
+
+/**
+ * HU-M508 §3: de qué organización es un mensaje que llegó desde *Mi plan* y qué pide. Aparte de
+ * `mensajes_contacto`, que es global, para que tenga RLS. Se borra con su mensaje.
+ */
+export const pedidosPlan = pgTable(
+  'pedidos_plan',
+  {
+    mensajeId: uuid('mensaje_id')
+      .primaryKey()
+      .references(() => mensajesContacto.id, { onDelete: 'cascade' }),
+    organizacionId: uuid('organizacion_id')
+      .notNull()
+      .references(() => organizaciones.id),
+    pedido: text('pedido').notNull(),
+    // El que se pide desbloquear (HU-M514).
+    eventoId: uuid('evento_id').references(() => eventos.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'pedidos_plan_pedido',
+      sql`${t.pedido} in ('renovar', 'ampliar', 'evento_extra', 'desbloquear_evento', 'otro')`,
+    ),
+    check(
+      'pedidos_plan_evento',
+      sql`(${t.eventoId} is not null) = (${t.pedido} = 'desbloquear_evento')`,
+    ),
+    index('pedidos_plan_organizacion').on(t.organizacionId, t.createdAt),
+  ],
+);
+
+/**
+ * Las solicitudes del plan Comunidad (HU-M515). Con RLS: `pasitos_app` solo las crea y la
+ * consola las lee. Se conservan como historial: si la persona lo pide, se vacían sus datos.
+ */
+export const solicitudesComunidad = pgTable(
+  'solicitudes_comunidad',
+  {
+    id: uuid('id').primaryKey(),
+    nombre: text('nombre').notNull(),
+    tipo: text('tipo').notNull(),
+    enlace: text('enlace'),
+    responsable: text('responsable'),
+    email: citext('email'),
+    asistentesAprox: text('asistentes_aprox').notNull(),
+    eventosAnio: text('eventos_anio').notNull(),
+    entrada: text('entrada').notNull(),
+    comentario: text('comentario'),
+    versionPrivacidad: text('version_privacidad').notNull(),
+    estado: text('estado').notNull().default('pendiente'),
+    /** Lo último que se le preguntó, y por qué se rechazó. */
+    pregunta: text('pregunta'),
+    motivo: text('motivo'),
+    notaInterna: text('nota_interna'),
+    organizacionId: uuid('organizacion_id').references(() => organizaciones.id),
+    /** Se creó al aprobar: a su dueño se lo invitó. */
+    organizacionNueva: boolean('organizacion_nueva'),
+    atendidaPor: uuid('atendida_por').references(() => usuarios.id),
+    atendidaAt: timestamp('atendida_at', { withTimezone: true }),
+    resueltaAt: timestamp('resuelta_at', { withTimezone: true }),
+    datosBorradosAt: timestamp('datos_borrados_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'solicitudes_comunidad_tipo',
+      sql`${t.tipo} in ('comunidad', 'estudiantil', 'fundacion', 'cultural', 'otro')`,
+    ),
+    check(
+      'solicitudes_comunidad_asistentes',
+      sql`${t.asistentesAprox} in ('menos_100', '100_300', '300_1000', 'mas_1000')`,
+    ),
+    check('solicitudes_comunidad_eventos', sql`${t.eventosAnio} in ('1', '2_4', '5_12', 'mas_12')`),
+    check(
+      'solicitudes_comunidad_entrada',
+      sql`${t.entrada} in ('gratuita', 'simbolica', 'pagada')`,
+    ),
+    check(
+      'solicitudes_comunidad_estado',
+      sql`${t.estado} in ('pendiente', 'en_espera', 'aprobada', 'rechazada')`,
+    ),
+    check(
+      'solicitudes_comunidad_organizacion',
+      sql`(${t.estado} = 'aprobada') = (${t.organizacionId} is not null)`,
+    ),
+    check(
+      'solicitudes_comunidad_datos',
+      sql`${t.datosBorradosAt} is not null or (${t.email} is not null and ${t.responsable} is not null)`,
+    ),
+    index('solicitudes_comunidad_estado_fecha').on(t.estado, t.createdAt),
+    index('solicitudes_comunidad_email').on(t.email),
   ],
 );

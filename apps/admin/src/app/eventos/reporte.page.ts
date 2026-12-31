@@ -12,13 +12,19 @@ import {
   canDo,
   getMapaCalor,
   getNoSellado,
+  MODULOS_DESBLOQUEO,
+  NOMBRES_MODULO_PLAN,
+  SECCIONES_REPORTE,
+  toReporteConSecciones,
   toReportePublico,
   toSlugArchivoSponsor,
   UMBRAL_EVENTO_PEQUENO,
   type DatosReporte,
   type ModoHorasExportar,
+  type ModuloPlan,
   type ReportePanel,
   type ResumenSponsorLista,
+  type SeccionReporte,
   type TramoReporte,
 } from '@pasitos/dominio';
 import { AvisosService, ConfirmacionService, getMensajeError } from '@pasitos/panel';
@@ -31,6 +37,7 @@ import {
 import { EventoActualService } from './evento.layout';
 import { MapaCalorComponent } from './mapa-calor.component';
 import { OperacionTabComponent } from './operacion-tab.component';
+import { ReporteBloqueadoComponent } from './reporte-bloqueado.component';
 import { ReporteAsistenciaComponent } from './reporte-asistencia.component';
 import { ReporteCompartirComponent } from './reporte-compartir.component';
 import { ReporteDescargasComponent } from './reporte-descargas.component';
@@ -41,7 +48,8 @@ import { ReportePestanasComponent } from './reporte-pestanas.component';
 import { ReportePuntosComponent } from './reporte-puntos.component';
 import { ReporteStellarComponent } from './reporte-stellar.component';
 import { ReporteTramoComponent } from './reporte-tramo.component';
-import type { TipoDescarga, VistaReporte } from './reporte-vista';
+import { formatFechaDia, type TipoDescarga, type VistaReporte } from './reporte-vista';
+import { PlanApi } from '../plan/plan-api.service';
 import { ReportesApi } from './reportes-api.service';
 
 /**
@@ -57,6 +65,7 @@ import { ReportesApi } from './reportes-api.service';
     EncabezadoPaginaComponent,
     EstadoComponent,
     MapaCalorComponent,
+    ReporteBloqueadoComponent,
     OperacionTabComponent,
     ReporteAsistenciaComponent,
     ReporteCompartirComponent,
@@ -74,7 +83,7 @@ import { ReportesApi } from './reportes-api.service';
       titulo="Reporte del evento"
       descripcion="Solo totales: no muestra nombres ni datos de las personas."
     >
-      @if (!sponsorAlcance() && eventoId()) {
+      @if (tiene('comparar_eventos')) {
         <a
           pxBoton="secundario"
           [chico]="true"
@@ -119,15 +128,26 @@ import { ReportesApi } from './reportes-api.service';
               <px-aviso variante="info">Evento de prueba</px-aviso>
             }
 
+            @if (r.vistaPasitos && bloqueados().length > 0) {
+              <px-aviso variante="info" data-testid="aviso-simple">
+                El organizador ve el reporte simple.
+              </px-aviso>
+            }
+            @if (plazos(); as texto) {
+              <p class="text-muted text-secundario" data-testid="plazos">{{ texto }}</p>
+            }
+
             <!-- §3.1: el tramo. -->
-            <adm-reporte-tramo
-              [completo]="r.datos"
-              [datos]="d"
-              [calculando]="calculando()"
-              [(desde)]="desde"
-              [(hasta)]="hasta"
-              (ver)="applyTramo($event)"
-            />
+            @if (tiene('estadisticas_avanzadas')) {
+              <adm-reporte-tramo
+                [completo]="r.datos"
+                [datos]="d"
+                [calculando]="calculando()"
+                [(desde)]="desde"
+                [(hasta)]="hasta"
+                (ver)="applyTramo($event)"
+              />
+            }
 
             @if (d.pequeno) {
               <px-aviso variante="info"
@@ -158,6 +178,17 @@ import { ReportesApi } from './reportes-api.service';
               <adm-mapa-calor [mapa]="mapa" [eventoId]="eventoId()" />
             }
 
+            @if (!r.vistaPasitos && bloqueados().length > 0) {
+              <adm-reporte-bloqueado
+                [faltantes]="bloqueados()"
+                [plazos]="r.plazos"
+                [desbloqueo]="r.desbloqueo"
+                [guardando]="desbloqueando()"
+                (desbloquear)="unlock()"
+                (pedir)="askDesbloqueo()"
+              />
+            }
+
             <adm-reporte-stellar
               [stellar]="r.stellar"
               [retos]="r.datos.participacion.porReto"
@@ -169,6 +200,7 @@ import { ReportesApi } from './reportes-api.service';
             />
             <adm-reporte-descargas
               [sinQr]="!r.publico && r.compartible"
+              [conCsv]="tiene('estadisticas_avanzadas')"
               [puedeCompartir]="puedeCompartir()"
               [puedeRegenerar]="puedeRegenerar()"
               [compartiendo]="compartiendo()"
@@ -189,7 +221,8 @@ import { ReportesApi } from './reportes-api.service';
                 [reporte]="r"
                 [eventoId]="eventoId()"
                 [compartiendo]="compartiendo()"
-                (compartir)="share(true)"
+                (compartir)="share(true, false, $event)"
+                (elegir)="saveSecciones($event)"
                 (cambiarEnlace)="share(true, true)"
                 (dejar)="share(false)"
                 (copiar)="copy($event)"
@@ -205,6 +238,7 @@ import { ReportesApi } from './reportes-api.service';
 })
 export class ReportePage implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly planApi = inject(PlanApi);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly actual = inject(EventoActualService);
   private readonly avisos = inject(AvisosService);
@@ -218,7 +252,15 @@ export class ReportePage implements OnInit {
   /** Lo que se comparte, y se sella al cerrar (T-M417). */
   protected readonly datosPublicos = computed(() => {
     const r = this.reporte();
-    return r ? toReportePublico(r.datos) : null;
+    if (!r) return null;
+    const publico = toReportePublico(r.datos);
+    // Por partes (HU-M513 §4.1): la simple y, con el módulo, las demás. Uno de antes, en una pieza.
+    return r.stellar.selladoPorPartes
+      ? toReporteConSecciones(
+          publico,
+          this.tiene('estadisticas_avanzadas') ? SECCIONES_REPORTE : [],
+        )
+      : publico;
   });
   /** Lo que no sale de los sellos (HU-M427 §3). Si el reporte se selló, solo lo que va en él. */
   protected readonly noSellado = computed(() => {
@@ -233,6 +275,9 @@ export class ReportePage implements OnInit {
   protected readonly calculando = signal(false);
   protected readonly compartiendo = signal(false);
   protected readonly regenerando = signal(false);
+  protected readonly desbloqueando = signal(false);
+  /** La misma si se reintenta: una cortesía no se gasta dos veces. */
+  private readonly claveDesbloqueo = crypto.randomUUID();
   protected readonly horasExportar = signal<ModoHorasExportar>(readHorasGuardadas());
   protected readonly sponsorsReporte = signal<readonly ResumenSponsorLista[]>([]);
   protected readonly tipoDescarga = signal<TipoDescarga>('general');
@@ -240,8 +285,17 @@ export class ReportePage implements OnInit {
 
   protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
   private readonly slug = computed(() => this.actual.evento()?.slug ?? 'evento');
-  protected readonly sponsorAlcance = computed(
-    () => this.actual.evento()?.miSponsorAlcance ?? null,
+  /** Lo que se muestra bloqueado: comparar no, porque es de varios eventos. */
+  protected readonly bloqueados = computed(() => {
+    const faltantes = this.reporte()?.modulosFaltantes ?? [];
+    return MODULOS_DESBLOQUEO.filter((m) => faltantes.includes(m));
+  });
+  /** *"Estadísticas avanzadas hasta el 30/04/2027."* */
+  protected readonly plazos = computed(() =>
+    (this.reporte()?.plazos ?? [])
+      .filter((p) => p.vigente)
+      .map((p) => `${NOMBRES_MODULO_PLAN[p.modulo]} hasta el ${formatFechaDia(p.hasta)}.`)
+      .join(' '),
   );
   protected readonly puedeVerOperacion = computed(() => this.can('reporte.operacion.read'));
   protected readonly puedeCompartir = computed(() => this.can('reporte.share'));
@@ -273,19 +327,92 @@ export class ReportePage implements OnInit {
     }
     try {
       const eventoId = this.eventoId();
-      const [reporte, sponsors] = await Promise.all([
-        this.api.get(eventoId),
-        this.api.listSponsors
-          ? this.api.listSponsors(eventoId).catch(() => [])
-          : Promise.resolve([]),
-      ]);
-      this.setReporte(reporte);
-      this.sponsorsReporte.set(sponsors);
-      if (sponsors[0] && !this.sponsorDescarga()) {
-        this.sponsorDescarga.set(sponsors[0].id);
-      }
+      this.setReporte(await this.api.get(eventoId));
+      await this.loadSponsors(eventoId);
     } catch (error) {
       this.error.set(getMensajeError(error));
+    }
+  }
+
+  /** Si el evento lo tiene, o si es Pasitos, que ve siempre todo (HU-M513 §3). */
+  protected tiene(modulo: ModuloPlan): boolean {
+    const r = this.reporte();
+    return !!r && (r.vistaPasitos || !r.modulosFaltantes.includes(modulo));
+  }
+
+  private async loadSponsors(eventoId: string): Promise<void> {
+    if (!this.tiene('reportes_sponsor')) return;
+    const sponsors = await this.api.listSponsors(eventoId).catch(() => []);
+    this.sponsorsReporte.set(sponsors);
+    if (sponsors[0] && !this.sponsorDescarga()) this.sponsorDescarga.set(sponsors[0].id);
+  }
+
+  /** Usar una cortesía: no se devuelve, así que dice hasta cuándo vale antes de confirmar. */
+  protected async unlock(): Promise<void> {
+    const desbloqueo = this.reporte()?.desbloqueo;
+    if (!desbloqueo) return;
+    const vale = desbloqueo.hasta
+      ? `Vas a verlo hasta el ${formatFechaDia(desbloqueo.hasta)}.`
+      : 'Queda abierto sin límite de tiempo.';
+    const acepta = await this.confirmacion.confirm({
+      titulo: '¿Usar una cortesía en este evento?',
+      texto: `Se abre el reporte completo y el de cada sponsor. ${vale} La cortesía no se devuelve.`,
+      aceptar: 'Usar la cortesía',
+    });
+    if (!acepta) return;
+    this.desbloqueando.set(true);
+    this.error.set(null);
+    try {
+      const eventoId = this.eventoId();
+      await this.api.unlock(eventoId, this.claveDesbloqueo);
+      this.setReporte(await this.api.get(eventoId));
+      await this.loadSponsors(eventoId);
+      this.avisos.ok('Desbloqueaste el reporte completo.');
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.desbloqueando.set(false);
+    }
+  }
+
+  protected async askDesbloqueo(): Promise<void> {
+    const evento = this.actual.evento();
+    if (!evento) return;
+    const mensaje = await this.confirmacion.askMotivo({
+      titulo: 'Pedir el reporte completo',
+      texto: 'Le avisamos al equipo de Pasitos y te respondemos a tu correo.',
+      etiqueta: 'Cuéntanos para qué lo necesitas',
+      minimo: 10,
+      maximo: 2000,
+      aceptar: 'Enviar',
+    });
+    if (mensaje === null) return;
+    this.desbloqueando.set(true);
+    this.error.set(null);
+    try {
+      await this.planApi.sendPedido(evento.organizacionId, {
+        pedido: 'desbloquear_evento',
+        mensaje,
+        eventoId: evento.id,
+      });
+      this.avisos.ok('Enviamos tu pedido.');
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.desbloqueando.set(false);
+    }
+  }
+
+  protected async saveSecciones(secciones: readonly SeccionReporte[]): Promise<void> {
+    this.compartiendo.set(true);
+    this.error.set(null);
+    try {
+      this.setReporte(await this.api.share(this.eventoId(), true, false, secciones));
+      this.avisos.ok('Cambiamos lo que muestra el enlace.');
+    } catch (error) {
+      this.error.set(getMensajeError(error));
+    } finally {
+      this.compartiendo.set(false);
     }
   }
 
@@ -376,7 +503,11 @@ export class ReportePage implements OnInit {
     }
   }
 
-  protected async share(publico: boolean, cambiarEnlace = false): Promise<void> {
+  protected async share(
+    publico: boolean,
+    cambiarEnlace = false,
+    secciones?: readonly SeccionReporte[],
+  ): Promise<void> {
     if (publico) {
       const acepta = await this.confirmacion.confirm(
         cambiarEnlace
@@ -397,7 +528,7 @@ export class ReportePage implements OnInit {
     this.compartiendo.set(true);
     this.error.set(null);
     try {
-      this.setReporte(await this.api.share(this.eventoId(), publico, cambiarEnlace));
+      this.setReporte(await this.api.share(this.eventoId(), publico, cambiarEnlace, secciones));
       this.avisos.ok(
         !publico
           ? 'Dejamos de compartir el reporte.'

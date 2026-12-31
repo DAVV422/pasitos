@@ -22,7 +22,8 @@ Eres la mano derecha del organizador. Tienes **casi todos sus permisos**: puedes
 **No puedes** (lo hace solo el dueño):
 - **cerrar el evento**;
 - **compartir el reporte con un enlace público**;
-- invitar, cambiar o quitar a **otro coorganizador** o al **dueño**.
+- invitar, cambiar o quitar a **otro coorganizador** o al **dueño**;
+- crear eventos, borrar un borrador y ver **el plan** de la organización.
 
 ## 2. Entrar al panel
 
@@ -49,13 +50,16 @@ El orden recomendado es el mismo que sigue el organizador. El detalle de cada pa
 | 6. Pantallas y mesas | **Preparar → Pantallas** y **Mesas** | Nombre, lugar, PIN de 4 números; **Generar la conexión** con QR (2 min) o enlace (24 h) |
 | 7. Equipo | **Preparar → Equipo** | Registradores, operadores con **sus** pantallas o mesas |
 | 8. Personas | **Preparar → Invitados**, **QR de registro**, **Configuración → Grupos** | Lista e invitaciones (tope de 80 correos por día), QR rotativos o fijos, grupos como *VIP* |
-| 9. Publicar | **Resumen** | La lista *Para publicar* tiene que estar completa |
+| 9. Publicar | **Resumen** | La lista *Para publicar* tiene que estar completa. **Publicar gasta un evento del plan de la organización** y no se puede deshacer: la confirmación dice cuántos quedan |
 
 **Reglas que conviene recordar:**
 - Escribe bien los **nombres** de los retos y premios: así salen en el reporte y quedan sellados.
 - **Después de publicar, el tope de un reto solo puede subir.** Si te pasaste, desactiva el reto.
 - Un reto con participaciones **no se borra, se desactiva**.
 - **Todo reto nuevo nace inactivo:** tócale **Activar ahora** cuando esté listo.
+- **El plan pone límites** a pantallas, mesas, retos, equipo e invitaciones por correo: los ves junto al título, por ejemplo *"18 de 20 pantallas"*. Si llegaste, reutiliza lo que no uses o habla con el dueño. Los asistentes nunca se frenan.
+- **Si ves la franja *"La suscripción de la organización vence en 3 días"***, avísale al dueño: si vence, un evento publicado no puede iniciar. Uno que ya está en curso sigue normal.
+- **Abrir ahora** funciona desde 2 horas antes del inicio.
 - Prefiere los QR de registro **rotativos**; un QR **fijo** se puede fotografiar y compartir.
 
 ### Invitar al equipo

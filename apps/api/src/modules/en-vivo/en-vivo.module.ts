@@ -29,7 +29,7 @@ import { ResumenEnVivoService } from './resumen-en-vivo.service';
       useFactory: (db: DbService) => new ResumenEnVivoService(db.db),
     },
   ],
-  exports: [EnVivoService],
+  exports: [EnVivoService, ResumenEnVivoService],
 })
 export class EnVivoModule implements OnApplicationBootstrap, OnApplicationShutdown {
   constructor(@Inject(EnVivoService) private readonly enVivo: EnVivoService) {}

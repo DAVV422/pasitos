@@ -31,7 +31,11 @@ export class EventosPublicosService {
   constructor(
     private readonly sistema: Db,
     private readonly reloj: Reloj,
-    private readonly opciones: { readonly red: 'local' | 'testnet'; readonly llaveDatos: string },
+    private readonly opciones: {
+      readonly red: 'local' | 'testnet';
+      readonly lotesPublicos: boolean;
+      readonly llaveDatos: string;
+    },
   ) {}
 
   /** La página pública de un evento (HU-406). */
@@ -41,12 +45,12 @@ export class EventosPublicosService {
 
   /** El reporte compartido con un enlace (HU-402 §5). `null`: no existe o ya no se comparte. */
   getReporte(token: string) {
-    return getReportePublico(this.sistema, token, this.opciones.red);
+    return getReportePublico(this.sistema, token, this.opciones, this.reloj.now());
   }
 
   /** El reporte compartido de un sponsor (HU-M114 §3). `null`: no existe o ya no se comparte. */
   getReporteSponsor(token: string) {
-    return getReporteSponsorPublico(this.sistema, token, this.opciones.red);
+    return getReporteSponsorPublico(this.sistema, token, this.opciones, this.reloj.now());
   }
 
   /** El id del evento si tiene página pública; si no, `null` (HU-406, *Ir a mi entrada*). */

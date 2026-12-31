@@ -81,6 +81,8 @@ export interface FichaManifiesto {
 /** El reporte sellado al cerrar (T-M417) y si el que se muestra se corrigió después. */
 export interface SelladoManifiesto extends ReporteSellado {
   readonly corregidoAt: string | null;
+  /** HU-M513 §4.1: las secciones que el reporte suma al simple, cada una con su sello. */
+  readonly partes?: readonly ReporteSellado[];
 }
 
 /** Lo que hace falta para verificar un reporte, además de los lotes (HU-403 §2). */
@@ -103,6 +105,8 @@ export interface ManifiestoVerificacion {
   readonly zona?: string;
   readonly ficha?: FichaManifiesto | null;
   readonly sellado?: SelladoManifiesto | null;
+  /** Se selló en una sola pieza y este reporte no lo muestra entero: no se puede comparar. */
+  readonly selladoEnUnaPieza?: boolean;
 }
 
 /** Lo que se usa de `evidencia-stellar.json` (HU-105): la copia que guardó Pasitos al cerrar. */

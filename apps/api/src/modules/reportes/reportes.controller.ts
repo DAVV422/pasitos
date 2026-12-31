@@ -5,7 +5,12 @@ import {
   esquemaTramoReporte,
 } from '@pasitos/dominio/esquemas';
 import type { FastifyReply } from 'fastify';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { OperacionService } from './operacion.service';
 import { ReportesService } from './reportes.service';
@@ -20,18 +25,21 @@ export class ReportesController {
 
   @Get('eventos/:eventoId/reporte')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   get(@Contexto() contexto: ContextoEvento) {
     return this.reportes.get(contexto);
   }
 
   @Get('eventos/:eventoId/reporte/tramo')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   getTramo(@Contexto() contexto: ContextoEvento, @Query() query: unknown) {
     return this.reportes.getTramo(contexto, esquemaTramoReporte.parse(query));
   }
 
   @Get('eventos/:eventoId/reporte/pdf')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AccionBitacoraDe('reporte.descargar')
   async getPdf(
     @Contexto() contexto: ContextoEvento,
@@ -49,6 +57,7 @@ export class ReportesController {
 
   @Get('eventos/:eventoId/reporte/csv')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AccionBitacoraDe('reporte.descargar')
   async getCsv(
     @Contexto() contexto: ContextoEvento,
@@ -83,12 +92,14 @@ export class ReportesController {
   /** Reporte interno de operación (HU-M110): solo D y C (`reporte.operacion.read`). */
   @Get('eventos/:eventoId/reporte/operacion')
   @Permiso('reporte.operacion.read')
+  @AccesoPasitos()
   getOperacion(@Contexto() contexto: ContextoEvento) {
     return this.operacion.get(contexto);
   }
 
   @Get('eventos/:eventoId/reporte/operacion/csv')
   @Permiso('reporte.operacion.read')
+  @AccesoPasitos()
   @AccionBitacoraDe('reporte.descargar')
   async getOperacionCsv(
     @Contexto() contexto: ContextoEvento,

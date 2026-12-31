@@ -1,5 +1,6 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import {
+  accesosPasitos,
   archivos,
   eventos,
   miembroTerminales,
@@ -8,7 +9,7 @@ import {
   pantallas,
   type Db,
 } from '@pasitos/db';
-import { isRolEvento, type RolEvento } from '@pasitos/dominio';
+import { isRolEvento, type RolContexto, type RolEvento } from '@pasitos/dominio';
 import { TABLAS_RECURSO, type RecursoEvento } from './marcas';
 
 export interface EventoResuelto {
@@ -23,6 +24,16 @@ export interface RolResuelto {
   readonly sponsorAlcance: string | null;
   readonly terminales: { readonly pantallas: readonly string[]; readonly mesas: readonly string[] };
 }
+
+export type RolContextoResuelto = Omit<RolResuelto, 'rol'> & { readonly rol: RolContexto };
+
+/** HU-M516: alguien de Pasitos en el evento de un cliente, con un acceso vigente. */
+export const ROL_PASITOS: RolContextoResuelto = {
+  rol: 'pasitos',
+  miembroId: null,
+  sponsorAlcance: null,
+  terminales: { pantallas: [], mesas: [] },
+};
 
 /**
  * Búsquedas del guard de permisos con la conexión de sistema (HU-204 §2): **solo** para saber de
@@ -67,6 +78,27 @@ export class RolesRepository {
       .from(archivos)
       .innerJoin(eventos, eq(eventos.id, archivos.eventoId))
       .where(eq(archivos.id, id));
+    return fila ?? null;
+  }
+
+  /** HU-M516: hasta cuándo vale el acceso de lectura de esta persona de Pasitos, si tiene uno. */
+  async findAccesoPasitos(
+    usuarioId: string,
+    eventoId: string,
+    ahora: Date,
+  ): Promise<{ readonly venceAt: Date } | null> {
+    const [fila] = await this.sistema
+      .select({ venceAt: accesosPasitos.venceAt })
+      .from(accesosPasitos)
+      .where(
+        and(
+          eq(accesosPasitos.usuarioId, usuarioId),
+          eq(accesosPasitos.eventoId, eventoId),
+          gt(accesosPasitos.venceAt, ahora),
+        ),
+      )
+      .orderBy(desc(accesosPasitos.venceAt))
+      .limit(1);
     return fila ?? null;
   }
 

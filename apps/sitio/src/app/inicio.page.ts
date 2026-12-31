@@ -172,7 +172,9 @@ const BENEFICIOS_PILOTO = [
         </details>
       }
       <p class="text-muted pt-1 text-secundario">
-        Más detalle en los <a href="/terminos" class="text-text underline">términos</a> y la
+        Más detalle en
+        <a href="/como-comprobar" class="text-text underline">cómo comprobar un reporte</a>, los
+        <a href="/terminos" class="text-text underline">términos</a> y la
         <a href="/privacidad" class="text-text underline">política de privacidad</a>.
       </p>
     </section>
@@ -199,6 +201,10 @@ const BENEFICIOS_PILOTO = [
             </li>
           }
         </ul>
+        <p class="text-secundario">
+          ¿Tu organización no tiene fines de lucro?
+          <a href="/comunidad" class="font-semibold underline">Conoce el plan Comunidad</a>.
+        </p>
         @if (correo) {
           <p class="text-muted pt-2 text-secundario">
             También puedes escribirnos a

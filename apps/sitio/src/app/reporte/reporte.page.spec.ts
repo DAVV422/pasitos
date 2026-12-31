@@ -119,19 +119,15 @@ describe('reporte compartido (HU-402)', () => {
     );
   });
 
-  it('Copiar huella la copia y lo avisa; el contrato es un botón', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  it('los códigos van en Detalles técnicos, cerrados (HU-M520)', async () => {
     const { pagina } = await render(REPORTE);
-    const boton = pagina.querySelector<HTMLButtonElement>('[data-testid="copiar-huella"]');
-    boton?.click();
-    await new Promise((r) => setTimeout(r, 0));
-    TestBed.inject(ApplicationRef).tick();
-    expect(writeText).toHaveBeenCalledWith('ab'.repeat(32));
-    expect(boton?.textContent?.trim()).toBe('Huella copiada');
-    expect(pagina.querySelector('[data-testid="ver-contrato"]')?.className).toContain(
-      'px-boton--secundario',
+    const detalles = pagina.querySelector<HTMLDetailsElement>(
+      '[data-testid="detalles-tecnicos"] > details',
     );
+    expect(detalles?.open).toBe(false);
+    expect(detalles?.textContent).toContain('ab'.repeat(32));
+    detalles?.remove();
+    expect(pagina.querySelector('[data-testid="stellar"]')?.textContent).not.toContain('abab');
   });
 
   it('un enlace que no sirve: el aviso y un 404 de verdad', async () => {
@@ -171,10 +167,11 @@ describe('reporte compartido (HU-402)', () => {
     await new Promise((r) => setTimeout(r, 0));
     TestBed.inject(ApplicationRef).tick();
     const seccion = pagina.querySelector('[data-testid="stellar"]');
-    expect(seccion?.textContent).toContain('Los números coinciden con Stellar');
-    expect(seccion?.querySelectorAll('tbody tr')).toHaveLength(
-      datosPilotoV1.participacion.porReto.length + 4,
-    );
+    expect(seccion?.textContent).toMatch(/Comparamos \d+ números? de este reporte/);
+    // Son 12 retos: se ven 10 y los cuatro puntos, y el botón muestra el resto (HU-M518 §2).
+    expect(seccion?.textContent).toContain('Comparamos 16 números');
+    expect(seccion?.querySelectorAll('tbody tr')).toHaveLength(14);
+    expect(seccion?.querySelector('[data-testid="ver-todos"]')?.textContent).toContain('16');
     expect(seccion?.querySelector('[data-testid="sellos-evento"]')?.textContent).toContain('sello');
     expect(seccion?.textContent).not.toMatch(/lote/i);
   });

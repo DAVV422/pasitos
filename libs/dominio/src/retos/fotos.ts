@@ -1,5 +1,5 @@
 /**
- * Los retos con foto (HU-322, D61): la persona saca o sube una foto y el equipo la revisa
+ * Los retos con foto (HU-322, D68): la persona saca o sube una foto y el equipo la revisa
  * (HU-323). La foto llega achicada desde el celular y el trabajador la procesa.
  */
 export const ORIGENES_FOTO = ['camara', 'galeria'] as const;

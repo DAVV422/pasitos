@@ -7,6 +7,7 @@ import {
   eventos,
   lugares,
   movimientos,
+  reportes,
   retos,
   sponsors,
 } from '@pasitos/db';
@@ -298,9 +299,17 @@ describe('Reporte del evento (HU-402)', () => {
     expect(publico.headers['cache-control']).toContain('max-age=300');
     expect(publico.body).not.toContain('Participante Secreta');
     expect(publico.body).not.toContain('Dueña reporte');
-    expect(publico.json().datos.asistencia.porRegistrador).toEqual([
+    // Recién compartido, solo lo simple (HU-M513 §4). Uno de antes de elegir muestra todo.
+    expect(publico.json().datos.asistencia).toMatchObject({ porRegistrador: null, franjas: null });
+    await base.sistema.db
+      .update(reportes)
+      .set({ seccionesPublicas: null })
+      .where(eq(reportes.eventoId, evento.eventoId));
+    const deAntes = await pedir('GET', `/publico/reportes/${token}`, null);
+    expect(deAntes.json().datos.asistencia.porRegistrador).toEqual([
       { nombre: 'Registrador 1', total: 5 },
     ]);
+    expect(deAntes.body).not.toContain('Dueña reporte');
     const filas = await base.sistema.db
       .select({ nombre: asistentes.nombre, codigo: asistentes.codigoAsistente })
       .from(asistentes)
@@ -598,6 +607,7 @@ describe('Reporte del evento (HU-402)', () => {
     // La hora 15:00 tiene 1 persona activa (minuto 120).
     const compartido = await pedir('PATCH', `/eventos/${evento.eventoId}/reporte`, dueno, {
       publico: true,
+      secciones: ['horas'],
     });
     const token = compartido.json<ReportePanel>().enlacePublico?.split('/').at(-1) ?? '';
 

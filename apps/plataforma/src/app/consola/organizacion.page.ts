@@ -24,7 +24,9 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { NOMBRES_ESTADO_EVENTO } from '@pasitos/dominio/esquemas';
 import { usePermisosConsola } from './consola.layout';
+import { ExtrasComponent } from './extras.component';
 import { PlataformaApi, type OrganizacionDetalle } from './plataforma-api.service';
+import { SuscripcionComponent } from './suscripcion.component';
 
 type Accion = 'dueno' | 'prueba' | null;
 
@@ -42,6 +44,8 @@ type Accion = 'dueno' | 'prueba' | null;
     CampoComponent,
     ChipComponent,
     EstadoComponent,
+    ExtrasComponent,
+    SuscripcionComponent,
     TarjetaComponent,
   ],
   template: `
@@ -103,6 +107,11 @@ type Accion = 'dueno' | 'prueba' | null;
           </div>
         }
       </px-tarjeta>
+
+      @if (!org.esDemo) {
+        <plt-suscripcion #suscripcion [organizacion]="org" (cambio)="extras.load()" />
+        <plt-extras #extras [organizacionId]="org.id" (cambio)="suscripcion.load()" />
+      }
 
       @if (accion() === 'dueno') {
         <px-tarjeta>
@@ -192,7 +201,9 @@ type Accion = 'dueno' | 'prueba' | null;
               class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
             >
               <div class="flex flex-col">
-                <b>{{ e.nombre }}</b>
+                <a class="font-bold hover:underline" [routerLink]="['/eventos', e.id]">{{
+                  e.nombre
+                }}</a>
                 <span class="text-muted text-secundario">{{
                   e.inicioAt | date: 'dd/MM/yyyy'
                 }}</span>

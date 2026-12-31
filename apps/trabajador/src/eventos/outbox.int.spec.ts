@@ -116,7 +116,13 @@ describe('Outbox y apertura de eventos (HU-205)', () => {
       })
       .where(eq(eventos.id, futuro));
 
-    const apertura = new AperturaEventosService(base.sistema.db, entorno.alertas, entorno.reloj);
+    const apertura = new AperturaEventosService(
+      base.sistema.db,
+      entorno.alertas,
+      entorno.reloj,
+      { topeDiario: 80, reservaSeguridad: 10 },
+      'https://pasitos.example.com',
+    );
     const resultado = await apertura.openEventos();
     expect(resultado.abiertos).toContain(conContrato);
     expect(resultado.abiertos).not.toContain(futuro);

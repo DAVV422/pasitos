@@ -5,6 +5,7 @@ import {
   getBalancePuntos,
   getDescripcionRetos,
   getEmbudo,
+  getHastaElFinal,
   getFranjasVista,
   getNumerosGrandes,
   getPremiosVista,
@@ -16,7 +17,7 @@ import {
 } from '@pasitos/dominio';
 import type { ImagenPdf } from '../../registro/imprimible';
 import { drawLogoPdf } from './imagen';
-import type { Lienzo } from './lienzo';
+import { ANCHO, buildTitulo, MARGEN, type Lienzo } from './lienzo';
 import type { Bloque, PiePagina } from './pagina';
 
 export interface OpcionesPdfReporte {
@@ -85,8 +86,17 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
   const esPrueba = datos.evento.tipo === 'prueba';
   const avisoUsoInterno = opciones.horas === 'mostrar';
   const conLogo = Boolean(opciones.logo);
+  const anchoTexto = ANCHO - 2 * MARGEN - (conLogo ? LADO_LOGO + 10 : 0);
+  const titulo = buildTitulo(datos.evento.nombre, anchoTexto, [20, 16]);
   const altoTotal =
-    18 + 14 + 13 + (esPrueba ? 14 : 0) + (avisoUsoInterno ? 14 : 0) + (datos.pequeno ? 14 : 0) + 8;
+    titulo.extra +
+    18 +
+    14 +
+    13 +
+    (esPrueba ? 14 : 0) +
+    (avisoUsoInterno ? 14 : 0) +
+    (datos.pequeno ? 14 : 0) +
+    8;
 
   return {
     clave: 'encabezado',
@@ -95,7 +105,6 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
     dibujar(lienzo, yInicial) {
       const partes: string[] = [];
       let y = yInicial;
-      const anchoTexto = lienzo.ancho - 2 * lienzo.margen - (conLogo ? LADO_LOGO + 10 : 0);
 
       if (opciones.logo) {
         partes.push(
@@ -103,17 +112,8 @@ function buildBloqueEncabezado(datos: DatosReporte, opciones: OpcionesPdfReporte
         );
       }
 
-      partes.push(
-        lienzo.gris(0),
-        lienzo.texto(
-          lienzo.margen,
-          y,
-          20,
-          lienzo.cortar(datos.evento.nombre, 20, anchoTexto),
-          true,
-        ),
-      );
-      y -= 18;
+      partes.push(lienzo.gris(0), ...titulo.dibujar(lienzo.margen, y));
+      y -= titulo.extra + 18;
       const subtitulo = [
         datos.evento.organizacion,
         formatFechaLarga(datos.evento.inicioAt, zona),
@@ -391,8 +391,9 @@ function buildBloqueFranjasColumnas(datos: DatosReporte): Bloque {
       }
       y -= 12;
 
-      const altoZonaColumnas = 66;
-      const altoMaximoBarra = 52;
+      // Con estas medidas quedan 20 puntos entre la nota y el título de abajo.
+      const altoZonaColumnas = 55;
+      const altoMaximoBarra = 41;
       const yBase = y - altoZonaColumnas + 8;
       const max = Math.max(1, ...lista.map((f) => f.activos ?? 0));
       const n = Math.max(1, lista.length);
@@ -448,6 +449,72 @@ function buildBloqueFranjasColumnas(datos: DatosReporte): Bloque {
         lienzo.gris(0.3),
         lienzo.texto(lienzo.margen, yNota, 7, lienzo.cortar(nota, 7, anchoUtil)),
       );
+      return partes;
+    },
+  };
+}
+
+/** *Hasta el final* (HU-M513 §1.1): la retención en un número, en todos los reportes. */
+function buildBloqueHastaElFinal(datos: DatosReporte): Bloque | null {
+  const final = getHastaElFinal(datos);
+  if (!final) return null;
+  const nota = TEXTOS_REPORTE.notaHastaElFinal.split(/(?<=\.) /);
+  return {
+    clave: 'hasta-el-final',
+    filas: { total: 0, minimo: 0 },
+    alto: () => 16 + 13 + (final.cierre ? 13 : 0) + nota.length * 10 + 8,
+    dibujar(lienzo, yInicial) {
+      let y = yInicial;
+      const partes = [
+        lienzo.gris(0),
+        lienzo.texto(lienzo.margen, y, 12, TEXTOS_REPORTE.hastaElFinal, true),
+      ];
+      y -= 16;
+      for (const linea of [`${final.numero} ${final.texto}`, final.cierre]) {
+        if (!linea) continue;
+        partes.push(lienzo.texto(lienzo.margen, y, 9, linea));
+        y -= 13;
+      }
+      partes.push(lienzo.gris(0.3));
+      for (const linea of nota) {
+        partes.push(lienzo.texto(lienzo.margen, y, 7, linea));
+        y -= 10;
+      }
+      return partes;
+    },
+  };
+}
+
+/** Los presentes de cada grupo, si el evento tiene grupos y estadísticas avanzadas (HU-M513 §1). */
+function buildBloqueGrupos(datos: DatosReporte): Bloque | null {
+  const grupos = datos.participacion.porGrupo ?? [];
+  if (grupos.length === 0) return null;
+  return {
+    clave: 'grupos',
+    filas: { total: 0, minimo: 0 },
+    prioridad: 6,
+    opcional: true,
+    alto: () => 16 + grupos.length * 14 + 8,
+    dibujar(lienzo, yInicial) {
+      let y = yInicial;
+      const partes = [
+        lienzo.gris(0),
+        lienzo.texto(lienzo.margen, y, 12, 'Presentes por grupo', true),
+      ];
+      y -= 16;
+      const max = Math.max(1, ...grupos.map((g) => g.presentes));
+      const xBarra = lienzo.margen + 175;
+      const anchoBarra = lienzo.ancho - lienzo.margen - xBarra - 95;
+      for (const g of grupos) {
+        partes.push(
+          lienzo.gris(0),
+          lienzo.texto(lienzo.margen, y, 9, lienzo.cortar(g.nombre, 9, 170)),
+          ...lienzo.barra(xBarra, y - 1, (g.presentes / max) * anchoBarra, 9, 0.45),
+          lienzo.gris(0),
+          lienzo.texto(xBarra + anchoBarra + 6, y, 9, formatMiles(g.presentes)),
+        );
+        y -= 14;
+      }
       return partes;
     },
   };
@@ -612,6 +679,9 @@ export function buildBloquesReporte(
 ): Bloque[] {
   const bloques: Bloque[] = [buildBloqueEncabezado(datos, opciones), buildBloqueNumeros(datos)];
 
+  const final = buildBloqueHastaElFinal(datos);
+  if (final) bloques.push(final);
+
   if (datos.participacion.porReto.length > 0) {
     bloques.push(buildBloqueRetos(datos));
   }
@@ -633,12 +703,45 @@ export function buildBloquesReporte(
     bloques.push(buildBloqueAgrupado(datos, 'lugar', 5, true));
   }
 
+  const grupos = buildBloqueGrupos(datos);
+  if (grupos) bloques.push(grupos);
+
   return bloques;
 }
 
+/** Lo que dice el pie: primero qué hacer para comprobarlo, y los datos técnicos al final (HU-M521). */
+function getLineasStellar(
+  stellar: StellarReporte,
+  enlace: EnlacePdf | null,
+): readonly { texto: string; tamano: number }[] {
+  const red =
+    stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
+  return [
+    ...(stellar.estado === 'registrado'
+      ? [
+          `Los totales del evento quedaron guardados en ${red}${stellar.red === 'testnet' ? ', que Pasitos no puede editar' : ''}.`,
+          enlace
+            ? 'Para comprobarlo, escanea el QR y toca "Comprobar en Stellar".'
+            : 'Para comprobarlo, pide el enlace del reporte a quien organizó el evento.',
+        ]
+      : [`El cierre en ${red} está pendiente.`]
+    ).map((texto) => ({ texto, tamano: 8 })),
+    ...(enlace ? [{ texto: `${enlace.etiqueta}: ${enlace.url}`, tamano: 8 }] : []),
+    ...(stellar.contratoId
+      ? [{ texto: `Datos técnicos. Contrato: ${stellar.contratoId}`, tamano: 7 }]
+      : []),
+    ...(stellar.huellaFinal ? [{ texto: `Huella final: ${stellar.huellaFinal}`, tamano: 7 }] : []),
+  ];
+}
+
+export interface EnlacePdf {
+  readonly etiqueta: string;
+  readonly url: string;
+}
+
 /** El pie de Stellar, siempre abajo de la página 1 (T-M104 §2, HU-M107 §5). */
-export function buildPieStellar(stellar: StellarReporte, enlacePublico: string | null): PiePagina {
-  const lado = enlacePublico ? 78 : 0;
+export function buildPieStellar(stellar: StellarReporte, enlace: EnlacePdf | null): PiePagina {
+  const lado = enlace ? 78 : 0;
   return {
     alto: Math.max(lado, 56),
     dibujar(lienzo) {
@@ -647,27 +750,7 @@ export function buildPieStellar(stellar: StellarReporte, enlacePublico: string |
       partes.push(
         ...lienzo.linea(lienzo.margen, pie + 8, lienzo.ancho - lienzo.margen, pie + 8, 0.5),
       );
-      const red =
-        stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
-      const lineasPie: { texto: string; tamano: number }[] = [
-        {
-          texto:
-            stellar.estado === 'registrado'
-              ? `Sellado en ${red}.`
-              : `El cierre en ${red} está pendiente.`,
-          tamano: 8,
-        },
-        ...(stellar.contratoId ? [{ texto: `Contrato: ${stellar.contratoId}`, tamano: 7 }] : []),
-        ...(stellar.huellaFinal
-          ? [
-              {
-                texto: `Huella final: ${stellar.huellaFinal.slice(0, 16)}...${stellar.huellaFinal.slice(-8)}`,
-                tamano: 7,
-              },
-            ]
-          : []),
-        ...(enlacePublico ? [{ texto: `Reporte público: ${enlacePublico}`, tamano: 8 }] : []),
-      ];
+      const lineasPie = getLineasStellar(stellar, enlace);
       let yPie = pie - 6;
       const anchoMax = lienzo.ancho - 2 * lienzo.margen - lado - 10;
       for (const linea of lineasPie) {
@@ -682,8 +765,8 @@ export function buildPieStellar(stellar: StellarReporte, enlacePublico: string |
         );
         yPie -= 11;
       }
-      if (enlacePublico) {
-        partes.push(...lienzo.qr(enlacePublico, lienzo.ancho - lienzo.margen - lado, pie, lado));
+      if (enlace) {
+        partes.push(...lienzo.qr(enlace.url, lienzo.ancho - lienzo.margen - lado, pie, lado));
       }
       return partes;
     },

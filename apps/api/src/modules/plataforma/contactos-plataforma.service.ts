@@ -1,5 +1,5 @@
 import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
-import { mensajesContacto, type Db } from '@pasitos/db';
+import { eventos, mensajesContacto, organizaciones, pedidosPlan, type Db } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
 import type { EstadoContacto } from '@pasitos/dominio/esquemas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -33,8 +33,10 @@ export class ContactosPlataformaService {
         asistentesAprox: mensajesContacto.asistentesAprox,
         estado: mensajesContacto.estado,
         createdAt: mensajesContacto.createdAt,
+        pedido: pedidosPlan.pedido,
       })
       .from(mensajesContacto)
+      .leftJoin(pedidosPlan, eq(pedidosPlan.mensajeId, mensajesContacto.id))
       .where(condiciones.length > 0 ? and(...condiciones) : undefined)
       .orderBy(desc(mensajesContacto.id))
       .limit(POR_PAGINA + 1);
@@ -55,6 +57,17 @@ export class ContactosPlataformaService {
     return this.sistema.transaction(async (tx) => {
       const [fila] = await tx.select().from(mensajesContacto).where(eq(mensajesContacto.id, id));
       if (!fila) throw new AppError('NO_ENCONTRADO');
+      const [pedido] = await tx
+        .select({
+          pedido: pedidosPlan.pedido,
+          organizacion: { id: organizaciones.id, nombre: organizaciones.nombre },
+          // El que pide desbloquear (HU-M514).
+          evento: { id: eventos.id, nombre: eventos.nombre },
+        })
+        .from(pedidosPlan)
+        .innerJoin(organizaciones, eq(organizaciones.id, pedidosPlan.organizacionId))
+        .leftJoin(eventos, eq(eventos.id, pedidosPlan.eventoId))
+        .where(eq(pedidosPlan.mensajeId, id));
       await this.bitacora.record(tx, {
         actor,
         accion: 'contacto.ver',
@@ -75,6 +88,8 @@ export class ContactosPlataformaService {
         atendidoAt: fila.atendidoAt?.toISOString() ?? null,
         createdAt: fila.createdAt.toISOString(),
         borrarAt: fila.borrarAt.toISOString(),
+        // HU-M508: llegó desde *Mi plan*, con su organización.
+        pedidoPlan: pedido ?? null,
       };
     });
   }

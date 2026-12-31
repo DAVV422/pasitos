@@ -57,7 +57,8 @@ export function buildContenidoCorreo<T extends TipoCorreo>(
     tipo,
     prioridad: definicion.prioridad,
     asunto: armar(definicion.asunto).texto,
-    parrafos: definicion.parrafos.map(armar),
+    // Un párrafo entero opcional, sin sus datos, no deja un hueco.
+    parrafos: definicion.parrafos.map(armar).filter((p) => p.texto.trim().length > 0),
     pie: armar(definicion.pie),
     ...(definicion.bajoBoton ? { bajoBoton: armar(definicion.bajoBoton) } : {}),
   };

@@ -121,6 +121,7 @@ export function diff(
 
 /** "Registrador", o el rol de plataforma tal cual. */
 export function getNombreRol(rol: string | null): string | null {
+  if (rol === 'pasitos') return 'Pasitos';
   return rol && rol in NOMBRES_ROL ? NOMBRES_ROL[rol as RolEvento] : rol;
 }
 

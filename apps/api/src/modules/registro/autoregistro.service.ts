@@ -41,7 +41,7 @@ export interface Autoregistrado {
 /**
  * El autorregistro (HU-320 §2): con el permiso del QR, crea la cuenta, vincula el celular y, si el
  * QR lo dice, la deja presente con la bienvenida. Todo en una transacción: si un paso falla, no
- * queda nada. No envía ningún correo (D60).
+ * queda nada. No envía ningún correo (D67).
  */
 export class AutoregistroService {
   /** 10 por minuto por IP y 3 por minuto por navegador. */

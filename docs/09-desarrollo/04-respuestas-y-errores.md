@@ -236,6 +236,28 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `PREMIO_CON_CANJES` | 409 | Este premio ya tuvo canjes. Puedes ocultarlo. |
 | `LUGAR_EN_USO` | 409 | Este lugar se usa en otra parte. Quita esa referencia primero. |
 | `RECURSO_EN_USO` | 409 | Se usa en otra parte. Quita esa referencia primero. |
+| **Planes (consola de Pasitos)** | | |
+| `PLAN_NO_DISPONIBLE` | 409 | Ese plan o esa duración ya no se ofrece. Actualiza la página y elige otra vez. |
+| `PLAN_SIN_CAMBIOS` | 409 | No hay cambios por publicar en este plan. |
+| `SUSCRIPCION_SUPERPUESTA` | 409 | Esas fechas se pisan con otra suscripción de la organización. |
+| `SUSCRIPCION_ESTADO_NO_PERMITIDO` | 409 | Esa acción no se puede hacer con la suscripción en su estado actual. |
+| `EXTRA_EN_USO` | 409 | Ese extra ya se usó. |
+| `EXTRA_CON_PAGOS` | 409 | Ese extra tiene pagos. Primero anúlalos o devuélvelos. |
+| `DEVOLUCION_MAYOR_AL_PAGO` | 409 | No se puede devolver más de lo que se pagó en esa moneda. |
+| `PAGO_YA_ANULADO` | 409 | Ese registro ya está anulado. |
+| `REFERENCIA_REPETIDA` | 409 | Ya hay otro pago con esa referencia y ese método. |
+| `SUSCRIPCION_REQUERIDA` | 409 | La organización todavía no tiene un plan. |
+| `SUSCRIPCION_NO_ACTIVA` | 409 | El plan de la organización no cubre esta acción. |
+| `CUPO_EVENTOS_AGOTADO` | 409 | El plan ya no tiene eventos disponibles para esa fecha. |
+| `LIMITE_DEL_PLAN` | 409 | Llegaste al límite del plan. |
+| `EVENTO_ANTES_DE_HORA` | 409 | Puedes abrir el evento desde 2 horas antes de que empiece. |
+| `MODULO_NO_INCLUIDO` | 403 | Esta función no está incluida en el plan de este evento. |
+| `CORTESIA_AGOTADA` | 409 | Ya usaste los desbloqueos de cortesía de tu plan. Puedes pedir este evento a Pasitos. |
+| `DESBLOQUEO_NO_DISPONIBLE` | 409 | Este evento ya tiene el reporte completo. |
+| `ACCESO_REPORTE_TERMINADO` | 410 | El acceso a este reporte terminó. Pídele al organizador que lo amplíe. |
+| `SOLICITUD_RESUELTA` | 409 | Otra persona ya resolvió esta solicitud. Actualiza la página para ver cómo quedó. |
+
+De `SUSCRIPCION_REQUERIDA` a `MODULO_NO_INCLUIDO`, el `detail` cambia según quién lo lee: al dueño le dice sus fechas y cómo resolverlo; a los demás, que hablen con el dueño. `meta` nunca lleva precios.
 | `EVENTO_NO_PUBLICABLE` | 422 | Todavía falta completar algo para publicar el evento. |
 | `EVENTO_SIN_CONTRATO` | 409 | Todavía estamos registrando el evento en Stellar. Prueba en un minuto. |
 | `TRANSICION_NO_PERMITIDA` | 409 | El evento no está en un estado que permita este cambio. Recarga la página. |

@@ -113,7 +113,7 @@ const SIN_SPONSOR = 'sin';
               }
             </span>
           </div>
-          @if (puedeEditar() || puedeExportar()) {
+          @if (puedeEditar() || puedeExportar() || isConResultados(reto)) {
             <pnl-menu-acciones [etiqueta]="'Acciones de ' + reto.nombre">
               @if (puedeEditar()) {
                 <button type="button" (click)="editar.emit(reto)">Editar</button>
@@ -235,6 +235,8 @@ export class RetosListaComponent {
   readonly publicado = input(false);
   readonly puedeEditar = input(false);
   readonly puedeExportar = input(false);
+  /** HU-M516: Pasitos, en modo lectura. */
+  readonly verResultadosSinEditar = input(false);
   readonly editar = output<RetoPanel>();
   readonly verComoAsistente = output<RetoPanel>();
   readonly cambiarActivo = output<RetoPanel>();
@@ -245,6 +247,13 @@ export class RetosListaComponent {
   readonly verResultados = output<RetoPanel>();
   readonly borrar = output<RetoPanel>();
   readonly revisarSponsors = output();
+
+  /** Los que tienen algo para mirar aunque no se pueda editar (HU-M516). */
+  protected isConResultados(reto: RetoPanel): boolean {
+    return (
+      this.verResultadosSinEditar() && ['ruta', 'conexion', 'cuestionario'].includes(reto.tipo)
+    );
+  }
 
   protected readonly isConQr = isConQr;
   protected readonly textosSorteo = TEXTOS_LISTA_SORTEO;

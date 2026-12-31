@@ -45,6 +45,7 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
 import { checkSePuedeResponder } from '../cuestionarios/activacion';
+import { CondicionesService } from '../planes/condiciones.service';
 
 type Reto = typeof retos.$inferSelect;
 
@@ -158,11 +159,14 @@ export class RetosService {
   private readonly bitacora = new BitacoraService();
   private readonly rutas = new RutasRepository();
   private readonly progresos = new RutasService();
+  private readonly condiciones: CondicionesService;
 
   constructor(
     private readonly db: Db,
     private readonly reloj: Reloj,
-  ) {}
+  ) {
+    this.condiciones = new CondicionesService(reloj);
+  }
 
   list(contexto: ContextoEvento) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
@@ -201,6 +205,12 @@ export class RetosService {
 
   async create(contexto: ContextoEvento, { activo, ...datos }: DatosCrearReto) {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
+      await this.condiciones.checkLimite(
+        tx,
+        contexto.eventoId,
+        'retosPorEvento',
+        contexto.rol === 'dueno',
+      );
       const evento = await this.getEvento(tx, contexto.eventoId);
       await this.checkReglas(tx, contexto, evento, datos);
       if (activo && datos.oculto) throw errorOcultoSuelto();

@@ -6,7 +6,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { Test } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { miembrosOrganizacion, organizaciones, usuarios } from '@pasitos/db';
-import type { BaseDePrueba } from '@pasitos/db/pruebas';
+import { assignPlanDesarrollo, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { uuidv7 } from 'uuidv7';
 import { AppModule } from '../app.module';
 import { checkMarcasDeRutas } from '../common/permisos/rutas';
@@ -128,6 +128,7 @@ export async function seedUsuario(
     await base.sistema.db
       .insert(organizaciones)
       .values({ id: organizacionId, nombre: 'Org de prueba', slug: `org-${organizacionId}` });
+    await assignPlanDesarrollo(base.sistema.db, organizacionId);
     await base.sistema.db
       .insert(miembrosOrganizacion)
       .values({ id: uuidv7(), organizacionId, usuarioId: id, rol: 'dueno' });

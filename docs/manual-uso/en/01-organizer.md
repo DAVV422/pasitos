@@ -8,11 +8,12 @@
 
 ## 1. Your role
 
-You set up the event and are responsible for it. You can do **everything** in your event, and three things **only you** can do:
+You set up the event and are responsible for it. You can do **everything** in your event, and some things **only you** can do:
 
 - **Close the event.**
 - **Share the report with a public link.**
 - Appoint or remove **co-organizers**.
+- **Create events**, **delete a draft** and see **your plan**.
 
 Your team helps with the rest: co-organizers, door staff, desk operators and booth operators.
 
@@ -46,13 +47,42 @@ Borrador ──Publicar──▶ Publicado ──start time (or «Abrir ahora»)
 | **Pausado** (paused) | *"Pausamos un momento. Tus puntos están seguros"* (paused for a moment; your points are safe). No points are earned or redeemed | The settings |
 | **Cerrado** (closed) | Their final balance, history and summary, read-only for 30 days | Nothing. You can only consult and share the report |
 
-**The event opens by itself** at its start time. To open it earlier, use **Abrir ahora** in *Resumen* (summary).
+**The event opens by itself** at its start time. To open it earlier, use **Abrir ahora** in *Resumen* (summary). It works **from 2 hours before** the start, and that preparation time doesn't count towards the event's length. A test event can be opened at any time.
 
 **Rules once it is published:**
 - Publishing registers the event and its challenges on Stellar.
 - **The cap of an activated challenge can only go up**, never down. If you set it too high, deactivate the challenge. One you never activated can be fully edited or deleted.
 - **A challenge that people have completed can't be deleted, only deactivated.**
 - If you change a challenge's points or a reward's price, the change applies **only from then on**.
+- **It can't be cancelled, and you don't get the slot in your plan back.** If the event won't happen, close it.
+
+### Your plan
+
+**Mis eventos → Mi plan** (my events → my plan) shows what your subscription includes, how much you have used and when it ends. Only the owner sees it.
+
+- **Events:** each one is taken from your plan **when you publish it**, from the subscription month in which it **starts**. That month runs from the day your plan began, not from the 1st. A draft uses nothing.
+- **Your subscription must cover the start date.** If it ends earlier, renew it to publish. It is enough for the renewal to be set up.
+- **Per event:** the maximum length, and how many team members, screens, desks, challenges and email invitations are included. Each screen shows your count, such as *"18 de 20 pantallas"* (18 of 20 screens). When you reach the limit, the button is disabled and tells you what to do.
+- **You can always replace a broken tablet**, even at the limit.
+- **Attendees: nobody is ever stopped at the door.** We let you know at 80% and at 100%. If you go over, people keep coming in and Pasitos talks to you afterwards.
+
+**Hablar con Pasitos** (talk to Pasitos) sends a message to renew, raise a limit, ask for an extra event or anything else. We reply by email. You can send up to 3 every 24 hours.
+
+- **Courtesy unlocks:** how many your plan includes, if any. You use them from the report of a closed event, which shows how many you have left ([§7](#the-simple-and-the-full-report)).
+- **Precio y pagos** (price and payments): what you agreed with Pasitos, what you have paid and what is left. Pasitos records the payments, and a late payment doesn't switch anything off by itself. Your team can't see this.
+
+**Before your subscription ends** we let you know by email, usually 7, 3 and 1 day before, and with a notice in the panel. Once it is renewed, you get a confirmation.
+
+**If your subscription ends, is suspended or is cancelled:**
+
+| Your event is | What happens |
+|---|---|
+| A **draft** | You can keep editing it. You can't create another one or publish it |
+| **Published**, not started | **It can't start**, either by hand or at its time. Its page and tickets stay visible. When you renew it opens by itself, if it is already time and it hasn't ended yet |
+| **Open** or **paused** | **It carries on as normal**: the door, the points and the redemptions don't change, and you can pause and resume it. You just can't make it longer |
+| **Closed** | Its reports and links keep working |
+
+We never tell your attendees anything about your subscription.
 
 ## 4. Preparing the event, step by step
 
@@ -70,8 +100,14 @@ The menu opens the group that matches the event's state.
 ### Step 1 · Create the event
 
 1. In **Mis eventos**, tap **Crear evento** (create event).
-2. Enter the name and the start and end dates (an event can last up to 7 days).
-3. It is created as a **draft**. Nobody can see it yet.
+2. Enter the name and the start and end dates (the maximum length depends on your plan, up to 7 days). The form tells you which month of your plan it will be taken from.
+3. It is created as a **draft**. Nobody can see it yet, and it doesn't use up your plan.
+
+**If the button is disabled**, the text next to it says why: you have no active plan, or you already have as many drafts as it allows.
+
+**The event's name** can have up to 90 characters. It appears in full on the registration QR poster and in the PDFs: if it's long, it takes two or three lines in smaller letters. A short one is easier to read from a distance.
+
+**Deleting a draft:** at the bottom of **Configuración → Datos** (settings → details). You have to type the event's name, and **it can't be recovered**: its challenges, screens, team, attendees and images are deleted. If you already sent invitations, it tells you how many people received one, because their links will stop working. A published event can't be deleted, only closed.
 
 > 💡 **To rehearse**, ask Pasitos for a **test** event: it works the same but is kept apart from real ones.
 
@@ -364,7 +400,9 @@ There are three ways for people to join the event. You can combine them.
 - **Agregar invitado** (add attendee): name and, optionally, email, phone and external code (from your ticketing system).
 - **Importar CSV** (import CSV): you see a preview with valid, invalid and duplicate rows before saving.
 - **Enviar invitaciones** (send invitations): each person receives their **personal link** by email. Opening it links their phone, so at the door they only need to show their pass.
+  - You choose who gets one: tick people one by one, search for them, or use **Seleccionar todos** (select all), **Seleccionar los primeros…** (select the first ones: as many as your plan still allows) and **Deseleccionar todos** (clear all). A counter shows how many you have picked, for example *"150 de 200 seleccionados"* (150 of 200 selected).
   - ⚠️ The limit is **80 emails a day**. The panel tells you how many days it will take, so **send them early**.
+  - Your plan sets how many emails each event includes, and **resending counts too**. If you pick more than you have left, the send button is disabled and you are told how many to remove. If your plan includes no emails, the send buttons don't appear: use the links or the cards, which have no limit.
 - **Descargar enlaces** (download links) or **Imprimir tarjetas** (print cards), to share them on WhatsApp or on paper.
 - **Ver enlace** (see link) for one person is recorded in the activity log, because the link is personal.
 - Filters by status, group and **origin** (list, imported, door, self sign-up).
@@ -406,8 +444,11 @@ In **Configuración → Grupos**, create a group with a name and color. Add peop
 - Every QR challenge has a screen at its place.
 - If there are rewards, there is at least one redemption desk.
 - Every challenge's schedule falls within the event.
+- The event fits your plan: its date, its length and what you added.
 
-When it says **Listo para publicar** (ready to publish), tap **Publicar**. The event and its challenges are registered on Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+When it says **Listo para publicar** (ready to publish), tap **Publicar**. The confirmation tells you how many events you have left: **once published, it can't be cancelled and you don't get the slot back**. The event and its challenges are registered on Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+
+**Changing the dates after publishing:** within the same month of your plan, it costs nothing. If the start moves to another month, the old month is freed and the new one is used; if that month is full, it can't be moved there. You can always end earlier. Once the event is open, the start can't move more than 2 hours after you opened it.
 
 ## 5. The day of the event
 
@@ -538,12 +579,38 @@ When you **undo** an approved photo, if it earned the person a route, you can al
 
 **Cerrar → Reporte** (appears once the event is closed).
 
-**What it shows:** attendance (people from the list, registrations at the door, how they joined), participation by challenge, place and sponsor (or *by organization*, with its relationship, if not all are sponsors), rewards, points (earned, redeemed, adjusted by hand and expired at closing), results of quizzes and surveys and connection totals (only in the panel; fewer than 5 aren't shown as a number), photos and groups, active people per hour, and the link to the contract on Stellar.
+### The simple and the full report
+
+What you see depends on the plan you published the event with.
+
+| | Simple report (every plan) | Full report |
+|---|---|---|
+| **Attendance** | Guests, people present, how they joined and how many stayed until the end | Also activity per hour, by period, and detailed retention |
+| **Participation** | By challenge and organization, points, rewards and photos | Also the funnel, places with their map, groups, quizzes and connections |
+| **Downloads** | PDF and the check on Stellar | Also the CSV |
+| **Sponsor reports** | No | A page, PDF and link for each one |
+
+- **How many stayed until the end** counts people who completed a challenge or redeemed something during or after the last activity on your agenda. It is a minimum: someone who stayed without using the app isn't seen. Without an agenda, or with fewer than 30 people, it doesn't appear.
+- You can always see a quiz's results on its challenge's screen, with any plan.
+- **All your data is kept.** That is why you can unlock an event after closing it, without losing anything.
+
+**Unlocking an event** (only the owner, once the event is closed). In the locked part of the report:
+
+- **Usar mi cortesía** (use my courtesy unlock): the full report and the sponsor reports for that event open right away. **It isn't given back**, so choose the event carefully.
+- **Pedirlo a Pasitos** (ask Pasitos): sends a request, and we reply by email. It counts towards your 3 messages every 24 hours.
+
+It normally stays open with no time limit. If it has an end date, the panel shows it and we email you a few days before. After that you go back to the simple report and **your sponsors' links stop opening**; nothing is deleted.
+
+**Comparing events** only works with events that include that module. The list tells you which ones don't.
+
+### What it includes and what you can do
+
+**What the full report shows:** attendance (people from the list, registrations at the door, how they joined), participation by challenge, place and sponsor (or *by organization*, with its relationship, if not all are sponsors), rewards, points (earned, redeemed, adjusted by hand and expired at closing), results of quizzes and surveys and connection totals (only in the panel; fewer than 5 aren't shown as a number), photos and groups, active people per hour, and the link to the contract on Stellar.
 
 **What you can do:**
 - **Ver un tramo** (see a period): filter by a range of hours.
 - **Descargar** (download): **PDF** (always the whole event) or **CSV** (what you are looking at).
-- **Compartir** (share; only you): creates a **public link** that shows **only totals**, without people's names or data. You can stop sharing or change the link.
+- **Compartir** (share; only you): creates a **public link** that shows **only totals**, without people's names or data. **You choose what it shows:** only the simple report is selected at first, and you can add activity per hour, the funnel, places or groups. You can change it at any time and keep the same link. You can stop sharing or change the link.
 - **Regenerar** (regenerate): rebuilds the report from the saved data.
 - Invite a **Financiador** (funder) from *Equipo*: they see the report in the panel and can't change anything.
 
@@ -551,18 +618,21 @@ When you **undo** an approved photo, if it earned the person a route, you can al
 
 ### Checking it on Stellar
 
-Under *Reporte verificable* (verifiable report), anyone with the public link, including each organization's link, can press **Comprobar en Stellar** (check on Stellar). Their browser reads the closing directly from the network and compares it, row by row, with each challenge's participation. The event's report also compares the points. It works the same way in the panel.
+Under *Reporte verificable* (verifiable report), anyone with the public link, including each organization's link, can press **Comprobar en Stellar** (check on Stellar). Their browser reads the closing directly from the network and says **how many numbers it compared**, with a table: what the report says, what Stellar says and whether they are the same. It covers each challenge's participations and, in the event's report, the points too. It works the same way in the panel.
 
+- **Reto 7** (challenge 7): next to each name is the number that challenge has on Stellar.
 - **Coincide, con anuladas** (matches, with cancellations): Stellar counts every participation, and the report subtracts those you cancelled. The row explains it.
-- **The network didn't respond:** this says nothing bad about the report. Tap **Reintentar** (try again).
-- **No coincide** (doesn't match): the row is marked. Write to us.
-- **Not everything is on Stellar:** below the table you see what was checked against the seals and what was sealed at closing with the report. For the first pilot events, only Pasitos recorded the second part.
-- **Ver los sellos del evento** (see the event's seals): when each part was sealed, with its link. Seals are made every few minutes, not per person or per point.
+- **Stellar no respondió** (Stellar didn't respond): this says nothing bad about the report. Tap **Reintentar** (try again).
+- **No es igual** (not the same): that row comes first, in red. Write to us.
+- **¿Qué no está en esta tabla?** (what isn't in this table?): different people, photos and prizes, for example. For the first pilot events, only Pasitos recorded those.
+- **Compruébalo tú mismo, fuera de Pasitos** (check it yourself, outside Pasitos): three steps to find the same numbers on stellar.expert, using one of that report's challenges as the example. It is also at [pasitos.com.bo/como-comprobar](https://pasitos.com.bo/como-comprobar) (in Spanish).
+- **Detalles técnicos** (technical details): the event's fingerprint, contract and seals, each explained. Seals are made every few minutes, not per person or per point.
 
-The button appears once the closing is on Stellar.
+The button appears once the closing is on Stellar. The **PDF** also says how to check it: if you share the public link, it includes the QR code.
 
 **The full check:** if the event's sealed data is published, it continues by itself after the totals. It downloads the records **without names** and checks that they are the ones that were sealed, that the QR codes were signed by the event's screens, that limits were respected and that the report's numbers come from them. It takes a few seconds and can be stopped (**Detener**).
 
+- **Did anyone change, add or delete participations afterwards?** *No, nada cambió* (no, nothing changed) is the good answer.
 - **Todo coincide** (everything matches): nobody added, deleted or changed a participation after it was sealed.
 - **Fewer than 30 people:** it is also green, without the details. With so few people, a time would be enough to recognize someone.
 - **Verificación incompleta** (incomplete): the network didn't respond for one part. Tap **Revisar de nuevo** (check again).
@@ -573,7 +643,14 @@ The button appears once the closing is on Stellar.
 - **Were these challenges this brand's?** Each challenge's name, brand, type and place are sealed when you publish. If you correct one during the event, it is sealed again, and the check says **at what time and how many participations it had**. That is why it is worth checking the names before publishing.
 - **Is it the same report as at closing?** The report you share is sealed **in full** at closing, and so is each organization's. If it is corrected later, the check says so, shows what changed and lets people see the sealed data. Logos and authorized photos aren't sealed, because they can change.
 
-**If an organization asks what it proves:** that the data didn't change after being sealed, every few minutes during the event. It doesn't prove what happened before each seal, or that photos or attendees were counted correctly; only that they didn't change. To check it without using our page, they can run the open program [pasitos-verificar](../../../tools/pasitos-verificar/README.md) (instructions in Spanish).
+**What to tell a sponsor**
+
+| If they ask | Answer |
+|---|---|
+| What does it prove? | That the numbers didn't change after being saved, every few minutes during the event |
+| What doesn't it prove? | What happened before each seal, or that photos or attendees were counted correctly; only that they didn't change |
+| What is the fingerprint (*huella*)? | A code that sums up every record of the event. If one changed, the code would be different. The button compares it for you |
+| How can I check without your page? | With *Compruébalo tú mismo*, inside the report. To check everything, with the open program [pasitos-verificar](../../../tools/pasitos-verificar/README.md) (instructions in Spanish) |
 
 ## 8. Raffles
 
@@ -613,7 +690,19 @@ To raffle a prize, download an Excel list of the people who can take part, with 
 - **Downloading the attendee list** or a **raffle list** is recorded in the activity log. Raffle lists are the only file with full ID numbers.
 - Never share lists of people through informal channels.
 
+### What Pasitos can do in your event
+
+- **View it, to help you.** Someone from Pasitos can open your panel in read-only mode for 8 hours, and must write down the reason. Your attendees' emails and phone numbers are masked, and their data can't be downloaded.
+- **Pause or close it**, only for a serious problem and with a reason. You get an email right away. If it was paused, you or a co-organizer can resume it; closing can't be undone.
+- **Download the photos authorized for social media:** only those from people who gave permission.
+- **It can't** change your details, challenges or rewards, publish, or move points.
+
+**Where to see it:** *Bitácora* (activity log) records every time Pasitos opened, paused or closed your event, with the person's name and the reason.
+
 ## 10. Frequently asked questions
+
+**I can't add another screen or desk.**
+You reached your plan's limit. Screens and desks can't be deleted, but they **can be reused**: change the name and place of one you don't need and connect it on another tablet. Or ask for more from *Mi plan*.
 
 **An attendee says they scanned and got no points.**
 Check that they are checked in and that the challenge wasn't sold out or outside its schedule. If it really failed, use *Ajustes → Dar por cumplido un reto*.

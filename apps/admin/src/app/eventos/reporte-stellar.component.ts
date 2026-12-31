@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { DatosReporte, RetoReporte, StellarReporte } from '@pasitos/dominio';
-import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } from '@pasitos/ui';
+import { ComprobarStellarComponent, TarjetaComponent } from '@pasitos/ui';
 
 /**
  * Lo que quedó en Stellar y el botón para comprobarlo (HU-M427, HU-M428). Siempre del evento
@@ -9,26 +9,12 @@ import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } fr
 @Component({
   selector: 'adm-reporte-stellar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent],
+  imports: [ComprobarStellarComponent, TarjetaComponent],
   host: { class: 'contents' },
   template: `
     <px-tarjeta data-testid="stellar">
       <h2 class="mb-2 text-destacado font-bold">Stellar</h2>
-      @if (stellar().estado === 'registrado') {
-        <p class="text-success">
-          Sellado en
-          {{
-            stellar().red === 'testnet'
-              ? 'la red de pruebas de Stellar (testnet)'
-              : 'una red local de Stellar'
-          }}
-          ✓
-        </p>
-      } @else {
-        <p class="text-muted">El cierre en Stellar todavía está pendiente.</p>
-      }
       <px-comprobar-stellar
-        class="my-3"
         [stellar]="stellar()"
         [retos]="retos()"
         [puntos]="puntos()"
@@ -38,22 +24,9 @@ import { ComprobarStellarComponent, SellosEventoComponent, TarjetaComponent } fr
         [datos]="datos()"
       />
       @if (stellar().reporteSellado) {
-        <p class="text-muted mb-3 text-secundario" data-testid="solo-panel">
+        <p class="text-muted mt-2 text-secundario" data-testid="solo-panel">
           Se sella el reporte que compartes. Lo que solo se ve en este panel, como los nombres de
           los registradores, no va en el sello.
-        </p>
-      }
-      @if (stellar().enlaceContrato; as enlace) {
-        <a class="underline" [href]="enlace" target="_blank" rel="noopener"
-          >Ver el contrato en stellar.expert</a
-        >
-      } @else if (stellar().contratoId) {
-        <p class="text-muted text-secundario break-all">{{ stellar().contratoId }}</p>
-      }
-      <px-sellos-evento class="mt-2" [stellar]="stellar()" [zona]="zona()" />
-      @if (stellar().huellaFinal) {
-        <p class="text-muted mt-2 text-secundario break-all">
-          Huella final: {{ stellar().huellaFinal }}
         </p>
       }
     </px-tarjeta>

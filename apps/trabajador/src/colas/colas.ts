@@ -10,6 +10,9 @@ import { VENCER_COBROS_CADA_MS, type VencerCobrosService } from '../canjes/vence
 import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.service';
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
+import type { AsistentesDelPlanService } from '../eventos/asistentes-del-plan.service';
+import type { AvisosAccesoService } from '../eventos/avisos-acceso.service';
+import type { AvisosSuscripcionService } from '../eventos/avisos-suscripcion.service';
 import type { EvaluarRutasService } from '../eventos/rutas.service';
 import type { VencerConexionesService } from '../eventos/vencer-conexiones.service';
 import type { CuposEncuestaService } from '../eventos/cupos-encuesta.service';
@@ -26,6 +29,10 @@ export const COLA_SALDO = 'check-saldo-operador';
 export const COLA_CORREOS = 'send-correos';
 export const COLA_APERTURA = 'open-eventos';
 export const COLA_CIERRES = 'cerrar-eventos';
+/** HU-M507 §3: un evento en curso llegó a los asistentes de su plan. */
+export const COLA_ASISTENTES = 'avisar-asistentes';
+/** HU-M511: antes de que venza una suscripción, y al vencer. */
+export const COLA_SUSCRIPCIONES = 'avisar-suscripciones';
 export const COLA_PURGA_ARCHIVOS = 'purge-archivos';
 export const COLA_PURGA_OUTBOX = 'purge-outbox';
 export const COLA_BORRADO_DISPOSITIVOS = 'borrar-dispositivos';
@@ -113,6 +120,9 @@ export interface DependenciasColas {
   readonly envios: EnviosCorreoService;
   readonly apertura: AperturaEventosService;
   readonly cierres: CierresEventosService;
+  readonly asistentesDelPlan: AsistentesDelPlanService;
+  readonly avisosSuscripcion: AvisosSuscripcionService;
+  readonly avisosAcceso: AvisosAccesoService;
   readonly rutas: EvaluarRutasService;
   readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
@@ -135,6 +145,9 @@ export async function startColas({
   envios,
   apertura,
   cierres,
+  asistentesDelPlan,
+  avisosSuscripcion,
+  avisosAcceso,
   rutas,
   cuposEncuesta,
   purga,
@@ -153,6 +166,8 @@ export async function startColas({
   await boss.createQueue(COLA_CORREOS);
   await boss.createQueue(COLA_APERTURA);
   await boss.createQueue(COLA_CIERRES);
+  await boss.createQueue(COLA_ASISTENTES);
+  await boss.createQueue(COLA_SUSCRIPCIONES);
   await boss.createQueue(COLA_PURGA_ARCHIVOS);
   await boss.createQueue(COLA_PURGA_OUTBOX);
   await boss.createQueue(COLA_BORRADO_DISPOSITIVOS);
@@ -190,7 +205,10 @@ export async function startColas({
   // HU-205 §3: abrir solos los eventos publicados a su hora.
   await boss.schedule(COLA_APERTURA, '* * * * *');
   await boss.work(COLA_APERTURA, { localConcurrency: 1 }, async () => {
-    const { abiertos } = await apertura.openEventos();
+    const { abiertos, sinSuscripcion } = await apertura.openEventos();
+    if (sinSuscripcion.length > 0) {
+      logger.warn({ eventos: sinSuscripcion }, 'Eventos que no pueden iniciar por su suscripción');
+    }
     if (abiertos.length > 0) {
       logger.log({ eventos: abiertos }, 'Eventos abiertos a su hora');
     }
@@ -205,6 +223,28 @@ export async function startColas({
       (resultado.cerrados.length > 0 || resultado.avisos > 0 || resultado.correos > 0)
     ) {
       logger.log(resultado, 'Cierres de eventos');
+    }
+  });
+
+  // HU-M507 §3: avisa, nunca frena. Aparte del check-in, para no sumarle consultas.
+  await boss.schedule(COLA_ASISTENTES, '*/5 * * * *');
+  await boss.work(COLA_ASISTENTES, { localConcurrency: 1 }, async () => {
+    const vuelta = await withCandado(pool, 'avisar-asistentes', () => asistentesDelPlan.run());
+    if (vuelta && vuelta.avisados.length > 0) {
+      logger.log(vuelta, 'Eventos que llegaron a los asistentes de su plan');
+    }
+  });
+
+  await boss.schedule(COLA_SUSCRIPCIONES, '*/5 * * * *');
+  await boss.work(COLA_SUSCRIPCIONES, { localConcurrency: 1 }, async () => {
+    const vuelta = await withCandado(pool, 'avisar-suscripciones', () => avisosSuscripcion.run());
+    if (vuelta && vuelta.avisos.length > 0) {
+      logger.log(vuelta, 'Avisos de vencimiento encolados');
+    }
+    // HU-M513 §7: el acceso a los módulos de un evento.
+    const accesos = await withCandado(pool, 'avisar-accesos', () => avisosAcceso.run());
+    if (accesos && accesos.avisos.length > 0) {
+      logger.log(accesos, 'Avisos de fin de acceso encolados');
     }
   });
 

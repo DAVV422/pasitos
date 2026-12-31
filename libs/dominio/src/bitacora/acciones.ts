@@ -6,6 +6,7 @@ export const ACCIONES_BITACORA = {
   // Evento
   'evento.create': 'Creó el evento',
   'evento.update': 'Editó el evento',
+  'evento.delete': 'Borró el borrador de un evento',
   'evento.publish': 'Publicó el evento',
   'evento.open': 'Abrió el evento',
   'evento.pause': 'Pausó el evento',
@@ -18,6 +19,8 @@ export const ACCIONES_BITACORA = {
   'reporte.publicar': 'Compartió el reporte con un enlace público',
   'reporte.despublicar': 'Dejó de compartir el reporte',
   'reporte.cambiar_enlace': 'Cambió el enlace público del reporte',
+  // HU-M513 §4.
+  'reporte.elegir_secciones': 'Cambió qué muestra el enlace público del reporte',
   'reporte.descargar': 'Descargó el reporte',
   'reporte.regenerar': 'Regeneró el reporte',
   // Listas para sorteos (HU-M210)
@@ -145,10 +148,54 @@ export const ACCIONES_BITACORA = {
   // HU-410: la bandeja de contactos.
   'contacto.ver': 'Vio un mensaje de contacto',
   'contacto.actualizar': 'Actualizó un mensaje de contacto',
+  // HU-M515: las solicitudes del plan Comunidad.
+  'solicitud.ver': 'Vio una solicitud de Comunidad',
+  'solicitud.aprobar': 'Aprobó una solicitud de Comunidad',
+  'solicitud.rechazar': 'Rechazó una solicitud de Comunidad',
+  'solicitud.pedir_informacion': 'Pidió más información sobre una solicitud',
+  'solicitud.anotar': 'Cambió la nota de una solicitud de Comunidad',
+  'solicitud.reenviar_invitacion': 'Reenvió la invitación de una solicitud aprobada',
+  'solicitud.borrar_datos': 'Borró los datos personales de una solicitud',
   'plataforma.usuario.update': 'Cambió el rol de una persona de Pasitos',
   'plataforma.usuario.accept': 'Aceptó el acceso a la consola',
   'plataforma.evento_prueba.create': 'Creó un evento de prueba',
   'usuario.segundo_factor.reset': 'Restableció el segundo factor de una persona',
+  // HU-M503.
+  'usuario.block': 'Bloqueó una cuenta',
+  'usuario.unblock': 'Desbloqueó una cuenta',
+  // HU-M516.
+  'evento.acceso_pasitos': 'Abrió el evento en modo lectura',
+  // HU-M504.
+  'plan.create': 'Creó un plan',
+  'plan.update': 'Editó un plan',
+  'plan.archive': 'Archivó un plan',
+  'plan.unarchive': 'Volvió a ofrecer un plan',
+  'plan.version.save': 'Guardó el borrador de un plan',
+  'plan.version.publish': 'Publicó una versión de un plan',
+  // HU-M505.
+  'suscripcion.create': 'Asignó un plan a una organización',
+  'suscripcion.update': 'Ajustó una suscripción',
+  'suscripcion.renew': 'Renovó una suscripción',
+  'suscripcion.change_plan': 'Cambió el plan de una organización',
+  'suscripcion.suspend': 'Suspendió una suscripción',
+  'suscripcion.reactivate': 'Reactivó una suscripción',
+  'suscripcion.cancel': 'Canceló una suscripción',
+  // HU-M510.
+  'extra.create': 'Dio un extra a una organización',
+  'extra.annul': 'Anuló un extra',
+  // HU-M514.
+  'evento.desbloquear': 'Desbloqueó el reporte completo con una cortesía',
+  'extra.pass': 'Pasó un extra a otra suscripción',
+  // HU-M511.
+  'avisos_vencimiento.update': 'Cambió los avisos de la plataforma',
+  // HU-M509.
+  'pago.create': 'Registró un pago',
+  'pago.refund': 'Registró una devolución',
+  'pago.settle': 'Marcó como pagada',
+  'pago.annul': 'Anuló un registro de pagos',
+  'pago.export': 'Descargó los pagos',
+  // HU-M508.
+  'plan.solicitud': 'Escribió a Pasitos por su plan',
 } as const satisfies Record<string, string>;
 
 export type AccionBitacora = keyof typeof ACCIONES_BITACORA;

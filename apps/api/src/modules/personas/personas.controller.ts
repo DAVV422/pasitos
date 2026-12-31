@@ -17,7 +17,12 @@ import {
   esquemaPersona,
   esquemaVincularEntrada,
 } from '@pasitos/dominio/esquemas';
-import { Contexto, Permiso, type ContextoEvento } from '../../common/permisos/marcas';
+import {
+  AccesoPasitos,
+  Contexto,
+  Permiso,
+  type ContextoEvento,
+} from '../../common/permisos/marcas';
 import { AccionBitacoraDe } from '../bitacora/bitacora.service';
 import { PersonasService } from './personas.service';
 
@@ -28,6 +33,7 @@ export class PersonasController {
 
   @Get('eventos/:eventoId/personas')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.personas.list(contexto), pagination: { nextCursor: null } };
   }

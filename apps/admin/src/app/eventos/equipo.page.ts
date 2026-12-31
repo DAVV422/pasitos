@@ -27,6 +27,7 @@ import {
   TarjetaComponent,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
 import { EventoActualService } from './evento.layout';
 import { EventosApi, type MiembroEquipo, type TerminalPanel } from './eventos-api.service';
 
@@ -53,6 +54,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
   selector: 'adm-equipo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     AvisoComponent,
     BotonDirective,
     CampoComponent,
@@ -68,7 +70,12 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
       titulo="Equipo"
       descripcion="Quién te ayuda con el evento y qué puede hacer cada uno."
     >
-      <button type="button" pxBoton (click)="invitando.set(true)">Invitar</button>
+      @if (rolesDisponibles().length > 0) {
+        <button type="button" pxBoton [deshabilitado]="lleno()" (click)="invitando.set(true)">
+          Invitar
+        </button>
+      }
+      <adm-limite-plan pxDetalle clave="colaboradoresPorEvento" />
     </px-encabezado-pagina>
     @if (mensaje(); as aviso) {
       <px-aviso [variante]="aviso.variante">{{ aviso.texto }}</px-aviso>
@@ -145,7 +152,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
               (change)="sponsorId.set(valorDe($event))"
             >
               <option value="" [selected]="sponsorId() === ''">Reporte general del evento</option>
-              @for (s of sponsors(); track s.id) {
+              @for (s of sponsorsConReporte(); track s.id) {
                 <option [value]="s.id" [selected]="sponsorId() === s.id">
                   Solo el de {{ s.nombre }}
                 </option>
@@ -257,9 +264,11 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                     >
                       <option value="" [selected]="!miembro.sponsorId">General</option>
                       @for (s of sponsors(); track s.id) {
-                        <option [value]="s.id" [selected]="miembro.sponsorId === s.id">
-                          Solo {{ s.nombre }}
-                        </option>
+                        @if (sponsorsConReporte().length > 0 || miembro.sponsorId === s.id) {
+                          <option [value]="s.id" [selected]="miembro.sponsorId === s.id">
+                            Solo {{ s.nombre }}
+                          </option>
+                        }
                       }
                     </select>
                   </label>
@@ -301,7 +310,9 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
           </px-tarjeta>
         } @empty {
           <px-estado tipo="vacio" titulo="Todavía no invitaste a nadie">
-            Invita a quien te ayuda con la puerta, las mesas, los stands o el reporte.
+            @if (rolesDisponibles().length > 0) {
+              Invita a quien te ayuda con la puerta, las mesas, los stands o el reporte.
+            }
           </px-estado>
         }
       }
@@ -319,6 +330,9 @@ export class EquipoPage implements OnInit {
   protected readonly miembros = signal<readonly MiembroEquipo[]>([]);
   protected readonly mensaje = signal<{ variante: 'ok' | 'peligro'; texto: string } | null>(null);
 
+  protected readonly lleno = computed(() =>
+    isLimiteLleno(this.actual.evento(), 'colaboradoresPorEvento'),
+  );
   protected readonly invitando = signal(false);
   protected readonly email = signal('');
   protected readonly nombre = signal('');
@@ -329,6 +343,11 @@ export class EquipoPage implements OnInit {
   protected readonly errorEmail = signal<string | null>(null);
   protected readonly asignadas = signal<readonly string[]>([]);
   protected readonly sponsors = signal<readonly { id: string; nombre: string }[]>([]);
+  /** Sin el módulo, un financiador de una sola organización no tendría qué ver (HU-M513 §6). */
+  protected readonly sponsorsConReporte = computed(() => {
+    const modulos = this.actual.evento()?.modulos ?? null;
+    return modulos === null || modulos.includes('reportes_sponsor') ? this.sponsors() : [];
+  });
   private readonly pantallas = signal<readonly TerminalPanel[]>([]);
   private readonly mesas = signal<readonly TerminalPanel[]>([]);
 
@@ -436,7 +455,7 @@ export class EquipoPage implements OnInit {
       this.email.set('');
       this.nombre.set('');
       this.tope.set('');
-      await this.load();
+      await Promise.all([this.load(), this.actual.refreshUso()]);
     } catch (error) {
       this.errorEmail.set(getErrorCampo(error, 'email'));
       if (!this.errorEmail()) {
@@ -510,7 +529,7 @@ export class EquipoPage implements OnInit {
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
-    await this.load();
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   private async load(): Promise<void> {

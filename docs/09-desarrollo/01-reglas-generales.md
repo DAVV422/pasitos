@@ -88,6 +88,12 @@ Un nombre combina las dos partes en ese orden: **verbo técnico + sustantivo del
 | Bitácora | `bitacora` | `bitacora` |
 | Reporte | `reporte` | `reportes` |
 | Usuario del equipo | `usuario` | `usuarios` |
+| Plan que ofrece Pasitos | `plan` | `planes` |
+| Versión de un plan | `planVersion` | `plan_versiones` |
+| Suscripción de una organización | `suscripcion` | `suscripciones` |
+| Límites y módulos de un plan | `condiciones` | columna `condiciones` |
+| Lo que un cliente tiene distinto de su plan | `ajustes` | columna `ajustes` |
+| Lo que se suma a una suscripción | `extra` | `suscripcion_extras` |
 | Sesión | `session` (técnico) | `sessions` |
 
 ## 3. TypeScript

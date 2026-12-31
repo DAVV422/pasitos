@@ -10,6 +10,13 @@ import { CompararService } from './comparar.service';
 export class CompararController {
   constructor(private readonly comparar: CompararService) {}
 
+  /** Los que no incluyen la comparación, para marcarlos en la lista (HU-M513 §2). */
+  @Get('reportes/comparar/sin-modulo')
+  @SoloSesion()
+  listSinModulo(@Sesion() sesion: ContextoSesion) {
+    return this.comparar.listSinModulo(sesion);
+  }
+
   @Get('reportes/comparar')
   @SoloSesion()
   compare(@Sesion() sesion: ContextoSesion, @Query() query: unknown) {

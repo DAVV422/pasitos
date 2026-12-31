@@ -21,6 +21,7 @@ import {
   getDescripcionRetos,
   getEmbudo,
   getFranjasVista,
+  getHastaElFinal,
   getNoSellado,
   getNumerosGrandes,
   getPremiosVista,
@@ -29,7 +30,7 @@ import {
   UMBRAL_EVENTO_PEQUENO,
   type Reporte,
 } from '@pasitos/dominio';
-import { BotonDirective, ComprobarStellarComponent, SellosEventoComponent } from '@pasitos/ui';
+import { BotonDirective, ComprobarStellarComponent } from '@pasitos/ui';
 import { FUENTE_REPORTE } from './fuente-reporte';
 
 interface Estado {
@@ -55,7 +56,7 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 @Component({
   selector: 'sit-reporte-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective, ComprobarStellarComponent, SellosEventoComponent],
+  imports: [BotonDirective, ComprobarStellarComponent],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -117,6 +118,25 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
                 </li>
               }
             </ul>
+          </section>
+        }
+
+        @if (hastaElFinal(); as final) {
+          <section
+            class="flex flex-col gap-1"
+            aria-labelledby="hasta-el-final"
+            data-testid="hasta-el-final"
+          >
+            <h2 id="hasta-el-final" class="text-seccion font-extrabold">
+              {{ textos.hastaElFinal }}
+            </h2>
+            <p>
+              <b>{{ final.numero }}</b> {{ final.texto }}
+            </p>
+            @if (final.cierre; as cierre) {
+              <p>{{ cierre }}</p>
+            }
+            <p class="text-muted text-etiqueta">{{ textos.notaHastaElFinal }}</p>
           </section>
         }
 
@@ -190,10 +210,15 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         <section class="flex flex-col gap-3" aria-labelledby="retos">
           <h2 id="retos" class="text-seccion font-extrabold">Participaciones por reto</h2>
-          <p class="text-muted text-secundario">
-            {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
-            reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
-          </p>
+          @if (
+            r.datos.participacion.conReto !== undefined &&
+            r.datos.participacion.conCanje !== undefined
+          ) {
+            <p class="text-muted text-secundario">
+              {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
+              reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
+            </p>
+          }
           <p class="text-muted text-etiqueta">{{ descripcionRetos() }}</p>
           <ul class="flex flex-col gap-3 sm:gap-2">
             @for (b of porReto(); track b.nombre) {
@@ -285,6 +310,31 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           </section>
         }
 
+        @if (porGrupo().length > 0) {
+          <section class="flex flex-col gap-3" aria-labelledby="por-grupo">
+            <h2 id="por-grupo" class="text-seccion font-extrabold">Presentes por grupo</h2>
+            <ul class="flex flex-col gap-3 sm:gap-2">
+              @for (b of porGrupo(); track b.nombre) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                >
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  <span
+                    class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-points-fill block h-3 rounded-full"
+                      [style.width.%]="(b.valor / maximo(porGrupo())) * 100"
+                    ></span>
+                  </span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
         <section class="grid gap-4 md:grid-cols-2">
           <div class="border-line rounded-2xl border p-4">
             <h2 class="mb-1 text-seccion font-extrabold">{{ tituloPuntos().titulo }}</h2>
@@ -343,18 +393,6 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           data-testid="stellar"
         >
           <h2 id="stellar" class="text-seccion font-extrabold">Reporte verificable</h2>
-          @if (r.stellar.estado === 'registrado') {
-            <p>
-              Los movimientos del evento quedaron sellados en
-              {{
-                r.stellar.red === 'testnet'
-                  ? 'la red de pruebas de Stellar (testnet)'
-                  : 'una red local de Stellar'
-              }}.
-            </p>
-          } @else {
-            <p>El cierre en Stellar todavía está pendiente.</p>
-          }
           <px-comprobar-stellar
             [stellar]="r.stellar"
             [retos]="r.datos.participacion.porReto"
@@ -364,43 +402,6 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             [base]="base"
             [datos]="r.datos"
           />
-          @if (r.stellar.huellaFinal; as huella) {
-            <div class="text-muted flex flex-col gap-1 text-secundario">
-              <span id="titulo-huella">Huella final</span>
-              <code
-                class="px-codigo bg-code-bg block rounded-lg p-2 text-etiqueta break-all"
-                aria-labelledby="titulo-huella"
-                >{{ huella }}</code
-              >
-            </div>
-          }
-          @if (r.stellar.enlaceContrato || r.stellar.huellaFinal) {
-            <!-- HU-M427 §1: la acción principal es Comprobar en Stellar; estas quedan de apoyo. -->
-            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              @if (r.stellar.huellaFinal; as huella) {
-                <button
-                  type="button"
-                  pxBoton="secundario"
-                  data-testid="copiar-huella"
-                  (click)="copyHuella(huella)"
-                >
-                  {{ copiada() ? 'Huella copiada' : 'Copiar huella' }}
-                </button>
-              }
-              @if (r.stellar.enlaceContrato; as enlace) {
-                <a
-                  pxBoton="secundario"
-                  [href]="enlace"
-                  target="_blank"
-                  rel="noopener"
-                  data-testid="ver-contrato"
-                  >Ver el contrato en stellar.expert</a
-                >
-              }
-            </div>
-            <p class="px-sr-only" aria-live="polite">{{ copiada() ? 'Huella copiada' : '' }}</p>
-          }
-          <px-sellos-evento [stellar]="r.stellar" [zona]="r.datos.evento.zonaHoraria" />
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
@@ -426,8 +427,6 @@ export class ReportePage {
 
   protected readonly umbral = UMBRAL_EVENTO_PEQUENO;
   protected readonly estado = signal<Estado | null>(null);
-  /** *Huella copiada* por dos segundos después de copiarla. */
-  protected readonly copiada = signal(false);
   private readonly datos = computed(() => this.estado()?.reporte?.datos ?? null);
 
   protected readonly noSellado = computed(() => {
@@ -492,6 +491,21 @@ export class ReportePage {
         nombre: e.etiqueta,
         valor: e.valor,
         valorTexto: e.texto,
+      })) ?? [],
+  );
+
+  protected readonly textos = TEXTOS_REPORTE;
+  protected readonly hastaElFinal = computed(() => {
+    const d = this.datos();
+    return d ? getHastaElFinal(d) : null;
+  });
+
+  protected readonly porGrupo = computed<Barra[]>(
+    () =>
+      this.datos()?.participacion.porGrupo?.map((g) => ({
+        nombre: g.nombre,
+        valor: g.presentes,
+        valorTexto: formatMiles(g.presentes),
       })) ?? [],
   );
 
@@ -630,16 +644,5 @@ export class ReportePage {
     this.meta.updateTag({ property: 'og:title', content: titulo });
     this.meta.updateTag({ property: 'og:description', content: this.subtitulo() });
     if (evento.logo) this.meta.updateTag({ property: 'og:image', content: evento.logo });
-  }
-
-  protected async copyHuella(huella: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(huella);
-    } catch {
-      // Sin permiso para el portapapeles: la huella sigue a la vista para copiarla a mano.
-      return;
-    }
-    this.copiada.set(true);
-    setTimeout(() => this.copiada.set(false), 2000);
   }
 }

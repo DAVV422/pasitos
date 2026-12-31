@@ -97,6 +97,54 @@ export const CORREOS = {
     boton: { texto: 'Entrar a Pasitos', enlace: '{enlace}' },
     pie: 'Te llega este correo para cuidar tu cuenta de Pasitos.',
   },
+  // HU-M503: la bloqueó Pasitos (`cuenta_bloqueada` es la espera por intentos).
+  cuenta_bloqueada_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Tu cuenta de Pasitos está bloqueada',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Bloqueamos tu cuenta y cerramos tus sesiones. Por ahora no puedes entrar.',
+      'Si crees que es un error o quieres saber más, escríbenos a {correoSoporte}.',
+    ],
+    pie: 'Te llega este correo porque cambió el estado de tu cuenta de Pasitos.',
+  },
+  cuenta_desbloqueada: {
+    prioridad: 1,
+    asunto: 'Ya puedes volver a entrar a Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Desbloqueamos tu cuenta. Entra con tu correo y tu contraseña de siempre.',
+      'Conservas tus organizaciones, tus eventos y tus roles.',
+    ],
+    boton: { texto: 'Entrar a Pasitos', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque cambió el estado de tu cuenta de Pasitos.',
+  },
+
+  // HU-M517: Pasitos frenó el evento de un cliente. El motivo es el que escribió la persona.
+  evento_pausado_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Pausamos tu evento {evento}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Pausamos {evento}: por ahora no se ganan ni se canjean puntos. La puerta sigue funcionando.',
+      'El motivo: {motivo}',
+      'Cuando esté resuelto, puedes reanudarlo desde el panel. Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de este evento en Pasitos.',
+  },
+  evento_cerrado_por_pasitos: {
+    prioridad: 1,
+    asunto: 'Cerramos tu evento {evento}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Cerramos {evento}: vencieron los puntos sin usar y el evento ya no se puede volver a abrir.',
+      'El motivo: {motivo}',
+      'Su reporte queda disponible en el panel. Si crees que es un error, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de este evento en Pasitos.',
+  },
 
   // ── Equipo (HU-202, HU-203) ────────────────────────────────────────────────
   invitacion_organizacion: {
@@ -132,27 +180,198 @@ export const CORREOS = {
     boton: { texto: 'Entrar a la consola', enlace: '{enlace}' },
     pie: 'Te llega este correo porque te dieron acceso a la consola de Pasitos.',
   },
-  // ── Contacto de la landing (HU-410) ─────────────────────────────────────────
-  // El mensaje no va en el correo (puede traer datos de otros): solo en la consola.
-  nuevo_contacto: {
+  // HU-M515: quien pidió el plan Comunidad no tiene otra forma de enterarse.
+  solicitud_rechazada: {
     prioridad: 2,
-    asunto: 'Nuevo contacto: {quien}',
+    asunto: 'Tu solicitud del plan Comunidad',
     parrafos: [
-      'Llegó un mensaje desde el formulario de la landing.',
-      '**{nombre}** · {organizacion} · {tipoEvento} · {asistentes}',
+      'Hola, {nombre}.',
+      'Gracias por tu interés en usar Pasitos con **{comunidad}**. Revisamos tu solicitud y, por ahora, no podemos aprobarla.',
+      '{motivo}',
+      'Si algo cambia, puedes enviar otra solicitud cuando quieras.',
+    ],
+    pie: 'Te llega este correo porque solicitaste el plan Comunidad de Pasitos.',
+  },
+  solicitud_informacion: {
+    prioridad: 2,
+    asunto: 'Una pregunta sobre tu solicitud del plan Comunidad',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Estamos revisando la solicitud de **{comunidad}** y necesitamos un dato más:',
+      '{pregunta}',
+      'Responde a este correo y seguimos con la revisión.',
+    ],
+    pie: 'Te llega este correo porque solicitaste el plan Comunidad de Pasitos.',
+  },
+
+  // Desde *Mi plan* (HU-M508). El mensaje tampoco va en el correo.
+  pedido_plan: {
+    prioridad: 2,
+    asunto: 'Pedido de {organizacion}: {pedido}',
+    parrafos: [
+      'Hay un pedido nuevo desde «Mi plan».',
+      '**{organizacion}** · {plan} · {pedido}',
       'Por privacidad, el mensaje está solo en la consola.',
     ],
     boton: { texto: 'Ver en la consola', enlace: '{enlace}' },
     pie: 'Te llega este correo porque eres administrador de Pasitos.',
   },
-  nuevos_contactos: {
+
+  // HU-M507 §3: avisa, nunca frena.
+  asistentes_del_plan: {
     prioridad: 2,
-    asunto: 'Llegaron {cantidad} contactos nuevos',
+    asunto: '{evento} llegó a los {maximo} asistentes de tu plan',
     parrafos: [
-      'Llegaron {cantidad} mensajes desde el formulario de la landing en la última hora.',
-      'Por privacidad, los mensajes están solo en la consola.',
+      'Hola, {nombre}.',
+      '**{evento}** llegó a los {maximo} asistentes que incluye tu plan. **La gente puede seguir entrando**: el registro, los puntos y los canjes siguen igual.',
+      'Después del evento te escribimos para ver las personas de más.',
     ],
-    boton: { texto: 'Ver en la consola', enlace: '{enlace}' },
+    boton: { texto: 'Ver el evento', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres el dueño de {evento}.',
+  },
+
+  // ── La suscripción (HU-M510, HU-M511 y HU-M512) ───────────────────────────
+  // HU-M513 §7: el acceso a los módulos de un evento tiene un plazo.
+  acceso_por_terminar: {
+    prioridad: 2,
+    asunto: 'El reporte completo de {evento} termina el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El acceso a **{modulos}** de **{evento}** vale hasta el **{fecha}**, inclusive.',
+      'Descarga tus reportes antes de ese día. Después vas a ver el reporte simple, y los enlaces que compartiste con tus sponsors dejarán de abrir.',
+      'No se borra nada: si quieres más tiempo, pídelo desde el reporte.',
+    ],
+    boton: { texto: 'Ver el reporte', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {evento} en Pasitos.',
+  },
+  suscripcion_por_vencer: {
+    prioridad: 2,
+    asunto: 'Tu suscripción de Pasitos vence el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El plan **{plan}** de **{organizacion}** vence el **{fecha}**. Ese día todavía está incluido.',
+      '[{sinCubrir}]',
+      'Escríbenos desde «Mi plan» y lo renovamos.',
+    ],
+    boton: { texto: 'Renovar', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  piloto_por_terminar: {
+    prioridad: 2,
+    asunto: 'Tu acceso piloto termina el {fecha}',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Tu acceso piloto termina el **{fecha}**. Elige un plan para tus próximos eventos.',
+      '[{sinCubrir}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Elegir un plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  // Los urgentes tienen reserva propia: salen aunque las invitaciones agoten el tope del día (D57).
+  suscripcion_vencida: {
+    prioridad: 1,
+    asunto: 'Tu suscripción de Pasitos venció',
+    parrafos: [
+      'Hola, {nombre}.',
+      'El plan **{plan}** de **{organizacion}** venció el **{fecha}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Renovar', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  piloto_terminado: {
+    prioridad: 1,
+    asunto: 'Tu acceso piloto de Pasitos terminó',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Tu acceso piloto terminó el **{fecha}**. Elige un plan para tus próximos eventos.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles.',
+    ],
+    boton: { texto: 'Elegir un plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_suspendida: {
+    prioridad: 1,
+    asunto: 'Tu suscripción de Pasitos está suspendida',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Suspendimos el plan **{plan}** de **{organizacion}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_cancelada: {
+    prioridad: 1,
+    asunto: 'Cancelamos tu suscripción de Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Cancelamos el plan **{plan}** de **{organizacion}**.',
+      '[{enCurso}]',
+      '[{publicados}]',
+      '[{borradores}]',
+      'Tus eventos cerrados y sus reportes siguen disponibles. Si tienes dudas, escríbenos a {correoSoporte}.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  suscripcion_renovada: {
+    prioridad: 2,
+    asunto: 'Renovamos tu suscripción de Pasitos',
+    parrafos: [
+      'Hola, {nombre}.',
+      '**{organizacion}** tiene el plan **{plan}** del **{desde}** al **{hasta}**.',
+      'En «Mi plan» ves todo lo que incluye.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  evento_sin_iniciar: {
+    prioridad: 1,
+    asunto: '{evento} no pudo iniciar',
+    parrafos: [
+      'Hola, {nombre}.',
+      'Ya es la hora de **{evento}** y no pudo iniciar: {motivo}.',
+      '**Se abre solo** apenas tengas un plan activo, si todavía no terminó. Escríbenos cuanto antes.',
+    ],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  evento_sin_iniciar_pasitos: {
+    prioridad: 1,
+    asunto: '{evento} no pudo iniciar',
+    parrafos: [
+      '**{evento}**, de **{organizacion}**, no pudo iniciar: {motivo}. Puede haber gente esperando.',
+      'Al renovar o reactivar su suscripción se abre solo, si todavía no terminó.',
+    ],
+    boton: { texto: 'Ver la organización', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres administrador de Pasitos.',
+  },
+  extra_sumado: {
+    prioridad: 2,
+    asunto: 'Sumamos {extra} a {destino}',
+    parrafos: ['Hola, {nombre}.', 'Sumamos **{extra}** a {destino}.', '[{detalle}]'],
+    boton: { texto: 'Ver mi plan', enlace: '{enlace}' },
+    pie: 'Te llega este correo porque eres dueño de {organizacion} en Pasitos.',
+  },
+  extra_de_borrador_borrado: {
+    prioridad: 2,
+    asunto: '{organizacion} borró un borrador con un extra cobrado',
+    parrafos: [
+      '**{organizacion}** borró el borrador **{evento}**, que tenía un extra con un monto acordado: {extra}.',
+      'El extra quedó anulado. Dale otro o devuélvele el pago desde su ficha.',
+    ],
+    boton: { texto: 'Ver la organización', enlace: '{enlace}' },
     pie: 'Te llega este correo porque eres administrador de Pasitos.',
   },
 

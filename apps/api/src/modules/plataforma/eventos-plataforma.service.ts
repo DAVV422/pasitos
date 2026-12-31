@@ -6,7 +6,9 @@ import {
   type IntervaloAnclajeMin,
 } from '@pasitos/dominio';
 import { eventos, organizaciones, transaccionesStellar, type Db } from '@pasitos/db';
+import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, toActorBitacora } from '../bitacora/bitacora.service';
+import { buildExcedente } from './eventos-cliente.repository';
 
 /** Quién actúa desde la consola de plataforma. Con HU-201 es la persona con sesión; antes, un comando. */
 export interface ActorPlataforma {
@@ -22,7 +24,10 @@ export interface ActorPlataforma {
  * HU-202 la expone en PATCH /plataforma/eventos/:id; hasta entonces la usa `pnpm plataforma`.
  */
 export class EventosPlataformaService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly reloj: Reloj = { now: () => new Date() },
+  ) {}
 
   /**
    * Cambia cada cuánto se ancla un evento (HU-105 §1). `null` vuelve al valor de la plataforma
@@ -80,6 +85,7 @@ export class EventosPlataformaService {
 
   /** Eventos de todas las organizaciones (HU-202 §3), del más nuevo al más viejo. */
   async listEventos(filtros: {
+    q?: string | undefined;
     organizacionId?: string | undefined;
     estado?: string | undefined;
     tipo?: string | undefined;
@@ -89,9 +95,17 @@ export class EventosPlataformaService {
     const condiciones: SQL[] = [];
     if (filtros.organizacionId)
       condiciones.push(eq(eventos.organizacionId, filtros.organizacionId));
+    if (filtros.q) {
+      // `%` y `_` son texto, no comodines (como en la lista de usuarios).
+      const patron = `%${filtros.q.replace(/[\\%_]/g, '\\$&')}%`;
+      condiciones.push(
+        sql`pasitos_normalizar(${eventos.nombre}) like pasitos_normalizar(${patron})`,
+      );
+    }
     if (filtros.estado) condiciones.push(eq(eventos.estado, filtros.estado));
     if (filtros.tipo) condiciones.push(eq(eventos.tipo, filtros.tipo));
     if (filtros.cursor) condiciones.push(lt(eventos.id, filtros.cursor));
+    const ahora = sql`${this.reloj.now().toISOString()}::timestamptz`;
     const filas = await this.db
       .select({
         id: eventos.id,
@@ -107,6 +121,13 @@ export class EventosPlataformaService {
         organizacion: { id: organizaciones.id, nombre: organizaciones.nombre },
         ultimoLoteConfirmadoAt: sql<Date | null>`(select max(l.confirmado_at) from lotes l
           where l.evento_id = "eventos"."id")`,
+        excedente: buildExcedente(sql`"eventos"."id"`),
+        // HU-M512 §2: ya es su hora y la organización no tiene una suscripción activa.
+        sinIniciar: sql<boolean>`("eventos"."estado" = 'publicado' and "eventos"."tipo" = 'real'
+          and "eventos"."inicio_at" <= ${ahora} and not exists (
+            select 1 from suscripciones s
+             where s.organizacion_id = "eventos"."organizacion_id" and s.estado = 'vigente'
+               and s.inicio_at <= ${ahora} and s.fin_at > ${ahora}))`,
       })
       .from(eventos)
       .innerJoin(organizaciones, eq(organizaciones.id, eventos.organizacionId))

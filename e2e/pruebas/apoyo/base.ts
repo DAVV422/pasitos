@@ -5,6 +5,9 @@ import { resolve } from 'node:path';
 import { Algorithm, hash } from '@node-rs/argon2';
 import { Client } from 'pg';
 import { uuidv7 } from 'uuidv7';
+// Las semillas no se exportan en `@pasitos/db`, para que no lleguen al servidor.
+// eslint-disable-next-line @nx/enforce-module-boundaries
+import { SQL_PLAN_DESARROLLO } from '../../../libs/db/src/semillas/plan-desarrollo';
 
 /**
  * Acceso directo a la base desde las pruebas de punta a punta: crear personas del equipo y leer
@@ -32,6 +35,14 @@ async function withCliente<T>(trabajo: (cliente: Client) => Promise<T>): Promise
   } finally {
     await cliente.end();
   }
+}
+
+/** El plan de las pruebas (T-M502 §3): sin límites, para que no frenen lo que se comprueba. */
+async function assignPlan(cliente: Client, organizacionId: string): Promise<void> {
+  const [plan, version, suscripcion] = SQL_PLAN_DESARROLLO;
+  await cliente.query(plan);
+  await cliente.query(version);
+  await cliente.query(suscripcion(organizacionId));
 }
 
 /** Una persona con contraseña; con `dueno`, dueña de una organización (necesita segundo factor). */
@@ -62,6 +73,7 @@ export async function createPersona(opciones: {
         'Organización e2e',
         `e2e-${organizacionId}`,
       ]);
+      await assignPlan(cliente, organizacionId);
       await cliente.query(
         `insert into miembros_organizacion (id, organizacion_id, usuario_id, rol)
          values ($1, $2, $3, 'dueno')`,
@@ -132,6 +144,7 @@ export function seedEventoConFoto(responsable: { email: string }): Promise<Event
       'Organización fotos e2e',
       `e2e-fotos-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, inicio_at, fin_at)
        values ($1, $2, $3, 'Feria de fotos e2e', 'prueba', 'en_curso', now() - interval '1 hour',
@@ -211,6 +224,7 @@ export function seedEventoPublico(
       'Comunidad pública e2e',
       `e2e-publica-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     const slug = `publico-e2e-${eventoId.slice(-12)}`;
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, visibilidad,
@@ -239,6 +253,7 @@ export function seedEventoPublicoConInvitado(
       'Comunidad pública e2e',
       `e2e-publica-${organizacionId}`,
     ]);
+    await assignPlan(cliente, organizacionId);
     const slug = `publico-e2e-${eventoId.slice(-12)}`;
     await cliente.query(
       `insert into eventos (id, organizacion_id, slug, nombre, tipo, estado, visibilidad,
@@ -275,6 +290,21 @@ export function seedEventoPublicoConInvitado(
  * presentes y un reto completado, para el reporte (HU-402). Los datos son inventados. Devuelve el
  * id y el slug.
  */
+/** Le pone a un evento cerrado las condiciones de Comunidad: el reporte simple y una cortesía. */
+export function setCondicionesComunidad(eventoId: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into evento_condiciones (evento_id, organizacion_id, suscripcion_id, periodo_inicio, condiciones)
+       select e.id, e.organizacion_id, s.id, s.inicio_at, v.condiciones
+         from eventos e
+         join suscripciones s on s.organizacion_id = e.organizacion_id
+         join plan_versiones v on v.id = s.plan_version_id
+        where e.id = $1 and s.estado = 'vigente' and s.fin_at > now()`,
+      [eventoId],
+    );
+  });
+}
+
 export function seedEventoCerrado(
   duena: { email: string },
   nombre: string,
@@ -825,4 +855,121 @@ export function processRutas(): void {
     'npx tsx --env-file=../.env --tsconfig ../tsconfig.base.json ../apps/trabajador/src/cli/evaluar-rutas.ts',
     { cwd: resolve(__dirname, '../..'), stdio: 'pipe' },
   );
+}
+
+/**
+ * Un plan publicado con una duración de 10 días (HU-M505). El precio es inventado. Devuelve cómo
+ * archivarlo: así no queda entre los que se ofrecen en la base local.
+ */
+export async function seedPlan(nombre: string): Promise<{ archive: () => Promise<void> }> {
+  const planId = uuidv7();
+  await withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into planes (id, codigo, nombre, descripcion) values ($1, $2, $3, 'Datos de prueba')`,
+      [planId, `e2e-${planId}`, nombre],
+    );
+    await cliente.query(
+      `insert into plan_versiones (id, plan_id, numero, estado, condiciones, opciones, publicada_at)
+       values ($1, $2, 1, 'vigente', $3, $4, now())`,
+      [
+        uuidv7(),
+        planId,
+        JSON.stringify({ eventos: { cantidad: 1, ventana: 'mes' }, asistentesPorEvento: 500 }),
+        JSON.stringify([
+          {
+            codigo: 'diez-dias',
+            nombre: 'Diez días',
+            unidad: 'dias',
+            cantidad: 10,
+            prueba: false,
+            precioBob: '10.50',
+            precioUsd: null,
+          },
+        ]),
+      ],
+    );
+  });
+  return {
+    archive: () =>
+      withCliente(async (cliente) => {
+        await cliente.query(`update planes set estado = 'archivado' where id = $1`, [planId]);
+      }),
+  };
+}
+
+/**
+ * Pasa a esa dueña del plan de las pruebas (sin límites) a uno real, activo desde ahora por 30 días
+ * (M5, etapa 3).
+ */
+export function assignPlanReal(email: string, codigo: 'comunidad' | 'programa'): Promise<void> {
+  return withCliente(async (cliente) => {
+    const { rows } = await cliente.query<{ id: string }>(
+      `select m.organizacion_id as id from miembros_organizacion m
+         join usuarios u on u.id = m.usuario_id where u.email = $1`,
+      [email],
+    );
+    const organizacionId = rows[0]?.id;
+    await cliente.query(
+      `update suscripciones set estado = 'cancelada' where organizacion_id = $1`,
+      [organizacionId],
+    );
+    await cliente.query(
+      `insert into suscripciones (id, organizacion_id, plan_version_id, inicio_at, fin_at)
+       select gen_random_uuid(), $1, v.id, now(), now() + interval '30 days'
+         from plan_versiones v join planes p on p.id = v.plan_id
+        where p.codigo = $2 and v.estado = 'vigente'`,
+      [organizacionId, codigo],
+    );
+  });
+}
+
+/** La suscripción de esa dueña venció hace un minuto (HU-M512). */
+export function expireSuscripcion(email: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `update suscripciones s
+          set inicio_at = now() - interval '20 days', fin_at = now() - interval '1 minute'
+         from miembros_organizacion m join usuarios u on u.id = m.usuario_id
+        where u.email = $1 and s.organizacion_id = m.organizacion_id and s.estado = 'vigente'`,
+      [email],
+    );
+  });
+}
+
+/** Un evento real de esa dueña, con su contrato: empezó hace una hora o empieza en media hora. */
+export function seedEventoDelPlan(
+  email: string,
+  nombre: string,
+  estado: 'publicado' | 'en_curso',
+): Promise<string> {
+  return withCliente(async (cliente) => {
+    const id = uuidv7();
+    await cliente.query(
+      `insert into eventos (id, organizacion_id, slug, nombre, estado, contrato_id, inicio_at, fin_at)
+       select $1, m.organizacion_id, $2, $3, $4, $5,
+              now() + $6::interval, now() + $6::interval + interval '8 hours'
+         from miembros_organizacion m join usuarios u on u.id = m.usuario_id where u.email = $7`,
+      [
+        id,
+        `e2e-${id}`,
+        nombre,
+        estado,
+        `C-${id}`,
+        estado === 'en_curso' ? '-1 hour' : '30 minutes',
+        email,
+      ],
+    );
+    return id;
+  });
+}
+
+/** Un reto otorgado y activo: con eso alcanza para que el evento esté listo para publicar. */
+export function addRetoListo(eventoId: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `insert into retos (id, organizacion_id, evento_id, nombre, tipo, puntos, tope_total)
+       select $1, organizacion_id, id, 'Participar', 'otorgado', 10, 100 from eventos where id = $2`,
+      [uuidv7(), eventoId],
+    );
+  });
 }

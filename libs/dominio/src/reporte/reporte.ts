@@ -1,6 +1,8 @@
+import type { ModuloPlan } from '../planes/condiciones';
 import { getRelacion, hasSoloSponsors, NOMBRES_RELACION } from '../organizaciones/relaciones';
 import type { ConexionesReporte } from './conexiones';
 import { toCuestionarioPublico, type CuestionarioReporte } from './cuestionario';
+import type { SeccionReporte } from './secciones';
 
 /**
  * El reporte del evento (HU-402). Los indicadores se arman en `libs/libro/src/reporte.ts`; aquí van
@@ -179,11 +181,22 @@ export interface DatosReporte {
       readonly apertura: { readonly titulo: string; readonly participantes: number } | null;
       readonly cierre: { readonly titulo: string; readonly participantes: number } | null;
     } | null;
+    /**
+     * HU-M513 §1.1: quiénes seguían participando en la última actividad de la agenda o después. Es un
+     * mínimo. Falta sin agenda, en un evento pequeño, en un tramo y en los reportes de antes.
+     */
+    readonly retencionFinal?: {
+      readonly actividad: string;
+      readonly personas: number;
+      /** Cuántas completaron el reto de esa actividad, si tiene. */
+      readonly conRetoDeCierre: number | null;
+    };
   };
   readonly participacion: {
     readonly participaciones: number;
-    readonly conReto: number;
-    readonly conCanje: number;
+    /** Falta, como `conCanje`, en el reporte simple (HU-M513). */
+    readonly conReto?: number;
+    readonly conCanje?: number;
     readonly porReto: readonly RetoReporte[];
     readonly porLugar: readonly LugarReporte[];
     readonly porSponsor: readonly SponsorReporte[];
@@ -231,6 +244,10 @@ export interface StellarReporte {
   readonly contratoId: string | null;
   /** T-M417: el reporte entero se selló al cerrar. Los eventos piloto no lo tienen. */
   readonly reporteSellado?: boolean;
+  /** HU-M513 §4.1: se selló por partes, y se comprueba justo lo que se muestra. */
+  readonly selladoPorPartes?: boolean;
+  /** HU-M518: los datos sellados se pueden descargar, y la página hace la revisión completa. */
+  readonly detallePublicado?: boolean;
   readonly enlaceContrato: string | null;
   readonly estado: 'registrado' | 'pendiente';
   readonly lotes: readonly {
@@ -271,9 +288,33 @@ export interface ReportePanel extends Reporte {
   /** El enlace solo se conoce al crearlo o cambiarlo: después no se puede volver a mostrar. */
   readonly enlacePublico: string | null;
   readonly compartible: boolean;
+  /** Lo que el evento no tiene, o cuyo plazo terminó: esos datos no llegan (HU-M513 §3). */
+  readonly modulosFaltantes: readonly ModuloPlan[];
+  /** Los que tienen un plazo, vigente o cumplido. */
+  readonly plazos: readonly PlazoModulo[];
+  /** Qué suma el enlace público a lo simple. `null`: un reporte de antes, que muestra todo. */
+  readonly seccionesPublicas: readonly SeccionReporte[] | null;
+  /** Pasitos ve el reporte completo aunque al evento le falten módulos. */
+  readonly vistaPasitos: boolean;
+  /** Para desbloquear el evento (HU-M514). `null` si no es el dueño o no le falta nada. */
+  readonly desbloqueo: DesbloqueoEvento | null;
 }
 
-function omitKeys<T extends object, K extends keyof T>(
+export interface PlazoModulo {
+  readonly modulo: ModuloPlan;
+  /** Último día incluido, `AAAA-MM-DD`. */
+  readonly hasta: string;
+  readonly vigente: boolean;
+}
+
+export interface DesbloqueoEvento {
+  /** Cuántas cortesías le quedan en su suscripción activa. */
+  readonly cortesias: number;
+  /** Hasta cuándo valdría si la usa hoy; `null`, sin límite. */
+  readonly hasta: string | null;
+}
+
+export function omitKeys<T extends object, K extends keyof T>(
   objeto: T,
   claves: readonly K[],
 ): Omit<T, K> {
@@ -319,6 +360,14 @@ export function toReportePublico(datos: DatosReporte): DatosReporte {
     };
   }
 
+  // Con menos de 5, el número de quienes se quedaron tampoco es público (HU-M513 §1.1).
+  const { retencionFinal: final, ...asistencia } = datos.asistencia;
+  const deCierre = final?.conRetoDeCierre ?? null;
+  const retencionFinal =
+    final && final.personas >= UMBRAL_TRAMO
+      ? { ...final, conRetoDeCierre: (deCierre ?? 0) >= UMBRAL_TRAMO ? deCierre : null }
+      : null;
+
   return {
     ...datos,
     evento: {
@@ -326,7 +375,8 @@ export function toReportePublico(datos: DatosReporte): DatosReporte {
       planoUrl: null,
     },
     asistencia: {
-      ...datos.asistencia,
+      ...asistencia,
+      ...(retencionFinal ? { retencionFinal } : {}),
       porRegistrador: registradores
         ? registradores.map((r, i) => ({ nombre: `Registrador ${i + 1}`, total: r.total }))
         : null,
@@ -449,10 +499,17 @@ export function buildCsvReporte(
       fila('retencion', 'cierre', a.retencion.cierre.titulo, a.retencion.cierre.participantes);
     }
   }
+  if (a.retencionFinal) {
+    const { actividad, personas, conRetoDeCierre } = a.retencionFinal;
+    fila('retencion', 'hasta_el_final', actividad, personas);
+    if (conRetoDeCierre !== null) {
+      fila('retencion', 'reto_de_cierre', actividad, conRetoDeCierre);
+    }
+  }
   const p = datos.participacion;
   fila('participacion', 'participaciones', '', p.participaciones);
-  fila('participacion', 'con_reto', '', p.conReto);
-  fila('participacion', 'con_canje', '', p.conCanje);
+  if (p.conReto !== undefined) fila('participacion', 'con_reto', '', p.conReto);
+  if (p.conCanje !== undefined) fila('participacion', 'con_canje', '', p.conCanje);
   for (const r of p.porReto) {
     fila('retos', 'participaciones', r.nombre, r.participaciones);
     fila('retos', 'tope', r.nombre, r.tope);

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { esquemaCrearReto, esquemaReto, type DatosReto } from '@pasitos/dominio/esquemas';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -33,6 +34,7 @@ export class RetosController {
 
   @Get('eventos/:eventoId/retos')
   @Permiso('contenido.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   async list(@Contexto() contexto: ContextoEvento) {
     return { items: await this.retos.list(contexto), pagination: { nextCursor: null } };
@@ -68,6 +70,7 @@ export class RetosController {
   /** HU-M406 §1: cuántas personas van por cada sello de una ruta. */
   @Get('retos/:id/progreso')
   @Permiso('reporte.read', { recurso: 'retos' })
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   getProgreso(@Contexto() contexto: ContextoEvento, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.retos.getProgreso(contexto, id);

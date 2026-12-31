@@ -216,7 +216,16 @@ export class ArchivosService {
             estado: archivo.estadoEvento,
           })
         : null;
-      if (!rol) {
+      // HU-M516: Pasitos ve las imágenes del evento mientras vale su acceso.
+      const abierto =
+        !rol && persona?.usuario.rolPlataforma
+          ? await this.roles.findAccesoPasitos(
+              persona.usuario.id,
+              archivo.eventoId,
+              this.reloj.now(),
+            )
+          : null;
+      if (!rol && !abierto) {
         throw new AppError('NO_ENCONTRADO');
       }
     }
@@ -261,6 +270,17 @@ export class ArchivosService {
       recursive: true,
       force: true,
     });
+  }
+
+  /** Las imágenes de un evento que se borró, con lo que quedaba en cuarentena (HU-M506 §1). */
+  async deleteCarpeta(contexto: ContextoEvento, ids: readonly string[]): Promise<void> {
+    await rm(join(this.archivosDir, 'eventos', contexto.organizacionId, contexto.eventoId), {
+      recursive: true,
+      force: true,
+    });
+    for (const id of ids) {
+      await rm(join(this.archivosDir, 'cuarentena', id), { force: true });
+    }
   }
 
   /** Un archivo aprobado de este evento y de ese propósito, o VALIDACION en el campo. */

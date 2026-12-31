@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { canDo } from '@pasitos/dominio';
 import { RouterLink } from '@angular/router';
 import { AvisosService, DialogoComponent, getMensajeError } from '@pasitos/panel';
 import {
@@ -95,7 +96,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
       @if (lista.length === 0) {
         <px-estado tipo="vacio" titulo="No hay alertas." />
       }
-      @if (estado() === '' && paraLote().length >= 2) {
+      @if (puedeResolver() && estado() === '' && paraLote().length >= 2) {
         <div class="flex justify-end">
           <button
             pxBoton="secundario"
@@ -126,7 +127,7 @@ const CLAVE_AYUDA_VISTA = 'pasitos.alertas.ayuda-vista';
             @if (a.atendidaPor) {
               <p class="text-muted text-secundario">Atendida por {{ a.atendidaPor }}</p>
             }
-            @if (a.estado !== 'resuelta' && a.estado !== 'descartada') {
+            @if (puedeResolver() && a.estado !== 'resuelta' && a.estado !== 'descartada') {
               <div class="flex flex-wrap items-center gap-2">
                 @if (a.asistente) {
                   <a
@@ -234,6 +235,11 @@ export class AlertasPage {
   private readonly avisos = inject(AvisosService);
   private readonly actual = inject(EventoActualService);
   protected readonly eventoId = computed(() => this.actual.evento()?.id ?? '');
+  /** HU-M516: Pasitos las ve, sin resolverlas ni abrir *Puerta*. */
+  protected readonly puedeResolver = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'puerta.use');
+  });
   protected readonly tipos = TIPOS;
   protected readonly estados = ESTADOS;
   protected readonly tipo = signal('');

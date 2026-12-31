@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Query, Res } from '@nestjs/common'
 import { esquemaCompartirReporte, esquemaExportarReporte } from '@pasitos/dominio/esquemas';
 import type { FastifyReply } from 'fastify';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -20,6 +21,7 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   list(@Contexto() contexto: ContextoEvento) {
     return this.reportesSponsor.list(contexto);
@@ -27,6 +29,7 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors/pdf.zip')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AccionBitacoraDe('reporte.descargar')
   async getZip(
     @Contexto() contexto: ContextoEvento,
@@ -44,6 +47,7 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   get(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.reportesSponsor.get(contexto, sponsorId);
@@ -51,6 +55,7 @@ export class ReportesSponsorController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/pdf')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   @AccionBitacoraDe('reporte.descargar')
   async getPdf(

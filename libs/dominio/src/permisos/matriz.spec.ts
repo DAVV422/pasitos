@@ -1,8 +1,10 @@
 import {
   ACCIONES_EVENTO,
   ACCIONES_ESCRITURA,
+  ACCIONES_PASITOS,
   canDo,
   canManageRol,
+  isContactoOculto,
   PERMISOS,
   ROLES_EVENTO,
   type AccionEvento,
@@ -20,6 +22,7 @@ const FLUJOS_2_4: Readonly<Record<AccionEvento, string>> = {
   'evento.publish': 'DC', // … y publicarlo
   'evento.estado': 'DC',
   'evento.close': 'D', // Cerrar el evento
+  'evento.delete': 'D', // Borrar un borrador (HU-M506)
   'contenido.read': 'DCRMSF',
   'contenido.update': 'DC', // Crear y editar retos, agenda, mapa, stands y catálogo
   'equipo.read': 'DC',
@@ -46,6 +49,7 @@ const FLUJOS_2_4: Readonly<Record<AccionEvento, string>> = {
   'reporte.operacion.read': 'DC', // Reporte de operación interno (HU-M110)
   'reporte.regenerate': 'DC', // Regenerar el reporte (HU-402)
   'reporte.share': 'D', // Compartir el reporte con un enlace (HU-402)
+  'evento.desbloquear': 'D', // Usar una cortesía (HU-M514)
 };
 
 const LETRA: Readonly<Record<RolEvento, string>> = {
@@ -74,6 +78,16 @@ describe('Matriz de permisos (HU-204)', () => {
       (accion) => ACCIONES_ESCRITURA.has(accion) && canDo('financiador', accion),
     );
     expect(escribe).toEqual([]);
+  });
+
+  it('Pasitos solo lee, sin bajar datos personales ni ver los contactos (HU-M516)', () => {
+    const puede = ACCIONES_EVENTO.filter((accion) => canDo('pasitos', accion));
+    expect(puede.sort()).toEqual([...ACCIONES_PASITOS].sort());
+    // Toda acción de Pasitos es una lectura: por nombre y porque no está entre las de escritura.
+    expect(puede.every((a) => a.endsWith('.read') && !ACCIONES_ESCRITURA.has(a))).toBe(true);
+    expect(isContactoOculto('pasitos')).toBe(true);
+    expect(isContactoOculto('dueno')).toBe(false);
+    expect(canManageRol('pasitos', 'registrador')).toBe(false);
   });
 
   it('las acciones de escritura existen en la matriz', () => {

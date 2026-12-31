@@ -107,6 +107,24 @@ const NO_SE_SELLA: ReadonlySet<string> = new Set([
   'conAutorizacion',
 ]);
 
+/**
+ * El reporte sellado como lo muestra la página: el simple con sus secciones (HU-M513 §4.1). Cada parte
+ * trae solo sus campos, y reemplaza los que el simple tiene vacíos.
+ */
+export function joinSellado(datos: unknown, partes: readonly ReporteSellado[] = []): unknown {
+  return partes.reduce<unknown>((actual, { datos: parte }) => {
+    if (!isObjeto(actual) || !isObjeto(parte)) return actual;
+    const suyos = Object.entries(parte).filter(([clave]) => clave !== 'seccion');
+    return suyos.reduce<Record<string, unknown>>((unido, [clave, valor]) => {
+      const antes = unido[clave];
+      return {
+        ...unido,
+        [clave]: isObjeto(antes) && isObjeto(valor) ? { ...antes, ...valor } : valor,
+      };
+    }, actual);
+  }, datos);
+}
+
 /** Los datos de un reporte público, sin lo que puede cambiar después. */
 export function toDatosSellados(datos: unknown): unknown {
   if (Array.isArray(datos)) return datos.map(toDatosSellados);

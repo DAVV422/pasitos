@@ -29,11 +29,13 @@ import { formatPorcentaje, getBarrasAgrupado, getBarrasReto, toBarras } from './
     @let d = datos();
     <px-tarjeta>
       <h2 class="mb-2 text-destacado font-bold">Participación</h2>
-      <p class="mb-3 text-secundario">
-        {{ porcentaje(d.participacion.conReto, d.asistencia.presentes) }} completó al menos un reto
-        · {{ porcentaje(d.participacion.conCanje, d.asistencia.presentes) }} canjeó al menos un
-        premio.
-      </p>
+      @if (d.participacion.conReto !== undefined && d.participacion.conCanje !== undefined) {
+        <p class="mb-3 text-secundario">
+          {{ porcentaje(d.participacion.conReto, d.asistencia.presentes) }} completó al menos un
+          reto · {{ porcentaje(d.participacion.conCanje, d.asistencia.presentes) }} canjeó al menos
+          un premio.
+        </p>
+      }
       <h3 class="mb-1 font-bold">Participaciones por reto</h3>
       <p class="text-muted mb-2 text-etiqueta">{{ descripcionRetos() }}</p>
       <adm-barras-reporte [barras]="porReto()" />

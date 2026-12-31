@@ -29,13 +29,14 @@ import {
   BotonDirective,
   ComprobarStellarComponent,
   ResultadoCuestionarioComponent,
-  SellosEventoComponent,
 } from '@pasitos/ui';
 import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 
 interface EstadoSponsor {
   readonly reporte: ReporteSponsor | null;
   readonly error: boolean;
+  /** Por qué ya no abre, si terminó el acceso (HU-M513 §7). */
+  readonly terminado?: string;
 }
 
 interface BarraSponsor {
@@ -52,12 +53,7 @@ interface BarraSponsor {
 @Component({
   selector: 'sit-reporte-sponsor-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    BotonDirective,
-    ComprobarStellarComponent,
-    ResultadoCuestionarioComponent,
-    SellosEventoComponent,
-  ],
+  imports: [BotonDirective, ComprobarStellarComponent, ResultadoCuestionarioComponent],
   host: { class: 'flex flex-col gap-8' },
   template: `
     @if (estado(); as s) {
@@ -247,18 +243,6 @@ interface BarraSponsor {
           data-testid="stellar"
         >
           <h2 id="stellar" class="text-seccion font-extrabold">Reporte verificable</h2>
-          @if (r.stellar.estado === 'registrado') {
-            <p>
-              Los números salen del evento sellado en
-              {{
-                r.stellar.red === 'testnet'
-                  ? 'la red de pruebas de Stellar (testnet)'
-                  : 'una red local de Stellar'
-              }}.
-            </p>
-          } @else {
-            <p>El cierre del evento en Stellar todavía está pendiente.</p>
-          }
           <px-comprobar-stellar
             [stellar]="r.stellar"
             [retos]="r.datos.porReto"
@@ -267,19 +251,11 @@ interface BarraSponsor {
             [base]="base"
             [datos]="r.datos"
           />
-          @if (r.stellar.enlaceContrato; as enlace) {
-            <div>
-              <a pxBoton="secundario" [href]="enlace" target="_blank" rel="noopener"
-                >Ver el contrato en stellar.expert</a
-              >
-            </div>
-          }
-          <px-sellos-evento [stellar]="r.stellar" [zona]="r.datos.evento.zonaHoraria" />
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
-        <p class="text-muted text-destacado">
-          El enlace no existe o el organizador dejó de compartirlo.
+        <p class="text-muted text-destacado" data-testid="motivo">
+          {{ s.terminado ?? 'El enlace no existe o el organizador dejó de compartirlo.' }}
         </p>
         <div><a pxBoton="secundario" href="/eventos">Ver eventos</a></div>
       }
@@ -423,7 +399,10 @@ export class ReporteSponsorPage {
 
   private async load(): Promise<EstadoSponsor> {
     try {
-      return { reporte: await this.fuente(this.token), error: false };
+      const encontrado = await this.fuente(this.token);
+      return encontrado && 'terminado' in encontrado
+        ? { reporte: null, error: false, terminado: encontrado.terminado }
+        : { reporte: encontrado, error: false };
     } catch {
       return { reporte: null, error: true };
     }
@@ -434,7 +413,7 @@ export class ReporteSponsorPage {
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
     const reporte = estado.reporte;
     if (!reporte) {
-      if (!estado.error && this.respuesta) this.respuesta.status = 404;
+      if (!estado.error && this.respuesta) this.respuesta.status = estado.terminado ? 410 : 404;
       this.titulo.setTitle('Reporte no disponible · Pasitos');
       return;
     }

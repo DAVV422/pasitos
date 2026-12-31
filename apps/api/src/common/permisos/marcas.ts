@@ -1,11 +1,12 @@
 import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
-import { AppError, type AccionEvento, type RolEvento } from '@pasitos/dominio';
+import { AppError, type AccionEvento, type RolContexto } from '@pasitos/dominio';
 import type { FastifyRequest } from 'fastify';
 
 export const META_SOLO_SESION = 'pasitos:solo-sesion';
 export const META_PERMISO = 'pasitos:permiso';
 export const META_PLATAFORMA = 'pasitos:plataforma';
 export const META_ALCANCE_SPONSOR = 'pasitos:alcance-sponsor';
+export const META_ACCESO_PASITOS = 'pasitos:acceso-pasitos';
 
 /** HU-M115: qué puede tocar un financiador limitado a un sponsor (`miembros_evento.sponsor_id`). */
 export type AlcanceSponsorModo = 'permitido' | 'propio';
@@ -16,6 +17,13 @@ export type AlcanceSponsorModo = 'permitido' | 'propio';
  * Con `'propio'`, además exige que `:sponsorId` coincida con su `sponsorAlcance` (si no, `404`).
  */
 export const AlcanceSponsor = (modo: AlcanceSponsorModo) => SetMetadata(META_ALCANCE_SPONSOR, modo);
+
+/**
+ * Marca las rutas de lectura que Pasitos puede abrir en el evento de un cliente (HU-M516 §3). Sin
+ * esta marca, `403 SIN_PERMISO`: una ruta nueva queda cerrada hasta que alguien la abra a propósito.
+ * Solo en rutas `GET` con `@Permiso` (lo revisa `checkMarcasDeRutas`).
+ */
+export const AccesoPasitos = () => SetMetadata(META_ACCESO_PASITOS, true);
 
 /**
  * Tablas de las que se puede resolver el evento de un recurso (`/retos/:id` → su evento). Lista
@@ -88,8 +96,9 @@ export interface ContextoEvento {
   readonly eventoId: string;
   readonly organizacionId: string;
   readonly eventoEstado: string;
-  readonly rol: RolEvento;
-  /** `null` para el dueño de la organización (no está en `miembros_evento`). */
+  /** `pasitos` (HU-M516): alguien de Pasitos sin rol en el evento, en modo lectura. */
+  readonly rol: RolContexto;
+  /** `null` para el dueño de la organización (no está en `miembros_evento`) y para Pasitos. */
   readonly miembroId: string | null;
   /** HU-M115: `null` si tiene acceso general; UUID del sponsor si es financiador de un sponsor. */
   readonly sponsorAlcance: string | null;

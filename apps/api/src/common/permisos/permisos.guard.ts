@@ -2,7 +2,9 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import { ACCIONES_ESCRITURA, ACCIONES_POR_TERMINAL, AppError, canDo } from '@pasitos/dominio';
 import type { RequestConSesion } from '../sesion/sesion';
+import type { Reloj } from '../../modules/auth/sesiones.service';
 import {
+  META_ACCESO_PASITOS,
   META_ALCANCE_SPONSOR,
   META_PERMISO,
   META_PLATAFORMA,
@@ -11,7 +13,12 @@ import {
   type NivelPlataforma,
   type RequestConContexto,
 } from './marcas';
-import type { RolesCache, RolesRepository } from './roles.repository';
+import {
+  ROL_PASITOS,
+  type RolContextoResuelto,
+  type RolesCache,
+  type RolesRepository,
+} from './roles.repository';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,6 +31,7 @@ export class PermisosGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly roles: RolesRepository,
     private readonly cache: RolesCache,
+    private readonly reloj: Reloj,
   ) {}
 
   async canActivate(ejecucion: ExecutionContext): Promise<boolean> {
@@ -54,10 +62,26 @@ export class PermisosGuard implements CanActivate {
     if (!evento) {
       throw new AppError('NO_ENCONTRADO');
     }
-    let rol = this.cache.get(sesion.usuario.id, evento.id);
-    if (rol === undefined) {
-      rol = await this.roles.findRol(sesion.usuario.id, evento);
-      this.cache.set(sesion.usuario.id, evento.id, rol);
+    let propio = this.cache.get(sesion.usuario.id, evento.id);
+    if (propio === undefined) {
+      propio = await this.roles.findRol(sesion.usuario.id, evento);
+      this.cache.set(sesion.usuario.id, evento.id, propio);
+    }
+    let rol: RolContextoResuelto | null = propio;
+    // HU-M516: su acceso de lectura, si es de Pasitos. No va a la caché: vence o se corta y vale ya.
+    if (
+      !rol &&
+      sesion.usuario.rolPlataforma &&
+      (await this.roles.findAccesoPasitos(sesion.usuario.id, evento.id, this.reloj.now()))
+    ) {
+      const abierta = this.reflector.getAllAndOverride<boolean | undefined>(META_ACCESO_PASITOS, [
+        ejecucion.getHandler(),
+        ejecucion.getClass(),
+      ]);
+      if (!abierta) {
+        throw new AppError('SIN_PERMISO');
+      }
+      rol = ROL_PASITOS;
     }
     // Sin rol en el evento: 404, para no revelar que existe.
     if (!rol) {

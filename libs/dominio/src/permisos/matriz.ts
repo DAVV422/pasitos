@@ -38,6 +38,8 @@ export const PERMISOS = {
   /** Abrir, pausar y reanudar. */
   'evento.estado': DC,
   'evento.close': ['dueno'],
+  /** HU-M506: solo un borrador. */
+  'evento.delete': ['dueno'],
   'contenido.read': TODOS,
   /** Lugares, agenda, sponsors, preguntas, retos, premios y archivos. */
   'contenido.update': DC,
@@ -90,6 +92,8 @@ export const PERMISOS = {
   'reporte.regenerate': DC,
   /** HU-402 §5: hacerlo público, dejar de compartir y cambiar el enlace. */
   'reporte.share': ['dueno'],
+  /** HU-M514: usar una cortesía para abrir el reporte completo. */
+  'evento.desbloquear': ['dueno'],
 } as const satisfies Record<string, readonly RolEvento[]>;
 
 export type AccionEvento = keyof typeof PERMISOS;
@@ -120,8 +124,38 @@ export const ACCIONES_POR_TERMINAL: Readonly<Partial<Record<AccionEvento, RolEve
   'mesas.cobrar': 'operador_mesa',
 };
 
-export function canDo(rol: RolEvento, accion: AccionEvento): boolean {
-  return (PERMISOS[accion] as readonly RolEvento[]).includes(rol);
+/**
+ * HU-M516: con qué rol se abre un evento. `pasitos` es alguien de Pasitos **sin rol en el evento**,
+ * con un acceso vigente de solo lectura. No es un rol del evento: no se invita ni se asigna.
+ */
+export type RolContexto = RolEvento | 'pasitos';
+
+/**
+ * Lo único que hace Pasitos en el evento de un cliente: leer. Va aparte de `PERMISOS` para que un
+ * permiso nuevo del equipo nunca se le abra solo. Sin `invitados.export`: no baja datos personales.
+ */
+export const ACCIONES_PASITOS: ReadonlySet<AccionEvento> = new Set<AccionEvento>([
+  'evento.read',
+  'contenido.read',
+  'equipo.read',
+  'terminales.read',
+  'invitados.read',
+  'qr_registro.read',
+  'panel.read',
+  'bitacora.read',
+  'reporte.read',
+  'reporte.operacion.read',
+]);
+
+export function canDo(rol: RolContexto, accion: AccionEvento): boolean {
+  return rol === 'pasitos'
+    ? ACCIONES_PASITOS.has(accion)
+    : (PERMISOS[accion] as readonly RolEvento[]).includes(rol);
+}
+
+/** Quién ve el correo y el celular de los invitados enmascarados (HU-210 §3, HU-411, HU-M516 §4). */
+export function isContactoOculto(rol: RolContexto): boolean {
+  return rol === 'registrador' || rol === 'pasitos';
 }
 
 export function isRolEvento(valor: string): valor is RolEvento {
@@ -129,7 +163,7 @@ export function isRolEvento(valor: string): valor is RolEvento {
 }
 
 /** ¹ Un coorganizador no invita, cambia ni quita a un coorganizador ni al dueño. */
-export function canManageRol(actor: RolEvento, objetivo: RolEvento): boolean {
+export function canManageRol(actor: RolContexto, objetivo: RolEvento): boolean {
   if (actor === 'dueno') {
     return objetivo !== 'dueno';
   }

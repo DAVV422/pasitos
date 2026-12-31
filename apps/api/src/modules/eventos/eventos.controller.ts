@@ -1,10 +1,22 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  esquemaBorrarEvento,
   esquemaCrearEvento,
   esquemaEditarEvento,
   type TransicionEvento,
 } from '@pasitos/dominio/esquemas';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
@@ -73,6 +85,7 @@ export class EventosController {
 
   @Get('eventos/:eventoId')
   @Permiso('evento.read')
+  @AccesoPasitos()
   @AlcanceSponsor('permitido')
   get(@Contexto() contexto: ContextoEvento) {
     return this.eventos.get(contexto);
@@ -85,9 +98,19 @@ export class EventosController {
     return this.eventos.update(contexto, esquemaEditarEvento.parse(cuerpo));
   }
 
+  /** Solo el dueño y solo en borrador (HU-M506 §1). */
+  @Delete('eventos/:eventoId')
+  @Permiso('evento.delete')
+  @AccionBitacoraDe('evento.delete')
+  @HttpCode(204)
+  async remove(@Contexto() contexto: ContextoEvento, @Body() cuerpo: unknown): Promise<void> {
+    await this.eventos.remove(contexto, esquemaBorrarEvento.parse(cuerpo).confirmacion);
+  }
+
   /** Todos los roles la leen: dice qué falta, sin datos sensibles. Publicar es de D C. */
   @Get('eventos/:eventoId/lista-de-chequeo')
   @Permiso('evento.read')
+  @AccesoPasitos()
   getListaChequeo(@Contexto() contexto: ContextoEvento) {
     return this.eventos.getListaChequeo(contexto);
   }

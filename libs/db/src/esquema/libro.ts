@@ -106,7 +106,7 @@ export const asistentes = pgTable(
       'asistentes_celular',
       sql`${t.celular} is null or ${t.celular} ~ '^[+][1-9][0-9]{7,14}$'`,
     ),
-    // Ajuste 7: en el autorregistro el correo se repite sin problema (D60).
+    // Ajuste 7: en el autorregistro el correo se repite sin problema (D67).
     uniqueIndex('asistentes_email')
       .on(t.eventoId, t.email)
       // HU-M204: una persona sacada deja de ocupar el correo (puede volver a registrarse; A12).
@@ -553,6 +553,8 @@ export const reportesSellados = pgTable(
     eventoId: evento(),
     // Nulo: el del evento completo. La clave foránea está en la migración, como `retos.sponsor_id`.
     sponsorId: uuid('sponsor_id'),
+    // HU-M513 §4.1: qué parte del reporte del evento es. Nulo en los de sponsor y en los de antes.
+    seccion: text('seccion'),
     datos: jsonb('datos').notNull(),
     sal: text('sal').notNull(),
     prueba: jsonb('prueba').notNull(),
@@ -560,7 +562,13 @@ export const reportesSellados = pgTable(
     createdAt: creadoEn(),
   },
   (t) => [
-    unique('reportes_sellados_unico').on(t.eventoId, t.sponsorId, t.raiz).nullsNotDistinct(),
+    unique('reportes_sellados_unico')
+      .on(t.eventoId, t.sponsorId, t.seccion, t.raiz)
+      .nullsNotDistinct(),
+    check(
+      'reportes_sellados_seccion',
+      sql`${t.seccion} is null or (${t.seccion} in ('simple', 'horas', 'embudo', 'lugares', 'grupos') and ${t.sponsorId} is null)`,
+    ),
     check('reportes_sellados_raiz', sql`octet_length(${t.raiz}) = 32`),
   ],
 );
@@ -593,7 +601,8 @@ export const bitacora = pgTable(
     id: uuid('id').primaryKey(),
     // Nulo en las acciones de la consola de plataforma (solo las escribe pasitos_sistema).
     organizacionId: uuid('organizacion_id').references(() => organizaciones.id),
-    eventoId: uuid('evento_id').references(() => eventos.id),
+    // Sin referencia: la bitácora sigue aunque se borre el borrador (HU-M506 §1).
+    eventoId: uuid('evento_id'),
     actorTipo: text('actor_tipo').notNull(),
     actorId: uuid('actor_id'),
     actorNombre: text('actor_nombre').notNull(),
@@ -610,11 +619,15 @@ export const bitacora = pgTable(
   (t) => [
     check('bitacora_actor_tipo', sql`${t.actorTipo} in ('usuario', 'pantalla', 'mesa', 'sistema')`),
     index('bitacora_evento').on(t.eventoId, t.createdAt),
+    // HU-M502: lo que Pasitos hizo con una cuenta.
+    index('bitacora_usuario')
+      .on(t.objetoId, t.id.desc())
+      .where(sql`${t.objetoTipo} = 'usuario'`),
   ],
 );
 
 /**
- * Los grupos del evento (HU-325, D62): por ejemplo, *VIP*. Dan retos y premios exclusivos, sin otra
+ * Los grupos del evento (HU-325, D69): por ejemplo, *VIP*. Dan retos y premios exclusivos, sin otra
  * moneda. El color es una de las variantes de los chips de `libs/ui`.
  */
 export const grupos = pgTable(

@@ -18,9 +18,9 @@ class RespuestaFalsa extends EventEmitter {
 
 const PANTALLA: Suscriptor = { tipo: 'pantalla', eventoId: 'e-1', pantallaId: 'p-1' };
 
-function newCanal(canales: CanalesEnVivo, sesion = 's-1') {
+function newCanal(canales: CanalesEnVivo, sesion = 's-1', suscriptor = PANTALLA) {
   const respuesta = new RespuestaFalsa();
-  const canal = new CanalSse(respuesta as unknown as ServerResponse, PANTALLA, sesion, (c) =>
+  const canal = new CanalSse(respuesta as unknown as ServerResponse, suscriptor, sesion, (c) =>
     canales.remove(c),
   );
   canales.add(canal);
@@ -85,5 +85,24 @@ describe('Canales SSE (T-301)', () => {
     expect(abiertas.slice(1).every((a) => !a.canal.isCerrado)).toBe(true);
     newCanal(canales, 'otra-sesion');
     expect(canales.size).toBe(MAXIMO_POR_SESION + 1);
+  });
+
+  it('bloquear a una persona cierra sus canales, no los de otros ni las pantallas (HU-M503)', () => {
+    const canales = new CanalesEnVivo();
+    const buildEquipo = (usuarioId: string): Suscriptor => ({
+      tipo: 'equipo',
+      eventoId: 'e-1',
+      usuarioId,
+      rol: 'dueno',
+      pantallas: [],
+      mesas: [],
+    });
+    const suyo = newCanal(canales, 's-1', buildEquipo('u-1'));
+    const otro = newCanal(canales, 's-2', buildEquipo('u-2'));
+    const pantalla = newCanal(canales, 's-3');
+    canales.closeUsuario('u-1');
+    expect(suyo.canal.isCerrado).toBe(true);
+    expect(otro.canal.isCerrado).toBe(false);
+    expect(pantalla.canal.isCerrado).toBe(false);
   });
 });

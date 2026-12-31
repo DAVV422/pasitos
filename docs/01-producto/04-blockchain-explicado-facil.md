@@ -75,3 +75,11 @@ Los puntos **solo existen dentro del libro del evento**. No son un token, así q
 ## 7. Algo que hay que decir con honestidad
 
 El sello en Stellar prueba que **nadie cambió los números después**, y las firmas, que cada participación con QR viene de una pantalla del evento. No puede impedir que un organizador invente asistentes, pero lo hace **detectable**, porque el reporte compara las participaciones con los check-ins. Por eso decimos "verificable", no "imposible de falsear".
+
+## 8. Cómo lo ve un sponsor con sus propios ojos
+
+1. **Abre el registro del cierre** en stellar.expert, una página que no es de Pasitos. El enlace está en su reporte.
+2. **Busca la palabra `participaciones`.** Después vienen pares: el reto y cuántas participaciones tuvo.
+3. **Compara.** Si *Visita al stand* es el reto 7 y su reporte dice 46, ahí tiene que decir `[7, 46]`.
+
+Si el organizador anuló una participación después, Stellar la sigue contando: ahí el número es mayor, y el reporte explica por qué.

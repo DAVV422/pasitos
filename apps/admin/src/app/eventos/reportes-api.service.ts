@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   DatosComparativo,
@@ -8,6 +8,7 @@ import type {
   ReportePanel,
   ReporteSponsorPanel,
   ResumenSponsorLista,
+  SeccionReporte,
   TramoReporte,
 } from '@pasitos/dominio';
 import { firstValueFrom } from 'rxjs';
@@ -49,12 +50,30 @@ export class ReportesApi {
     );
   }
 
-  share(eventoId: string, publico: boolean, cambiarEnlace = false): Promise<ReportePanel> {
+  /** `secciones`: qué muestra además de lo simple (HU-M513 §4). Sin ellas, queda como estaba. */
+  share(
+    eventoId: string,
+    publico: boolean,
+    cambiarEnlace = false,
+    secciones?: readonly SeccionReporte[],
+  ): Promise<ReportePanel> {
     return firstValueFrom(
       this.http.patch<ReportePanel>(`${BASE}/eventos/${eventoId}/reporte`, {
         publico,
         ...(cambiarEnlace ? { cambiarEnlace: true } : {}),
+        ...(secciones ? { secciones } : {}),
       }),
+    );
+  }
+
+  /** Usar una cortesía (HU-M514). La clave es la misma si se reintenta: no gasta dos. */
+  unlock(eventoId: string, clave: string): Promise<{ hasta: string | null }> {
+    return firstValueFrom(
+      this.http.post<{ hasta: string | null }>(
+        `${BASE}/eventos/${eventoId}/desbloquear`,
+        {},
+        { headers: new HttpHeaders({ 'Idempotency-Key': clave }) },
+      ),
     );
   }
 
@@ -128,6 +147,14 @@ export class ReportesApi {
         responseType: 'blob',
       }),
     );
+  }
+
+  /** Los eventos cerrados que no se pueden comparar (HU-M513 §2). */
+  async listSinComparar(): Promise<readonly string[]> {
+    const { eventoIds } = await firstValueFrom(
+      this.http.get<{ eventoIds: string[] }>(`${BASE}/reportes/comparar/sin-modulo`),
+    );
+    return eventoIds;
   }
 
   /** Comparativo entre 2 y 4 eventos cerrados de la misma organización (HU-M111). */

@@ -25,6 +25,8 @@ export class ResumenEnVivoService {
 
   get(contexto: ContextoEvento): Promise<ResumenEnVivo> {
     const { rol, eventoId } = contexto;
+    // HU-M516: Pasitos ve lo mismo que quien edita, sin poder editar.
+    const veContenido = canDo(rol, 'contenido.update') || rol === 'pasitos';
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => ({
       atencion: {
         alertas: canDo(rol, 'bitacora.read') ? await this.countAlertas(tx, eventoId) : null,
@@ -32,12 +34,8 @@ export class ResumenEnVivoService {
         pantallasSinConectar: canDo(rol, 'terminales.read')
           ? await this.countPantallas(tx, eventoId)
           : null,
-        retosAgotados: canDo(rol, 'contenido.update')
-          ? await this.countRetosAgotados(tx, eventoId)
-          : null,
-        premiosConPocas: canDo(rol, 'contenido.update')
-          ? await this.countPremiosConPocas(tx, eventoId)
-          : null,
+        retosAgotados: veContenido ? await this.countRetosAgotados(tx, eventoId) : null,
+        premiosConPocas: veContenido ? await this.countPremiosConPocas(tx, eventoId) : null,
       },
       asistencia:
         canDo(rol, 'invitados.read') || canDo(rol, 'reporte.read')

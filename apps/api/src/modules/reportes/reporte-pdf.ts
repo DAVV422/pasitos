@@ -15,7 +15,10 @@ export function renderPdfReporte(
 ): Buffer {
   return buildPagina(
     buildBloquesReporte(datos, opciones),
-    buildPieStellar(stellar, enlacePublico),
+    buildPieStellar(
+      stellar,
+      enlacePublico ? { etiqueta: 'Reporte público', url: enlacePublico } : null,
+    ),
     LIENZO_A4,
     {
       nombreEvento: datos.evento.nombre,

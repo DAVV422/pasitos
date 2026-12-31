@@ -6,11 +6,12 @@
 
 ## 1. Tu rol
 
-Eres quien arma el evento y responde por él. Puedes hacer **todo** en tu evento, y hay tres cosas que **solo tú** puedes hacer:
+Eres quien arma el evento y responde por él. Puedes hacer **todo** en tu evento, y hay cosas que **solo tú** puedes hacer:
 
 - **Cerrar el evento.**
 - **Compartir el reporte con un enlace público.**
 - Nombrar o quitar **coorganizadores**.
+- **Crear eventos**, **borrar un borrador** y ver **tu plan**.
 
 Tu equipo te ayuda con el resto: coorganizadores, registradores en la puerta, operadores de mesa y operadores de stand.
 
@@ -42,13 +43,42 @@ Borrador ──Publicar──▶ Publicado ──llega la hora (o «Abrir ahora�
 | **Pausado** | *"Pausamos un momento. Tus puntos están seguros"*. No se ganan ni se canjean puntos | La configuración |
 | **Cerrado** | Su saldo final, su historial y el resumen, en solo lectura durante 30 días | Nada. Solo consultar y compartir el reporte |
 
-**El evento se abre solo** a la hora de inicio. Si quieres abrirlo antes, usa **Abrir ahora** en el *Resumen*.
+**El evento se abre solo** a la hora de inicio. Si quieres abrirlo antes, usa **Abrir ahora** en el *Resumen*: funciona **desde 2 horas antes** del inicio, y esas horas de preparación no cuentan como duración. Un evento de prueba se abre cuando quieras.
 
 **Reglas una vez publicado:**
 - Al publicar, el evento y sus retos se registran en Stellar.
 - **El tope de un reto que ya activaste solo puede subir**, nunca bajar. Si te pasaste, desactiva el reto. Uno que nunca activaste se corrige entero y se puede borrar.
 - **Un reto con participaciones no se borra: se desactiva.**
 - Si cambias los puntos de un reto o el precio de un premio, el cambio vale **solo para lo que viene**.
+- **No se puede cancelar ni devuelve el lugar de tu plan.** Si no lo vas a hacer, ciérralo.
+
+### Tu plan
+
+En **Mis eventos → Mi plan** ves qué incluye tu suscripción, cuánto usaste y hasta cuándo dura. Solo la ve el dueño.
+
+- **Eventos:** cada uno se descuenta **al publicarlo**, del mes de tu suscripción en que **empieza**. El mes corre desde el día en que empezó tu plan, no desde el 1. Un borrador no gasta nada.
+- **Tu suscripción tiene que cubrir la fecha de inicio.** Si termina antes, renuévala para publicarlo. Alcanza con que la renovación esté cargada.
+- **Por evento:** cuánto dura como máximo y cuántos colaboradores, pantallas, mesas, retos e invitaciones por correo entran. En cada pantalla ves cuánto llevas, por ejemplo *"18 de 20 pantallas"*. Al llegar, el botón se deshabilita y dice qué hacer.
+- **Reemplazar una tablet rota siempre se puede**, aunque estés en el límite.
+- **Asistentes: nunca se frena a nadie en la puerta.** Te avisamos al 80 % y al llegar al 100 %. Si te pasas, la gente sigue entrando y Pasitos lo conversa contigo después.
+
+**Hablar con Pasitos** envía un mensaje para renovar, ampliar un límite, pedir un evento extra u otra cosa. Te respondemos a tu correo. Se pueden enviar hasta 3 cada 24 horas.
+
+- **Desbloqueos de cortesía:** cuántos incluye tu plan, si los trae. Se usan desde el reporte de un evento cerrado, que te dice cuántos te quedan ([§7](#el-reporte-simple-y-el-completo)).
+- **Precio y pagos:** lo que acordaste con Pasitos, lo que pagaste y lo que falta. Los pagos los carga Pasitos; tardar en pagar no apaga nada solo. Tu equipo no ve esto.
+
+**Antes de que venza tu suscripción** te avisamos por correo, normalmente 7, 3 y 1 día antes, y con una franja en el panel. Cuando esté renovada, te llega la confirmación.
+
+**Si tu suscripción vence, se suspende o se cancela:**
+
+| Tu evento está | Qué pasa |
+|---|---|
+| En **borrador** | Lo sigues editando. No puedes crear otro ni publicarlo |
+| **Publicado**, sin empezar | **No puede iniciar**, ni a mano ni a su hora. Su página y las entradas siguen visibles. Al renovar se abre solo, si ya es la hora y todavía no terminó |
+| **En curso** o **en pausa** | **Sigue normal**: la puerta, los puntos y los canjes no cambian, y lo puedes pausar y reanudar. Lo que no puedes es alargarlo |
+| **Cerrado** | Sus reportes y enlaces siguen |
+
+A tus asistentes no les decimos nada de tu suscripción.
 
 ## 4. Preparar el evento, paso a paso
 
@@ -66,8 +96,14 @@ El menú abre solo el grupo que toca según el estado del evento.
 ### Paso 1 · Crear el evento
 
 1. En **Mis eventos**, toca **Crear evento**.
-2. Escribe el nombre y las fechas de inicio y fin (un evento dura como máximo 7 días).
-3. Se crea en **Borrador**. Nadie lo ve todavía.
+2. Escribe el nombre y las fechas de inicio y fin (la duración máxima depende de tu plan, hasta 7 días). El formulario dice de qué mes de tu plan se va a descontar.
+3. Se crea en **Borrador**. Nadie lo ve todavía y no gasta tu plan.
+
+**Si el botón está deshabilitado**, el texto de al lado dice por qué: no tienes un plan activo o ya tienes todos los borradores que permite.
+
+**El nombre del evento** tiene hasta 90 letras. En el cartel del QR de registro y en los PDF sale completo: si es largo, va en dos o tres líneas con letra más chica. Uno corto se lee mejor de lejos.
+
+**Borrar un borrador:** en **Configuración → Datos**, abajo de todo. Pide escribir el nombre del evento y **no se puede recuperar**: se borran sus retos, pantallas, equipo, invitados e imágenes. Si ya enviaste invitaciones, te dice cuántas personas la recibieron, porque sus enlaces dejan de servir. Un evento publicado no se borra: se cierra.
 
 > 💡 **Para ensayar**, pide a Pasitos un evento de **prueba**: funciona igual, pero no se mezcla con los reales.
 
@@ -360,7 +396,9 @@ Menú **Preparar → Invitados**.
 - **Agregar invitado:** nombre, y opcionalmente correo, celular y código externo (el de tu sistema de entradas).
 - **Importar CSV:** el sistema te muestra una vista previa con los válidos, los inválidos y los duplicados antes de guardar.
 - **Enviar invitaciones:** cada persona recibe su **enlace personal** por correo. Al abrirlo en el celular, el celular queda vinculado y llega a la puerta solo a mostrar su entrada.
+  - Eliges a quiénes: márcalos uno por uno, búscalos, o usa **Seleccionar todos**, **Seleccionar los primeros…** (los que todavía entran en tu plan) y **Deseleccionar todos**. Arriba de la lista ves cuántos llevas, por ejemplo *"150 de 200 seleccionados"*.
   - ⚠️ Hay un tope de **80 correos por día**. El panel te dice cuántos días tardará el envío: **envíalas con anticipación**.
+  - Tu plan dice cuántos correos entran por evento, y **los reenvíos también cuentan**. Si eliges más de los que quedan, el botón de enviar se deshabilita y te dice cuántos quitar. Si tu plan no incluye correos, los botones de enviar no aparecen: usa los enlaces o las tarjetas, que no tienen límite.
 - **Descargar enlaces** o **Imprimir tarjetas**, para repartirlos por WhatsApp o en papel.
 - **Ver enlace** de una persona: queda en la bitácora, porque el enlace es personal.
 - Filtros por estado, grupo y **origen** (lista, importados, puerta, autorregistro).
@@ -402,8 +440,11 @@ En el **Resumen** aparece la lista **Para publicar**. Cada punto pendiente lleva
 - Cada reto con QR tiene una pantalla en su lugar.
 - Si hay premios, hay al menos una mesa de canje.
 - El horario de cada reto queda dentro del evento.
+- El evento entra en tu plan: la fecha, la duración y lo que cargaste.
 
-Cuando dice **Listo para publicar**, toca **Publicar**. El evento y sus retos se registran en Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+Cuando dice **Listo para publicar**, toca **Publicar**. La confirmación te dice cuántos eventos te quedan: **una vez publicado no se puede cancelar ni recuperar el lugar**. El evento y sus retos se registran en Stellar (*Registrando el evento en Stellar…* → *Registrado en Stellar ✓*).
+
+**Cambiar las fechas después de publicar:** dentro del mismo mes de tu plan, no gasta nada. Si el inicio pasa a otro mes, libera el lugar del anterior y usa el del nuevo; si ese mes está lleno, no se puede. Terminar antes siempre se puede. Con el evento ya abierto, el inicio no se mueve más de 2 horas después de cuando lo abriste.
 
 ## 5. El día del evento
 
@@ -530,29 +571,58 @@ Menú **Cerrar → Cerrar el evento**. Solo tú lo ves.
 
 Menú **Cerrar → Reporte** (aparece con el evento cerrado).
 
-**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
+### El reporte simple y el completo
+
+Lo que ves depende del plan con que publicaste el evento.
+
+| | Reporte simple (todos los planes) | Reporte completo |
+|---|---|---|
+| **Asistencia** | Invitados, presentes, cómo entraron y cuántos siguieron hasta el final | También actividad por hora, por tramos y retención detallada |
+| **Participación** | Por reto y por organización, puntos, premios y fotos | También el embudo, los lugares con su mapa, los grupos, los cuestionarios y las conexiones |
+| **Descargas** | PDF y comprobación en Stellar | También el CSV |
+| **Reportes por sponsor** | No | Página, PDF y enlace de cada uno |
+
+- **¿Hasta el final?** cuenta a quienes hicieron un reto o un canje durante o después de la última actividad de tu agenda. Es un mínimo: quien se quedó sin usar la app no se ve. Sin agenda, o con menos de 30 personas, no aparece.
+- Los resultados de un cuestionario los ves siempre en la pantalla de su reto, con cualquier plan.
+- **Tus datos se guardan completos.** Por eso un evento se puede desbloquear después de cerrado, sin perder nada.
+
+**Desbloquear un evento** (solo el dueño, con el evento cerrado). En la parte bloqueada del reporte:
+
+- **Usar mi cortesía:** el reporte completo y los reportes por sponsor de ese evento se abren en el momento. **No se devuelve**, así que elige bien en cuál usarla.
+- **Pedirlo a Pasitos:** envía un pedido y te respondemos a tu correo. Cuenta para tus 3 mensajes cada 24 horas.
+
+Casi siempre queda abierto sin límite de tiempo. Si tiene una fecha, el panel la muestra y te avisamos por correo unos días antes. Después vuelves al reporte simple y **los enlaces de tus sponsors dejan de abrir**; no se borra nada.
+
+**Comparar eventos** solo admite los que tienen ese módulo. La lista te dice cuáles no.
+
+### Qué trae y qué puedes hacer
+
+**Qué muestra completo:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
 **Qué puedes hacer:**
 - **Ver un tramo:** filtrar por un rango de horas.
 - **Descargar:** **PDF** (siempre del evento completo) o **CSV** (de lo que estás viendo).
-- **Compartir** (solo tú): genera un **enlace público** que muestra **solo totales**, sin nombres ni datos de las personas. Puedes dejar de compartir o cambiar el enlace.
+- **Compartir** (solo tú): genera un **enlace público** que muestra **solo totales**, sin nombres ni datos de las personas. **Tú eliges qué se ve:** viene marcado solo el reporte simple, y puedes sumar la actividad por hora, el embudo, los lugares o los grupos. Lo cambias cuando quieras, con el mismo enlace. Puedes dejar de compartir o cambiar el enlace.
 - **Regenerar:** vuelve a armar el reporte desde los datos guardados.
 - Invitar a un **financiador** desde *Equipo*: ve el reporte en el panel, sin poder cambiar nada.
 
 **Los cuestionarios en el reporte** son solo totales: nunca lo que escribió la gente. No salen en un tramo ni en eventos de menos de 30 personas. Los ves en el panel, y cada organización ve **solo los de sus retos** en su propio reporte; ahí, los que tuvieron menos de 5 respuestas no muestran resultados. **No salen en el enlace público del evento, ni en su PDF, ni en su CSV:** así ninguna ve los de otra. Para llevarte los números, descarga el Excel desde los resultados de cada reto.
 
-**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y lo compara, fila por fila, con las participaciones de cada reto. En el reporte del evento, también con los puntos. En el panel lo haces igual.
+**Comprobar en Stellar:** en *Reporte verificable*, cualquiera con el enlace público (también el de cada organización) toca **Comprobar en Stellar**. Su navegador lee el cierre directo de la red y dice **cuántos números comparó**, con una tabla: qué dice el reporte, qué dice Stellar y si son iguales. Son las participaciones de cada reto y, en el reporte del evento, también los puntos. En el panel lo haces igual.
 
+- **Reto 7:** al lado de cada nombre está el número con el que ese reto figura en Stellar.
 - **Coincide, con anuladas:** Stellar cuenta todas las participaciones y el reporte descuenta las que anulaste. La fila lo explica.
-- **La red no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
-- **No coincide:** la fila queda marcada. Escríbenos.
-- **No todo está en Stellar:** debajo de la tabla dice qué se comprobó con los sellos y qué se selló al cerrar, junto con el reporte. En los primeros eventos piloto, esto último lo registró solo Pasitos.
-- **Ver los sellos del evento:** cuándo se selló cada parte y su enlace. Se sella cada pocos minutos, no por persona ni por punto.
+- **Stellar no respondió:** no dice nada malo del reporte. Toca **Reintentar**.
+- **No es igual:** esa fila va primero, en rojo. Escríbenos.
+- **¿Qué no está en esta tabla?** Las personas distintas, las fotos y los premios, por ejemplo. En los primeros eventos piloto, eso lo registró solo Pasitos.
+- **Compruébalo tú mismo, fuera de Pasitos:** tres pasos para encontrar los mismos números en stellar.expert, con un reto de ese reporte de ejemplo. Está también en [pasitos.com.bo/como-comprobar](https://pasitos.com.bo/como-comprobar).
+- **Detalles técnicos:** la huella, el contrato y los sellos del evento, con su explicación. Se sella cada pocos minutos, no por persona ni por punto.
 
-El botón aparece cuando el cierre ya está en Stellar.
+El botón aparece cuando el cierre ya está en Stellar. El **PDF** también dice cómo comprobarlo: con el enlace público compartido, lleva el QR.
 
 **La revisión completa:** si los datos sellados del evento están publicados, sigue sola después de los totales. Descarga los movimientos **sin nombres** y comprueba que son los que se sellaron, que los QR los firmaron las pantallas del evento, que se respetaron los límites y que los números del reporte salen de ahí. Tarda unos segundos y se puede **Detener**.
 
+- **¿Alguien cambió, agregó o borró participaciones después?** *No, nada cambió* es la buena respuesta.
 - **Todo coincide:** nadie agregó, borró ni cambió una participación después de su sello.
 - **Menos de 30 personas:** también sale en verde, sin el detalle. Con tan poca gente, un horario alcanzaría para reconocer a alguien.
 - **Verificación incompleta:** la red no respondió por una parte. Toca **Revisar de nuevo**.
@@ -563,7 +633,14 @@ El botón aparece cuando el cierre ya está en Stellar.
 - **¿Estos retos eran de esta marca?** El nombre, la marca, el tipo y el lugar de cada reto se sellan al publicar. Si corriges uno durante el evento, se sella de nuevo y la verificación dice **a qué hora y cuántas participaciones tenía**. Por eso conviene revisar los nombres antes de publicar.
 - **¿El reporte es el mismo del cierre?** El reporte que compartes se sella **completo** al cerrar, y el de cada organización también. Si después se corrige, dice *Este reporte se corrigió después del cierre*, qué cambió, y deja ver los datos sellados. No se sellan los logos ni las fotos con autorización, porque pueden cambiar.
 
-**Si una organización te pregunta qué prueba:** que los datos no cambiaron después de sellarse, cada pocos minutos durante el evento. No prueba lo que pasó antes de cada sello, ni que las fotos o los invitados se contaron bien: solo que no cambiaron. Si quiere comprobarlo sin usar nuestra página, puede correr el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md).
+**Qué responderle a un sponsor**
+
+| Si pregunta | Respuesta |
+|---|---|
+| ¿Qué prueba? | Que los números no cambiaron después de guardarse, cada pocos minutos durante el evento |
+| ¿Qué no prueba? | Lo que pasó antes de cada sello, ni que las fotos o los invitados se contaron bien: solo que no cambiaron |
+| ¿Qué es la huella? | Un código que resume todos los movimientos del evento. Si uno cambiara, el código sería otro. El botón la compara solo |
+| ¿Cómo lo miro sin su página? | Con *Compruébalo tú mismo*, dentro del reporte. Para comprobar todo, con el programa abierto [pasitos-verificar](../../tools/pasitos-verificar/README.md) |
 
 ## 8. Sorteos: la lista de quienes cumplieron un reto o canjearon un premio
 
@@ -603,7 +680,19 @@ Para sortear un premio, descarga en Excel la lista de quienes pueden participar,
 - **Descargar la lista de invitados** o una **lista para sorteo** queda en la bitácora. La lista para sorteo es lo único que trae el carnet completo.
 - Nunca compartas listas de personas por canales informales.
 
+### Qué puede hacer Pasitos en tu evento
+
+- **Verlo, para ayudarte.** Alguien de Pasitos puede abrir tu panel en modo lectura durante 8 horas, y tiene que escribir el motivo. Ve los correos y celulares de tus invitados ocultos, y no puede descargar sus datos.
+- **Pausarlo o cerrarlo**, solo ante un problema grave y con un motivo. Te llega un correo en el momento. Si lo pausó, tú o un coorganizador pueden reanudarlo; un cierre no se deshace.
+- **Descargar las fotos autorizadas para redes:** solo las de quienes dieron su permiso.
+- **No puede** cambiar tus datos, retos o premios, publicar ni mover puntos.
+
+**Dónde se ve:** en **Bitácora** queda cada vez que Pasitos abrió, pausó o cerró tu evento, con el nombre de la persona y el motivo.
+
 ## 10. Preguntas frecuentes
+
+**No puedo agregar otra pantalla o mesa.**
+Llegaste al límite de tu plan. Las pantallas y mesas no se borran, pero **se reutilizan**: cámbiale el nombre y el lugar a una que no uses y conéctala en otra tablet. O pide ampliar desde *Mi plan*.
 
 **Un asistente dice que escaneó y no le dio puntos.**
 Revisa si tiene check-in y si el reto no estaba agotado o fuera de horario. Si de verdad falló, usa *Ajustes → Dar por cumplido un reto*.

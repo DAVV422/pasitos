@@ -1,4 +1,5 @@
 import { getModulos, getTramos, toTextoPdf } from '../../registro/imprimible';
+import { fitTitulo } from '../../registro/titulo';
 
 /** Medidas y piezas de dibujo del PDF A4 en blanco y negro (T-M104 §1). */
 export const ANCHO = 595;
@@ -26,6 +27,19 @@ export function texto(
 export function cortar(valor: string, tamano: number, ancho: number): string {
   const max = Math.floor(ancho / (tamano * 0.5));
   return valor.length > max ? `${valor.slice(0, max - 3)}...` : valor;
+}
+
+/** El título de la página 1, entero: en más líneas y con letra más chica si es largo. */
+export function buildTitulo(
+  valor: string,
+  ancho: number,
+  tamanos: readonly number[],
+): { readonly extra: number; readonly dibujar: (x: number, y: number) => readonly string[] } {
+  const { lineas, tamano, interlineado } = fitTitulo(valor, ancho, tamanos);
+  return {
+    extra: (lineas.length - 1) * interlineado,
+    dibujar: (x, y) => lineas.map((l, i) => texto(x, y - i * interlineado, tamano, l, true)),
+  };
 }
 
 export const gris = (nivel: number): string => `${nivel} ${nivel} ${nivel} rg`;

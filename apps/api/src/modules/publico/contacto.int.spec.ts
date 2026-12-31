@@ -28,7 +28,6 @@ describe('Contacto (HU-410)', () => {
     const ahora = api.reloj.now();
     admin = await createPersonaConSesion(base, 'Admin Contacto', ahora, {
       rolPlataforma: 'admin',
-      email: 'admin-contacto@example.com',
     });
     soporte = await createPersonaConSesion(base, 'Soporte Contacto', ahora, {
       rolPlataforma: 'soporte',
@@ -60,7 +59,7 @@ describe('Contacto (HU-410)', () => {
     });
   }
 
-  it('el formulario guarda el mensaje sin la IP y avisa a los administradores sin el mensaje', async () => {
+  it('el formulario guarda el mensaje sin la IP y no envía correos (HU-M515 §3)', async () => {
     const respuesta = await enviar({ ...DATOS, email: 'uno@example.com' });
     expect(respuesta.statusCode).toBe(201);
     const [fila] = await base.sistema.db
@@ -70,17 +69,12 @@ describe('Contacto (HU-410)', () => {
     expect(fila).toMatchObject({ estado: 'nuevo', tipoEvento: 'meetup' });
     expect(fila?.ipHash?.length).toBe(32);
     expect(JSON.stringify(fila)).not.toContain('198.51.100.');
-    const [correo] = await base.sistema.db
-      .select()
-      .from(enviosCorreo)
-      .where(
-        and(
-          eq(enviosCorreo.destinatario, 'admin-contacto@example.com'),
-          eq(enviosCorreo.refId, fila?.id ?? ''),
-        ),
-      );
-    expect(correo?.tipo).toBe('nuevo_contacto');
-    expect(JSON.stringify(correo?.datos)).not.toContain(DATOS.mensaje);
+    expect(await base.sistema.db.$count(enviosCorreo)).toBe(0);
+    const { nuevos } = (await pedir('GET', '/plataforma/contactos', admin)).json();
+    expect((await pedir('GET', '/plataforma/pendientes', soporte)).json()).toEqual({
+      solicitudes: 0,
+      contactos: nuevos,
+    });
   });
 
   it('la trampa: con el campo oculto lleno responde igual y no guarda nada', async () => {

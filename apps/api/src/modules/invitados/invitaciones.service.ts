@@ -11,8 +11,8 @@ import {
   type Db,
   type Tx,
 } from '@pasitos/db';
-import { AppError } from '@pasitos/dominio';
-import { buildCsv } from '@pasitos/dominio/esquemas';
+import { AppError, isContactoOculto } from '@pasitos/dominio';
+import { buildCsv, maskEmail } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import type { ContextoEvento } from '../../common/permisos/marcas';
 import { createTokenAleatorio, hashToken } from '../auth/auth.repository';
@@ -20,6 +20,7 @@ import { formatFechaHora } from '../auth/auth.service';
 import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
+import { CondicionesService } from '../planes/condiciones.service';
 
 type Asistente = typeof asistentes.$inferSelect;
 type Invitacion = typeof invitaciones.$inferSelect;
@@ -93,6 +94,7 @@ export async function listEstadosInvitacion(tx: Tx, asistenteIds: readonly strin
  */
 export class InvitacionesAsistentesService {
   private readonly bitacora = new BitacoraService();
+  private readonly condiciones: CondicionesService;
 
   constructor(
     private readonly db: Db,
@@ -100,14 +102,32 @@ export class InvitacionesAsistentesService {
     private readonly cifrador: Cifrador,
     private readonly reloj: Reloj,
     private readonly publicUrl: string,
-  ) {}
+  ) {
+    this.condiciones = new CondicionesService(reloj);
+  }
 
-  /** Lo que muestra el panel antes de enviar. */
-  async estimate(contexto: ContextoEvento) {
+  /** Los pendientes, en el orden de sus códigos: el panel elige de aquí a quiénes enviar. */
+  async listParaEnviar(contexto: ContextoEvento) {
+    const pendientes = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
+      this.listPendientes(tx, contexto, undefined),
+    );
+    return pendientes.map((a) => ({
+      id: a.id,
+      codigo: a.codigoAsistente,
+      nombre: a.nombre,
+      email: isContactoOculto(contexto.rol) ? maskEmail(a.email) : a.email,
+    }));
+  }
+
+  /** Lo que muestra el panel antes de enviar: los días para `cantidad`, o para todos. */
+  async estimate(contexto: ContextoEvento, cantidad?: number) {
     const pendientes = await withOrganizacion(this.db, contexto.organizacionId, (tx) =>
       this.listPendientes(tx, contexto, undefined).then((p) => p.length),
     );
-    const { dias, ultimoDia } = await this.correos.estimateEntrega(Math.max(pendientes, 1), 4);
+    const { dias, ultimoDia } = await this.correos.estimateEntrega(
+      Math.max(cantidad ?? pendientes, 1),
+      4,
+    );
     return { pendientes, diasEstimados: dias, saleUltimaEl: ultimoDia.toISOString() };
   }
 
@@ -115,6 +135,9 @@ export class InvitacionesAsistentesService {
     const encoladas = await withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const evento = await this.getEvento(tx, contexto);
       const pendientes = await this.listPendientes(tx, contexto, asistenteIds);
+      if (pendientes.length > 0) {
+        await this.checkLimite(tx, contexto, pendientes.length);
+      }
       const ahora = this.reloj.now();
       for (const asistente of pendientes) {
         const [creada] = await tx
@@ -161,6 +184,7 @@ export class InvitacionesAsistentesService {
       if (await revokeInvitacion(tx, asistente.id, ahora)) {
         throw new AppError('INVITACION_YA_USADA');
       }
+      await this.checkLimite(tx, contexto, 1);
       const evento = await this.getEvento(tx, contexto);
       const { fila } = await this.createInvitacion(tx, contexto, asistente.id);
       const saleEl = await this.enqueue(tx, evento, asistente, fila, ahora);
@@ -234,6 +258,17 @@ export class InvitacionesAsistentesService {
     return buildCsv(
       ['Código', 'Nombre', 'Enlace'],
       enlaces.map((e) => [e.codigo, e.nombre, e.enlace]),
+    );
+  }
+
+  /** Las invitaciones previas al evento, con sus reenvíos (HU-M507 §1). Los enlaces no gastan. */
+  private checkLimite(tx: Tx, contexto: ContextoEvento, sumar: number): Promise<void> {
+    return this.condiciones.checkLimite(
+      tx,
+      contexto.eventoId,
+      'correosPorEvento',
+      contexto.rol === 'dueno',
+      sumar,
     );
   }
 

@@ -1,11 +1,17 @@
 import { RequestMethod, type INestApplication } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, Reflector } from '@nestjs/core';
-import { ACCIONES_ESCRITURA } from '@pasitos/dominio';
+import { ACCIONES_ESCRITURA, canDo } from '@pasitos/dominio';
 import { META_ACCION_BITACORA } from '../../modules/bitacora/bitacora.service';
 import { META_ASISTENTE } from '../sesion/asistente';
 import { META_PUBLICA } from '../sesion/sesion';
-import { META_PERMISO, META_PLATAFORMA, META_SOLO_SESION, type DefinicionPermiso } from './marcas';
+import {
+  META_ACCESO_PASITOS,
+  META_PERMISO,
+  META_PLATAFORMA,
+  META_SOLO_SESION,
+  type DefinicionPermiso,
+} from './marcas';
 
 export interface RutaRegistrada {
   readonly metodo: string;
@@ -17,6 +23,8 @@ export interface RutaRegistrada {
   readonly plataforma: string | undefined;
   /** La acción de la bitácora que deja (HU-213 §5). */
   readonly accionBitacora: string | undefined;
+  /** HU-M516: Pasitos la puede leer con un acceso vigente. */
+  readonly accesoPasitos: boolean;
   readonly marcas: readonly string[];
 }
 
@@ -68,6 +76,8 @@ export function listRutas(app: INestApplication): RutaRegistrada[] {
           META_PERMISO,
           objetivos,
         ),
+        accesoPasitos:
+          reflector.getAllAndOverride<boolean | undefined>(META_ACCESO_PASITOS, objetivos) === true,
         marcas,
         plataforma: reflector.getAllAndOverride<string | undefined>(META_PLATAFORMA, objetivos),
         accionBitacora: reflector.getAllAndOverride<string | undefined>(
@@ -91,6 +101,13 @@ export function checkMarcasDeRutas(app: INestApplication): void {
       const cuales =
         r.marcas.length === 0 ? 'sin marca de acceso' : `varias marcas: ${r.marcas.join(', ')}`;
       return [`${donde}: ${cuales}`];
+    }
+    // HU-M516 §3: Pasitos solo lee, y nada que su rol no pueda.
+    if (
+      r.accesoPasitos &&
+      (r.metodo !== 'GET' || !r.permiso || !canDo('pasitos', r.permiso.accion))
+    ) {
+      return [`${donde}: @AccesoPasitos solo va en rutas GET de lectura`];
     }
     // HU-213 §5: toda escritura del equipo declara la acción que deja en la bitácora.
     const escribe =

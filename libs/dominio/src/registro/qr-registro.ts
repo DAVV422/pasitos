@@ -1,5 +1,5 @@
 /**
- * Los QR de registro (HU-319, D60): con ellos la gente crea su cuenta sola, sin lista. El
+ * Los QR de registro (HU-319, D67): con ellos la gente crea su cuenta sola, sin lista. El
  * rotativo cambia cada 30 s (lo muestra un celular del equipo o una tablet); el fijo se imprime.
  */
 export const TIPOS_QR_REGISTRO = ['rotativo', 'fijo'] as const;

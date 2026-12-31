@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { RELACIONES } from '../organizaciones/relaciones';
 import { MODOS_CELULAR } from '../registro/celular';
 import { MODOS_CORREO } from '../registro/correo';
+import { esquemaNombreEvento } from './ciclo';
 
 /**
  * Datos del evento y su contenido (HU-206). Los usan el API (valida) y el panel (arma los
@@ -60,7 +61,7 @@ const uuidONulo = z.uuid().nullable();
 /** `PATCH /eventos/:eventoId`: cualquiera de los campos (HU-206 §1). */
 export const esquemaEditarEvento = z
   .object({
-    nombre: z.string().trim().min(3).max(120),
+    nombre: esquemaNombreEvento,
     descripcion: textoOpcional(4_000),
     inicioAt: fecha,
     finAt: fecha,

@@ -15,6 +15,7 @@ import {
 } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import {
+  SECCIONES_REPORTE,
   toReportePublico,
   toReporteSponsorPublico,
   type DatosReporte,
@@ -209,7 +210,7 @@ describe('la ficha de los retos y el reporte sellado', () => {
       .select()
       .from(reportesSellados)
       .where(eq(reportesSellados.eventoId, eventoId));
-    expect(filas).toHaveLength(3);
+    expect(filas).toHaveLength(3 + SECCIONES_REPORTE.length);
     for (const f of filas)
       expect(f.raiz.toString('hex')).toBe(toHex(cierre?.reporte ?? new Uint8Array()));
     expect(JSON.stringify(filas)).not.toMatch(/Asistente de prueba|@example\.com/);
@@ -316,7 +317,7 @@ describe('la ficha de los retos y el reporte sellado', () => {
     expect(resultado.pasos[8]?.detalle).toContain('invitados: 999 (sellado: ');
     expect(
       await db().select().from(reportesSellados).where(eq(reportesSellados.eventoId, eventoId)),
-    ).toHaveLength(3);
+    ).toHaveLength(3 + SECCIONES_REPORTE.length);
   });
 
   it('si no se puede armar el reporte, no cierra y avisa; el reintento cierra sin repetir filas', async () => {
@@ -344,7 +345,7 @@ describe('la ficha de los retos y el reporte sellado', () => {
     await close(evento);
     expect(
       await db().select().from(reportesSellados).where(eq(reportesSellados.eventoId, eventoId)),
-    ).toHaveLength(3);
+    ).toHaveLength(3 + SECCIONES_REPORTE.length);
     expect((await verify(evento)).nueve).toBe('coincide');
   });
 
@@ -371,7 +372,7 @@ describe('la ficha de los retos y el reporte sellado', () => {
         .select()
         .from(reportesSellados)
         .where(eq(reportesSellados.eventoId, evento.eventoId)),
-    ).toHaveLength(51);
+    ).toHaveLength(51 + SECCIONES_REPORTE.length);
     expect((await verify(evento, evento.marcas[49]?.id ?? '')).nueve).toBe('coincide');
   });
 });

@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { DatosReporte, ReportePanel } from '@pasitos/dominio';
+import { toReporteConSecciones, type DatosReporte, type ReportePanel } from '@pasitos/dominio';
 import {
   conCambios,
   datosPequenoV1,
@@ -9,18 +9,28 @@ import {
   datosPilotoV2,
   stellarPiloto,
 } from '@pasitos/dominio/testing';
-import { AvisosService } from '@pasitos/panel';
+import { AvisosService, ConfirmacionService } from '@pasitos/panel';
+import { PlanApi } from '../plan/plan-api.service';
 import { EventoActualService } from './evento.layout';
 import { ReportePage } from './reporte.page';
 import { ReportesApi } from './reportes-api.service';
 
-function buildPanel(datos: DatosReporte = datosPilotoV1): ReportePanel {
+function buildPanel(
+  datos: DatosReporte = datosPilotoV1,
+  cambios: Partial<ReportePanel> = {},
+): ReportePanel {
   return {
     datos,
     stellar: stellarPiloto,
     publico: false,
     enlacePublico: null,
     compartible: true,
+    modulosFaltantes: [],
+    plazos: [],
+    seccionesPublicas: null,
+    vistaPasitos: false,
+    desbloqueo: null,
+    ...cambios,
   };
 }
 
@@ -33,6 +43,14 @@ describe('ReportePage (T-M101)', () => {
     getTramo?: ReturnType<typeof vi.fn>;
     regenerate?: ReturnType<typeof vi.fn>;
   }) {
+    const share = vi.fn(async () => buildPanel());
+    const unlock = vi.fn(async () => undefined);
+    const listSponsors = vi.fn(async () => []);
+    const sendPedido = vi.fn(async () => undefined);
+    const confirmacion = {
+      confirm: vi.fn(async () => true),
+      askMotivo: vi.fn(async () => 'Lo necesitamos para nuestro sponsor'),
+    };
     const get = opciones.get ?? vi.fn(async () => buildPanel());
     const getTramo =
       opciones.getTramo ??
@@ -59,7 +77,9 @@ describe('ReportePage (T-M101)', () => {
             getTramo,
             regenerate,
             download: vi.fn(),
-            share: vi.fn(),
+            share,
+            unlock,
+            listSponsors,
           },
         },
         {
@@ -68,6 +88,7 @@ describe('ReportePage (T-M101)', () => {
             evento: signal({
               id: 'ev-1',
               slug: 'feria-dia-2',
+              organizacionId: 'org-1',
               estado: 'cerrado',
               miRol: opciones.rol ?? 'dueno',
             }),
@@ -77,12 +98,24 @@ describe('ReportePage (T-M101)', () => {
           provide: AvisosService,
           useValue: { ok: vi.fn(), error: vi.fn() },
         },
+        { provide: PlanApi, useValue: { sendPedido } },
+        { provide: ConfirmacionService, useValue: confirmacion },
       ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(ReportePage);
     fixture.detectChanges();
-    return { fixture, html: fixture.nativeElement as HTMLElement, getTramo, regenerate };
+    return {
+      fixture,
+      html: fixture.nativeElement as HTMLElement,
+      getTramo,
+      regenerate,
+      share,
+      unlock,
+      listSponsors,
+      sendPedido,
+      confirmacion,
+    };
   }
 
   it('con datosPilotoV1 muestra los cuatro números, retos sin / 100, balance de puntos y premios sin ceros de relleno', async () => {
@@ -291,6 +324,91 @@ describe('ReportePage (T-M101)', () => {
     fixC.detectChanges();
     expect(htmlC.querySelector('[data-testid="aviso-sin-qr"]')?.querySelector('button')).toBeNull();
     expect(htmlC.querySelector('[data-testid="mapa-calor"]')).toBeNull();
+  });
+
+  describe('módulos por evento (HU-M513 y HU-M514)', () => {
+    const simple = (cambios: Partial<ReportePanel> = {}) =>
+      buildPanel(toReporteConSecciones(datosPilotoV2, []), {
+        modulosFaltantes: ['estadisticas_avanzadas', 'reportes_sponsor', 'comparar_eventos'],
+        ...cambios,
+      });
+    const getBoton = (html: HTMLElement, texto: string) =>
+      [...html.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+
+    it('con una cortesía, el dueño la confirma y se abre el reporte completo', async () => {
+      const get = vi
+        .fn<() => Promise<ReportePanel>>()
+        .mockResolvedValueOnce(simple({ desbloqueo: { cortesias: 1, hasta: null } }))
+        .mockResolvedValue(buildPanel(datosPilotoV2));
+      const { fixture, html, unlock, listSponsors, confirmacion } = await render({ get });
+      await flush();
+      fixture.detectChanges();
+      expect(html.querySelector('[data-testid="bloqueado"]')?.textContent).toContain('Te queda 1.');
+      expect(html.textContent).toContain('Números inventados');
+      expect(html.textContent).not.toContain('Personas activas por hora');
+      expect(html.querySelector('[data-testid="embudo"]')).toBeNull();
+      expect(listSponsors).not.toHaveBeenCalled();
+
+      getBoton(html, 'Usar mi cortesía')?.click();
+      await flush();
+      fixture.detectChanges();
+      expect(confirmacion.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ texto: expect.stringContaining('sin límite de tiempo') }),
+      );
+      expect(unlock).toHaveBeenCalledTimes(1);
+      expect(html.querySelector('[data-testid="bloqueado"]')).toBeNull();
+      expect(html.textContent).toContain('Personas activas por hora');
+    });
+
+    it('sin cortesías, lo pide a Pasitos con el evento', async () => {
+      const { fixture, html, sendPedido } = await render({
+        get: async () => simple({ desbloqueo: { cortesias: 0, hasta: null } }),
+      });
+      await flush();
+      fixture.detectChanges();
+      expect(getBoton(html, 'Usar mi cortesía')).toBeUndefined();
+      getBoton(html, 'Pedirlo a Pasitos')?.click();
+      await flush();
+      expect(sendPedido).toHaveBeenCalledWith('org-1', {
+        pedido: 'desbloquear_evento',
+        mensaje: 'Lo necesitamos para nuestro sponsor',
+        eventoId: 'ev-1',
+      });
+    });
+
+    it('a los demás les dice que hablen con el organizador, sin botones', async () => {
+      for (const rol of ['coorganizador', 'financiador'] as const) {
+        const { fixture, html } = await render({ rol, get: async () => simple() });
+        await flush();
+        fixture.detectChanges();
+        const bloque = html.querySelector('[data-testid="bloqueado"]');
+        expect(bloque?.textContent).toContain('habla con el organizador');
+        expect(bloque?.querySelector('button')).toBeNull();
+      }
+    });
+
+    it('el enlace empieza con el reporte simple y el dueño elige qué más mostrar', async () => {
+      const { fixture, html, share } = await render({
+        get: async () => buildPanel(datosPilotoV2),
+      });
+      await flush();
+      fixture.detectChanges();
+      const casillas = [
+        ...html.querySelectorAll<HTMLInputElement>(
+          '[data-testid="secciones"] input:not([disabled])',
+        ),
+      ];
+      expect(casillas.length).toBeGreaterThan(0);
+      expect(casillas.every((c) => !c.checked)).toBe(true);
+      casillas[0]?.click();
+      fixture.detectChanges();
+      html
+        .querySelector('[data-testid="compartir"]')
+        ?.querySelectorAll('button')
+        .forEach((b) => b.textContent?.includes('Crear el enlace') && b.click());
+      await flush();
+      expect(share).toHaveBeenCalledWith('ev-1', true, false, ['horas']);
+    });
   });
 
   it('muestra la pestaña Operación solo a dueño y coorganizador, no al financiador (HU-M110)', async () => {

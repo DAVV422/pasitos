@@ -1,4 +1,4 @@
-import type { RolEvento } from '@pasitos/dominio';
+import type { RolContexto } from '@pasitos/dominio';
 
 /**
  * Quién escucha un canal de avisos en vivo (T-301 §2). Cada canal recibe solo lo suyo y lo del
@@ -9,7 +9,7 @@ export type Suscriptor =
       readonly tipo: 'equipo';
       readonly eventoId: string;
       readonly usuarioId: string;
-      readonly rol: RolEvento;
+      readonly rol: RolContexto;
       readonly pantallas: readonly string[];
       readonly mesas: readonly string[];
     }
@@ -41,9 +41,9 @@ export interface AvisoEnVivo {
 }
 
 /** Dueño, coorganizador y financiador ven el evento entero (API §4.9). */
-const TODO_EL_EVENTO: readonly RolEvento[] = ['dueno', 'coorganizador', 'financiador'];
-const ORGANIZADORES: readonly RolEvento[] = ['dueno', 'coorganizador'];
-const PUERTA: readonly RolEvento[] = ['dueno', 'coorganizador', 'registrador'];
+const TODO_EL_EVENTO: readonly RolContexto[] = ['dueno', 'coorganizador', 'financiador'];
+const ORGANIZADORES: readonly RolContexto[] = ['dueno', 'coorganizador'];
+const PUERTA: readonly RolContexto[] = ['dueno', 'coorganizador', 'registrador'];
 
 function texto(payload: Readonly<Record<string, unknown>>, campo: string): string | null {
   const valor = payload[campo];
@@ -59,7 +59,7 @@ function datosDe(payload: Readonly<Record<string, unknown>>): Record<string, unk
 
 function isEquipo(
   suscriptor: Suscriptor,
-  roles: readonly RolEvento[],
+  roles: readonly RolContexto[],
 ): suscriptor is Extract<Suscriptor, { tipo: 'equipo' }> {
   return suscriptor.tipo === 'equipo' && roles.includes(suscriptor.rol);
 }

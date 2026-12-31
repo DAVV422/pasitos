@@ -28,8 +28,8 @@ export class PersonasPlataformaService {
     private readonly publicUrl: string,
   ) {}
 
-  /** Con `email`: cualquier persona (búsqueda exacta). Sin él: las de Pasitos. */
-  list(filtros: { email?: string | undefined }) {
+  /** El equipo de Pasitos. A las demás personas las busca `CuentasService` (HU-M501). */
+  list() {
     return this.sistema
       .select({
         id: usuarios.id,
@@ -42,7 +42,7 @@ export class PersonasPlataformaService {
           select 1 from passkeys p where p.usuario_id = "usuarios"."id"))`,
       })
       .from(usuarios)
-      .where(filtros.email ? eq(usuarios.email, filtros.email) : isNotNull(usuarios.rolPlataforma))
+      .where(isNotNull(usuarios.rolPlataforma))
       .orderBy(asc(usuarios.nombre))
       .limit(200);
   }

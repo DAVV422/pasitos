@@ -19,6 +19,13 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./eventos/mis-eventos.page').then((m) => m.MisEventosPage),
   },
   {
+    // HU-M508: solo para dueños; a quien no lo es, la página se lo dice.
+    path: 'plan',
+    canActivate: [sesionGuard],
+    title: 'Mi plan · Pasitos',
+    loadComponent: () => import('./plan/mi-plan.page').then((m) => m.MiPlanPage),
+  },
+  {
     // HU-M111: va antes de `eventos/:id` para que `comparar` no se tome como `:id`.
     path: 'eventos/comparar',
     canActivate: [sesionGuard],
@@ -40,7 +47,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'configuracion',
-        canActivate: [canDoActivate('evento.update')],
+        canActivate: [canDoActivate('evento.update', 'evento.read')],
         title: 'Configuración · Pasitos',
         loadComponent: () =>
           import('./eventos/configuracion.page').then((m) => m.ConfiguracionPage),
@@ -180,7 +187,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'invitados',
-        canActivate: [canDoActivate('invitados.update')],
+        canActivate: [canDoActivate('invitados.update', 'invitados.read')],
         title: 'Invitados · Pasitos',
         loadComponent: () => import('./eventos/invitados.page').then((m) => m.InvitadosPage),
       },

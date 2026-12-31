@@ -22,7 +22,8 @@ You are the organizer's right hand. You have **almost all of their permissions**
 **You can't** (only the owner can):
 - **close the event**;
 - **share the report with a public link**;
-- invite, change or remove **another co-organizer** or the **owner**.
+- invite, change or remove **another co-organizer** or the **owner**;
+- create events, delete a draft or see the organization's **plan**.
 
 ## 2. Signing in to the panel
 
@@ -49,13 +50,16 @@ The recommended order is the organizer's. Each screen is explained in the [organ
 | 6. Screens and desks | **Preparar → Pantallas** and **Mesas** | Name, place, 4-digit PIN; **Generar la conexión** (generate the connection) with a QR code (2 min) or a link (24 h) |
 | 7. Team | **Preparar → Equipo** | Door staff, and operators with **their** screens or desks |
 | 8. Attendees | **Preparar → Invitados**, **QR de registro**, **Configuración → Grupos** | List and invitations (up to 80 emails a day), rotating or fixed QR codes, groups such as *VIP* |
-| 9. Publish | **Resumen** (summary) | The *Para publicar* (to publish) list must be complete |
+| 9. Publish | **Resumen** (summary) | The *Para publicar* (to publish) list must be complete. **Publishing uses one event from the organization's plan** and can't be undone: the confirmation says how many are left |
 
 **Rules worth remembering:**
 - Write challenge and reward **names** carefully: that is how they appear in the report, and they are sealed.
 - **After publishing, a challenge's cap can only go up.** If you set it too high, deactivate the challenge.
 - A challenge that people have completed **can't be deleted, only deactivated**.
 - **Every new challenge starts inactive.** Tap **Activar ahora** (activate now) when it is ready.
+- **The plan limits** screens, desks, challenges, team members and email invitations. You see the count next to the title, such as *"18 de 20 pantallas"* (18 of 20 screens). At the limit, reuse what you don't need or talk to the owner. Attendees are never stopped.
+- **If you see the notice *"La suscripción de la organización vence en 3 días"*** (the organization's subscription ends in 3 days), tell the owner: once it ends, a published event can't start. One that is already open carries on as normal.
+- **Abrir ahora** (open now) works from 2 hours before the start.
 - Prefer **rotating** sign-up QR codes. A **fixed** one can be photographed and shared.
 
 ### Inviting the team

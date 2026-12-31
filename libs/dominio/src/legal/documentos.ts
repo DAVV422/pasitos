@@ -43,18 +43,19 @@ export function getDocumentoLegal(
   config: ConfigLegal = CONFIG_LEGAL,
 ): DocumentoLegal {
   const documento = DOCUMENTOS_LEGALES[tipo];
+  const vigenteDesde = formatFechaLegal(config.vigenteDesde[tipo]);
   const sitio = config.sitio.trim().replace(/\/$/, '');
   const valores: Readonly<Record<string, string>> = {
     correoContacto: toCorreo(config.correoContacto),
     correoPrivacidad: toCorreo(config.correoPrivacidad),
     sitio: `<a href="${escapar(sitio)}">${escapar(sitio.replace(/^https?:\/\//, ''))}</a>`,
-    vigenteDesde: formatFechaLegal(config.vigenteDesde),
+    vigenteDesde,
   };
   return {
     tipo,
     titulo: documento.titulo,
     version: documento.version,
-    vigenteDesde: formatFechaLegal(config.vigenteDesde),
+    vigenteDesde,
     html: documento.html.replace(
       /\{([a-zA-Z]+)\}/g,
       (marca, nombre: string) => valores[nombre] ?? marca,

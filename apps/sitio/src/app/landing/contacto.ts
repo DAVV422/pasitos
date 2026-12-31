@@ -31,12 +31,29 @@ export interface ResultadoEnvio {
   readonly campos?: Readonly<Record<string, string>>;
 }
 
-/** `POST /api/v1/publico/contacto`. Sin HttpClient: el sitio no lo carga (Aplicaciones web §0). */
-export async function sendContacto(
+/**
+ * Lee el formulario y lo envía: las casillas como `true` o `false`, y la respuesta de Turnstile con el
+ * nombre que espera el API.
+ */
+export function submitFormulario(
+  ruta: Parameters<typeof sendFormulario>[0],
+  formulario: HTMLFormElement,
+): Promise<ResultadoEnvio> {
+  const datos = Object.fromEntries(new FormData(formulario)) as Record<string, unknown>;
+  for (const casilla of formulario.querySelectorAll<HTMLInputElement>('[type=checkbox]')) {
+    datos[casilla.name] = casilla.checked;
+  }
+  const { 'cf-turnstile-response': turnstile, ...resto } = datos;
+  return sendFormulario(ruta, turnstile ? { ...resto, turnstile } : resto);
+}
+
+/** `POST` a `/api/v1/publico`. Sin HttpClient: el sitio no lo carga (Aplicaciones web §0). */
+export async function sendFormulario(
+  ruta: 'contacto' | 'solicitudes-comunidad',
   datos: Readonly<Record<string, unknown>>,
 ): Promise<ResultadoEnvio> {
   try {
-    const respuesta = await fetch('/api/v1/publico/contacto', {
+    const respuesta = await fetch(`/api/v1/publico/${ruta}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos),
@@ -49,7 +66,7 @@ export async function sendContacto(
     const campos = Object.fromEntries((problema.errors ?? []).map((e) => [e.field, e.message]));
     return {
       ok: false,
-      mensaje: problema.detail ?? 'No pudimos enviar tu mensaje. Intenta de nuevo.',
+      mensaje: problema.detail ?? 'No pudimos enviar el formulario. Intenta de nuevo.',
       ...(Object.keys(campos).length > 0 ? { campos } : {}),
     };
   } catch {

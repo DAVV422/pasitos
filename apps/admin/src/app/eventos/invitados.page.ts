@@ -38,6 +38,8 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { canDo, formatCelular } from '@pasitos/dominio';
+import { isLimiteLleno, LimitePlanComponent } from '../plan/limite-plan.component';
+import { EnviarInvitacionesComponent } from './enviar-invitaciones.component';
 import { EventoActualService } from './evento.layout';
 import { GruposApi, type GrupoPanel } from './grupos-api.service';
 import {
@@ -60,6 +62,7 @@ interface Candidato {
   selector: 'adm-invitados-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LimitePlanComponent,
     ScrollingModule,
     RouterLink,
     QrComponent,
@@ -67,6 +70,7 @@ interface Candidato {
     BotonDirective,
     CampoComponent,
     ChipComponent,
+    EnviarInvitacionesComponent,
     EstadoComponent,
     ImportacionComponent,
     DialogoComponent,
@@ -81,25 +85,37 @@ interface Candidato {
         @if (contadores(); as c) {
           {{ c.total }} en la lista · {{ c.presentes }} presentes.
         }
-        Agrégalos, mándales su invitación y mira quién llegó.
+        {{
+          puedeEditar()
+            ? 'Agrégalos, mándales su invitación y mira quién llegó.'
+            : 'El correo y el celular se ven ocultos.'
+        }}
       </p>
-      <button type="button" pxBoton (click)="start(null)">Agregar invitado</button>
-      <pnl-menu-acciones texto="Más">
-        <button
-          type="button"
-          [disabled]="enviando() || (estimacion()?.pendientes ?? 0) === 0"
-          (click)="send()"
-        >
-          Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
-        </button>
-        <button type="button" (click)="importando.set(!importando())">Importar CSV</button>
-        <button type="button" [disabled]="exportando()" (click)="export()">
-          {{ exportando() ? 'Exportando…' : 'Exportar' }}
-        </button>
-        <hr />
-        <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
-        <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
-      </pnl-menu-acciones>
+      @if (puedeEditar()) {
+        <button type="button" pxBoton (click)="start(null)">Agregar invitado</button>
+        <pnl-menu-acciones texto="Más">
+          @if (!sinCorreos()) {
+            <button
+              type="button"
+              [disabled]="sinCupoCorreos() || (estimacion()?.pendientes ?? 0) === 0"
+              (click)="seleccionando.set(true)"
+            >
+              Enviar invitaciones ({{ estimacion()?.pendientes ?? 0 }} pendientes)
+            </button>
+          }
+          <button type="button" (click)="importando.set(!importando())">Importar CSV</button>
+          <button type="button" [disabled]="exportando()" (click)="export()">
+            {{ exportando() ? 'Exportando…' : 'Exportar' }}
+          </button>
+          <hr />
+          <button type="button" (click)="downloadEnlaces()">Descargar enlaces</button>
+          <a [routerLink]="['/eventos', eventoId(), 'invitados', 'imprimir']">Imprimir tarjetas</a>
+        </pnl-menu-acciones>
+      }
+      @if (puedeEditar()) {
+        <!-- HU-M507: los enlaces y los QR no gastan correos. -->
+        <adm-limite-plan pxDetalle clave="correosPorEvento" />
+      }
     </px-encabezado-pagina>
 
     @if (mensaje(); as aviso) {
@@ -108,6 +124,16 @@ interface Candidato {
 
     @if (importando()) {
       <adm-importacion [eventoId]="eventoId()" (importados)="onImportados($event)" />
+    }
+
+    @if (puedeEditar()) {
+      <adm-enviar-invitaciones
+        [eventoId]="eventoId()"
+        [abierto]="seleccionando()"
+        [caben]="correosQueCaben()"
+        (cerrado)="seleccionando.set(false)"
+        (enviadas)="onEnviadas()"
+      />
     }
 
     <pnl-dialogo
@@ -280,7 +306,9 @@ interface Candidato {
             </px-estado>
           } @else {
             <px-estado tipo="vacio" titulo="Todavía no hay invitados">
-              Agrégalos uno por uno o importa tu lista en CSV (en <b>Más</b>).
+              @if (puedeEditar()) {
+                Agrégalos uno por uno o importa tu lista en CSV (en <b>Más</b>).
+              }
             </px-estado>
           }
         } @else {
@@ -325,13 +353,15 @@ interface Candidato {
                 }
               </span>
               <span class="col-start-2 row-start-1 md:col-start-auto md:row-start-auto">
-                @if (a.estado !== 'cancelado') {
+                @if (a.estado !== 'cancelado' && puedeEditar()) {
                   <pnl-menu-acciones [etiqueta]="'Acciones de ' + a.nombre">
                     <button type="button" (click)="start(a)">Editar</button>
                     @if (a.emailEstado === 'rebotado') {
                       <button type="button" (click)="start(a)">Corregir correo</button>
-                    } @else if (a.email && a.invitacion?.estado !== 'usada') {
-                      <button type="button" (click)="resend(a)">Reenviar invitación</button>
+                    } @else if (a.email && a.invitacion?.estado !== 'usada' && !sinCorreos()) {
+                      <button type="button" [disabled]="sinCupoCorreos()" (click)="resend(a)">
+                        Reenviar invitación
+                      </button>
                     }
                     @if (a.invitacion?.estado !== 'usada') {
                       <button type="button" (click)="view(a)">Ver enlace</button>
@@ -388,6 +418,24 @@ export class InvitadosPage implements OnInit {
   }>({});
   private readonly gruposApi = inject(GruposApi);
   protected readonly grupos = signal<readonly GrupoPanel[]>([]);
+  /** HU-M516: Pasitos mira la lista sin sus acciones. */
+  protected readonly puedeEditar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'invitados.update');
+  });
+  /** El plan no incluye invitaciones por correo: los botones no aparecen. */
+  protected readonly sinCorreos = computed(
+    () => this.actual.evento()?.limites?.correosPorEvento === 0,
+  );
+  protected readonly sinCupoCorreos = computed(() =>
+    isLimiteLleno(this.actual.evento(), 'correosPorEvento'),
+  );
+  /** Los correos de invitación que quedan en el plan; `null`, sin límite. */
+  protected readonly correosQueCaben = computed(() => {
+    const evento = this.actual.evento();
+    const maximo = evento?.limites?.correosPorEvento ?? null;
+    return maximo === null ? null : Math.max(0, maximo - (evento?.uso?.correosPorEvento ?? 0));
+  });
   protected readonly puedeGrupos = computed(() => {
     const e = this.actual.evento();
     return !!e && canDo(e.miRol, 'grupos.update') && e.estado !== 'cerrado';
@@ -421,7 +469,8 @@ export class InvitadosPage implements OnInit {
 
   protected readonly importando = signal(false);
   protected readonly exportando = signal(false);
-  protected readonly enviando = signal(false);
+  /** El diálogo para elegir a quiénes mandarles su invitación. */
+  protected readonly seleccionando = signal(false);
   protected readonly estimacion = signal<EstimacionEnvio | null>(null);
   protected readonly enlaceVisto = signal<EnlaceInvitacion | null>(null);
   protected readonly tituloEnlace = computed(() => {
@@ -667,35 +716,10 @@ export class InvitadosPage implements OnInit {
     return 'atenuado';
   }
 
-  protected async send(): Promise<void> {
-    const e = this.estimacion();
-    if (!e || e.pendientes === 0) return;
-    const ultima = new Date(e.saleUltimaEl).toLocaleDateString('es-BO', {
-      timeZone: 'America/La_Paz',
-    });
-    const aviso =
-      e.diasEstimados > 1
-        ? `Se van a enviar ${e.pendientes} invitaciones. Por el límite diario de correos, salen en ${e.diasEstimados} días: la última el ${ultima}. Para que lleguen antes, descarga los enlaces y mándalos por WhatsApp.`
-        : `Se van a enviar ${e.pendientes} invitaciones hoy.`;
-    if (
-      !(await this.confirmacion.confirm({
-        titulo: '¿Enviar las invitaciones?',
-        texto: aviso,
-        aceptar: 'Enviar',
-      }))
-    )
-      return;
-    this.enviando.set(true);
+  protected async onEnviadas(): Promise<void> {
+    this.seleccionando.set(false);
     this.mensaje.set(null);
-    try {
-      const { encoladas } = await this.api.sendInvitaciones(this.eventoId());
-      this.avisos.ok(`Pusimos ${encoladas} invitaciones en la cola.`);
-      await this.load();
-    } catch (error) {
-      this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
-    } finally {
-      this.enviando.set(false);
-    }
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   protected async resend(a: AsistentePanel): Promise<void> {
@@ -714,7 +738,7 @@ export class InvitadosPage implements OnInit {
     } catch (error) {
       this.mensaje.set({ variante: 'peligro', texto: getMensajeError(error) });
     }
-    await this.load();
+    await Promise.all([this.load(), this.actual.refreshUso()]);
   }
 
   protected async view(a: AsistentePanel): Promise<void> {
@@ -746,7 +770,8 @@ export class InvitadosPage implements OnInit {
       const [pagina, contadores, estimacion] = await Promise.all([
         this.api.searchAsistentes(this.eventoId(), { ...this.filtros(), ...(q ? { q } : {}) }),
         this.api.countAsistentes(this.eventoId()),
-        this.api.estimateEnvio(this.eventoId()),
+        // Solo para el botón de enviar.
+        this.puedeEditar() ? this.api.estimateEnvio(this.eventoId()) : null,
       ]);
       this.filas.set(pagina.items);
       this.nextCursor = pagina.pagination.nextCursor;

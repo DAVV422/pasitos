@@ -54,6 +54,8 @@ test('fuera de orden sigue la ruta, y al hacer los dos retos la completa', async
   page,
   browser,
 }) => {
+  // Espera entre cambios de reto y corre un comando aparte: con otra prueba a la vez, 30 s no alcanzan.
+  test.setTimeout(90_000);
   const email = createEmailPrueba('rutas');
   await createPersona({
     email,

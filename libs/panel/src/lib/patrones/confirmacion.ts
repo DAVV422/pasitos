@@ -7,13 +7,15 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { BotonDirective, CampoComponent } from '@pasitos/ui';
+import { AvisoComponent, BotonDirective, CampoComponent } from '@pasitos/ui';
 import { DialogoComponent } from './dialogo.component';
 
 export interface PedidoConfirmacion {
   readonly titulo: string;
   /** Qué va a pasar. */
   readonly texto?: string | undefined;
+  /** Un riesgo que hay que ver antes de aceptar (un evento en curso): en un aviso rojo. */
+  readonly advertencia?: string | undefined;
   /** El botón que acepta: un verbo (*Borrar*, *Publicar*), nunca *Aceptar*. */
   readonly aceptar: string;
   /** El botón que no hace nada, si conviene decir qué se conserva (*Mantener el PIN*). */
@@ -26,6 +28,8 @@ export interface PedidoMotivo extends PedidoConfirmacion {
   readonly etiqueta?: string;
   /** Caracteres mínimos del motivo (sin los espacios de los bordes). */
   readonly minimo?: number;
+  /** Caracteres máximos del motivo: los que acepta el API. */
+  readonly maximo?: number;
   /** Una casilla sin marcar, para algo más que se puede hacer a la vez. */
   readonly casilla?: string | undefined;
 }
@@ -85,7 +89,7 @@ export class ConfirmacionService {
 @Component({
   selector: 'pnl-confirmacion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BotonDirective, CampoComponent, DialogoComponent],
+  imports: [AvisoComponent, BotonDirective, CampoComponent, DialogoComponent],
   template: `
     @let actual = confirmacion.actual();
     <pnl-dialogo
@@ -97,6 +101,9 @@ export class ConfirmacionService {
         @if (a.pedido.texto) {
           <p class="whitespace-pre-line" data-testid="confirmacion-texto">{{ a.pedido.texto }}</p>
         }
+        @if (a.pedido.advertencia) {
+          <px-aviso variante="peligro">{{ a.pedido.advertencia }}</px-aviso>
+        }
         @if (a.conMotivo) {
           <px-campo
             [etiqueta]="a.pedido.etiqueta ?? 'Motivo'"
@@ -107,7 +114,7 @@ export class ConfirmacionService {
               [id]="campo.idControl"
               [attr.aria-describedby]="campo.idDescripcion"
               rows="3"
-              maxlength="500"
+              [attr.maxlength]="a.pedido.maximo ?? 500"
               [value]="motivo()"
               (input)="motivo.set($any($event.target).value)"
               data-testid="confirmacion-motivo"

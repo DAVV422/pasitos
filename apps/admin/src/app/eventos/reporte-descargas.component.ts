@@ -14,7 +14,10 @@ import type { TipoDescarga } from './reporte-vista';
     <px-tarjeta>
       <h2 class="mb-2 text-destacado font-bold">Descargar</h2>
       <p class="text-muted mb-3 text-secundario">
-        El PDF es siempre del evento completo. El CSV es de lo que estás viendo.
+        El PDF es siempre del evento completo.
+        @if (conCsv()) {
+          El CSV es de lo que estás viendo.
+        }
       </p>
       @if (sinQr()) {
         <div
@@ -37,7 +40,7 @@ import type { TipoDescarga } from './reporte-vista';
           }
         </div>
       }
-      @if (puedeRegenerar()) {
+      @if (puedeRegenerar() && conCsv()) {
         <fieldset class="mb-3 flex flex-col gap-1 text-secundario" data-testid="opcion-horas">
           <legend class="mb-1 font-semibold">Horas con menos de 5 personas</legend>
           <label class="flex items-center gap-2">
@@ -116,17 +119,19 @@ import type { TipoDescarga } from './reporte-vista';
           </button>
         } @else {
           <button type="button" pxBoton="secundario" (click)="descargarPdf.emit()">PDF</button>
-          <button
-            type="button"
-            pxBoton="secundario"
-            [deshabilitado]="tipoDescarga() === 'sponsor'"
-            [title]="tipoDescarga() === 'sponsor' ? 'El CSV es del reporte general.' : ''"
-            (click)="descargarCsv.emit()"
-          >
-            CSV
-          </button>
-          @if (tipoDescarga() === 'sponsor') {
-            <span class="text-muted text-etiqueta">El CSV es del reporte general.</span>
+          @if (conCsv()) {
+            <button
+              type="button"
+              pxBoton="secundario"
+              [deshabilitado]="tipoDescarga() === 'sponsor'"
+              [title]="tipoDescarga() === 'sponsor' ? 'El CSV es del reporte general.' : ''"
+              (click)="descargarCsv.emit()"
+            >
+              CSV
+            </button>
+            @if (tipoDescarga() === 'sponsor') {
+              <span class="text-muted text-etiqueta">El CSV es del reporte general.</span>
+            }
           }
         }
         @if (puedeRegenerar()) {
@@ -146,6 +151,8 @@ import type { TipoDescarga } from './reporte-vista';
 export class ReporteDescargasComponent {
   /** El PDF sale sin el QR para verificarlo: el reporte todavía no se comparte. */
   readonly sinQr = input(false);
+  /** El CSV y las horas son de las estadísticas avanzadas (HU-M513 §1). */
+  readonly conCsv = input(true);
   readonly puedeCompartir = input(false);
   readonly puedeRegenerar = input(false);
   readonly compartiendo = input(false);

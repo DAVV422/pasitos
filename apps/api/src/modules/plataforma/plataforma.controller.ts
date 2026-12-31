@@ -18,7 +18,6 @@ import {
   esquemaCambiarRolPlataforma,
   esquemaCrearOrganizacion,
   esquemaEditarOrganizacion,
-  esquemaEmail,
   esquemaEventoPrueba,
   esquemaIntervaloAnclaje,
   esquemaInvitarPlataforma,
@@ -40,7 +39,8 @@ const esquemaPagina = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
-const ROLES_CONSOLA = ['superadmin', 'admin', 'soporte'];
+// `Pasitos`: lo que hace la consola en el evento de un cliente (HU-M516 y HU-M517).
+const ROLES_CONSOLA = ['superadmin', 'admin', 'soporte', 'Pasitos'];
 
 function toActor(sesion: ContextoSesion): ActorBitacora & { tipo: 'usuario' } {
   return toActorPlataforma(sesion) as ActorBitacora & { tipo: 'usuario' };
@@ -132,6 +132,7 @@ export class PlataformaController {
   listEventos(@Query() consulta: unknown) {
     const filtros = esquemaPagina
       .extend({
+        q: z.string().trim().min(2).max(120).optional(),
         organizacionId: z.uuid().optional(),
         estado: z.string().max(20).optional(),
         tipo: z.enum(['real', 'demo', 'prueba']).optional(),
@@ -182,9 +183,8 @@ export class PlataformaController {
 
   @Get('usuarios')
   @Plataforma('lectura')
-  async listUsuarios(@Query() consulta: unknown) {
-    const { email } = z.object({ email: esquemaEmail.optional() }).parse(consulta);
-    return { items: await this.personas.list({ email }), pagination: { nextCursor: null } };
+  async listUsuarios() {
+    return { items: await this.personas.list(), pagination: { nextCursor: null } };
   }
 
   @Post('usuarios')

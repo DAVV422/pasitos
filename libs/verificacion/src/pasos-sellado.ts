@@ -1,10 +1,10 @@
 import type { FichaManifiesto, ManifiestoVerificacion, SelladoManifiesto } from './formato';
 import type { FuenteContrato } from './fuente-contrato';
 import type { FichaSellada } from './leer-cierre';
-import { diffReporteSellado, verifyHojaFicha, verifyReporteSellado } from './sellado';
+import { diffReporteSellado, joinSellado, verifyHojaFicha, verifyReporteSellado } from './sellado';
 
 export interface ResultadoSellado {
-  readonly estado: 'coincide' | 'corregido' | 'no_coincide' | 'sin_respuesta';
+  readonly estado: 'coincide' | 'corregido' | 'no_coincide' | 'no_disponible' | 'sin_respuesta';
   readonly detalle: string;
   readonly notas?: readonly string[];
 }
@@ -131,7 +131,10 @@ export async function checkReporteSellado(
   raiz: string,
   mostrado: unknown,
 ): Promise<ResultadoSellado> {
-  if (!(await verifyReporteSellado(sellado, raiz))) {
+  const partes = await Promise.all(
+    [sellado, ...(sellado.partes ?? [])].map((parte) => verifyReporteSellado(parte, raiz)),
+  );
+  if (partes.includes(false)) {
     return {
       estado: 'no_coincide',
       detalle: 'El reporte guardado al cerrar no es el que se selló',
@@ -140,7 +143,10 @@ export async function checkReporteSellado(
   if (mostrado === undefined || mostrado === null) {
     return { estado: 'sin_respuesta', detalle: 'No se pudo leer el reporte para compararlo' };
   }
-  const { cambios, nuevos } = diffReporteSellado(mostrado, sellado.datos);
+  const { cambios, nuevos } = diffReporteSellado(
+    mostrado,
+    joinSellado(sellado.datos, sellado.partes),
+  );
   const notas =
     nuevos.length > 0
       ? [`Muestra datos que no existían al cerrar y no están sellados: ${joinLista(nuevos)}.`]

@@ -14,6 +14,7 @@ import {
   type DatosReporte,
   type ModoHorasExportar,
   type ReportePanel,
+  type SeccionReporte,
   type TramoReporte,
 } from '@pasitos/dominio';
 import type { DatosCompartirReporte } from '@pasitos/dominio/esquemas';
@@ -25,10 +26,22 @@ import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { toImagenPdf } from './pdf/imagen';
 import type { ImagenPdf } from '../registro/imprimible';
+import { getDesbloqueo } from '../planes/desbloqueo';
+import {
+  checkModulo,
+  getModulosReporte,
+  hasModulo,
+  toReporteDelPanel,
+  type EventoConModulos,
+  type ModulosReporte,
+} from './modulos-reporte';
 import { renderPdfReporte } from './reporte-pdf';
+import { getStellarEnPantalla } from './verificacion-reporte';
 
 export interface OpcionesReportes {
   readonly red: 'local' | 'testnet';
+  /** `LOTES_PUBLICOS`: la pantalla dice si se puede hacer la revisión completa (HU-M518). */
+  readonly lotesPublicos: boolean;
   readonly publicUrl: string;
   /** Para calcular el token del enlace público (HMAC): así se puede volver a mostrar. */
   readonly llaveDatos: string;
@@ -65,14 +78,18 @@ export class ReportesService {
   get(contexto: ContextoEvento): Promise<ReportePanel> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
-      return this.toPanel(tx, evento.tipo, fila);
+      return this.toPanel(tx, contexto, evento, fila);
     });
   }
 
-  /** El reporte de un tramo (§3.1): se calcula con lo que pasó dentro del tramo. */
+  /**
+   * El reporte de un tramo (§3.1): se calcula con lo que pasó dentro del tramo. Es parte de las
+   * estadísticas avanzadas (HU-M513).
+   */
   getTramo(contexto: ContextoEvento, tramo: TramoReporte): Promise<DatosReporte> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
-      await this.getEventoCerrado(tx, contexto.eventoId);
+      const evento = await this.getEventoCerrado(tx, contexto.eventoId);
+      checkModulo(await this.getModulos(tx, contexto, evento), 'estadisticas_avanzadas');
       return this.buildTramo(tx, contexto.eventoId, tramo);
     });
   }
@@ -88,11 +105,14 @@ export class ReportesService {
         eventoId: evento.id,
         objeto: { tipo: 'reporte', id: fila.id, nombre: evento.nombre },
       });
-      return this.toPanel(tx, evento.tipo, fila);
+      return this.toPanel(tx, contexto, evento, fila);
     });
   }
 
-  /** Compartir, dejar de compartir y cambiar el enlace (§5). Solo el dueño. */
+  /**
+   * Compartir, dejar de compartir, cambiar el enlace (§5) y elegir qué muestra (HU-M513 §4). Solo el
+   * dueño. La primera vez muestra solo lo simple, salvo lo que se elija.
+   */
   share(contexto: ContextoEvento, datos: DatosCompartirReporte): Promise<ReportePanel> {
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
@@ -104,12 +124,19 @@ export class ReportesService {
         ? hashTokenReporte(getTokenReporte(this.opciones.llaveDatos, fila.id, version))
         : fila.tokenPublicoHash;
       const ahora = this.reloj.now();
+      const antes = fila.seccionesPublicas as SeccionReporte[] | null;
+      const secciones =
+        datos.secciones ?? (datos.publico && fila.tokenPublicoHash === null ? [] : antes);
+      if (datos.secciones?.length) {
+        checkModulo(await this.getModulos(tx, contexto, evento), 'estadisticas_avanzadas');
+      }
       const [nueva] = await tx
         .update(reportes)
         .set({
           publico: datos.publico,
           tokenPublicoHash: hash,
           enlaceVersion: version,
+          seccionesPublicas: secciones,
           ...(datos.publico && !fila.publico
             ? { publicadoAt: ahora, publicadoPor: contexto.usuarioId }
             : {}),
@@ -129,11 +156,21 @@ export class ReportesService {
           organizacionId: contexto.organizacionId,
           eventoId: evento.id,
           objeto: { tipo: 'reporte', id: fila.id, nombre: evento.nombre },
-          antes: { publico: fila.publico },
-          despues: { publico: datos.publico },
+          antes: { publico: fila.publico, secciones: antes },
+          despues: { publico: datos.publico, secciones },
+        });
+      } else if (String(antes) !== String(secciones)) {
+        await this.bitacora.record(tx, {
+          actor: toActor(contexto),
+          accion: 'reporte.elegir_secciones',
+          organizacionId: contexto.organizacionId,
+          eventoId: evento.id,
+          objeto: { tipo: 'reporte', id: fila.id, nombre: evento.nombre },
+          antes: { secciones: antes },
+          despues: { secciones },
         });
       }
-      return this.toPanel(tx, evento.tipo, nueva ?? fila);
+      return this.toPanel(tx, contexto, evento, nueva ?? fila);
     });
   }
 
@@ -147,7 +184,10 @@ export class ReportesService {
       const { evento, fila } = await this.load(tx, contexto);
       const stellar = await getStellarReporte(tx, evento.id, this.opciones.red);
       const logo = await this.loadLogoPdf(tx, evento.logoArchivoId);
-      const datosBase = fila.datos as DatosReporte;
+      const datosBase = toReporteDelPanel(
+        fila.datos as DatosReporte,
+        await this.getModulos(tx, contexto, evento),
+      );
       const datosPdf = modoHoras === 'ocultar' ? toReportePublico(datosBase) : datosBase;
       const contenido = renderPdfReporte(datosPdf, stellar, this.getEnlace(fila), {
         horas: modoHoras,
@@ -188,6 +228,7 @@ export class ReportesService {
     const modoHoras = this.resolveModoHoras(contexto, horas);
     return withOrganizacion(this.db, contexto.organizacionId, async (tx) => {
       const { evento, fila } = await this.load(tx, contexto);
+      checkModulo(await this.getModulos(tx, contexto, evento), 'estadisticas_avanzadas');
       const datos = tramo
         ? await this.buildTramo(tx, evento.id, tramo)
         : (fila.datos as DatosReporte);
@@ -254,6 +295,8 @@ export class ReportesService {
         slug: eventos.slug,
         tipo: eventos.tipo,
         estado: eventos.estado,
+        cerradoAt: eventos.cerradoAt,
+        organizacionId: eventos.organizacionId,
         logoArchivoId: eventos.logoArchivoId,
       })
       .from(eventos)
@@ -303,13 +346,33 @@ export class ReportesService {
     return `${this.opciones.publicUrl}/reporte/${token}`;
   }
 
-  private async toPanel(tx: Tx, tipo: string, fila: FilaReporte): Promise<ReportePanel> {
+  getModulos(tx: Tx, contexto: ContextoEvento, evento: EventoConModulos): Promise<ModulosReporte> {
+    return getModulosReporte(tx, evento, contexto.rol, this.reloj.now());
+  }
+
+  private async toPanel(
+    tx: Tx,
+    contexto: ContextoEvento,
+    evento: Awaited<ReturnType<ReportesService['getEventoCerrado']>>,
+    fila: FilaReporte,
+  ): Promise<ReportePanel> {
+    const modulos = await this.getModulos(tx, contexto, evento);
+    const stellar = await getStellarEnPantalla(tx, fila.eventoId, this.opciones);
+    const completo = hasModulo(modulos, 'estadisticas_avanzadas');
     return {
-      datos: fila.datos as DatosReporte,
-      stellar: await getStellarReporte(tx, fila.eventoId, this.opciones.red),
+      datos: toReporteDelPanel(fila.datos as DatosReporte, modulos),
+      // Uno de antes se selló en una sola pieza: el simple no se compara entero (HU-M513 §4.1).
+      stellar:
+        completo || stellar.selladoPorPartes ? stellar : { ...stellar, reporteSellado: false },
       publico: fila.publico,
       enlacePublico: this.getEnlace(fila),
-      compartible: tipo !== 'demo',
+      compartible: evento.tipo !== 'demo',
+      modulosFaltantes: modulos.faltantes,
+      plazos: modulos.plazos,
+      seccionesPublicas: fila.seccionesPublicas as SeccionReporte[] | null,
+      vistaPasitos: modulos.vistaPasitos,
+      desbloqueo:
+        contexto.rol === 'dueno' ? await getDesbloqueo(tx, evento, modulos, this.reloj) : null,
     };
   }
 }

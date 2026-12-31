@@ -80,9 +80,14 @@ export const esquemaConfirmarImportacion = z.object({
 
 export const esquemaExportar = z.object({ estado: z.enum(ESTADOS_ASISTENTE).optional() });
 
-/** HU-211: sin `asistenteIds`, todos los pendientes. */
+/** HU-211: sin `asistenteIds`, todos los pendientes. Una lista vacía es un error, no «todos». */
 export const esquemaEnviarInvitaciones = z.object({
-  asistenteIds: z.array(z.uuid()).max(5_000).optional(),
+  asistenteIds: z.array(z.uuid()).min(1).max(5_000).optional(),
+});
+
+/** Sin `cantidad`, lo que tardarían todos los pendientes. */
+export const esquemaEstimarEnvio = z.object({
+  cantidad: z.coerce.number().int().min(1).max(5_000).optional(),
 });
 
 /** `?asistenteIds=a,b,c&formato=json|csv`. */

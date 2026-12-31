@@ -25,7 +25,7 @@ describe('sitio', () => {
     const html = fixture.nativeElement as HTMLElement;
     expect(html.textContent).toContain('Testnet');
     const enlaces = [...html.querySelectorAll('footer a')].map((a) => a.getAttribute('href'));
-    expect(enlaces).toEqual(['/terminos', '/privacidad', '/#contacto']);
+    expect(enlaces).toEqual(['/comunidad', '/terminos', '/privacidad', '/#contacto']);
   });
 
   it('una sola barra: la marca lleva al inicio y las secciones están al lado', async () => {

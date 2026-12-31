@@ -6,8 +6,10 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
+import { canDo } from '@pasitos/dominio';
 import {
   esquemaEditarEvento,
+  MAX_NOMBRE_EVENTO,
   NOMBRES_SECCION,
   SECCIONES_PUBLICAS,
   type SeccionPublica,
@@ -29,6 +31,7 @@ import {
   FechaHoraDirective,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { BorrarBorradorComponent } from './borrar-borrador.component';
 import { EventoActualService } from './evento.layout';
 import { SelectorMapaComponent, type PuntoMapa } from './selector-mapa.component';
 import { GruposComponent } from './grupos.component';
@@ -70,6 +73,7 @@ function toIso(local: string): string {
   selector: 'adm-configuracion-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BorrarBorradorComponent,
     SelectorMapaComponent,
     AvisoComponent,
     BotonDirective,
@@ -97,258 +101,270 @@ function toIso(local: string): string {
       }
 
       @if (evento(); as e) {
-        @switch (pestana()) {
-          @case ('datos') {
-            <px-tarjeta>
-              <form class="flex flex-col gap-4" (submit)="saveDatos($event)" novalidate>
-                <px-campo etiqueta="Nombre" [error]="errores()['nombre'] ?? null" #c1="pxCampo">
-                  <input
-                    [id]="c1.idControl"
-                    [attr.aria-describedby]="c1.idDescripcion"
-                    maxlength="120"
-                    [value]="datos().nombre"
-                    (input)="setDato('nombre', valorDe($event))"
-                  />
-                </px-campo>
-                <div class="grid gap-4 md:grid-cols-2">
+        <!-- HU-M516: Pasitos ve los datos sin poder cambiarlos. -->
+        <fieldset class="pnl-solo-lectura contents" [disabled]="!puedeEditar()">
+          @switch (pestana()) {
+            @case ('datos') {
+              <px-tarjeta>
+                <form class="flex flex-col gap-4" (submit)="saveDatos($event)" novalidate>
                   <px-campo
-                    etiqueta="Empieza"
-                    [error]="errores()['inicioAt'] ?? null"
-                    #c2="pxCampo"
+                    etiqueta="Nombre"
+                    [ayuda]="datos().nombre.length + ' de ' + maxNombre + ' letras'"
+                    [error]="errores()['nombre'] ?? null"
+                    #c1="pxCampo"
                   >
                     <input
-                      [id]="c2.idControl"
-                      [attr.aria-describedby]="c2.idDescripcion"
-                      [pxFechaHora]="datos().inicio"
-                      (fechaHora)="setDato('inicio', $event)"
+                      [id]="c1.idControl"
+                      [attr.aria-describedby]="c1.idDescripcion"
+                      [attr.maxlength]="maxNombre"
+                      [value]="datos().nombre"
+                      (input)="setDato('nombre', valorDe($event))"
                     />
                   </px-campo>
-                  <px-campo etiqueta="Termina" [error]="errores()['finAt'] ?? null" #c3="pxCampo">
-                    <input
-                      [id]="c3.idControl"
-                      [attr.aria-describedby]="c3.idDescripcion"
-                      [pxFechaHora]="datos().fin"
-                      (fechaHora)="setDato('fin', $event)"
-                    />
-                  </px-campo>
-                </div>
-                <px-campo
-                  etiqueta="Descripción"
-                  [opcional]="true"
-                  ayuda="Texto simple, hasta 4000 caracteres."
-                  [error]="errores()['descripcion'] ?? null"
-                  #c4="pxCampo"
-                >
-                  <textarea
-                    [id]="c4.idControl"
-                    [attr.aria-describedby]="c4.idDescripcion"
-                    rows="6"
-                    maxlength="4000"
-                    [value]="datos().descripcion"
-                    (input)="setDato('descripcion', valorDe($event))"
-                  ></textarea>
-                </px-campo>
-                <px-campo
-                  etiqueta="Nombre de los puntos"
-                  ayuda="Por ejemplo: puntos, pasos, estrellas."
-                  [error]="errores()['nombrePuntos'] ?? null"
-                  #c5="pxCampo"
-                >
-                  <input
-                    [id]="c5.idControl"
-                    [attr.aria-describedby]="c5.idDescripcion"
-                    maxlength="20"
-                    [value]="datos().nombrePuntos"
-                    (input)="setDato('nombrePuntos', valorDe($event))"
-                  />
-                </px-campo>
-                <px-campo
-                  etiqueta="Contacto"
-                  [opcional]="true"
-                  ayuda="Cómo comunicarse con la organización."
-                  #c6="pxCampo"
-                >
-                  <textarea
-                    [id]="c6.idControl"
-                    [attr.aria-describedby]="c6.idDescripcion"
-                    rows="2"
-                    maxlength="500"
-                    [value]="datos().contacto"
-                    (input)="setDato('contacto', valorDe($event))"
-                  ></textarea>
-                </px-campo>
-                <px-campo
-                  etiqueta="Wifi"
-                  [opcional]="true"
-                  ayuda="Solo para asistentes: nunca es público."
-                  #c7="pxCampo"
-                >
-                  <input
-                    [id]="c7.idControl"
-                    [attr.aria-describedby]="c7.idDescripcion"
-                    maxlength="200"
-                    [value]="datos().wifi"
-                    (input)="setDato('wifi', valorDe($event))"
-                  />
-                </px-campo>
-                <div class="pnl-pie-fijo">
-                  <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
-                </div>
-              </form>
-            </px-tarjeta>
-          }
-          @case ('imagenes') {
-            <px-tarjeta>
-              <div class="flex flex-col gap-6">
-                <pnl-subida-imagen
-                  [eventoId]="e.id"
-                  proposito="logo_evento"
-                  etiqueta="Logo"
-                  [valor]="e.imagenes.logoArchivoId"
-                  (valorChange)="saveImagen('logoArchivoId', $event)"
-                />
-                <pnl-subida-imagen
-                  [eventoId]="e.id"
-                  proposito="portada"
-                  etiqueta="Portada"
-                  [valor]="e.imagenes.portadaArchivoId"
-                  (valorChange)="saveImagen('portadaArchivoId', $event)"
-                />
-                <pnl-subida-imagen
-                  [eventoId]="e.id"
-                  proposito="plano"
-                  etiqueta="Plano del lugar"
-                  [valor]="e.imagenes.planoArchivoId"
-                  (valorChange)="saveImagen('planoArchivoId', $event)"
-                />
-                <p class="text-muted text-secundario">
-                  En el plano, dibuja los números de cada lugar; en <b>Lugares</b> pones a cada uno
-                  su número del plano.
-                </p>
-              </div>
-            </px-tarjeta>
-          }
-          @case ('ubicacion') {
-            <px-tarjeta>
-              <form class="flex flex-col gap-4" (submit)="saveUbicacion($event)" novalidate>
-                <px-campo etiqueta="Nombre del lugar" #u1="pxCampo">
-                  <input
-                    [id]="u1.idControl"
-                    [attr.aria-describedby]="u1.idDescripcion"
-                    maxlength="120"
-                    [value]="ubicacion().nombre"
-                    (input)="setUbicacion('nombre', valorDe($event))"
-                  />
-                </px-campo>
-                <px-campo etiqueta="Dirección" [opcional]="true" #u2="pxCampo">
-                  <input
-                    [id]="u2.idControl"
-                    [attr.aria-describedby]="u2.idDescripcion"
-                    maxlength="300"
-                    [value]="ubicacion().direccion"
-                    (input)="setUbicacion('direccion', valorDe($event))"
-                  />
-                </px-campo>
-                <!-- Elegir el punto en el mapa; la latitud y la longitud se llenan solas. -->
-                <adm-selector-mapa [punto]="puntoMapa()" (cambio)="setPunto($event)" />
-                <p class="text-muted text-secundario">
-                  O escribe la latitud y la longitud (en Google Maps: clic derecho sobre el lugar).
-                </p>
-                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <px-campo
+                      etiqueta="Empieza"
+                      [error]="errores()['inicioAt'] ?? null"
+                      #c2="pxCampo"
+                    >
+                      <input
+                        [id]="c2.idControl"
+                        [attr.aria-describedby]="c2.idDescripcion"
+                        [pxFechaHora]="datos().inicio"
+                        (fechaHora)="setDato('inicio', $event)"
+                      />
+                    </px-campo>
+                    <px-campo etiqueta="Termina" [error]="errores()['finAt'] ?? null" #c3="pxCampo">
+                      <input
+                        [id]="c3.idControl"
+                        [attr.aria-describedby]="c3.idDescripcion"
+                        [pxFechaHora]="datos().fin"
+                        (fechaHora)="setDato('fin', $event)"
+                      />
+                    </px-campo>
+                  </div>
                   <px-campo
-                    etiqueta="Latitud"
+                    etiqueta="Descripción"
                     [opcional]="true"
-                    [error]="errores()['lat'] ?? null"
-                    #u3="pxCampo"
+                    ayuda="Texto simple, hasta 4000 caracteres."
+                    [error]="errores()['descripcion'] ?? null"
+                    #c4="pxCampo"
+                  >
+                    <textarea
+                      [id]="c4.idControl"
+                      [attr.aria-describedby]="c4.idDescripcion"
+                      rows="6"
+                      maxlength="4000"
+                      [value]="datos().descripcion"
+                      (input)="setDato('descripcion', valorDe($event))"
+                    ></textarea>
+                  </px-campo>
+                  <px-campo
+                    etiqueta="Nombre de los puntos"
+                    ayuda="Por ejemplo: puntos, pasos, estrellas."
+                    [error]="errores()['nombrePuntos'] ?? null"
+                    #c5="pxCampo"
                   >
                     <input
-                      [id]="u3.idControl"
-                      [attr.aria-describedby]="u3.idDescripcion"
-                      inputmode="decimal"
-                      placeholder="-17.7834"
-                      [value]="ubicacion().lat"
-                      (input)="setUbicacion('lat', valorDe($event))"
+                      [id]="c5.idControl"
+                      [attr.aria-describedby]="c5.idDescripcion"
+                      maxlength="20"
+                      [value]="datos().nombrePuntos"
+                      (input)="setDato('nombrePuntos', valorDe($event))"
                     />
                   </px-campo>
-                  <px-campo etiqueta="Longitud" [opcional]="true" #u4="pxCampo">
+                  <px-campo
+                    etiqueta="Contacto"
+                    [opcional]="true"
+                    ayuda="Cómo comunicarse con la organización."
+                    #c6="pxCampo"
+                  >
+                    <textarea
+                      [id]="c6.idControl"
+                      [attr.aria-describedby]="c6.idDescripcion"
+                      rows="2"
+                      maxlength="500"
+                      [value]="datos().contacto"
+                      (input)="setDato('contacto', valorDe($event))"
+                    ></textarea>
+                  </px-campo>
+                  <px-campo
+                    etiqueta="Wifi"
+                    [opcional]="true"
+                    ayuda="Solo para asistentes: nunca es público."
+                    #c7="pxCampo"
+                  >
                     <input
-                      [id]="u4.idControl"
-                      [attr.aria-describedby]="u4.idDescripcion"
-                      inputmode="decimal"
-                      placeholder="-63.1821"
-                      [value]="ubicacion().lng"
-                      (input)="setUbicacion('lng', valorDe($event))"
+                      [id]="c7.idControl"
+                      [attr.aria-describedby]="c7.idDescripcion"
+                      maxlength="200"
+                      [value]="datos().wifi"
+                      (input)="setDato('wifi', valorDe($event))"
                     />
                   </px-campo>
-                </div>
-                @if (e.ubicacion.mapaEstaticoArchivoId; as mapa) {
-                  <img
-                    [src]="'/api/v1/archivos/' + mapa + '/1200'"
-                    alt="Mapa del lugar del evento"
-                    class="rounded-medio"
+                  <div class="pnl-pie-fijo">
+                    <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
+                  </div>
+                </form>
+              </px-tarjeta>
+              @if (e.estado === 'borrador' && e.miRol === 'dueno') {
+                <adm-borrar-borrador [evento]="e" />
+              }
+            }
+            @case ('imagenes') {
+              <px-tarjeta>
+                <div class="flex flex-col gap-6">
+                  <pnl-subida-imagen
+                    [eventoId]="e.id"
+                    proposito="logo_evento"
+                    etiqueta="Logo"
+                    [valor]="e.imagenes.logoArchivoId"
+                    (valorChange)="saveImagen('logoArchivoId', $event)"
                   />
-                }
-                <div class="pnl-pie-fijo">
-                  <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
+                  <pnl-subida-imagen
+                    [eventoId]="e.id"
+                    proposito="portada"
+                    etiqueta="Portada"
+                    [valor]="e.imagenes.portadaArchivoId"
+                    (valorChange)="saveImagen('portadaArchivoId', $event)"
+                  />
+                  <pnl-subida-imagen
+                    [eventoId]="e.id"
+                    proposito="plano"
+                    etiqueta="Plano del lugar"
+                    [valor]="e.imagenes.planoArchivoId"
+                    (valorChange)="saveImagen('planoArchivoId', $event)"
+                  />
+                  <p class="text-muted text-secundario">
+                    En el plano, dibuja los números de cada lugar; en <b>Lugares</b> pones a cada
+                    uno su número del plano.
+                  </p>
                 </div>
-              </form>
-            </px-tarjeta>
-          }
-          @case ('visibilidad') {
-            <px-tarjeta>
-              <form class="flex flex-col gap-4" (submit)="saveVisibilidad($event)" novalidate>
-                <fieldset class="flex flex-col gap-2">
-                  <legend class="mb-1 font-bold">Quién ve el evento</legend>
-                  @for (v of visibilidades; track v.valor) {
-                    <label class="px-opcion">
+              </px-tarjeta>
+            }
+            @case ('ubicacion') {
+              <px-tarjeta>
+                <form class="flex flex-col gap-4" (submit)="saveUbicacion($event)" novalidate>
+                  <px-campo etiqueta="Nombre del lugar" #u1="pxCampo">
+                    <input
+                      [id]="u1.idControl"
+                      [attr.aria-describedby]="u1.idDescripcion"
+                      maxlength="120"
+                      [value]="ubicacion().nombre"
+                      (input)="setUbicacion('nombre', valorDe($event))"
+                    />
+                  </px-campo>
+                  <px-campo etiqueta="Dirección" [opcional]="true" #u2="pxCampo">
+                    <input
+                      [id]="u2.idControl"
+                      [attr.aria-describedby]="u2.idDescripcion"
+                      maxlength="300"
+                      [value]="ubicacion().direccion"
+                      (input)="setUbicacion('direccion', valorDe($event))"
+                    />
+                  </px-campo>
+                  <!-- Elegir el punto en el mapa; la latitud y la longitud se llenan solas. -->
+                  <adm-selector-mapa [punto]="puntoMapa()" (cambio)="setPunto($event)" />
+                  <p class="text-muted text-secundario">
+                    O escribe la latitud y la longitud (en Google Maps: clic derecho sobre el
+                    lugar).
+                  </p>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <px-campo
+                      etiqueta="Latitud"
+                      [opcional]="true"
+                      [error]="errores()['lat'] ?? null"
+                      #u3="pxCampo"
+                    >
                       <input
-                        type="radio"
-                        name="visibilidad"
-                        [checked]="visibilidad() === v.valor"
-                        (change)="visibilidad.set(v.valor)"
+                        [id]="u3.idControl"
+                        [attr.aria-describedby]="u3.idDescripcion"
+                        inputmode="decimal"
+                        placeholder="-17.7834"
+                        [value]="ubicacion().lat"
+                        (input)="setUbicacion('lat', valorDe($event))"
                       />
-                      <span
-                        ><span class="px-opcion__titulo">{{ v.titulo }}</span
-                        ><span class="px-opcion__detalle">{{ v.detalle }}</span></span
-                      >
-                    </label>
-                  }
-                </fieldset>
-                @if (visibilidad() !== 'privado' && e.visibilidad === 'privado') {
-                  <px-aviso variante="advertencia"
-                    >La información de las secciones públicas va a poder verla cualquiera con el
-                    enlace.</px-aviso
-                  >
-                }
-                <fieldset class="flex flex-col gap-2">
-                  <legend class="mb-1 font-bold">Secciones públicas</legend>
-                  @for (seccion of secciones; track seccion) {
-                    <label class="flex items-center gap-2">
+                    </px-campo>
+                    <px-campo etiqueta="Longitud" [opcional]="true" #u4="pxCampo">
                       <input
-                        type="checkbox"
-                        [checked]="seccionesMarcadas().includes(seccion)"
-                        (change)="toggleSeccion(seccion)"
+                        [id]="u4.idControl"
+                        [attr.aria-describedby]="u4.idDescripcion"
+                        inputmode="decimal"
+                        placeholder="-63.1821"
+                        [value]="ubicacion().lng"
+                        (input)="setUbicacion('lng', valorDe($event))"
                       />
-                      {{ nombreSeccion(seccion) }}
-                    </label>
+                    </px-campo>
+                  </div>
+                  @if (e.ubicacion.mapaEstaticoArchivoId; as mapa) {
+                    <img
+                      [src]="'/api/v1/archivos/' + mapa + '/1200'"
+                      alt="Mapa del lugar del evento"
+                      class="rounded-medio"
+                    />
                   }
-                  <label class="text-muted flex items-center gap-2"
-                    ><input type="checkbox" disabled /> Wifi: solo para asistentes</label
-                  >
-                </fieldset>
-                <div class="pnl-pie-fijo">
-                  <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
-                </div>
-              </form>
-            </px-tarjeta>
+                  <div class="pnl-pie-fijo">
+                    <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
+                  </div>
+                </form>
+              </px-tarjeta>
+            }
+            @case ('visibilidad') {
+              <px-tarjeta>
+                <form class="flex flex-col gap-4" (submit)="saveVisibilidad($event)" novalidate>
+                  <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 font-bold">Quién ve el evento</legend>
+                    @for (v of visibilidades; track v.valor) {
+                      <label class="px-opcion">
+                        <input
+                          type="radio"
+                          name="visibilidad"
+                          [checked]="visibilidad() === v.valor"
+                          (change)="visibilidad.set(v.valor)"
+                        />
+                        <span
+                          ><span class="px-opcion__titulo">{{ v.titulo }}</span
+                          ><span class="px-opcion__detalle">{{ v.detalle }}</span></span
+                        >
+                      </label>
+                    }
+                  </fieldset>
+                  @if (visibilidad() !== 'privado' && e.visibilidad === 'privado') {
+                    <px-aviso variante="advertencia"
+                      >La información de las secciones públicas va a poder verla cualquiera con el
+                      enlace.</px-aviso
+                    >
+                  }
+                  <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 font-bold">Secciones públicas</legend>
+                    @for (seccion of secciones; track seccion) {
+                      <label class="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          [checked]="seccionesMarcadas().includes(seccion)"
+                          (change)="toggleSeccion(seccion)"
+                        />
+                        {{ nombreSeccion(seccion) }}
+                      </label>
+                    }
+                    <label class="text-muted flex items-center gap-2"
+                      ><input type="checkbox" disabled /> Wifi: solo para asistentes</label
+                    >
+                  </fieldset>
+                  <div class="pnl-pie-fijo">
+                    <button type="submit" pxBoton [cargando]="guardando()">Guardar</button>
+                  </div>
+                </form>
+              </px-tarjeta>
+            }
+            @case ('reglas') {
+              <adm-reglas-puerta />
+            }
+            @case ('grupos') {
+              <adm-grupos />
+            }
           }
-          @case ('reglas') {
-            <adm-reglas-puerta />
-          }
-          @case ('grupos') {
-            <adm-grupos />
-          }
-        }
+        </fieldset>
       }
     </pnl-pestanas>
   `,
@@ -370,6 +386,10 @@ export class ConfiguracionPage implements OnInit {
   protected readonly secciones = SECCIONES_PUBLICAS;
   protected readonly pestana = signal<string>('datos');
   protected readonly evento = computed(() => this.actual.evento());
+  protected readonly puedeEditar = computed(() => {
+    const e = this.actual.evento();
+    return !!e && canDo(e.miRol, 'evento.update');
+  });
   protected readonly datos = signal({
     nombre: '',
     inicio: '',
@@ -379,6 +399,7 @@ export class ConfiguracionPage implements OnInit {
     contacto: '',
     wifi: '',
   });
+  protected readonly maxNombre = MAX_NOMBRE_EVENTO;
   protected readonly ubicacion = signal({ nombre: '', direccion: '', lat: '', lng: '' });
   protected readonly visibilidad = signal<string>('privado');
   protected readonly seccionesMarcadas = signal<readonly string[]>([]);
@@ -428,8 +449,10 @@ export class ConfiguracionPage implements OnInit {
   protected async saveDatos(evento: Event): Promise<void> {
     evento.preventDefault();
     const d = this.datos();
+    const nombre = d.nombre.trim();
     const cambios = {
-      nombre: d.nombre.trim(),
+      // Uno de antes puede pasar el límite: solo se revisa si lo cambian.
+      ...(nombre === this.actual.evento()?.nombre ? {} : { nombre }),
       inicioAt: toIso(d.inicio),
       finAt: toIso(d.fin),
       descripcion: d.descripcion,

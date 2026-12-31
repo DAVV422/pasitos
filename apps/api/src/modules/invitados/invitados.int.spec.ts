@@ -125,6 +125,17 @@ describe('Lista de invitados (HU-210)', () => {
       await pedir('GET', `/eventos/${evento.eventoId}/asistentes`, undefined, registrador)
     ).json();
     expect(comoRegistrador.items[1].email).toBe('va•••@example.com');
+    // Los pendientes de invitación llevan el mismo correo oculto.
+    const pendientes = (
+      await pedir(
+        'GET',
+        `/eventos/${evento.eventoId}/invitaciones/pendientes`,
+        undefined,
+        registrador,
+      )
+    ).json().items as { email: string }[];
+    expect(pendientes.length).toBeGreaterThan(0);
+    for (const p of pendientes) expect(p.email).toContain('•');
   });
 
   it('corregir, quitar de la lista y contar; la bitácora guarda el correo enmascarado', async () => {

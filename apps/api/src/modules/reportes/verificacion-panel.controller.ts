@@ -4,11 +4,13 @@ import { AppError } from '@pasitos/dominio';
 import { eq } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import {
+  AccesoPasitos,
   AlcanceSponsor,
   Contexto,
   Permiso,
   type ContextoEvento,
 } from '../../common/permisos/marcas';
+import { checkModulo, getSeccionesPanel } from './modulos-reporte';
 import { ReportesSponsorService } from './reportes-sponsor.service';
 import { ReportesService } from './reportes.service';
 import { sendArchivo } from './responder-archivo';
@@ -31,11 +33,12 @@ export class VerificacionPanelService {
 
   async getDelEvento(contexto: ContextoEvento) {
     const { participacion, puntos } = (await this.reportes.get(contexto)).datos;
-    return this.read(contexto, (tx) =>
+    return this.read(contexto, async (tx) =>
       getManifiesto(tx, contexto.eventoId, this.opciones, {
         retos: participacion.porReto,
         puntos,
         sponsorId: null,
+        secciones: getSeccionesPanel(await this.getModulos(tx, contexto)),
       }),
     );
   }
@@ -53,8 +56,15 @@ export class VerificacionPanelService {
 
   getSellado(contexto: ContextoEvento, sponsorId: string | null) {
     return this.read(contexto, async (tx) => {
-      await checkCerrado(tx, contexto.eventoId);
-      return getReporteSellado(tx, contexto.eventoId, sponsorId, this.opciones);
+      const modulos = await this.getModulos(tx, contexto);
+      if (sponsorId) checkModulo(modulos, 'reportes_sponsor');
+      return getReporteSellado(
+        tx,
+        contexto.eventoId,
+        sponsorId,
+        this.opciones,
+        sponsorId ? null : getSeccionesPanel(modulos),
+      );
     });
   }
 
@@ -72,18 +82,23 @@ export class VerificacionPanelService {
     });
   }
 
+  private async getModulos(tx: Tx, contexto: ContextoEvento) {
+    return this.reportes.getModulos(tx, contexto, await checkCerrado(tx, contexto.eventoId));
+  }
+
   private read<T>(contexto: ContextoEvento, trabajo: (tx: Tx) => Promise<T>): Promise<T> {
     return withOrganizacion(this.db, contexto.organizacionId, trabajo);
   }
 }
 
 /** Como el reporte: con el evento abierto, `409 REPORTE_NO_DISPONIBLE`. */
-async function checkCerrado(tx: Tx, eventoId: string): Promise<void> {
+async function checkCerrado(tx: Tx, eventoId: string) {
   const [evento] = await tx
-    .select({ estado: eventos.estado })
+    .select({ id: eventos.id, estado: eventos.estado, cerradoAt: eventos.cerradoAt })
     .from(eventos)
     .where(eq(eventos.id, eventoId));
   if (evento?.estado !== 'cerrado') throw new AppError('REPORTE_NO_DISPONIBLE');
+  return evento;
 }
 
 @Controller()
@@ -92,18 +107,21 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/verificacion')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   getDelEvento(@Contexto() contexto: ContextoEvento) {
     return this.verificacion.getDelEvento(contexto);
   }
 
   @Get('eventos/:eventoId/reporte/sellado')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   getSellado(@Contexto() contexto: ContextoEvento) {
     return this.verificacion.getSellado(contexto, null);
   }
 
   @Get('eventos/:eventoId/reporte/lotes/:numero')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   async getLote(
     @Contexto() contexto: ContextoEvento,
     @Param('numero') numero: string,
@@ -114,6 +132,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/evidencia')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   async getEvidencia(
     @Contexto() contexto: ContextoEvento,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -123,6 +142,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/verificacion')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   getDelSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.verificacion.getDelSponsor(contexto, sponsorId);
@@ -130,6 +150,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/sellado')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   getSelladoSponsor(@Contexto() contexto: ContextoEvento, @Param('sponsorId') sponsorId: string) {
     return this.verificacion.getSellado(contexto, sponsorId);
@@ -137,6 +158,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/lotes/:numero')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   async getLoteSponsor(
     @Contexto() contexto: ContextoEvento,
@@ -148,6 +170,7 @@ export class VerificacionPanelController {
 
   @Get('eventos/:eventoId/reporte/sponsors/:sponsorId/evidencia')
   @Permiso('reporte.read')
+  @AccesoPasitos()
   @AlcanceSponsor('propio')
   async getEvidenciaSponsor(
     @Contexto() contexto: ContextoEvento,

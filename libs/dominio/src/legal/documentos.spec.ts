@@ -28,9 +28,14 @@ describe('términos y privacidad (HU-407)', () => {
       expect(html).not.toContain('Textos cortos');
       expect(html).not.toContain('.md');
       expect(titulo).toMatch(/Pasitos$/);
-      // 27/12/2026: *Perfil* y el correo configurable (privacidad 1.5 y términos 1.4).
-      expect(version).toBe(tipo === 'privacidad' ? 'beta 1.6' : 'beta 1.5');
+      expect(version).toBe(tipo === 'privacidad' ? 'beta 1.7' : 'beta 1.5');
     }
+  });
+
+  it('la privacidad tiene su propia fecha y explica las solicitudes de Comunidad (HU-M515)', () => {
+    const vigente = getDocumentoLegal('privacidad', CONFIG);
+    expect(vigente.vigenteDesde).toBe('31/12/2026');
+    expect(vigente.html).toContain('id="si-solicitas-el-plan-comunidad-para-tu-organización"');
   });
 
   it('los enlaces entre documentos van a sus páginas, con anclas que existen', () => {

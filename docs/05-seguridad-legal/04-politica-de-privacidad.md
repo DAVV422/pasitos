@@ -1,6 +1,6 @@
 # Política de privacidad de Pasitos
 
-**Versión:** beta 1.6 · **Vigente desde:** {vigenteDesde}
+**Versión:** beta 1.7 · **Vigente desde:** {vigenteDesde}
 
 En Pasitos te explicamos qué datos tuyos usamos, para qué, por cuánto tiempo y qué puedes hacer con ellos. Lo escribimos en palabras simples.
 
@@ -95,6 +95,17 @@ Nombre, correo, rol, contraseña (guardada cifrada, nunca la vemos), tu segundo 
 
 Nombre, correo, organización, datos del evento que nos cuentes y tu mensaje. Solo los usamos para responderte, y los borramos a los **12 meses**.
 
+Para frenar envíos repetidos guardamos un código calculado a partir de tu dirección IP, no la dirección. Lo borramos a los **30 días**.
+
+### Si solicitas el plan Comunidad para tu organización
+
+Nombre de la organización, tipo, enlace a sus redes, tu nombre, tu correo, la cantidad estimada de asistentes y de eventos, si la entrada es gratuita y tu comentario. También guardamos nuestra respuesta y quién atendió la solicitud.
+
+- **Para qué:** para evaluar la solicitud, responderte, crear tu organización e invitarte si se aprueba, y conservar el historial de solicitudes del plan.
+- **Quién los ve:** solo el equipo de Pasitos.
+- **Cuánto tiempo:** la solicitud **se conserva como historial**, se haya aprobado o no. Puedes pedirnos que borremos tus datos personales (sección 8): quedan solo el nombre de la organización, las fechas y el resultado.
+- **Tu dirección IP** se usa en el momento para frenar envíos repetidos y no se guarda con la solicitud.
+
 ### Lo que no usamos
 
 - Tu ubicación GPS, tus contactos ni nada fuera de Pasitos.
@@ -140,6 +151,7 @@ Tu entrada en Pasitos queda **vinculada al navegador de tu celular**. Para que n
 | Evitar trampas y proteger tu entrada | Conexiones y solicitudes, escaneos a personas invitadas, datos técnicos del dispositivo, fotos repetidas, carnet repetido |
 | Darle al organizador, a los sponsors y a otras organizaciones del evento el **reporte del evento** | Solo totales, por ejemplo *"287 asistentes, 140 en la charla de las 10:00"*. Nunca tu nombre, tu correo, tu celular ni tu carnet |
 | Guardar tu **historial de participación**, para que más adelante lo veas en tu cuenta (sección 7) | Nombre, correo, asistencia y movimientos |
+| Evaluar y responder las solicitudes del plan Comunidad, y conservar su historial | Lo que escribiste en el formulario |
 | Atender reclamos y resolver problemas | Lo necesario para cada caso |
 
 **Cuándo podemos usarlos:**
@@ -194,6 +206,7 @@ Para que nadie pueda inflar los números del evento, Pasitos guarda cada pocos m
 | **A qué persona invitada escaneaste** | **Se conserva**, hasta que pidas borrarlo |
 | **Ficha de las personas invitadas** | Hasta que el organizador la borre o la persona lo pida |
 | Mensajes del formulario de contacto | **12 meses** |
+| Solicitudes del plan Comunidad | **Se conservan** como historial, hasta que pidas borrar tus datos personales |
 | Nombre, correo, celular, código, grupo, asistencia y movimientos | **Se conservan** como tu historial de participación y para los reportes del evento |
 | Bitácora del equipo | **Se conserva** |
 | Reporte del evento (solo totales) | Mientras el organizador lo mantenga publicado |
@@ -210,6 +223,7 @@ Puedes pedirnos:
 - **Borrar** tus fotos, una vez cerrado el evento, y tu carnet y los datos técnicos de tu dispositivo antes de los plazos.
 - **Borrar lo que respondiste** en los cuestionarios y las encuestas de un evento. Borramos lo que escribiste y separamos de tu nombre lo que marcaste: los totales del evento no cambian, tus puntos tampoco, y no podrás responder otra vez.
 - **Borrar con quién te conectaste** en un evento, y las solicitudes. Deja de verse para ti y para las otras personas: queda solo el total, sin decir con quién. Los puntos de cada una no cambian.
+- **Borrar** tus datos personales de una solicitud del plan Comunidad.
 - **Retirar la autorización** de uso de una foto, en *Perfil → Mis fotos*.
 - **Oponerte** a que usemos tus datos para algo en particular.
 
@@ -240,7 +254,7 @@ Como asistente, solo te pedimos tu **nombre**. **El correo, el celular y el carn
 
 ## 12. Cambios a esta política
 
-Si cambiamos esta política, publicaremos la nueva versión con su fecha, y las anteriores siguen disponibles. Si el cambio es importante, te lo avisaremos en la app o por correo antes de que se aplique.
+Si cambiamos esta política, publicaremos la nueva versión con su fecha. Si el cambio es importante, te lo avisaremos en la app o por correo antes de que se aplique.
 
 ## 13. Contacto
 

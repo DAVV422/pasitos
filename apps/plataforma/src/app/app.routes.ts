@@ -27,6 +27,32 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./consola/eventos.page').then((m) => m.EventosPage),
       },
       {
+        path: 'eventos/:id',
+        title: 'Evento · Consola',
+        loadComponent: () => import('./consola/evento.page').then((m) => m.EventoPage),
+      },
+      {
+        path: 'planes',
+        title: 'Planes · Consola',
+        loadComponent: () => import('./consola/planes.page').then((m) => m.PlanesPage),
+      },
+      {
+        path: 'planes/:id',
+        title: 'Plan · Consola',
+        loadComponent: () => import('./consola/plan.page').then((m) => m.PlanPage),
+      },
+      {
+        path: 'suscripciones',
+        title: 'Suscripciones · Consola',
+        loadComponent: () =>
+          import('./consola/suscripciones.page').then((m) => m.SuscripcionesPage),
+      },
+      {
+        path: 'pagos',
+        title: 'Pagos · Consola',
+        loadComponent: () => import('./consola/pagos.page').then((m) => m.PagosPage),
+      },
+      {
         path: 'costo-red',
         title: 'Costo de red · Consola',
         loadComponent: () => import('./consola/costo-red.page').then((m) => m.CostoRedPage),
@@ -35,6 +61,21 @@ export const appRoutes: Route[] = [
         path: 'usuarios',
         title: 'Personas · Consola',
         loadComponent: () => import('./consola/usuarios.page').then((m) => m.UsuariosPage),
+      },
+      {
+        path: 'usuarios/:id',
+        title: 'Persona · Consola',
+        loadComponent: () => import('./consola/usuario.page').then((m) => m.UsuarioPage),
+      },
+      {
+        path: 'solicitudes',
+        title: 'Solicitudes · Consola',
+        loadComponent: () => import('./consola/solicitudes.page').then((m) => m.SolicitudesPage),
+      },
+      {
+        path: 'solicitudes/:id',
+        title: 'Solicitud · Consola',
+        loadComponent: () => import('./consola/solicitud.page').then((m) => m.SolicitudPage),
       },
       {
         path: 'contactos',

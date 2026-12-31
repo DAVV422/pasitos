@@ -24,6 +24,7 @@ export const TEXTOS_REPORTE = {
   tasaAsistencia: 'Tasa de asistencia',
   conReto: 'Hicieron al menos un reto',
   participaciones: 'Participaciones',
+  puntosGanados: 'Puntos ganados',
   premiosEntregados: 'Premios entregados',
   personasActivasPorHora: 'Personas activas por hora',
   participacionesPorReto: 'Participaciones por reto',
@@ -39,6 +40,9 @@ export const TEXTOS_REPORTE = {
   porOrganizacion: 'Por organización',
   porLugar: 'Por lugar',
   embudo: 'Embudo de participación',
+  hastaElFinal: 'Hasta el final',
+  notaHastaElFinal:
+    'Es un mínimo: cuenta a quienes hicieron un reto o canjearon un premio desde que empezó la última actividad. Quien se quedó sin usar la app no se ve.',
 } as const;
 
 const FORMATO_MILES = new Intl.NumberFormat('es-BO');
@@ -99,14 +103,15 @@ export function getSelloCupo(participaciones: number, tope: number): string | nu
 }
 
 export interface NumeroGrande {
-  readonly clave: 'presentes' | 'tasa' | 'con-reto' | 'participaciones' | 'premios';
+  readonly clave: 'presentes' | 'tasa' | 'con-reto' | 'puntos' | 'participaciones' | 'premios';
   readonly etiqueta: string;
   readonly valor: string;
 }
 
 /**
  * Los cuatro números grandes de arriba del reporte (HU-M102 §1): si no hay lista de invitados
- * (`tasa === null`), la segunda caja muestra el porcentaje de presentes que hizo al menos un reto.
+ * (`tasa === null`), la segunda caja muestra el porcentaje de presentes que hizo al menos un reto, o
+ * los puntos ganados en el reporte simple.
  */
 export function getNumerosGrandes(datos: DatosReporte): readonly NumeroGrande[] {
   const { asistencia, participacion, premios } = datos;
@@ -117,11 +122,17 @@ export function getNumerosGrandes(datos: DatosReporte): readonly NumeroGrande[] 
           etiqueta: TEXTOS_REPORTE.tasaAsistencia,
           valor: formatPorcentaje(asistencia.tasa * 100, 100),
         }
-      : {
-          clave: 'con-reto',
-          etiqueta: TEXTOS_REPORTE.conReto,
-          valor: formatPorcentaje(participacion.conReto, asistencia.presentes),
-        };
+      : participacion.conReto !== undefined
+        ? {
+            clave: 'con-reto',
+            etiqueta: TEXTOS_REPORTE.conReto,
+            valor: formatPorcentaje(participacion.conReto, asistencia.presentes),
+          }
+        : {
+            clave: 'puntos',
+            etiqueta: TEXTOS_REPORTE.puntosGanados,
+            valor: formatMiles(datos.puntos.ganados),
+          };
   return [
     {
       clave: 'presentes',
@@ -503,11 +514,12 @@ export interface EmbudoVista {
   readonly notaPuerta: string | null;
 }
 
-/** Embudo de participación (HU-M109): `null` si no hubo presentes. */
+/** Embudo de participación (HU-M109): `null` si no hubo presentes o en el reporte simple. */
 export function getEmbudo(datos: DatosReporte): EmbudoVista | null {
   const { invitados, presentes, presentesDeLista } = datos.asistencia;
   if (presentes <= 0) return null;
   const { conReto, conCanje } = datos.participacion;
+  if (conReto === undefined || conCanje === undefined) return null;
 
   const pctReto = formatPorcentaje(conReto, presentes);
   const pctCanje = formatPorcentaje(conCanje, presentes);
@@ -583,6 +595,28 @@ export function getEmbudo(datos: DatosReporte): EmbudoVista | null {
     ],
     nota: 'Los porcentajes son sobre los presentes.',
     notaPuerta: null,
+  };
+}
+
+export interface HastaElFinalVista {
+  readonly numero: string;
+  readonly texto: string;
+  readonly cierre: string | null;
+}
+
+/** La retención en un número (HU-M513 §1.1). `null` si el reporte no la tiene. */
+export function getHastaElFinal(datos: DatosReporte): HastaElFinalVista | null {
+  const { retencionFinal: final, presentes } = datos.asistencia;
+  if (!final || presentes <= 0) return null;
+  const personas = Math.min(final.personas, presentes);
+  const cierre = final.conRetoDeCierre;
+  return {
+    numero: `${formatMiles(personas)} de ${formatMiles(presentes)} personas (${formatPorcentaje(personas, presentes)})`,
+    texto: `${personas === 1 ? 'seguía' : 'seguían'} participando durante o después de la última actividad.`,
+    cierre:
+      cierre === null
+        ? null
+        : `${formatMiles(cierre)} ${cierre === 1 ? 'completó' : 'completaron'} el reto de cierre.`,
   };
 }
 

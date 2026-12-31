@@ -1,5 +1,10 @@
 import sharp from 'sharp';
-import { hideCuestionario, TEXTOS_REPORTE, toReportePublico } from '@pasitos/dominio';
+import {
+  hideCuestionario,
+  TEXTOS_REPORTE,
+  toReporteConSecciones,
+  toReportePublico,
+} from '@pasitos/dominio';
 import {
   conCambios,
   datosPequenoV1,
@@ -16,6 +21,25 @@ const ANCHO = 595;
 const ALTO = 842;
 
 describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
+  it('lleva «Hasta el final», y el reporte simple no trae las secciones que faltan (HU-M513)', () => {
+    const datos = conCambios(datosPilotoV2, {
+      asistencia: {
+        retencionFinal: { actividad: 'Cierre', personas: 25, conRetoDeCierre: 18 },
+      },
+    });
+    const render = (d: typeof datos) =>
+      readPdf(renderPdfReporte(d, stellarPiloto, null)).textos.map((t) => t.texto);
+    const completo = render(datos).join('\n');
+    expect(completo).toContain('25 de 32 personas (78 %) seguían participando');
+    expect(completo).toContain('18 completaron el reto de cierre.');
+    expect(completo).toContain('Personas activas por hora');
+    const simple = render(toReporteConSecciones(datos, [])).join('\n');
+    expect(simple).toContain('25 de 32 personas');
+    expect(simple).not.toContain('Personas activas por hora');
+    expect(simple).not.toContain(TEXTOS_REPORTE.embudo);
+    expect(simple).not.toContain('Por lugar');
+  });
+
   it('no lleva los resultados de los cuestionarios, tampoco al mostrar las horas (HU-M410)', () => {
     const porReto = datosPilotoV2.participacion.porReto.map((r) => ({
       ...r,
@@ -82,7 +106,9 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(p2).toContain('Detalle');
     expect(p2).toContain('2 de 2');
     expect(p2).toContain('Camiseta oficial');
-    expect(lineas).toContain('Sellado en la red de pruebas de Stellar (testnet).');
+    expect(lineas).toContain(
+      'Los totales del evento quedaron guardados en la red de pruebas de Stellar (testnet), que Pasitos no puede editar.',
+    );
   });
 
   it('piloto v2 público: <5 en columnas reservadas con nota, alcance y stock', () => {
@@ -216,6 +242,9 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { textos, rectangulos } = readPdf(pdf);
     expect(textos.some((t) => t.texto.startsWith('Reporte público:'))).toBe(false);
+    // HU-M521: dice qué hacer para comprobarlo, y la huella va entera.
+    expect(textos.some((t) => t.texto.includes('pide el enlace del reporte'))).toBe(true);
+    expect(textos.map((t) => t.texto)).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie).toHaveLength(0);
   });
@@ -225,6 +254,10 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, enlace);
     const { textos, rectangulos } = readPdf(pdf);
     expect(textos.some((t) => t.texto.startsWith('Reporte público: https://'))).toBe(true);
+    const lineas = textos.map((t) => t.texto);
+    expect(lineas).toContain('Para comprobarlo, escanea el QR y toca "Comprobar en Stellar".');
+    expect(lineas).toContain(`Datos técnicos. Contrato: ${stellarPiloto.contratoId}`);
+    expect(lineas).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie.length).toBeGreaterThan(20);
   });
@@ -258,11 +291,30 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(real.textos.map((t) => t.texto)).not.toContain('Evento de prueba');
   });
 
+  it('un nombre largo va entero, en dos líneas y con letra más chica', () => {
+    const nombre =
+      'Stellar Hack: Full Orbit - Satelite Presencial Santa Cruz (DEMO HACKATHON - NO REAL)';
+    const datos = conCambios(datosPilotoV1, { evento: { nombre } });
+    const { textos, paginas } = readPdf(renderPdfReporte(datos, stellarPiloto, null));
+    const lineas = textos.map((t) => t.texto);
+    const i = lineas.findIndex((l) => l.startsWith('Stellar Hack'));
+    expect(`${lineas[i]} ${lineas[i + 1]}`).toBe(nombre);
+    expect(textos[i]?.y).toBeGreaterThan(textos[i + 1]?.y ?? 0);
+    expect(paginas).toBe(readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null)).paginas);
+  });
+
+  it('la nota de las horas no queda pegada al título de abajo', () => {
+    const { porPagina } = readPdf(renderPdfReporte(datosPilotoV1, stellarPiloto, null));
+    const getY = (inicio: string) => porPagina[0]?.find((t) => t.texto.startsWith(inicio))?.y ?? 0;
+    expect(getY('Personas activas: ') - getY('Puntos')).toBeGreaterThanOrEqual(20);
+  });
+
   it('Stellar pendiente: el pie lo dice', () => {
     const stellar = { ...stellarPiloto, estado: 'pendiente' as const };
     const { textos } = readPdf(renderPdfReporte(datosPilotoV1, stellar, null));
     expect(textos.map((t) => t.texto)).toContain(
       'El cierre en la red de pruebas de Stellar (testnet) está pendiente.',
     );
+    expect(textos.some((t) => t.texto.includes('comprobarlo'))).toBe(false);
   });
 });

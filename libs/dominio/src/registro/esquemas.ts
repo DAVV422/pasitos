@@ -56,7 +56,7 @@ export const esquemaImprimibleQrRegistro = z.object({
 });
 
 /**
- * El correo del autorregistro (D60): opcional y sin validar el dominio ni que no se repita. Solo
+ * El correo del autorregistro (D67): opcional y sin validar el dominio ni que no se repita. Solo
  * un formato mínimo `algo@algo` de hasta 254 caracteres.
  */
 const correoLibre = z
@@ -65,7 +65,7 @@ const correoLibre = z
   .max(254)
   .regex(/^[^\s@]+@[^\s@]+$/, { error: 'Escribe un correo como nombre@dominio.' });
 
-/** El carnet tal como lo escribe la persona: texto libre de hasta 20 caracteres (D60). */
+/** El carnet tal como lo escribe la persona: texto libre de hasta 20 caracteres (D67). */
 const carnetLibre = z.string().trim().min(1).max(20);
 
 const nombrePersona = z.string().trim().min(2).max(80);

@@ -29,6 +29,11 @@ export interface Atajo {
   readonly tramo: TramoReporte | null;
 }
 
+/** `2027-04-30` → `30/04/2027`. */
+export function formatFechaDia(dia: string): string {
+  return dia.split('-').reverse().join('/');
+}
+
 export function formatHoraReporte(iso: string, zona: string): string {
   return new Intl.DateTimeFormat('es-BO', {
     timeZone: zona,

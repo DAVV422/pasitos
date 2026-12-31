@@ -29,7 +29,9 @@ import type { Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService } from '../bitacora/bitacora.service';
 import { renderPdfSponsor, type EnlacePdfSponsor } from './pdf/sponsor-pdf';
+import { checkModulo, getModulosReporte } from './modulos-reporte';
 import { getTokenReporte, hashTokenReporte, type OpcionesReportes } from './reportes.service';
+import { getStellarEnPantalla } from './verificacion-reporte';
 import { buildZip, type EntradaZip } from '../../common/archivos/zip';
 
 type FilaReporteSponsor = typeof reportesSponsor.$inferSelect;
@@ -42,7 +44,9 @@ export function getTokenReporteSponsor(llave: string, filaId: string, version: n
 }
 
 /**
- * Reporte por sponsor (HU-M113) y su enlace público (HU-M114). No modifica `ReportesService`.
+ * Reporte por sponsor (HU-M113) y su enlace público (HU-M114). No modifica `ReportesService`. Todo pide
+ * el módulo `reportes_sponsor` en el evento, y va completo aunque no tenga las estadísticas avanzadas
+ * (HU-M513).
  */
 export class ReportesSponsorService {
   private readonly bitacora = new BitacoraService();
@@ -116,10 +120,10 @@ export class ReportesSponsorService {
       const { evento, datosEvento } = await this.loadEventoYDatos(tx, contexto);
       const datos = await buildDatosSponsor(tx, evento.id, sponsorId, datosEvento);
       if (!datos) throw new AppError('NO_ENCONTRADO');
-      const stellar = await getStellarReporte(
+      const stellar = await getStellarEnPantalla(
         tx,
         evento.id,
-        this.opciones.red,
+        this.opciones,
         datos.porReto.map((r) => r.numero),
       );
       const [enlaceFila] = await tx
@@ -362,11 +366,16 @@ export class ReportesSponsorService {
         slug: eventos.slug,
         tipo: eventos.tipo,
         estado: eventos.estado,
+        cerradoAt: eventos.cerradoAt,
       })
       .from(eventos)
       .where(eq(eventos.id, contexto.eventoId));
     if (!evento) throw new AppError('NO_ENCONTRADO');
     if (evento.estado !== 'cerrado') throw new AppError('REPORTE_NO_DISPONIBLE');
+    checkModulo(
+      await getModulosReporte(tx, evento, contexto.rol, this.reloj.now()),
+      'reportes_sponsor',
+    );
 
     const [guardado] = await tx.select().from(reportes).where(eq(reportes.eventoId, evento.id));
     if (guardado && guardado.version === VERSION_REPORTE) {
