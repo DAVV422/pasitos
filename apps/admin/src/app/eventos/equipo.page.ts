@@ -152,7 +152,7 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
               (change)="sponsorId.set(valorDe($event))"
             >
               <option value="" [selected]="sponsorId() === ''">Reporte general del evento</option>
-              @for (s of sponsors(); track s.id) {
+              @for (s of sponsorsConReporte(); track s.id) {
                 <option [value]="s.id" [selected]="sponsorId() === s.id">
                   Solo el de {{ s.nombre }}
                 </option>
@@ -264,9 +264,11 @@ const ESTADOS: Readonly<Record<MiembroEquipo['estado'], string>> = {
                     >
                       <option value="" [selected]="!miembro.sponsorId">General</option>
                       @for (s of sponsors(); track s.id) {
-                        <option [value]="s.id" [selected]="miembro.sponsorId === s.id">
-                          Solo {{ s.nombre }}
-                        </option>
+                        @if (sponsorsConReporte().length > 0 || miembro.sponsorId === s.id) {
+                          <option [value]="s.id" [selected]="miembro.sponsorId === s.id">
+                            Solo {{ s.nombre }}
+                          </option>
+                        }
                       }
                     </select>
                   </label>
@@ -341,6 +343,11 @@ export class EquipoPage implements OnInit {
   protected readonly errorEmail = signal<string | null>(null);
   protected readonly asignadas = signal<readonly string[]>([]);
   protected readonly sponsors = signal<readonly { id: string; nombre: string }[]>([]);
+  /** Sin el módulo, un financiador de una sola organización no tendría qué ver (HU-M513 §6). */
+  protected readonly sponsorsConReporte = computed(() => {
+    const modulos = this.actual.evento()?.modulos ?? null;
+    return modulos === null || modulos.includes('reportes_sponsor') ? this.sponsors() : [];
+  });
   private readonly pantallas = signal<readonly TerminalPanel[]>([]);
   private readonly mesas = signal<readonly TerminalPanel[]>([]);
 

@@ -223,6 +223,21 @@ const POR_EVENTO = [
                     </li>
                   }
                 </ul>
+                @if (s.condiciones.modulosDias; as dias) {
+                  <p class="text-muted mt-2 text-secundario">
+                    En cada evento duran {{ dias }} días desde que cierra.
+                  </p>
+                }
+                @if (s.condiciones.cortesias; as cortesias) {
+                  <p class="mt-2" data-testid="plan-cortesias">
+                    {{
+                      cortesias === 1
+                        ? 'Tu plan incluye 1 desbloqueo'
+                        : 'Tu plan incluye ' + cortesias + ' desbloqueos'
+                    }}
+                    para ver el reporte completo de un evento cerrado. Se usa desde su reporte.
+                  </p>
+                }
               </px-tarjeta>
             } @else {
               <px-estado tipo="vacio" titulo="Tu organización todavía no tiene un plan">
@@ -424,7 +439,10 @@ export class MiPlanPage implements OnInit {
     }));
   });
 
-  protected readonly opciones = Object.entries(PEDIDOS_PLAN);
+  /** Desbloquear un evento se pide desde su reporte. */
+  protected readonly opciones = Object.entries(PEDIDOS_PLAN).filter(
+    ([pedido]) => pedido !== 'desbloquear_evento',
+  );
   protected readonly nombresEstado = NOMBRES_ESTADO_SUSCRIPCION;
   protected readonly varianteEvento = getVarianteEstadoEvento;
   protected readonly textoHoras = getTextoHoras;

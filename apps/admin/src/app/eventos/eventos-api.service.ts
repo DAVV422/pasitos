@@ -5,6 +5,7 @@ import type {
   FormaPuntosConexion,
   FranjaSuscripcion,
   LimitesEvento,
+  ModuloPlan,
   UsoEvento,
   EnlaceReto,
   ModoQr,
@@ -133,6 +134,8 @@ export interface EventoDetalle {
   /** HU-M508 §4: para el dueño y el coorganizador; `null` para los demás. */
   readonly limites?: LimitesEvento | null;
   readonly uso?: UsoEvento | null;
+  /** Los módulos de su plan (HU-M513). `null`: todos. */
+  readonly modulos?: readonly ModuloPlan[] | null;
   /** Solo al dueño y en borrador: cuántas personas pierden su enlace si lo borra (HU-M506 §1). */
   readonly personasConInvitacion?: number | null;
   /** HU-M511 §4: al dueño, siempre; al coorganizador, si este evento queda afectado. */

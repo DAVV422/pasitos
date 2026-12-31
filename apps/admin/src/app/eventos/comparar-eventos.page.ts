@@ -168,9 +168,17 @@ const INDICADORES: readonly FilaIndicador[] = [
                 @if (ev.tipo !== 'real') {
                   <px-chip variante="violeta">{{ ev.tipo === 'demo' ? 'Demo' : 'Prueba' }}</px-chip>
                 }
+                @if (sinModulo().includes(ev.id)) {
+                  <px-chip variante="atenuado">No incluido</px-chip>
+                }
               </label>
             }
           </div>
+          @if (algunoSinModulo()) {
+            <p class="text-muted mt-2 text-secundario" data-testid="sin-modulo">
+              «No incluido»: el plan de ese evento no incluye compararlo con otros.
+            </p>
+          }
         }
       </px-tarjeta>
 
@@ -295,6 +303,11 @@ export class CompararEventosPage implements OnInit {
   protected readonly cargandoLista = signal(true);
   protected readonly cerradosDisponibles = signal<readonly EventoResumen[]>([]);
   protected readonly seleccionados = signal<readonly string[]>([]);
+  /** Los que no tienen el módulo (HU-M513 §2). */
+  protected readonly sinModulo = signal<readonly string[]>([]);
+  protected readonly algunoSinModulo = computed(() =>
+    this.cerradosDisponibles().some((e) => this.sinModulo().includes(e.id)),
+  );
   protected readonly estado = signal<'inicial' | 'cargando' | 'listo'>('inicial');
   protected readonly datos = signal<DatosComparativo | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -336,6 +349,7 @@ export class CompararEventosPage implements OnInit {
   protected isBloqueado(ev: EventoResumen): boolean {
     const sel = this.seleccionados();
     if (sel.includes(ev.id)) return false;
+    if (this.sinModulo().includes(ev.id)) return true;
     if (sel.length >= 4) return true;
     const org = this.orgFijada();
     return org !== null && ev.organizacion.id !== org;
@@ -388,7 +402,12 @@ export class CompararEventosPage implements OnInit {
   private async loadLista(): Promise<void> {
     this.cargandoLista.set(true);
     try {
-      const todos = await this.eventosApi.listEventos();
+      const [todos, sinModulo] = await Promise.all([
+        this.eventosApi.listEventos(),
+        // Si falla, comparar igual lo revisa.
+        this.reportesApi.listSinComparar().catch(() => []),
+      ]);
+      this.sinModulo.set(sinModulo);
       this.cerradosDisponibles.set(
         todos.filter(
           (e) => e.estado === 'cerrado' && canDo(e.miRol, 'reporte.read') && !e.miSponsorAlcance,

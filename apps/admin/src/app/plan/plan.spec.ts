@@ -222,6 +222,7 @@ describe('Mi plan (HU-M508)', () => {
     expect(sendPedido).toHaveBeenCalledExactlyOnceWith('org-1', {
       pedido: 'renovar',
       mensaje: 'Quiero renovar por un año más.',
+      eventoId: null,
     });
   });
 });

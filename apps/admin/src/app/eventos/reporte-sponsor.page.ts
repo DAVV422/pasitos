@@ -40,6 +40,8 @@ import {
 import { EventoActualService } from './evento.layout';
 import { BarrasReporteComponent } from './barras-reporte.component';
 import { ReporteStellarComponent } from './reporte-stellar.component';
+import { ErrorApi } from '@pasitos/web-core';
+import { formatFechaDia } from './reporte-vista';
 import { ReportesApi } from './reportes-api.service';
 
 interface BarraSimple {
@@ -80,6 +82,9 @@ interface BarraSimple {
     </p>
     @if (error(); as e) {
       <px-aviso variante="peligro" role="alert">{{ e }}</px-aviso>
+    }
+    @if (sinAcceso(); as texto) {
+      <px-estado tipo="vacio" titulo="Este reporte no está disponible">{{ texto }}</px-estado>
     }
     @if (reporte(); as r) {
       <div class="mb-4 flex items-center gap-3">
@@ -308,7 +313,7 @@ interface BarraSimple {
           }
         </px-tarjeta>
       }
-    } @else if (!error()) {
+    } @else if (!error() && !sinAcceso()) {
       <px-estado tipo="cargando" titulo="Cargando el reporte…" />
     }
   `,
@@ -333,6 +338,8 @@ export class ReporteSponsorPage implements OnInit {
     return r ? getNoSelladoSponsor(r.datos) : [];
   });
   protected readonly error = signal<string | null>(null);
+  /** El evento no lo tiene, o terminó su acceso (HU-M513 §6 y §7). */
+  protected readonly sinAcceso = signal<string | null>(null);
   protected readonly compartiendo = signal(false);
   protected readonly horasExportar = signal<ModoHorasExportar>('ocultar');
 
@@ -423,8 +430,23 @@ export class ReporteSponsorPage implements OnInit {
     try {
       this.reporte.set(await this.api.getSponsor(this.eventoId(), this.sponsorId));
     } catch (error) {
-      this.error.set(getMensajeError(error));
+      if (error instanceof ErrorApi && error.code === 'MODULO_NO_INCLUIDO') {
+        this.sinAcceso.set(this.getTextoSinAcceso(error.meta['hasta']));
+      } else {
+        this.error.set(getMensajeError(error));
+      }
     }
+  }
+
+  /** Al dueño, cómo abrirlo; a los demás, con quién hablar. Nunca menciona el plan a un sponsor. */
+  private getTextoSinAcceso(hasta: unknown): string {
+    const que =
+      typeof hasta === 'string'
+        ? `El acceso a los reportes por sponsor de este evento terminó el ${formatFechaDia(hasta)}.`
+        : 'Este evento no incluye los reportes por sponsor.';
+    return this.puedeCompartir()
+      ? `${que} Puedes desbloquearlos desde el reporte del evento.`
+      : `${que} Habla con el organizador.`;
   }
 
   protected miles(valor: number): string {

@@ -91,7 +91,12 @@ export class PlanApi {
 
   async sendPedido(
     organizacionId: string,
-    datos: { readonly pedido: PedidoPlan; readonly mensaje: string },
+    datos: {
+      readonly pedido: PedidoPlan;
+      readonly mensaje: string;
+      /** El que se pide desbloquear (HU-M514). */
+      readonly eventoId?: string | null;
+    },
   ): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(`/api/v1/organizaciones/${organizacionId}/plan/solicitudes`, datos),

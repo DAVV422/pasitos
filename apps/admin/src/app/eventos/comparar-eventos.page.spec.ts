@@ -112,7 +112,10 @@ describe('CompararEventosPage (HU-M111)', () => {
           provide: EventosApi,
           useValue: { listEventos: vi.fn().mockResolvedValue(EVENTOS_MOCK) },
         },
-        { provide: ReportesApi, useValue: { compareEventos } },
+        {
+          provide: ReportesApi,
+          useValue: { listSinComparar: vi.fn().mockResolvedValue([]), compareEventos },
+        },
       ],
     }).compileComponents();
 
