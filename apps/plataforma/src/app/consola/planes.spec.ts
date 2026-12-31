@@ -1,14 +1,19 @@
 import { type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { completeCondiciones, type OpcionPlan } from '@pasitos/dominio';
+import { completeCondiciones, formatMonto, type OpcionPlan } from '@pasitos/dominio';
 import { ConfirmacionService, SesionService } from '@pasitos/panel';
 import { ErrorApi } from '@pasitos/web-core';
 import { OrganizacionesPage } from './organizaciones.page';
+import { ExtrasComponent } from './extras.component';
+import { PagosComponent } from './pagos.component';
+import { PagosPage } from './pagos.page';
 import { PlanPage } from './plan.page';
+import { PlanesPage } from './planes.page';
 import {
-  getTextoPrecio,
   toCodigoOpcion,
+  type ExtraFila,
+  type PagoFila,
   type PlanFila,
   type SuscripcionDetalle,
   type SuscripcionesDeOrganizacion,
@@ -87,6 +92,50 @@ function buildSuscripcion(datos: Partial<SuscripcionDetalle> = {}): SuscripcionD
     motivo: null,
     renuevaA: null,
     uso: [{ desde: enDias(-10), hasta: enDias(20), usados: 1, maximo: 1 }],
+    pagos: [],
+    saldo: { pagado: [], pendiente: '8.00', saldado: false },
+    ...datos,
+  };
+}
+
+function buildExtra(datos: Partial<ExtraFila> = {}): ExtraFila {
+  return {
+    id: 'x1',
+    suscripcionId: 's1',
+    suscripcion: { plan: 'Programa', finAt: enDias(20) },
+    evento: null,
+    tipo: 'eventos',
+    condicion: null,
+    cantidad: 3,
+    sinGastar: 2,
+    accesoDias: null,
+    accesoHasta: null,
+    precioAcordado: null,
+    moneda: null,
+    motivo: 'Lo pidió',
+    createdAt: enDias(-5),
+    anuladoAt: null,
+    pagos: [],
+    saldo: { pagado: [], pendiente: null, saldado: false },
+    ...datos,
+  };
+}
+
+function buildPago(datos: Partial<PagoFila> = {}): PagoFila {
+  return {
+    id: 'g1',
+    organizacion: { id: 'o1', nombre: 'Comunidad de ejemplo' },
+    concepto: 'Plan Programa',
+    tipo: 'pago',
+    monto: '5.00',
+    moneda: 'BOB',
+    metodo: 'transferencia',
+    pagadoEl: '2026-11-14',
+    referencia: 'TR-1',
+    motivo: null,
+    nota: null,
+    registradoPor: 'Ana',
+    anulado: null,
     ...datos,
   };
 }
@@ -157,8 +206,8 @@ async function render<T>(
 
 describe('Textos de los planes', () => {
   it('escribe los precios y arma el código de una duración', () => {
-    expect(getTextoPrecio('1234.50', 'BOB')).toBe('Bs 1.234,50');
-    expect(getTextoPrecio('7.00', 'USD')).toBe('USD 7,00');
+    expect(formatMonto('1234.50', 'BOB')).toBe('Bs 1.234,50');
+    expect(formatMonto('7.00', 'USD')).toBe('USD 7,00');
     expect(toCodigoOpcion(' Año completo (12) ')).toBe('ano-completo-12');
   });
 });
@@ -265,6 +314,7 @@ describe('Suscripción de una organización (HU-M505)', () => {
       datos?: Partial<SuscripcionesDeOrganizacion>;
       confirmacion?: Record<string, unknown>;
       planes?: PlanFila[];
+      extras?: ExtraFila[];
     } = {},
   ) {
     const api = {
@@ -274,6 +324,7 @@ describe('Suscripción de una organización (HU-M505)', () => {
         excesos: [],
         ...opciones.datos,
       })),
+      listExtras: vi.fn(async () => ({ items: opciones.extras ?? [], destinos: [] })),
       listPlanes: vi.fn(async () => ({
         items: opciones.planes ?? [
           buildPlan(),
@@ -354,7 +405,9 @@ describe('Suscripción de una organización (HU-M505)', () => {
     expect(texto()).toContain('versión 1, la que ya tenía');
     expect(find<HTMLInputElement>('[name=precio]').value).toBe('10,00');
     expect(texto()).toContain('El último precio acordado fue Bs 8,00.');
-    find<HTMLFormElement>('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    find('[name=plan]')
+      .closest('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
     expect(api.continueSuscripcion).toHaveBeenCalledWith(
       's1',
@@ -428,6 +481,51 @@ describe('Suscripción de una organización (HU-M505)', () => {
     );
   });
 
+  it('al renovar ofrece llevar los extras, sin marcar, y avisa que los eventos se pasan ya', async () => {
+    const { api, texto, click, find, html } = await renderCon([buildSuscripcion()], {
+      extras: [
+        buildExtra(),
+        buildExtra({ id: 'gastado', sinGastar: 0 }),
+        buildExtra({ id: 'de-evento', evento: { id: 'e1', nombre: 'Feria' } }),
+        buildExtra({ id: 'mesas', tipo: 'limite', condicion: 'mesasPorEvento', cantidad: 2 }),
+      ],
+    });
+    await click('Renovar');
+    const casillas = [...html.querySelectorAll<HTMLInputElement>('[name=extra]')];
+    expect(casillas.map((c) => c.checked)).toEqual([false, false]);
+    expect(texto()).toContain('2 eventos sin usar · se pasa');
+    expect(texto()).not.toContain('se pasan apenas guardes');
+    casillas[0]?.click();
+    await flush();
+    find('[name=plan]')
+      .closest('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(api.continueSuscripcion).toHaveBeenCalledWith(
+      's1',
+      'renovar',
+      expect.objectContaining({ extras: ['x1'] }),
+    );
+  });
+
+  it('Piloto no se renueva: se le asigna el plan que sigue, desde el día en que termina', async () => {
+    const finAt = enDias(20);
+    const { click, find, findBoton } = await renderCon([
+      buildSuscripcion({
+        finAt,
+        plan: { id: 'p2', nombre: 'Piloto', interno: true, estado: 'activo' },
+      }),
+    ]);
+    expect(findBoton('Renovar')).toBeUndefined();
+    await click('Asignar el plan que sigue');
+    const plan = find<HTMLSelectElement>('[name=plan]');
+    plan.value = VERSION_ID;
+    plan.dispatchEvent(new Event('change'));
+    await flush();
+    await flush();
+    expect(find<HTMLInputElement>('[name=inicio]').value).toMatch(/^\d\d\/\d\d\/\d{4}$/);
+  });
+
   it('suspende con un motivo', async () => {
     const askMotivo = vi.fn(async () => 'Pago pendiente');
     const { api, click } = await renderCon([buildSuscripcion()], { confirmacion: { askMotivo } });
@@ -487,6 +585,7 @@ describe('Lista de suscripciones (HU-M505)', () => {
     expect(listSuscripciones).toHaveBeenLastCalledWith({
       estado: 'por_vencer',
       planId: 'p1',
+      conSaldo: null,
       cursor: null,
     });
   });
@@ -521,5 +620,186 @@ describe('Nueva organización (HU-M505 §1)', () => {
       }),
     );
     expect(texto()).toContain('Falta el motivo.');
+  });
+});
+
+describe('Extras de una organización (HU-M510)', () => {
+  const destinos = [
+    {
+      tipo: 'suscripcion',
+      id: '01980000-0000-7000-8000-0000000000a1',
+      nombre: 'Programa',
+      estado: 'activa',
+      finAt: enDias(20),
+      condiciones: CONDICIONES,
+    },
+    {
+      tipo: 'evento',
+      id: '01980000-0000-7000-8000-0000000000e1',
+      nombre: 'Hackathon',
+      estado: 'publicado',
+      finAt: enDias(10),
+      condiciones: { ...CONDICIONES, duracionMaximaHoras: 24 },
+    },
+  ] as const;
+  const renderExtras = async (items: ExtraFila[], rol?: 'soporte') => {
+    const api = {
+      listExtras: vi.fn(async () => ({ items, destinos })),
+      createExtra: vi.fn(async () => ({ id: 'x2' })),
+      annulExtra: vi.fn(async () => undefined),
+    };
+    const askMotivo = vi.fn(async () => 'Fue un error');
+    const pantalla = await render(ExtrasComponent, api, {
+      entradas: { organizacionId: 'o1' },
+      confirmacion: { askMotivo },
+      ...(rol ? { rol } : {}),
+    });
+    return { api, ...pantalla };
+  };
+
+  it('muestra cómo queda, y se lo da al evento', async () => {
+    const { api, click, choose, write, find, texto } = await renderExtras([]);
+    expect(texto()).toContain('No tiene extras.');
+    await click('Dar un extra');
+    await choose('[name=tipo-extra]', 'limite');
+    // Lo publicado no cambia con uno de la suscripción: ofrece dárselo al evento.
+    expect(texto()).toContain('Los eventos ya publicados no cambian');
+    await click('Hackathon');
+    await choose('[name=condicion]', 'duracionMaximaHoras');
+    await write('[name=cantidad]', '12');
+    expect(find('[data-testid=como-queda]').textContent).toBe('24 horas → 36 horas');
+    await click('Dar el extra');
+    expect(texto()).toContain('Cuenta el motivo.');
+    expect(api.createExtra).not.toHaveBeenCalled();
+    await write('[name=motivo-extra]', 'Hackathon de 36 horas');
+    await click('Dar el extra');
+    expect(api.createExtra).toHaveBeenCalledWith(
+      'o1',
+      expect.objectContaining({
+        tipo: 'limite',
+        condicion: 'duracionMaximaHoras',
+        cantidad: 12,
+        eventoId: destinos[1].id,
+        suscripcionId: null,
+        precioAcordado: null,
+      }),
+      expect.any(String),
+    );
+  });
+
+  it('un módulo de un evento lleva su plazo, y avisa si termina antes que el evento', async () => {
+    const { api, click, choose, toggle, write, texto } = await renderExtras([]);
+    await click('Dar un extra');
+    await choose('[name=destino]', destinos[1].id);
+    await choose('[name=tipo-extra]', 'modulo');
+    await toggle('[name=acceso][value=fecha]');
+    await write('[name=acceso-hasta]', enDias(3).slice(0, 10).split('-').reverse().join('/'));
+    expect(texto()).toContain('El acceso termina antes que el evento');
+    await toggle('[name=acceso][value=dias]');
+    await write('[name=motivo-extra]', 'Quiere ver sus reportes');
+    await click('Dar el extra');
+    expect(api.createExtra).toHaveBeenCalledWith(
+      'o1',
+      expect.objectContaining({ tipo: 'modulo', accesoDias: 30, accesoHasta: null }),
+      expect.any(String),
+    );
+  });
+
+  it('se anula con un motivo; Soporte solo mira', async () => {
+    const con = await renderExtras([buildExtra()]);
+    expect(con.texto()).toContain('Sin usar: 2');
+    await con.click('Anular extra');
+    expect(con.api.annulExtra).toHaveBeenCalledWith('x1', 'Fue un error');
+    TestBed.resetTestingModule();
+    const sin = await renderExtras(
+      [buildExtra({ precioAcordado: '5.00', moneda: 'BOB' })],
+      'soporte',
+    );
+    expect(sin.html.querySelectorAll('px-tarjeta button')).toHaveLength(0);
+  });
+});
+
+describe('Pagos (HU-M509)', () => {
+  const entradas = {
+    suscripcionId: VERSION_ID,
+    concepto: 'Por el plan Programa',
+    acordado: { precioAcordado: '8.00', moneda: 'BOB' },
+    pagos: [buildPago(), buildPago({ id: 'g2', anulado: { motivo: 'Era de otro', por: 'Ana' } })],
+    saldo: { pagado: [{ moneda: 'BOB', monto: '5.00' }], pendiente: '3.00', saldado: false },
+  };
+
+  it('propone lo que falta, y una referencia repetida se confirma', async () => {
+    const createPago = vi
+      .fn<(id: string, datos: object, clave: string) => Promise<{ id: string }>>()
+      .mockRejectedValueOnce(
+        new ErrorApi('REFERENCIA_REPETIDA', 409, 'Ya hay un pago con esa referencia.', null),
+      )
+      .mockResolvedValue({ id: 'g3' });
+    const confirm = vi.fn(async () => true);
+    const { texto, click, choose, write, find, html } = await render(
+      PagosComponent,
+      { createPago },
+      { entradas, confirmacion: { confirm } },
+    );
+    expect(find('[data-testid=saldo]').textContent?.replace(/\s+/g, ' ')).toContain(
+      'Pagado Bs 5,00 de Bs 8,00 · Falta Bs 3,00',
+    );
+    expect(texto()).toContain('Anulado por Ana: Era de otro');
+    // Solo se anula el que vale.
+    expect(html.querySelectorAll('details button')).toHaveLength(1);
+    await click('Registrar pago');
+    expect(find<HTMLInputElement>('[name=monto]').value).toBe('3,00');
+    await click('Registrar');
+    expect(texto()).toContain('Elige cómo se pagó.');
+    await choose('[name=metodo]', 'efectivo');
+    await write('[name=referencia]', 'R-7');
+    await click('Registrar');
+    expect(confirm).toHaveBeenCalled();
+    expect(createPago).toHaveBeenCalledTimes(2);
+    expect(createPago.mock.calls[1]?.[1]).toMatchObject({
+      tipo: 'pago',
+      monto: '3.00',
+      metodo: 'efectivo',
+      aceptaRepetida: true,
+    });
+  });
+
+  it('la página filtra y totaliza por moneda; Soporte no descarga', async () => {
+    const listPagos = vi.fn(async () => ({
+      items: [buildPago(), buildPago({ id: 'g2', tipo: 'devolucion' })],
+      totales: [{ moneda: 'BOB', pagado: '5.00', devuelto: '5.00', neto: '0.00' }],
+      pagination: { nextCursor: null },
+    }));
+    const api = { listPagos, listOrganizaciones: async () => ({ items: [] }) };
+    const { texto, choose, findBoton } = await render(PagosPage, api, { rol: 'soporte' });
+    expect(texto()).toContain('Pagado Bs 5,00 · Devuelto Bs 5,00');
+    expect(texto()).toContain('Devolución');
+    expect(findBoton('Descargar CSV')).toBeUndefined();
+    await choose('[name=metodo]', 'usdc');
+    expect(listPagos).toHaveBeenLastCalledWith({ metodo: 'usdc', cursor: null });
+  });
+});
+
+describe('Avisos de vencimiento (HU-M511 §1)', () => {
+  it('los cambia solo el principal, y revisa lo escrito', async () => {
+    const api = {
+      listPlanes: async () => ({ items: [buildPlan()] }),
+      getAvisosVencimiento: async () => ({ dias: [7, 3, 1] }),
+      updateAvisosVencimiento: vi.fn(async () => undefined),
+    };
+    const { click, write, texto } = await render(PlanesPage, api);
+    expect(texto()).toContain('7, 3, 1 días antes');
+    await click('Cambiar los avisos');
+    for (const mal of ['7, x', '3, 3', '0', '']) {
+      await write('[name=dias-aviso]', mal);
+      await click('Guardar');
+    }
+    expect(api.updateAvisosVencimiento).not.toHaveBeenCalled();
+    await write('[name=dias-aviso]', '2, 10');
+    await click('Guardar');
+    expect(api.updateAvisosVencimiento).toHaveBeenCalledWith([10, 2]);
+    TestBed.resetTestingModule();
+    const otro = await render(PlanesPage, api, { rol: 'admin' });
+    expect(otro.findBoton('Cambiar los avisos')).toBeUndefined();
   });
 });

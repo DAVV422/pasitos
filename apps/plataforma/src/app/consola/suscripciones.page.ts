@@ -31,7 +31,7 @@ import { PlataformaApi } from './plataforma-api.service';
       titulo="Suscripciones"
       descripcion="El plan de cada organización. Nada se renueva solo."
     />
-    <pnl-filtros [activos]="(filtroEstado() ? 1 : 0) + (planId() ? 1 : 0)">
+    <pnl-filtros [activos]="(filtroEstado() ? 1 : 0) + (planId() ? 1 : 0) + (conSaldo() ? 1 : 0)">
       <select name="estado" aria-label="Estado" (change)="setEstado(valorDe($event))">
         <option value="">Todos los estados</option>
         <option value="sin_suscripcion">Sin suscripción</option>
@@ -45,6 +45,15 @@ import { PlataformaApi } from './plataforma-api.service';
           <option [value]="plan.id">{{ plan.nombre }}</option>
         }
       </select>
+      <label class="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          name="con-saldo"
+          [checked]="conSaldo()"
+          (change)="toggleConSaldo()"
+        />
+        Con saldo pendiente
+      </label>
     </pnl-filtros>
 
     @switch (estado()) {
@@ -59,7 +68,7 @@ import { PlataformaApi } from './plataforma-api.service';
       @default {
         @if (items().length === 0) {
           <px-estado tipo="vacio" titulo="No hay organizaciones">
-            @if (filtroEstado() || planId()) {
+            @if (filtroEstado() || planId() || conSaldo()) {
               Prueba con otros filtros.
             }
           </px-estado>
@@ -131,6 +140,8 @@ export class SuscripcionesPage implements OnInit {
   protected readonly planes = signal<readonly PlanFila[]>([]);
   protected readonly filtroEstado = signal('');
   protected readonly planId = signal('');
+  /** HU-M509: debe algo de la suscripción o de un extra. */
+  protected readonly conSaldo = signal(false);
 
   protected readonly estados = ESTADOS_SUSCRIPCION;
   protected readonly nombres = NOMBRES_ESTADO_SUSCRIPCION;
@@ -158,6 +169,11 @@ export class SuscripcionesPage implements OnInit {
     void this.load();
   }
 
+  protected toggleConSaldo(): void {
+    this.conSaldo.set(!this.conSaldo());
+    void this.load();
+  }
+
   protected async load(mas = false): Promise<void> {
     // Al cambiar de filtro rápido, solo vale la última respuesta.
     const pedido = ++this.pedido;
@@ -166,6 +182,7 @@ export class SuscripcionesPage implements OnInit {
       const pagina = await this.api.listSuscripciones({
         estado: this.filtroEstado(),
         planId: this.planId(),
+        conSaldo: this.conSaldo() ? 'true' : null,
         cursor: mas ? this.cursor() : null,
       });
       if (pedido !== this.pedido) return;

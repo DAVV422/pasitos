@@ -6,16 +6,19 @@ import {
   inject,
   input,
   type OnInit,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  formatMonto,
   getAjustes,
   getDiaBolivia,
   getEventosSinCubrir,
   getFinHasta,
   getTextoCondicion,
+  getTextoExtra,
   getUltimoDia,
   isSuscripcionActiva,
   NOMBRES_CONDICION,
@@ -44,11 +47,13 @@ import {
 import { ErrorApi } from '@pasitos/web-core';
 import { CondicionesFormComponent } from './condiciones-form.component';
 import { usePermisosConsola } from './consola.layout';
+import { PagosComponent } from './pagos.component';
 import {
   getTextoFin,
-  getTextoPrecio,
   getVarianteSuscripcion,
+  isExtraLlevable,
   type CambiosSuscripcion,
+  type ExtraFila,
   type PlanFila,
   type SuscripcionDetalle,
   type SuscripcionesDeOrganizacion,
@@ -97,6 +102,7 @@ const DIA_MS = 24 * 60 * 60 * 1000;
     DatePipe,
     EstadoComponent,
     FechaDirective,
+    PagosComponent,
     PanelLateralComponent,
     RouterLink,
     SuscripcionFormComponent,
@@ -147,8 +153,21 @@ const DIA_MS = 24 * 60 * 60 * 1000;
             @for (ajuste of listAjustes(s); track ajuste) {
               <p class="text-secundario">{{ ajuste }}</p>
             }
+            <plt-pagos
+              [suscripcionId]="s.id"
+              [concepto]="'Por el plan ' + s.plan.nombre"
+              [acordado]="s"
+              [pagos]="s.pagos"
+              [saldo]="s.saldo"
+              (cambio)="load()"
+            />
             @if (permisos.puedeEscribir()) {
               <div class="mt-3 flex flex-wrap gap-2">
+                @if (isPilotoSinSiguiente(s)) {
+                  <button type="button" pxBoton [chico]="true" (click)="open('asignar', s)">
+                    Asignar el plan que sigue
+                  </button>
+                }
                 @if (isRenovable(s)) {
                   <button type="button" pxBoton [chico]="true" (click)="open('renovar', s)">
                     Renovar
@@ -252,6 +271,17 @@ const DIA_MS = 24 * 60 * 60 * 1000;
                   {{ s.plan.nombre }} · versión {{ s.version.numero }} ·
                   {{ s.inicioAt | date: 'dd/MM/yyyy' }} al {{ textoFin(s.finAt) }}
                   <px-chip [variante]="variante(s.estado)">{{ nombres[s.estado] }}</px-chip>
+                  @if (s.pagos.length > 0) {
+                    <plt-pagos
+                      class="w-full"
+                      [suscripcionId]="s.id"
+                      [concepto]="'Por el plan ' + s.plan.nombre"
+                      [acordado]="s"
+                      [pagos]="s.pagos"
+                      [saldo]="s.saldo"
+                      (cambio)="load()"
+                    />
+                  }
                 </li>
               }
             </ul>
@@ -395,7 +425,31 @@ const DIA_MS = 24 * 60 * 60 * 1000;
               [modo]="modoForm()"
               [anterior]="objetivo()"
               [tuvoPrueba]="datos()?.tuvoPrueba ?? false"
+              [inicioPropuesto]="inicioPropuesto()"
             />
+            @if (llevables().length > 0) {
+              <fieldset class="flex flex-col gap-2" data-testid="llevables">
+                <legend class="font-bold">Extras que tiene ahora</legend>
+                <p class="text-muted text-secundario">No siguen solos: marca los que se lleva.</p>
+                @for (e of llevables(); track e.id) {
+                  <label class="flex min-h-11 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name="extra"
+                      [checked]="elegidos().includes(e.id)"
+                      (change)="toggleExtra(e.id)"
+                    />
+                    {{ textoLlevable(e) }}
+                  </label>
+                }
+              </fieldset>
+              @if (pasaEventos()) {
+                <px-aviso variante="advertencia">
+                  Los eventos se pasan apenas guardes: ya no sirven para lo que empieza dentro de la
+                  suscripción actual.
+                </px-aviso>
+              }
+            }
           } @else if (!errorPanel()) {
             <px-estado tipo="cargando" />
           }
@@ -427,6 +481,8 @@ export class SuscripcionComponent implements OnInit {
   protected readonly permisos = usePermisosConsola();
 
   readonly organizacion = input.required<Pick<OrganizacionDetalle, 'id' | 'nombre' | 'eventos'>>();
+  /** Se renovó o cambió de plan: los extras pueden estar en otra suscripción. */
+  readonly cambio = output<void>();
 
   protected readonly datos = signal<SuscripcionesDeOrganizacion | null>(null);
   protected readonly error = signal(false);
@@ -448,12 +504,14 @@ export class SuscripcionComponent implements OnInit {
   protected readonly motivo = signal('');
   protected readonly confirmacionNombre = signal('');
   protected readonly cancelarRenovacion = signal(false);
+  private readonly extras = signal<readonly ExtraFila[]>([]);
+  protected readonly elegidos = signal<readonly string[]>([]);
 
   protected readonly nombres = NOMBRES_ESTADO_SUSCRIPCION;
   protected readonly nombresCondicion = NOMBRES_CONDICION;
   protected readonly variante = getVarianteSuscripcion;
   protected readonly textoFin = getTextoFin;
-  protected readonly textoPrecio = getTextoPrecio;
+  protected readonly textoPrecio = formatMonto;
   protected readonly valorDe = valorDe;
 
   /** La que vale hoy (o la última que venció, para renovarla) y las que están por empezar. */
@@ -476,6 +534,25 @@ export class SuscripcionComponent implements OnInit {
 
   protected readonly titulo = computed(() => TITULOS[this.panel() ?? 'asignar']);
   protected readonly textoGuardar = computed(() => BOTONES[this.panel() ?? 'asignar']);
+  /** Vienen sin marcar: los eventos se pasan y lo demás se copia sin precio (HU-M510 §2). */
+  protected readonly llevables = computed(() => {
+    const actual = this.objetivo();
+    return actual && this.modoForm() !== 'asignar'
+      ? this.extras().filter((e) => isExtraLlevable(e, actual.id))
+      : [];
+  });
+  protected readonly pasaEventos = computed(
+    () =>
+      this.modoForm() === 'renovar' &&
+      this.llevables().some((e) => e.tipo === 'eventos' && this.elegidos().includes(e.id)),
+  );
+  /** Después de *Piloto*, desde el día en que termina. */
+  protected readonly inicioPropuesto = computed(() => {
+    const actual = this.objetivo();
+    return this.panel() === 'asignar' && actual && actual.estado !== 'vencida'
+      ? getDiaBolivia(new Date(actual.finAt))
+      : '';
+  });
   protected readonly pideMotivo = computed(() =>
     ['ajustar', 'fechas', 'cancelar'].includes(this.panel() ?? ''),
   );
@@ -511,9 +588,31 @@ export class SuscripcionComponent implements OnInit {
   /** Una suspendida se reactiva antes, y con otra ya cargada no hay qué renovar. */
   protected isRenovable(s: SuscripcionDetalle): boolean {
     return (
+      !s.plan.interno &&
       (isSuscripcionActiva(s.estado) || s.estado === 'vencida') &&
       !this.destacadas().some((otra) => otra.estado === 'programada')
     );
+  }
+
+  /** *Piloto* no se renueva: se le asigna otro plan (HU-M511 §3). */
+  protected isPilotoSinSiguiente(s: SuscripcionDetalle): boolean {
+    return (
+      s.plan.interno &&
+      (isSuscripcionActiva(s.estado) || s.estado === 'vencida') &&
+      !this.destacadas().some((otra) => otra.estado === 'programada')
+    );
+  }
+
+  protected toggleExtra(id: string): void {
+    this.elegidos.update((ids) =>
+      ids.includes(id) ? ids.filter((otro) => otro !== id) : [...ids, id],
+    );
+  }
+
+  protected textoLlevable(extra: ExtraFila): string {
+    return extra.tipo === 'eventos'
+      ? `${getTextoExtra({ ...extra, cantidad: extra.sinGastar })} sin usar · se pasa`
+      : `${getTextoExtra(extra)} · se copia, sin precio`;
   }
 
   protected textoUso(usados: number, maximo: number | null): string {
@@ -529,7 +628,7 @@ export class SuscripcionComponent implements OnInit {
     );
   }
 
-  protected async load(): Promise<void> {
+  async load(): Promise<void> {
     this.error.set(false);
     try {
       this.datos.set(await this.api.listSuscripcionesDe(this.organizacion().id));
@@ -545,6 +644,8 @@ export class SuscripcionComponent implements OnInit {
     this.motivo.set('');
     this.confirmacionNombre.set('');
     this.cancelarRenovacion.set(false);
+    this.extras.set([]);
+    this.elegidos.set([]);
     if (s) {
       this.condiciones.set(s.condiciones);
       this.inicio.set(getDiaBolivia(new Date(s.inicioAt)));
@@ -553,7 +654,9 @@ export class SuscripcionComponent implements OnInit {
       this.moneda.set(s.moneda ?? 'BOB');
     }
     this.panel.set(panel);
-    if (panel === 'asignar' || panel === 'renovar' || panel === 'cambiar') void this.loadPlanes();
+    if (panel === 'asignar' || panel === 'renovar' || panel === 'cambiar') {
+      void this.loadPlanes(panel !== 'asignar');
+    }
   }
 
   protected async submit(): Promise<void> {
@@ -568,6 +671,7 @@ export class SuscripcionComponent implements OnInit {
       await paso();
       this.avisos.ok(EXITOS[panel]);
       this.panel.set(null);
+      this.cambio.emit();
       await this.load();
     } catch (error) {
       if (this.formulario()?.showError(error)) return;
@@ -604,10 +708,15 @@ export class SuscripcionComponent implements OnInit {
     }
   }
 
-  private async loadPlanes(): Promise<void> {
+  private async loadPlanes(conExtras: boolean): Promise<void> {
     this.planes.set(null);
     try {
-      this.planes.set((await this.api.listPlanes()).items);
+      const [{ items }, extras] = await Promise.all([
+        this.api.listPlanes(),
+        conExtras ? this.api.listExtras(this.organizacion().id) : null,
+      ]);
+      this.extras.set(extras?.items ?? []);
+      this.planes.set(items);
     } catch (error) {
       this.errorPanel.set(getMensajeError(error));
     }
@@ -622,7 +731,8 @@ export class SuscripcionComponent implements OnInit {
         return () => this.api.createSuscripcion(this.organizacion().id, datos);
       }
       const accion = panel === 'renovar' ? 'renovar' : 'cambiar-plan';
-      return s && (() => this.api.continueSuscripcion(s.id, accion, datos));
+      const conExtras = { ...datos, extras: this.elegidos() };
+      return s && (() => this.api.continueSuscripcion(s.id, accion, conExtras));
     }
     if (!s) return null;
     if (panel === 'cancelar') {

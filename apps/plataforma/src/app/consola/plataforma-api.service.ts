@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   EstadoConexion,
@@ -10,7 +10,9 @@ import type {
 import type { EstadoCuenta, RolFiltroCuenta } from '@pasitos/dominio/esquemas';
 import type {
   esquemaCrearPlan,
+  esquemaDarExtra,
   esquemaEditarPlan,
+  esquemaRegistrarPago,
   esquemaVersionPlan,
 } from '@pasitos/dominio/esquemas';
 import { firstValueFrom } from 'rxjs';
@@ -18,10 +20,14 @@ import type { z } from 'zod';
 import type {
   CambiosSuscripcion,
   DatosSuscripcion,
+  ExtrasDeOrganizacion,
+  FiltrosPagos,
+  PagoFila,
   PlanDetalle,
   PlanFila,
   SuscripcionesDeOrganizacion,
   SuscripcionFila,
+  TotalPagos,
 } from './planes';
 
 export interface Pagina<T> {
@@ -78,6 +84,8 @@ export interface EventoFila {
   readonly ultimoLoteConfirmadoAt: string | null;
   /** HU-M507 §3: más presentes que los de su plan. */
   readonly excedente?: { readonly presentes: number; readonly maximo: number } | null;
+  /** HU-M512 §2: ya era su hora y la organización no tiene una suscripción activa. */
+  readonly sinIniciar?: boolean;
   readonly organizacion: { readonly id: string; readonly nombre: string };
 }
 
@@ -280,6 +288,9 @@ function toParams(valores: Readonly<Record<string, string | null | undefined>>):
   return params;
 }
 
+/** Repetir el mismo pedido no lo hace dos veces: la clave la guarda quien lo envía. */
+const conClave = (clave: string) => ({ headers: new HttpHeaders({ 'Idempotency-Key': clave }) });
+
 /** `/plataforma` del API (HU-202). */
 @Injectable({ providedIn: 'root' })
 export class PlataformaApi {
@@ -347,7 +358,9 @@ export class PlataformaApi {
   listSuscripciones(filtros: {
     estado?: string | null;
     planId?: string | null;
+    conSaldo?: 'true' | null;
     cursor?: string | null;
+    limit?: string;
   }) {
     return firstValueFrom(
       this.http.get<Pagina<SuscripcionFila>>(`${BASE}/suscripciones`, {
@@ -397,6 +410,78 @@ export class PlataformaApi {
     datos: { motivo: string; confirmacion: string; cancelarRenovacion: boolean },
   ) {
     return firstValueFrom(this.http.post<void>(`${BASE}/suscripciones/${id}/cancelar`, datos));
+  }
+
+  listExtras(organizacionId: string) {
+    return firstValueFrom(
+      this.http.get<ExtrasDeOrganizacion>(`${BASE}/organizaciones/${organizacionId}/extras`),
+    );
+  }
+
+  createExtra(organizacionId: string, datos: z.input<typeof esquemaDarExtra>, clave: string) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(
+        `${BASE}/organizaciones/${organizacionId}/extras`,
+        datos,
+        conClave(clave),
+      ),
+    );
+  }
+
+  annulExtra(id: string, motivo: string) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/extras/${id}/anular`, { motivo }));
+  }
+
+  passExtra(id: string, suscripcionId: string, clave: string) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(
+        `${BASE}/extras/${id}/pasar`,
+        { suscripcionId },
+        conClave(clave),
+      ),
+    );
+  }
+
+  listPagos(filtros: FiltrosPagos & { readonly cursor?: string | null }) {
+    return firstValueFrom(
+      this.http.get<Pagina<PagoFila> & { readonly totales: readonly TotalPagos[] }>(
+        `${BASE}/pagos`,
+        { params: toParams({ ...filtros }) },
+      ),
+    );
+  }
+
+  downloadPagos(filtros: FiltrosPagos) {
+    return firstValueFrom(
+      this.http.get(`${BASE}/pagos/csv`, {
+        params: toParams({ ...filtros }),
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  createPago(suscripcionId: string, datos: z.input<typeof esquemaRegistrarPago>, clave: string) {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(
+        `${BASE}/suscripciones/${suscripcionId}/pagos`,
+        datos,
+        conClave(clave),
+      ),
+    );
+  }
+
+  annulPago(id: string, motivo: string) {
+    return firstValueFrom(this.http.post<void>(`${BASE}/pagos/${id}/anular`, { motivo }));
+  }
+
+  getAvisosVencimiento() {
+    return firstValueFrom(
+      this.http.get<{ readonly dias: readonly number[] }>(`${BASE}/avisos-vencimiento`),
+    );
+  }
+
+  updateAvisosVencimiento(dias: readonly number[]) {
+    return firstValueFrom(this.http.put<void>(`${BASE}/avisos-vencimiento`, { dias }));
   }
 
   listContactos(filtros: { estado?: string | null; cursor?: string | null }) {

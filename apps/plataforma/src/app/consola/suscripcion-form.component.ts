@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import {
   applyAjustes,
+  formatMonto,
   getAjustes,
   getDiaBolivia,
   getFinHasta,
@@ -28,7 +29,6 @@ import { CondicionesFormComponent } from './condiciones-form.component';
 import {
   getTextoFin,
   getTextoOpcion,
-  getTextoPrecio,
   hasPrecio,
   type DatosSuscripcion,
   type PlanFila,
@@ -211,6 +211,8 @@ export class SuscripcionFormComponent {
   /** La que se renueva o se cambia. */
   readonly anterior = input<SuscripcionDetalle | null>(null);
   readonly tuvoPrueba = input(false);
+  /** El día que se propone para empezar, al asignar. */
+  readonly inicioPropuesto = input('');
 
   protected readonly fechaExacta = FECHA_EXACTA;
   protected readonly valorDe = valorDe;
@@ -218,7 +220,7 @@ export class SuscripcionFormComponent {
   protected readonly tienePrecio = hasPrecio;
 
   protected readonly errores = signal<Readonly<Record<string, string>>>({});
-  protected readonly inicio = signal('');
+  protected readonly inicio = linkedSignal(() => this.inicioPropuesto());
   protected readonly hasta = signal('');
   protected readonly motivo = signal('');
 
@@ -327,7 +329,7 @@ export class SuscripcionFormComponent {
   protected readonly ayudaPrecio = computed(() => {
     const anterior = this.repetida();
     return anterior?.precioAcordado && anterior.moneda
-      ? `El último precio acordado fue ${getTextoPrecio(anterior.precioAcordado, anterior.moneda)}.`
+      ? `El último precio acordado fue ${formatMonto(anterior.precioAcordado, anterior.moneda)}.`
       : null;
   });
   protected readonly ayudaMotivo = computed(() =>

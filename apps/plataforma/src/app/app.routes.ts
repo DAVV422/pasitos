@@ -48,6 +48,11 @@ export const appRoutes: Route[] = [
           import('./consola/suscripciones.page').then((m) => m.SuscripcionesPage),
       },
       {
+        path: 'pagos',
+        title: 'Pagos · Consola',
+        loadComponent: () => import('./consola/pagos.page').then((m) => m.PagosPage),
+      },
+      {
         path: 'costo-red',
         title: 'Costo de red · Consola',
         loadComponent: () => import('./consola/costo-red.page').then((m) => m.CostoRedPage),

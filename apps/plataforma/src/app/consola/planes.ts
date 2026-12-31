@@ -1,13 +1,17 @@
 import {
-  formatMiles,
+  formatMonto,
   getTextoDuracion,
   getUltimoDia,
   type AjustesCondiciones,
   type ClaveCondicion,
   type Condiciones,
   type EstadoSuscripcion,
+  type ExtraPlan,
+  type MetodoPago,
   type MonedaPlan,
   type OpcionPlan,
+  type SaldoPago,
+  type TipoPago,
 } from '@pasitos/dominio';
 import type { VarianteChip } from '@pasitos/ui';
 
@@ -74,6 +78,85 @@ export interface SuscripcionDetalle {
     readonly usados: number;
     readonly maximo: number | null;
   }[];
+  readonly pagos: readonly PagoFila[];
+  readonly saldo: SaldoPago;
+}
+
+/** Un registro de pago (HU-M509). Una anulación va dentro del que anula. */
+export interface PagoFila {
+  readonly id: string;
+  readonly organizacion: { readonly id: string; readonly nombre: string };
+  readonly concepto: string;
+  readonly tipo: Exclude<TipoPago, 'anulacion'>;
+  readonly monto: string | null;
+  readonly moneda: MonedaPlan;
+  readonly metodo: MetodoPago | null;
+  /** `AAAA-MM-DD`. */
+  readonly pagadoEl: string;
+  readonly referencia: string | null;
+  readonly motivo: string | null;
+  readonly nota: string | null;
+  readonly registradoPor: string;
+  readonly anulado: { readonly motivo: string | null; readonly por: string } | null;
+}
+
+export interface TotalPagos {
+  readonly moneda: MonedaPlan;
+  readonly pagado: string;
+  readonly devuelto: string;
+  readonly neto: string;
+}
+
+export interface FiltrosPagos {
+  readonly desde?: string;
+  readonly hasta?: string;
+  readonly organizacionId?: string;
+  readonly moneda?: string;
+  readonly metodo?: string;
+}
+
+/** Algo que se sumó a una suscripción o a un evento (HU-M510). */
+export interface ExtraFila extends ExtraPlan {
+  readonly id: string;
+  readonly suscripcionId: string;
+  readonly suscripcion: { readonly plan: string; readonly finAt: string };
+  readonly evento: { readonly id: string; readonly nombre: string | null } | null;
+  /** Solo en los eventos: cuántos quedan. */
+  readonly sinGastar: number | null;
+  readonly accesoDias: number | null;
+  readonly accesoHasta: string | null;
+  readonly precioAcordado: string | null;
+  readonly moneda: MonedaPlan | null;
+  readonly motivo: string;
+  readonly createdAt: string;
+  readonly anuladoAt: string | null;
+  readonly pagos: readonly PagoFila[];
+  readonly saldo: SaldoPago;
+}
+
+/** A quién se le puede dar un extra, con lo que vale hoy. */
+export interface DestinoExtra {
+  readonly tipo: 'suscripcion' | 'evento';
+  readonly id: string;
+  readonly nombre: string;
+  readonly estado: string;
+  readonly finAt: string;
+  readonly condiciones: Condiciones;
+}
+
+export interface ExtrasDeOrganizacion {
+  readonly items: readonly ExtraFila[];
+  readonly destinos: readonly DestinoExtra[];
+}
+
+/** Lo que se puede llevar a otra suscripción: ni anulado, ni de un evento, ni ya gastado. */
+export function isExtraLlevable(extra: ExtraFila, suscripcionId: string): boolean {
+  return (
+    extra.suscripcionId === suscripcionId &&
+    !extra.evento &&
+    !extra.anuladoAt &&
+    (extra.tipo !== 'eventos' || (extra.sinGastar ?? 0) > 0)
+  );
 }
 
 export interface SuscripcionesDeOrganizacion {
@@ -112,6 +195,8 @@ export interface DatosSuscripcion {
   readonly precioAcordado: string | null;
   readonly moneda: MonedaPlan | null;
   readonly motivo: string | null;
+  /** Los que se llevan de la anterior, al renovar o cambiar de plan (HU-M510 §2). */
+  readonly extras?: readonly string[];
 }
 
 export interface CambiosSuscripcion {
@@ -123,16 +208,10 @@ export interface CambiosSuscripcion {
   readonly motivo: string;
 }
 
-/** `"1234.50"` → *"Bs 1.234,50"* o *"USD 1.234,50"*: solo para mostrar. */
-export function getTextoPrecio(monto: string, moneda: MonedaPlan): string {
-  const [enteros = '0', decimales = '00'] = monto.split('.');
-  return `${moneda === 'BOB' ? 'Bs' : 'USD'} ${formatMiles(Number(enteros))},${decimales}`;
-}
-
 export function getTextoOpcion(opcion: OpcionPlan): string {
   const precios = [
-    opcion.precioBob === null ? null : getTextoPrecio(opcion.precioBob, 'BOB'),
-    opcion.precioUsd === null ? null : getTextoPrecio(opcion.precioUsd, 'USD'),
+    opcion.precioBob === null ? null : formatMonto(opcion.precioBob, 'BOB'),
+    opcion.precioUsd === null ? null : formatMonto(opcion.precioUsd, 'USD'),
   ].filter((p) => p !== null);
   const duracion = getTextoDuracion(opcion);
   // Una que se llama «14 días» no lo repite.

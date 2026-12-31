@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CONDICIONES_POR_DEFECTO } from '@pasitos/dominio';
+import { esquemaAvisosVencimiento } from '@pasitos/dominio/esquemas';
 import {
+  AvisosService,
   FiltrosComponent,
   getErrorCampo,
   getMensajeError,
@@ -93,6 +95,47 @@ import { PlataformaApi } from './plataforma-api.service';
       }
     </pnl-panel-lateral>
 
+    <pnl-panel-lateral
+      titulo="Avisos de vencimiento"
+      [abierto]="editandoAvisos()"
+      [guardando]="enviando()"
+      (guardar)="submitAvisos()"
+      (cerrado)="editandoAvisos.set(false)"
+    >
+      @if (editandoAvisos()) {
+        <px-campo
+          etiqueta="Días antes del último día"
+          ayuda="De 1 a 5 números, entre 1 y 60, separados por comas. Valen para todas las organizaciones."
+          [error]="errorAvisos()"
+          #ca="pxCampo"
+        >
+          <input
+            name="dias-aviso"
+            autocomplete="off"
+            [id]="ca.idControl"
+            [attr.aria-describedby]="ca.idDescripcion"
+            [value]="textoDias()"
+            (input)="textoDias.set(valorDe($event))"
+          />
+        </px-campo>
+        <p class="text-muted text-secundario">El correo de que ya venció sale siempre.</p>
+      }
+    </pnl-panel-lateral>
+
+    @if (avisos(); as dias) {
+      <div class="flex flex-wrap items-center gap-3" data-testid="avisos">
+        <p>
+          <b>Avisos de vencimiento:</b> {{ dias.join(', ') }} días antes, a las 9:00, por correo al
+          dueño.
+        </p>
+        @if (permisos.esPrincipal()) {
+          <button type="button" pxBoton="secundario" [chico]="true" (click)="openAvisos(dias)">
+            Cambiar los avisos
+          </button>
+        }
+      </div>
+    }
+
     <pnl-filtros [activos]="archivados() ? 1 : 0">
       <label class="flex min-h-11 items-center gap-2">
         <input
@@ -170,6 +213,7 @@ import { PlataformaApi } from './plataforma-api.service';
 export class PlanesPage implements OnInit {
   private readonly api = inject(PlataformaApi);
   private readonly router = inject(Router);
+  private readonly toasts = inject(AvisosService);
   protected readonly permisos = usePermisosConsola();
 
   protected readonly estado = signal<'cargando' | 'error' | 'listo'>('cargando');
@@ -186,11 +230,57 @@ export class PlanesPage implements OnInit {
   protected readonly descripcion = signal('');
   protected readonly errorNombre = signal<string | null>(null);
   protected readonly errorCrear = signal<string | null>(null);
+  /** HU-M511 §1: cuándo salen los avisos previos. */
+  protected readonly avisos = signal<readonly number[] | null>(null);
+  protected readonly editandoAvisos = signal(false);
+  protected readonly textoDias = signal('');
+  protected readonly errorAvisos = signal<string | null>(null);
   protected readonly valorDe = valorDe;
   protected readonly textoOpcion = getTextoOpcion;
 
   ngOnInit(): void {
     void this.load();
+    void this.loadAvisos();
+  }
+
+  /** Si falla, la lista de planes sigue andando sin esta línea. */
+  private async loadAvisos(): Promise<void> {
+    const ajustes = await this.api.getAvisosVencimiento().catch(() => null);
+    if (ajustes) this.avisos.set(ajustes.dias);
+  }
+
+  protected openAvisos(dias: readonly number[]): void {
+    this.textoDias.set(dias.join(', '));
+    this.errorAvisos.set(null);
+    this.editandoAvisos.set(true);
+  }
+
+  protected async submitAvisos(): Promise<void> {
+    if (this.enviando()) return;
+    const textos = this.textoDias()
+      .split(',')
+      .map((t) => t.trim());
+    const datos = textos.every((t) => /^\d+$/.test(t))
+      ? esquemaAvisosVencimiento.safeParse({ dias: textos.map(Number) })
+      : null;
+    if (!datos?.success) {
+      this.errorAvisos.set(
+        datos?.error.issues[0]?.message ?? 'Escribe números separados por comas.',
+      );
+      return;
+    }
+    this.enviando.set(true);
+    this.errorAvisos.set(null);
+    try {
+      await this.api.updateAvisosVencimiento(datos.data.dias);
+      this.avisos.set(datos.data.dias);
+      this.editandoAvisos.set(false);
+      this.toasts.ok('Guardado. Vale desde el próximo aviso.');
+    } catch (error) {
+      this.errorAvisos.set(getMensajeError(error));
+    } finally {
+      this.enviando.set(false);
+    }
   }
 
   protected async load(): Promise<void> {

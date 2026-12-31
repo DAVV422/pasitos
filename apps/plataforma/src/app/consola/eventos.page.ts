@@ -119,6 +119,9 @@ const ESPERA_MS = 300;
                   @if (e.tipo !== 'real') {
                     <px-chip variante="violeta">{{ nombresTipo[e.tipo] }}</px-chip>
                   }
+                  @if (e.sinIniciar) {
+                    <px-chip variante="peligro" data-testid="sin-iniciar">No pudo iniciar</px-chip>
+                  }
                   @if (e.excedente; as x) {
                     <px-chip variante="rosa" data-testid="excedente"
                       >{{ x.presentes }} de {{ x.maximo }} asistentes</px-chip

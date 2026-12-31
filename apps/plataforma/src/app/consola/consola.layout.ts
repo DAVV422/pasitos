@@ -13,6 +13,7 @@ import { PlataformaApi } from './plataforma-api.service';
 const MENU: readonly ItemMenu[] = [
   { ruta: '/organizaciones', texto: 'Organizaciones' },
   { ruta: '/suscripciones', texto: 'Suscripciones' },
+  { ruta: '/pagos', texto: 'Pagos' },
   { ruta: '/planes', texto: 'Planes' },
   { ruta: '/eventos', texto: 'Eventos' },
   { ruta: '/costo-red', texto: 'Costo de red' },
@@ -36,15 +37,27 @@ export class ConsolaLayout implements OnInit {
   private readonly api = inject(PlataformaApi);
   /** HU-410: *Contactos* con el número de mensajes nuevos. */
   private readonly nuevos = signal(0);
+  /** HU-M511 §4: *Suscripciones* con las que están por vencer. */
+  private readonly porVencer = signal(0);
   protected readonly menu = computed(() =>
-    MENU.map((item) =>
-      item.ruta === '/contactos' && this.nuevos() > 0 ? { ...item, contador: this.nuevos() } : item,
-    ),
+    MENU.map((item) => {
+      const contador =
+        item.ruta === '/contactos'
+          ? this.nuevos()
+          : item.ruta === '/suscripciones'
+            ? this.porVencer()
+            : 0;
+      return contador > 0 ? { ...item, contador } : item;
+    }),
   );
 
   ngOnInit(): void {
     void this.api.listContactos({ estado: 'nuevo' }).then(
       (lista) => this.nuevos.set(lista.nuevos),
+      () => undefined,
+    );
+    void this.api.listSuscripciones({ estado: 'por_vencer', limit: '100' }).then(
+      ({ items }) => this.porVencer.set(items.length),
       () => undefined,
     );
   }
