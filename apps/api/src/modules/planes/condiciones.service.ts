@@ -42,7 +42,6 @@ import {
   type ExtraPlan,
   type FranjaSuscripcion,
   type LimiteEvento,
-  type ModuloPlan,
   type PeriodoSuscripcion,
   type UsoEvento,
 } from '@pasitos/dominio';
@@ -114,7 +113,8 @@ function errorLimite(
 /**
  * El único lugar que comprueba los límites de la suscripción (T-M503). Recibe la transacción de
  * quien lo llama, con la organización puesta. Los eventos `demo` y `prueba` pasan siempre, y
- * también los publicados antes de que hubiera planes, que no tienen sus condiciones guardadas.
+ * también los publicados antes de que hubiera planes, que no tienen sus condiciones guardadas. Los
+ * módulos se comprueban con `getEstadosModulos`, que también cuenta su plazo (HU-M513 §2).
  */
 export class CondicionesService {
   constructor(private readonly reloj: Reloj) {}
@@ -366,13 +366,6 @@ export class CondicionesService {
       lista.at(-1);
     // Nunca tuvo una: lanza `SUSCRIPCION_REQUERIDA`.
     return elegida ?? this.checkActiva(lista, esDueno);
-  }
-
-  async checkModulo(tx: Tx, evento: Evento, modulo: ModuloPlan, esDueno: boolean): Promise<void> {
-    const condiciones = await this.getDeEvento(tx, evento, esDueno);
-    if (condiciones && !condiciones.modulos.includes(modulo)) {
-      throw new AppError('MODULO_NO_INCLUIDO', { meta: { modulo } });
-    }
   }
 
   /**

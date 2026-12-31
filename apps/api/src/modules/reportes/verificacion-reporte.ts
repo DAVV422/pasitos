@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { normalize, resolve, sep } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { eventos, lotes, type Db, type Tx } from '@pasitos/db';
-import { AppError } from '@pasitos/dominio';
+import { AppError, omitKeys } from '@pasitos/dominio';
 import { buildManifiesto, getSelladoManifiesto, type OpcionesManifiesto } from '@pasitos/libro';
-import type { ManifiestoVerificacion } from '@pasitos/verificacion';
+import { joinSellado, type ManifiestoVerificacion } from '@pasitos/verificacion';
 import type { AppConfig } from '../../config/app.config';
 
 export interface OpcionesVerificacion {
@@ -32,27 +32,37 @@ export async function getManifiesto(
   tx: Db | Tx,
   eventoId: string,
   opciones: OpcionesVerificacion,
-  reporte: Pick<OpcionesManifiesto, 'retos' | 'puntos' | 'sponsorId'>,
+  reporte: Omit<OpcionesManifiesto, 'red'>,
 ): Promise<ManifiestoVerificacion> {
   const manifiesto = await buildManifiesto(tx, eventoId, { red: opciones.red, ...reporte });
   if (!manifiesto) throw new AppError('NO_ENCONTRADO');
   return opciones.lotesPublicos
     ? manifiesto
-    : { ...manifiesto, detalle: null, conEvidencia: false, ficha: null, sellado: null };
+    : {
+        ...omitKeys(manifiesto, ['selladoEnUnaPieza']),
+        detalle: null,
+        conEvidencia: false,
+        ficha: null,
+        sellado: null,
+      };
 }
 
-/** El reporte como se selló al cerrar (T-M417 §2). `NO_ENCONTRADO` en un evento piloto. */
+/**
+ * El reporte como se selló al cerrar (T-M417 §2), con las secciones que muestra. `NO_ENCONTRADO` en un
+ * evento piloto, y en uno que se selló en una sola pieza y no se muestra entero.
+ */
 export async function getReporteSellado(
   tx: Db | Tx,
   eventoId: string,
   sponsorId: string | null,
   opciones: OpcionesVerificacion,
+  secciones: OpcionesManifiesto['secciones'] = null,
 ): Promise<unknown> {
-  const sellado = opciones.lotesPublicos
-    ? await getSelladoManifiesto(tx, eventoId, sponsorId)
-    : null;
+  const { sellado } = opciones.lotesPublicos
+    ? await getSelladoManifiesto(tx, eventoId, sponsorId, secciones)
+    : { sellado: null };
   if (!sellado) throw new AppError('NO_ENCONTRADO');
-  return sellado.datos;
+  return joinSellado(sellado.datos, sellado.partes);
 }
 
 /** Un lote publicado **de ese evento**: quien pide manda solo el número. */

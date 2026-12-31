@@ -121,6 +121,7 @@ describe('Planes y suscripciones en la consola', () => {
       retosPorEvento: null,
       correosPorEvento: null,
       modulos: ['reportes_sponsor'],
+      modulosDias: 30,
       cortesias: 0,
     };
     const semestral = {

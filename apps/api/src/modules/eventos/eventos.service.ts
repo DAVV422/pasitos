@@ -5,6 +5,7 @@ import {
   asistentes,
   desbloqueos,
   eventos,
+  getEstadosModulos,
   intentosCuestionario,
   miembrosOrganizacion,
   organizaciones,
@@ -29,8 +30,11 @@ import {
   getInicioMaximo,
   getTextoExtra,
   LIMITES_EVENTO,
+  MODULOS_PLAN,
+  type Condiciones,
   type ExtraPlan,
   type LimitesEvento,
+  type ModuloPlan,
   type RolContexto,
   type UsoEvento,
 } from '@pasitos/dominio';
@@ -189,10 +193,27 @@ export class EventosService {
     });
   }
 
+  /** `null`: todos. Al cerrar, cuenta también hasta cuándo duran. */
+  private async listModulos(
+    tx: Tx,
+    evento: typeof eventos.$inferSelect,
+    condiciones: Condiciones | null,
+  ): Promise<readonly ModuloPlan[] | null> {
+    if (evento.estado !== 'cerrado') return condiciones?.modulos ?? null;
+    const estados = await getEstadosModulos(tx, evento, this.reloj.now());
+    return MODULOS_PLAN.filter((m) => estados[m].estado === 'vigente');
+  }
+
   /** Los límites y lo usado, para el dueño y el coorganizador: sin fechas ni montos (HU-M508 §4). */
   private async getPlan(tx: Tx, evento: typeof eventos.$inferSelect, contexto: ContextoEvento) {
     if (!canDo(contexto.rol, 'evento.update')) {
-      return { limites: null, uso: null, personasConInvitacion: null, suscripcion: null };
+      return {
+        limites: null,
+        uso: null,
+        modulos: null,
+        personasConInvitacion: null,
+        suscripcion: null,
+      };
     }
     const condiciones = await this.condiciones.findDeEvento(tx, evento);
     const limites = Object.fromEntries(
@@ -215,6 +236,8 @@ export class EventosService {
     return {
       limites,
       uso,
+      // HU-M513 §6: sin el de sponsors, no se ofrece un financiador de una sola organización.
+      modulos: await this.listModulos(tx, evento, condiciones),
       // La franja del vencimiento (HU-M511 §4).
       suscripcion: await this.condiciones.getFranjaDeEvento(tx, evento, contexto.rol === 'dueno'),
       personasConInvitacion:

@@ -1,5 +1,10 @@
 import sharp from 'sharp';
-import { hideCuestionario, TEXTOS_REPORTE, toReportePublico } from '@pasitos/dominio';
+import {
+  hideCuestionario,
+  TEXTOS_REPORTE,
+  toReporteConSecciones,
+  toReportePublico,
+} from '@pasitos/dominio';
 import {
   conCambios,
   datosPequenoV1,
@@ -16,6 +21,25 @@ const ANCHO = 595;
 const ALTO = 842;
 
 describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
+  it('lleva «Hasta el final», y el reporte simple no trae las secciones que faltan (HU-M513)', () => {
+    const datos = conCambios(datosPilotoV2, {
+      asistencia: {
+        retencionFinal: { actividad: 'Cierre', personas: 25, conRetoDeCierre: 18 },
+      },
+    });
+    const render = (d: typeof datos) =>
+      readPdf(renderPdfReporte(d, stellarPiloto, null)).textos.map((t) => t.texto);
+    const completo = render(datos).join('\n');
+    expect(completo).toContain('25 de 32 personas (78 %) seguían participando');
+    expect(completo).toContain('18 completaron el reto de cierre.');
+    expect(completo).toContain('Personas activas por hora');
+    const simple = render(toReporteConSecciones(datos, [])).join('\n');
+    expect(simple).toContain('25 de 32 personas');
+    expect(simple).not.toContain('Personas activas por hora');
+    expect(simple).not.toContain(TEXTOS_REPORTE.embudo);
+    expect(simple).not.toContain('Por lugar');
+  });
+
   it('no lleva los resultados de los cuestionarios, tampoco al mostrar las horas (HU-M410)', () => {
     const porReto = datosPilotoV2.participacion.porReto.map((r) => ({
       ...r,

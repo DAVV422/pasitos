@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { AppError } from '@pasitos/dominio';
-import { esquemaContacto } from '@pasitos/dominio/esquemas';
+import { esquemaContacto, esquemaSolicitudComunidad } from '@pasitos/dominio/esquemas';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import * as z from 'zod';
 import { Publica } from '../../common/sesion/sesion';
@@ -8,6 +8,7 @@ import { COOKIE_ASISTENTE, SesionesAsistenteService } from '../acceso/sesiones-a
 import { Limitador } from '../auth/limitador';
 import { ContactoService } from './contacto.service';
 import { EventosPublicosService } from './eventos-publicos.service';
+import { SolicitudComunidadService } from './solicitud-comunidad.service';
 
 const esquemaListarEventos = z.object({
   momento: z.enum(['proximos', 'en_curso', 'pasados']).default('proximos'),
@@ -29,6 +30,7 @@ export class PublicoController {
 
   constructor(
     private readonly contacto: ContactoService,
+    private readonly solicitudes: SolicitudComunidadService,
     private readonly eventos: EventosPublicosService,
     private readonly sesiones: SesionesAsistenteService,
   ) {}
@@ -39,6 +41,14 @@ export class PublicoController {
   @HttpCode(201)
   async createContacto(@Body() cuerpo: unknown, @Req() request: FastifyRequest): Promise<void> {
     await this.contacto.create(esquemaContacto.parse(cuerpo), request.ip);
+  }
+
+  /** Pedir el plan Comunidad (HU-M515): 201 sin cuerpo, también a la trampa. */
+  @Post('solicitudes-comunidad')
+  @Publica()
+  @HttpCode(201)
+  async createSolicitud(@Body() cuerpo: unknown, @Req() request: FastifyRequest): Promise<void> {
+    await this.solicitudes.create(esquemaSolicitudComunidad.parse(cuerpo), request.ip);
   }
 
   /** Próximos, en curso y pasados, solo los eventos *Público* (HU-405 §2). */

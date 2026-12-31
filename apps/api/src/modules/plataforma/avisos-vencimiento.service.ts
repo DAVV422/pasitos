@@ -4,6 +4,8 @@ import {
   ajustesPlataforma,
   eventos,
   getDiasAviso,
+  getDiasAvisoModulos,
+  getMaximoAprobacionesMes,
   suscripciones,
   type Db,
   type Tx,
@@ -14,8 +16,9 @@ import {
   getTextosAlTerminar,
   isEventoAfectado,
 } from '@pasitos/dominio';
+import type { AjustesAvisos } from '@pasitos/dominio/esquemas';
 import type { Reloj } from '../auth/sesiones.service';
-import { BitacoraService, type ActorBitacora } from '../bitacora/bitacora.service';
+import { BitacoraService, diff, type ActorBitacora } from '../bitacora/bitacora.service';
 
 type Actor = ActorBitacora & { tipo: 'usuario' };
 
@@ -38,25 +41,32 @@ export class AvisosVencimientoService {
     private readonly publicUrl: string,
   ) {}
 
-  async get(): Promise<{ dias: number[] }> {
-    return { dias: await getDiasAviso(this.sistema) };
+  /** También cuándo avisar el fin de los módulos (HU-M513 §7) y el máximo del mes (HU-M515 §3.1). */
+  async get(ejecutor: Db | Tx = this.sistema): Promise<AjustesAvisos> {
+    return {
+      dias: await getDiasAviso(ejecutor),
+      diasModulos: await getDiasAvisoModulos(ejecutor),
+      maximoAprobacionesMes: await getMaximoAprobacionesMes(ejecutor),
+    };
   }
 
   /** Vale desde la siguiente vuelta del trabajador, para todas las organizaciones. */
-  async update(actor: Actor, dias: number[]): Promise<void> {
+  async update(actor: Actor, datos: AjustesAvisos): Promise<void> {
     await this.sistema.transaction(async (tx) => {
-      const antes = await getDiasAviso(tx);
-      if (antes.join() === dias.join()) return;
-      await tx
-        .update(ajustesPlataforma)
-        .set({ diasAvisoVencimiento: dias, updatedAt: this.reloj.now() });
+      const cambios = diff(await this.get(tx), datos);
+      if (Object.keys(cambios.despues).length === 0) return;
+      await tx.update(ajustesPlataforma).set({
+        diasAvisoVencimiento: datos.dias,
+        diasAvisoModulos: datos.diasModulos,
+        maximoAprobacionesMes: datos.maximoAprobacionesMes,
+        updatedAt: this.reloj.now(),
+      });
       await this.bitacora.record(tx, {
         actor,
         accion: 'avisos_vencimiento.update',
         organizacionId: null,
         eventoId: null,
-        antes: { dias: antes },
-        despues: { dias },
+        ...cambios,
       });
     });
   }

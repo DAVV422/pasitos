@@ -155,6 +155,6 @@ export class AvisosVencimientoController {
   @AccionBitacoraDe('avisos_vencimiento.update')
   @HttpCode(204)
   async update(@Sesion() sesion: ContextoSesion, @Body() cuerpo: unknown): Promise<void> {
-    await this.avisos.update(toActor(sesion), esquemaAvisosVencimiento.parse(cuerpo).dias);
+    await this.avisos.update(toActor(sesion), esquemaAvisosVencimiento.parse(cuerpo));
   }
 }

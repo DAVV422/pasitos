@@ -697,6 +697,7 @@ describe('Límites según la suscripción', () => {
       expect(detalle.cuerpo.pedidoPlan).toEqual({
         pedido: 'ampliar',
         organizacion: { id: org, nombre: 'Pide algo' },
+        evento: null,
       });
       const correos = await base.sistema.db
         .select({ datos: enviosCorreo.datos })

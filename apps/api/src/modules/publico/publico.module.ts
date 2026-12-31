@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { CorreosService } from '@pasitos/correos';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { DbService, DbSistemaService } from '../../infra/db/db.module';
 import { AccesoModule } from '../acceso/acceso.module';
@@ -8,6 +7,7 @@ import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { ContactoService } from './contacto.service';
 import { EventosPublicosService } from './eventos-publicos.service';
 import { PublicoController } from './publico.controller';
+import { SolicitudComunidadService } from './solicitud-comunidad.service';
 import { VerificacionPublicaController } from './verificacion-publica.controller';
 import { TurnstileCloudflare, VERIFICADOR_TURNSTILE, type VerificadorTurnstile } from './turnstile';
 
@@ -33,21 +33,28 @@ import { TurnstileCloudflare, VERIFICADOR_TURNSTILE, type VerificadorTurnstile }
     },
     {
       provide: ContactoService,
-      inject: [DbService, CorreosService, RELOJ, APP_CONFIG, VERIFICADOR_TURNSTILE],
+      inject: [DbService, RELOJ, APP_CONFIG, VERIFICADOR_TURNSTILE],
       useFactory: (
         db: DbService,
-        correos: CorreosService,
+        reloj: Reloj,
+        config: AppConfig,
+        turnstile: VerificadorTurnstile | null,
+      ) => new ContactoService(db.db, reloj, { llaveDatos: config.LLAVE_CIFRADO_DATOS, turnstile }),
+    },
+    {
+      provide: SolicitudComunidadService,
+      inject: [DbService, RELOJ, APP_CONFIG, VERIFICADOR_TURNSTILE],
+      useFactory: (
+        db: DbService,
         reloj: Reloj,
         config: AppConfig,
         turnstile: VerificadorTurnstile | null,
       ) =>
-        new ContactoService(db.db, correos, reloj, {
+        new SolicitudComunidadService(db.db, reloj, {
           llaveDatos: config.LLAVE_CIFRADO_DATOS,
-          publicUrl: config.PUBLIC_URL,
           turnstile,
         }),
     },
   ],
-  exports: [ContactoService],
 })
 export class PublicoModule {}

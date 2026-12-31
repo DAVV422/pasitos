@@ -6,6 +6,7 @@ import { Publica } from '../../common/sesion/sesion';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { DbSistemaService } from '../../infra/db/db.module';
 import { Limitador } from '../auth/limitador';
+import { RELOJ, type Reloj } from '../auth/sesiones.service';
 import { sendArchivo } from '../reportes/responder-archivo';
 import {
   getManifiesto,
@@ -32,7 +33,11 @@ export class VerificacionPublicaController {
   private readonly sistema: Db;
   private readonly opciones: OpcionesVerificacion;
 
-  constructor(sistema: DbSistemaService, @Inject(APP_CONFIG) config: AppConfig) {
+  constructor(
+    sistema: DbSistemaService,
+    @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(RELOJ) private readonly reloj: Reloj,
+  ) {
     this.sistema = sistema.db;
     this.opciones = toOpcionesVerificacion(config);
   }
@@ -51,6 +56,7 @@ export class VerificacionPublicaController {
       retos: participacion.porReto,
       puntos,
       sponsorId: null,
+      secciones: reporte.secciones,
     });
     setCacheManifiesto(reply);
     return manifiesto;
@@ -65,8 +71,8 @@ export class VerificacionPublicaController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     this.hit(request);
-    const { eventoId } = await this.getEvento(token);
-    const datos = await getReporteSellado(this.sistema, eventoId, null, this.opciones);
+    const { eventoId, secciones } = await this.getEvento(token);
+    const datos = await getReporteSellado(this.sistema, eventoId, null, this.opciones, secciones);
     setCacheManifiesto(reply);
     return datos;
   }
@@ -170,13 +176,13 @@ export class VerificacionPublicaController {
   }
 
   private async getEvento(token: string) {
-    const reporte = await findReporteCompartido(this.sistema, token);
+    const reporte = await findReporteCompartido(this.sistema, token, this.reloj.now());
     if (!reporte) throw new AppError('NO_ENCONTRADO');
     return reporte;
   }
 
   private async getSponsor(token: string) {
-    const enlace = await findReporteSponsorCompartido(this.sistema, token);
+    const enlace = await findReporteSponsorCompartido(this.sistema, token, this.reloj.now());
     if (!enlace) throw new AppError('NO_ENCONTRADO');
     return enlace;
   }

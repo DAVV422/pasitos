@@ -5,6 +5,7 @@ import {
   getBalancePuntos,
   getDescripcionRetos,
   getEmbudo,
+  getHastaElFinal,
   getFranjasVista,
   getNumerosGrandes,
   getPremiosVista,
@@ -453,6 +454,72 @@ function buildBloqueFranjasColumnas(datos: DatosReporte): Bloque {
   };
 }
 
+/** *Hasta el final* (HU-M513 §1.1): la retención en un número, en todos los reportes. */
+function buildBloqueHastaElFinal(datos: DatosReporte): Bloque | null {
+  const final = getHastaElFinal(datos);
+  if (!final) return null;
+  const nota = TEXTOS_REPORTE.notaHastaElFinal.split(/(?<=\.) /);
+  return {
+    clave: 'hasta-el-final',
+    filas: { total: 0, minimo: 0 },
+    alto: () => 16 + 13 + (final.cierre ? 13 : 0) + nota.length * 10 + 8,
+    dibujar(lienzo, yInicial) {
+      let y = yInicial;
+      const partes = [
+        lienzo.gris(0),
+        lienzo.texto(lienzo.margen, y, 12, TEXTOS_REPORTE.hastaElFinal, true),
+      ];
+      y -= 16;
+      for (const linea of [`${final.numero} ${final.texto}`, final.cierre]) {
+        if (!linea) continue;
+        partes.push(lienzo.texto(lienzo.margen, y, 9, linea));
+        y -= 13;
+      }
+      partes.push(lienzo.gris(0.3));
+      for (const linea of nota) {
+        partes.push(lienzo.texto(lienzo.margen, y, 7, linea));
+        y -= 10;
+      }
+      return partes;
+    },
+  };
+}
+
+/** Los presentes de cada grupo, si el evento tiene grupos y estadísticas avanzadas (HU-M513 §1). */
+function buildBloqueGrupos(datos: DatosReporte): Bloque | null {
+  const grupos = datos.participacion.porGrupo ?? [];
+  if (grupos.length === 0) return null;
+  return {
+    clave: 'grupos',
+    filas: { total: 0, minimo: 0 },
+    prioridad: 6,
+    opcional: true,
+    alto: () => 16 + grupos.length * 14 + 8,
+    dibujar(lienzo, yInicial) {
+      let y = yInicial;
+      const partes = [
+        lienzo.gris(0),
+        lienzo.texto(lienzo.margen, y, 12, 'Presentes por grupo', true),
+      ];
+      y -= 16;
+      const max = Math.max(1, ...grupos.map((g) => g.presentes));
+      const xBarra = lienzo.margen + 175;
+      const anchoBarra = lienzo.ancho - lienzo.margen - xBarra - 95;
+      for (const g of grupos) {
+        partes.push(
+          lienzo.gris(0),
+          lienzo.texto(lienzo.margen, y, 9, lienzo.cortar(g.nombre, 9, 170)),
+          ...lienzo.barra(xBarra, y - 1, (g.presentes / max) * anchoBarra, 9, 0.45),
+          lienzo.gris(0),
+          lienzo.texto(xBarra + anchoBarra + 6, y, 9, formatMiles(g.presentes)),
+        );
+        y -= 14;
+      }
+      return partes;
+    },
+  };
+}
+
 function buildBloqueEmbudo(datos: DatosReporte): Bloque | null {
   const embudo = getEmbudo(datos);
   if (!embudo) return null;
@@ -612,6 +679,9 @@ export function buildBloquesReporte(
 ): Bloque[] {
   const bloques: Bloque[] = [buildBloqueEncabezado(datos, opciones), buildBloqueNumeros(datos)];
 
+  const final = buildBloqueHastaElFinal(datos);
+  if (final) bloques.push(final);
+
   if (datos.participacion.porReto.length > 0) {
     bloques.push(buildBloqueRetos(datos));
   }
@@ -632,6 +702,9 @@ export function buildBloquesReporte(
   if (datos.participacion.porLugar.length > 0) {
     bloques.push(buildBloqueAgrupado(datos, 'lugar', 5, true));
   }
+
+  const grupos = buildBloqueGrupos(datos);
+  if (grupos) bloques.push(grupos);
 
   return bloques;
 }

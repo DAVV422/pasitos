@@ -1,5 +1,5 @@
 import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
-import { mensajesContacto, organizaciones, pedidosPlan, type Db } from '@pasitos/db';
+import { eventos, mensajesContacto, organizaciones, pedidosPlan, type Db } from '@pasitos/db';
 import { AppError } from '@pasitos/dominio';
 import type { EstadoContacto } from '@pasitos/dominio/esquemas';
 import type { Reloj } from '../auth/sesiones.service';
@@ -61,9 +61,12 @@ export class ContactosPlataformaService {
         .select({
           pedido: pedidosPlan.pedido,
           organizacion: { id: organizaciones.id, nombre: organizaciones.nombre },
+          // El que pide desbloquear (HU-M514).
+          evento: { id: eventos.id, nombre: eventos.nombre },
         })
         .from(pedidosPlan)
         .innerJoin(organizaciones, eq(organizaciones.id, pedidosPlan.organizacionId))
+        .leftJoin(eventos, eq(eventos.id, pedidosPlan.eventoId))
         .where(eq(pedidosPlan.mensajeId, id));
       await this.bitacora.record(tx, {
         actor,

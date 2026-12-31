@@ -165,39 +165,62 @@ export class ExtrasService {
         const suscripcionId = evento
           ? await this.checkEvento(tx, evento, datos)
           : await this.checkSuscripcion(tx, organizacionId, datos);
-        const extra: typeof suscripcionExtras.$inferInsert = {
-          id: uuidv7(),
-          organizacionId,
-          suscripcionId,
-          eventoId: datos.eventoId,
-          tipo: datos.tipo,
-          condicion: datos.tipo === 'eventos' ? null : datos.condicion,
-          cantidad: datos.tipo === 'modulo' ? null : datos.cantidad,
-          precioAcordado: datos.precioAcordado,
-          moneda: datos.moneda,
-          accesoDias: datos.tipo === 'modulo' ? datos.accesoDias : null,
-          accesoHasta: datos.tipo === 'modulo' ? datos.accesoHasta : null,
-          motivo: datos.motivo,
-          creadoPor: actor.id,
-          createdAt: this.reloj.now(),
-        };
-        const [creado] = await tx.insert(suscripcionExtras).values(extra).returning();
-        if (!creado) throw new AppError('ERROR_INTERNO');
-        if (evento && creado.condicion === 'asistentesPorEvento') {
-          // El aviso del 100 % vuelve a contar, con el máximo nuevo.
-          await tx
-            .update(eventoCondiciones)
-            .set({ avisoAsistentesAt: null })
-            .where(eq(eventoCondiciones.eventoId, evento.id));
-        }
-        await this.record(tx, actor, 'extra.create', organizacion, creado, null, {
-          ...describe(creado, evento?.nombre ?? null),
-          motivo: datos.motivo,
-        });
-        await this.notify(tx, organizacion, creado, evento?.nombre ?? null);
-        return { id: creado.id };
+        return this.insert(tx, actor, organizacion, datos, suscripcionId, evento);
       }),
     );
+  }
+
+  /** Para una suscripción recién asignada, con la organización bloqueada y sin otro correo. */
+  async createEnTx(
+    tx: Tx,
+    actor: Actor,
+    organizacion: OrganizacionBloqueada,
+    datos: DatosExtra,
+  ): Promise<void> {
+    const suscripcionId = await this.checkSuscripcion(tx, organizacion.id, datos);
+    await this.insert(tx, actor, organizacion, datos, suscripcionId, null, false);
+  }
+
+  private async insert(
+    tx: Tx,
+    actor: Actor,
+    organizacion: OrganizacionBloqueada,
+    datos: DatosExtra,
+    suscripcionId: string,
+    evento: Evento | null,
+    avisar = true,
+  ): Promise<{ id: string }> {
+    const extra: typeof suscripcionExtras.$inferInsert = {
+      id: uuidv7(),
+      organizacionId: organizacion.id,
+      suscripcionId,
+      eventoId: datos.eventoId,
+      tipo: datos.tipo,
+      condicion: datos.tipo === 'eventos' ? null : datos.condicion,
+      cantidad: datos.tipo === 'modulo' ? null : datos.cantidad,
+      precioAcordado: datos.precioAcordado,
+      moneda: datos.moneda,
+      accesoDias: datos.tipo === 'modulo' ? datos.accesoDias : null,
+      accesoHasta: datos.tipo === 'modulo' ? datos.accesoHasta : null,
+      motivo: datos.motivo,
+      creadoPor: actor.id,
+      createdAt: this.reloj.now(),
+    };
+    const [creado] = await tx.insert(suscripcionExtras).values(extra).returning();
+    if (!creado) throw new AppError('ERROR_INTERNO');
+    if (evento && creado.condicion === 'asistentesPorEvento') {
+      // El aviso del 100 % vuelve a contar, con el máximo nuevo.
+      await tx
+        .update(eventoCondiciones)
+        .set({ avisoAsistentesAt: null })
+        .where(eq(eventoCondiciones.eventoId, evento.id));
+    }
+    await this.record(tx, actor, 'extra.create', organizacion, creado, null, {
+      ...describe(creado, evento?.nombre ?? null),
+      motivo: datos.motivo,
+    });
+    if (avisar) await this.notify(tx, organizacion, creado, evento?.nombre ?? null);
+    return { id: creado.id };
   }
 
   /** Solo si no se usó. Se anula y se mira cómo queda: si algo pasa de lo permitido, se deshace. */

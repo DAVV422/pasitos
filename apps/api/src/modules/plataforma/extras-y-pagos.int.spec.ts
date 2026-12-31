@@ -609,10 +609,17 @@ describe('Extras, vencimientos y pagos', () => {
       const org = await createOrganizacion('Por vencer');
       const id = await addPlan(org, { desde: '2026-11-01', hasta: '2026-11-26' });
       const cambiar = (dias: number[], quien = principal) =>
-        consola('PUT', '/avisos-vencimiento', { dias }, quien);
+        consola(
+          'PUT',
+          '/avisos-vencimiento',
+          { dias, diasModulos: 7, maximoAprobacionesMes: null },
+          quien,
+        );
       const estado = async () => (await listSuscripciones(org))[0].estado;
-      expect((await consola('GET', '/avisos-vencimiento')).cuerpo).toMatchObject({
+      expect((await consola('GET', '/avisos-vencimiento')).cuerpo).toEqual({
         dias: [7, 3, 1],
+        diasModulos: 7,
+        maximoAprobacionesMes: null,
       });
       // Faltan 10 días para el 25/11, el último incluido.
       expect(await estado()).toBe('activa');

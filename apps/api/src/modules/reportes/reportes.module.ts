@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { RolesRepository } from '../../common/permisos/roles.repository';
+import { MisEventosService, RolesRepository } from '../../common/permisos/roles.repository';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { DbService } from '../../infra/db/db.module';
 import { AuthModule } from '../auth/auth.module';
@@ -72,8 +72,13 @@ import { toOpcionesVerificacion } from './verificacion-reporte';
     },
     {
       provide: CompararService,
-      inject: [DbService, RolesRepository],
-      useFactory: (db: DbService, roles: RolesRepository) => new CompararService(db.db, roles),
+      inject: [DbService, RolesRepository, MisEventosService, RELOJ],
+      useFactory: (
+        db: DbService,
+        roles: RolesRepository,
+        misEventos: MisEventosService,
+        reloj: Reloj,
+      ) => new CompararService(db.db, roles, misEventos, reloj),
     },
   ],
 })

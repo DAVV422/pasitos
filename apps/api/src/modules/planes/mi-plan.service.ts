@@ -27,9 +27,8 @@ import {
   PEDIDOS_PLAN_POR_DIA,
   VERSION_TERMINOS,
   type ExtraPlan,
-  type PedidoPlan,
 } from '@pasitos/dominio';
-import { MESES_CONTACTO } from '@pasitos/dominio/esquemas';
+import { MESES_CONTACTO, type DatosPedidoPlan } from '@pasitos/dominio/esquemas';
 import { uuidv7 } from 'uuidv7';
 import { formatFechaHora } from '../auth/auth.service';
 import type { ContextoSesion, Reloj } from '../auth/sesiones.service';
@@ -219,10 +218,11 @@ export class MiPlanService {
   async createPedido(
     sesion: ContextoSesion,
     organizacionId: string,
-    datos: { readonly pedido: PedidoPlan; readonly mensaje: string },
+    datos: DatosPedidoPlan,
   ): Promise<void> {
     await withOrganizacion(this.db, organizacionId, async (tx) => {
       const organizacion = await this.checkDueno(tx, sesion, organizacionId);
+      const evento = datos.eventoId ? await this.getEventoCerrado(tx, datos.eventoId) : null;
       await lockSuscripcion(tx, organizacionId);
       const ahora = this.reloj.now();
       const [recientes] = await tx
@@ -253,9 +253,13 @@ export class MiPlanService {
         createdAt: ahora,
         borrarAt,
       });
-      await tx
-        .insert(pedidosPlan)
-        .values({ mensajeId: id, organizacionId, pedido: datos.pedido, createdAt: ahora });
+      await tx.insert(pedidosPlan).values({
+        mensajeId: id,
+        organizacionId,
+        pedido: datos.pedido,
+        eventoId: datos.eventoId,
+        createdAt: ahora,
+      });
       const admins = await tx
         .select({ email: usuarios.email })
         .from(usuarios)
@@ -268,7 +272,9 @@ export class MiPlanService {
           datos: {
             organizacion: organizacion.nombre,
             plan,
-            pedido: PEDIDOS_PLAN[datos.pedido],
+            pedido: evento
+              ? `${PEDIDOS_PLAN[datos.pedido]} (${evento.nombre})`
+              : PEDIDOS_PLAN[datos.pedido],
             enlace: `${this.publicUrl}/plataforma/contactos/${id}`,
           },
         });
@@ -283,10 +289,21 @@ export class MiPlanService {
         },
         accion: 'plan.solicitud',
         organizacionId,
-        eventoId: null,
+        eventoId: datos.eventoId,
         despues: { pedido: datos.pedido },
       });
     });
+  }
+
+  /** El que se pide desbloquear: de esta organización (RLS) y cerrado. */
+  private async getEventoCerrado(tx: Tx, eventoId: string) {
+    const [evento] = await tx
+      .select({ nombre: eventos.nombre, estado: eventos.estado })
+      .from(eventos)
+      .where(eq(eventos.id, eventoId));
+    if (!evento) throw new AppError('NO_ENCONTRADO');
+    if (evento.estado !== 'cerrado') throw new AppError('REPORTE_NO_DISPONIBLE');
+    return evento;
   }
 
   /** Sin ser dueño: 404 (no se revela la organización). */

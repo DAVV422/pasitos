@@ -23,6 +23,8 @@ export interface SeccionDetallePdf {
 export interface Bloque {
   readonly clave:
     | 'encabezado'
+    | 'hasta-el-final'
+    | 'grupos'
     | 'numeros'
     | 'retos'
     | 'sponsors'

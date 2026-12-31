@@ -44,6 +44,11 @@ import {
 } from './extras-y-pagos.controller';
 import { ExtrasService } from './extras.service';
 import { PagosService } from './pagos.service';
+import {
+  PendientesController,
+  SolicitudesPlataformaController,
+} from './solicitudes-plataforma.controller';
+import { SolicitudesPlataformaService } from './solicitudes-plataforma.service';
 import { SuscripcionesRepository } from './suscripciones.repository';
 import { SuscripcionesService } from './suscripciones.service';
 import { InvitadosModule } from '../invitados/invitados.module';
@@ -67,6 +72,8 @@ import { InvitadosModule } from '../invitados/invitados.module';
     ExtrasController,
     PagosController,
     AvisosVencimientoController,
+    SolicitudesPlataformaController,
+    PendientesController,
   ],
   providers: [
     {
@@ -232,6 +239,33 @@ import { InvitadosModule } from '../invitados/invitados.module';
       inject: [DbSistemaService, RELOJ],
       useFactory: (sistema: DbSistemaService, reloj: Reloj) =>
         new ContactosPlataformaService(sistema.db, reloj),
+    },
+    {
+      provide: SolicitudesPlataformaService,
+      inject: [
+        DbSistemaService,
+        CorreosService,
+        OrganizacionesPlataformaService,
+        SuscripcionesService,
+        ExtrasService,
+        RELOJ,
+      ],
+      useFactory: (
+        sistema: DbSistemaService,
+        correos: CorreosService,
+        organizaciones: OrganizacionesPlataformaService,
+        suscripciones: SuscripcionesService,
+        extras: ExtrasService,
+        reloj: Reloj,
+      ) =>
+        new SolicitudesPlataformaService(
+          sistema.db,
+          correos,
+          organizaciones,
+          suscripciones,
+          extras,
+          reloj,
+        ),
     },
     {
       provide: EventosPlataformaService,
