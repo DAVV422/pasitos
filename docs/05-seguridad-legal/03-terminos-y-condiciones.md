@@ -129,7 +129,9 @@ Cuando Pasitos se constituya como empresa, esa empresa **asumirá el servicio y 
 Estos textos aparecen en la app y en el panel, cada uno con un enlace al documento completo.
 
 **Al vincular el celular o al registrarse con el QR del evento** (antes del botón **Entrar**):
-> Al entrar aceptas los *Términos* y la *Política de privacidad*. Tus puntos no son dinero, son solo tuyos y vencen al cerrar el evento. Registramos datos técnicos de tu celular **solo para evitar trampas**, y los borramos 30 días después del evento.
+> Al entrar aceptas los *Términos* y la *Política de privacidad*. Tus puntos no son dinero, son solo tuyos y vencen al cerrar el evento.
+
+Los datos técnicos del celular se explican en la [Política de privacidad](04-politica-de-privacidad.md#3-datos-técnicos-de-tu-dispositivo), enlazada en ese texto.
 
 *Términos* y *Política de privacidad* son enlaces a los documentos completos. No hay casillas ni otros datos que completar.
 

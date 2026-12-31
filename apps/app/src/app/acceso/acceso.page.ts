@@ -139,9 +139,7 @@ const TEXTOS_ERROR: Readonly<Record<string, string>> = {
               y la
               <a href="/privacidad" target="_blank" rel="noopener" class="underline"
                 >Política de privacidad</a
-              >. Tus puntos no son dinero, son solo tuyos y vencen al cerrar el evento. Registramos
-              datos técnicos de tu celular solo para evitar trampas, y los borramos 30 días después
-              del evento.
+              >. Tus puntos no son dinero, son solo tuyos y vencen al cerrar el evento.
             </p>
             <button type="button" pxBoton [bloque]="true" [cargando]="entrando()" (click)="enter()">
               Entrar

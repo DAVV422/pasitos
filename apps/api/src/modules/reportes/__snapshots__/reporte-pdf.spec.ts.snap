@@ -93,7 +93,7 @@ exports[`PDF del reporte (T-M101, etapa 3 y HU-M107) > instantánea del piloto 1
   "Los totales del evento quedaron guardados en la red de pruebas de Stellar (testnet), que Pasitos no puede editar.",
   "Para comprobarlo, pide el enlace del reporte a quien organizó el evento.",
   "Datos técnicos. Contrato: CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  "Huella final: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "Huella final (hexadecimal): 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "1 de 2",
   "Feria Deportiva Día 2",
   "Detalle",

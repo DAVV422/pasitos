@@ -240,6 +240,8 @@ test('un administrador crea una organización y la dueña acepta la invitación'
   await envio.getByRole('button', { name: 'Seleccionar todos', exact: true }).click();
   await expect(envio.getByRole('checkbox', { name: /Valeria Quispe/ })).toBeChecked();
   await envio.getByRole('button', { name: 'Deseleccionar todos' }).click();
+  // Espera a que se vea sin marcar: si no, `check()` la cree marcada y no hace nada.
+  await expect(envio.getByRole('checkbox', { name: /Valeria Quispe/ })).not.toBeChecked();
   await envio.getByRole('checkbox', { name: /Valeria Quispe/ }).check();
   await expect(envio.getByTestId('contador-invitaciones')).toContainText('1 de 1 seleccionados');
   await expect(envio.getByText(/^Salen hoy|salen en \d+ días/)).toBeVisible();
@@ -423,7 +425,10 @@ test('Eventos: el menú de una fila cambia el intervalo y descarga las fotos (HU
 
   await acciones.focus();
   await page.keyboard.press('Enter');
+  // El menú pone el foco un instante después de abrirse: la flecha espera a que lo tenga.
+  await expect(fila.getByRole('button', { name: 'Cambiar el intervalo' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(fila.getByRole('button', { name: 'Descargar fotos para redes' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toContainText('¿Descargar las fotos?');
   const pedido = page.waitForRequest(
