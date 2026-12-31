@@ -263,10 +263,19 @@ export const ajustesPlataforma = pgTable(
     id: integer('id').primaryKey().default(1),
     // Cuántos días antes se avisa que vence una suscripción (HU-M511 §1).
     diasAvisoVencimiento: integer('dias_aviso_vencimiento').array().notNull().default([7, 3, 1]),
+    // Y cuántos antes de que termine el acceso a los módulos de un evento (HU-M513 §7).
+    diasAvisoModulos: integer('dias_aviso_modulos').notNull().default(7),
+    // Cuántas solicitudes de Comunidad se piensa aprobar por mes (HU-M515 §3.1). Nulo: sin máximo.
+    maximoAprobacionesMes: integer('maximo_aprobaciones_mes'),
     updatedAt: actualizadoEn(),
   },
   (t) => [
     check('ajustes_plataforma_una', sql`${t.id} = 1`),
+    check('ajustes_plataforma_dias_modulos', sql`${t.diasAvisoModulos} between 1 and 60`),
+    check(
+      'ajustes_plataforma_maximo_aprobaciones',
+      sql`${t.maximoAprobacionesMes} between 1 and 1000`,
+    ),
     check(
       'ajustes_plataforma_dias',
       sql`cardinality(${t.diasAvisoVencimiento}) between 1 and 5 and 1 <= all(${t.diasAvisoVencimiento}) and 60 >= all(${t.diasAvisoVencimiento})`,
@@ -289,4 +298,18 @@ export const avisosSuscripcion = pgTable(
   (t) => [
     primaryKey({ name: 'avisos_suscripcion_pk', columns: [t.suscripcionId, t.finAt, t.dias] }),
   ],
+);
+
+/** Los avisos de que termina el acceso a los módulos de un evento que ya salieron (HU-M513 §7). */
+export const avisosAcceso = pgTable(
+  'avisos_acceso',
+  {
+    eventoId: uuid('evento_id')
+      .notNull()
+      .references(() => eventos.id),
+    // Si se amplía el acceso, vuelve a avisar.
+    finAt: timestamp('fin_at', { withTimezone: true }).notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [primaryKey({ name: 'avisos_acceso_pk', columns: [t.eventoId, t.finAt] })],
 );

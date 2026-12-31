@@ -185,9 +185,15 @@ export const reportes = pgTable(
     generadoAt: timestamp('generado_at', { withTimezone: true }).notNull().defaultNow(),
     publicadoAt: timestamp('publicado_at', { withTimezone: true }),
     publicadoPor: uuid('publicado_por'),
+    // HU-M513 §4: qué suma el enlace al reporte simple. Nulo: uno de antes, que muestra todo.
+    seccionesPublicas: text('secciones_publicas').array(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('reportes_publico_token', sql`(not ${t.publico} or ${t.tokenPublicoHash} is not null)`),
+    check(
+      'reportes_secciones_publicas',
+      sql`${t.seccionesPublicas} <@ array['horas', 'embudo', 'lugares', 'grupos']`,
+    ),
   ],
 );

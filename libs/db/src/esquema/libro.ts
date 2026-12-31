@@ -553,6 +553,8 @@ export const reportesSellados = pgTable(
     eventoId: evento(),
     // Nulo: el del evento completo. La clave foránea está en la migración, como `retos.sponsor_id`.
     sponsorId: uuid('sponsor_id'),
+    // HU-M513 §4.1: qué parte del reporte del evento es. Nulo en los de sponsor y en los de antes.
+    seccion: text('seccion'),
     datos: jsonb('datos').notNull(),
     sal: text('sal').notNull(),
     prueba: jsonb('prueba').notNull(),
@@ -560,7 +562,13 @@ export const reportesSellados = pgTable(
     createdAt: creadoEn(),
   },
   (t) => [
-    unique('reportes_sellados_unico').on(t.eventoId, t.sponsorId, t.raiz).nullsNotDistinct(),
+    unique('reportes_sellados_unico')
+      .on(t.eventoId, t.sponsorId, t.seccion, t.raiz)
+      .nullsNotDistinct(),
+    check(
+      'reportes_sellados_seccion',
+      sql`${t.seccion} is null or (${t.seccion} in ('simple', 'horas', 'embudo', 'lugares', 'grupos') and ${t.sponsorId} is null)`,
+    ),
     check('reportes_sellados_raiz', sql`octet_length(${t.raiz}) = 32`),
   ],
 );
