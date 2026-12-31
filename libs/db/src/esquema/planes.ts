@@ -2,11 +2,13 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -129,12 +131,18 @@ export const suscripcionExtras = pgTable(
     suscripcionId: uuid('suscripcion_id')
       .notNull()
       .references(() => suscripciones.id),
-    // Nulo: para toda la suscripción.
-    eventoId: uuid('evento_id').references(() => eventos.id),
+    // Nulo: para toda la suscripción. Sin clave foránea: el extra queda aunque se borre el borrador.
+    eventoId: uuid('evento_id'),
     tipo: text('tipo').notNull(),
     // Qué amplía. No se llama `clave`: la bitácora borra los campos con ese nombre.
     condicion: text('condicion'),
     cantidad: integer('cantidad'),
+    // Si se cobra. Tiene su propio saldo (HU-M509).
+    precioAcordado: numeric('precio_acordado', { precision: 12, scale: 2 }),
+    moneda: text('moneda'),
+    // Hasta cuándo vale un módulo dado a un evento: días desde su cierre o un día incluido.
+    accesoDias: integer('acceso_dias'),
+    accesoHasta: date('acceso_hasta', { mode: 'string' }),
     origen: text('origen').notNull().default('pasitos'),
     motivo: text('motivo'),
     creadoPor: uuid('creado_por').references(() => usuarios.id),
@@ -147,6 +155,15 @@ export const suscripcionExtras = pgTable(
     check(
       'suscripcion_extras_forma',
       sql`(${t.tipo} = 'eventos') = (${t.condicion} is null) and (${t.tipo} = 'modulo') = (${t.cantidad} is null) and (${t.cantidad} is null or ${t.cantidad} > 0)`,
+    ),
+    check('suscripcion_extras_moneda', sql`${t.moneda} in ('BOB', 'USD')`),
+    check(
+      'suscripcion_extras_precio',
+      sql`(${t.precioAcordado} is null) = (${t.moneda} is null) and (${t.precioAcordado} is null or ${t.precioAcordado} >= 0)`,
+    ),
+    check(
+      'suscripcion_extras_acceso',
+      sql`num_nonnulls(${t.accesoDias}, ${t.accesoHasta}) = 0 or (num_nonnulls(${t.accesoDias}, ${t.accesoHasta}) = 1 and ${t.tipo} = 'modulo' and ${t.eventoId} is not null and coalesce(${t.accesoDias} between 1 and 3650, true))`,
     ),
     index('suscripcion_extras_suscripcion').on(t.suscripcionId),
     index('suscripcion_extras_evento').on(t.eventoId),
@@ -179,4 +196,97 @@ export const eventoCondiciones = pgTable(
     createdAt: creadoEn(),
   },
   (t) => [index('evento_condiciones_periodo').on(t.suscripcionId, t.periodoInicio)],
+);
+
+/**
+ * Los pagos registrados a mano (con RLS, HU-M509). **Solo agrega filas**, también para anular: lo
+ * asegura un *trigger*. `motivo` y `nota` son internos: nunca llegan al panel del organizador.
+ */
+export const pagosSuscripcion = pgTable(
+  'pagos_suscripcion',
+  {
+    id: uuid('id').primaryKey(),
+    organizacionId: uuid('organizacion_id')
+      .notNull()
+      .references(() => organizaciones.id),
+    suscripcionId: uuid('suscripcion_id')
+      .notNull()
+      .references(() => suscripciones.id),
+    // Nulo: de la suscripción.
+    extraId: uuid('extra_id').references(() => suscripcionExtras.id),
+    tipo: text('tipo').notNull(),
+    // Único: no se anula dos veces.
+    anulaA: uuid('anula_a')
+      .unique()
+      .references((): AnyPgColumn => pagosSuscripcion.id),
+    monto: numeric('monto', { precision: 12, scale: 2 }),
+    moneda: text('moneda').notNull(),
+    metodo: text('metodo'),
+    pagadoEl: date('pagado_el', { mode: 'string' }).notNull(),
+    referencia: text('referencia'),
+    motivo: text('motivo'),
+    nota: text('nota'),
+    registradoPor: uuid('registrado_por')
+      .notNull()
+      .references(() => usuarios.id),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    check(
+      'pagos_suscripcion_tipo',
+      sql`${t.tipo} in ('pago', 'devolucion', 'saldado', 'anulacion')`,
+    ),
+    check(
+      'pagos_suscripcion_anulacion',
+      sql`(${t.tipo} = 'anulacion') = (${t.anulaA} is not null)`,
+    ),
+    check(
+      'pagos_suscripcion_monto',
+      sql`${t.monto} > 0 and ${t.tipo} <> 'saldado' or ${t.monto} is null and ${t.tipo} in ('saldado', 'anulacion')`,
+    ),
+    check('pagos_suscripcion_moneda', sql`${t.moneda} in ('BOB', 'USD')`),
+    check(
+      'pagos_suscripcion_metodo',
+      sql`(${t.metodo} is null) = (${t.tipo} in ('saldado', 'anulacion')) and (${t.metodo} is null or ${t.metodo} in ('qr_bancario', 'transferencia', 'efectivo', 'usdc', 'otro'))`,
+    ),
+    check('pagos_suscripcion_motivo', sql`${t.motivo} is not null or ${t.tipo} = 'pago'`),
+    index('pagos_suscripcion_suscripcion').on(t.suscripcionId),
+    index('pagos_suscripcion_extra').on(t.extraId),
+    index('pagos_suscripcion_fecha').on(t.pagadoEl, t.id),
+  ],
+);
+
+/** Lo que el administrador principal configura para toda la plataforma: una sola fila. */
+export const ajustesPlataforma = pgTable(
+  'ajustes_plataforma',
+  {
+    id: integer('id').primaryKey().default(1),
+    // Cuántos días antes se avisa que vence una suscripción (HU-M511 §1).
+    diasAvisoVencimiento: integer('dias_aviso_vencimiento').array().notNull().default([7, 3, 1]),
+    updatedAt: actualizadoEn(),
+  },
+  (t) => [
+    check('ajustes_plataforma_una', sql`${t.id} = 1`),
+    check(
+      'ajustes_plataforma_dias',
+      sql`cardinality(${t.diasAvisoVencimiento}) between 1 and 5 and 1 <= all(${t.diasAvisoVencimiento}) and 60 >= all(${t.diasAvisoVencimiento})`,
+    ),
+  ],
+);
+
+/** Los avisos de vencimiento que ya salieron (HU-M511 §5). `dias` 0 es el de vencimiento. */
+export const avisosSuscripcion = pgTable(
+  'avisos_suscripcion',
+  {
+    suscripcionId: uuid('suscripcion_id')
+      .notNull()
+      .references(() => suscripciones.id),
+    // Si cambia la fecha de fin, los avisos vuelven a contar.
+    finAt: timestamp('fin_at', { withTimezone: true }).notNull(),
+    dias: integer('dias').notNull(),
+    createdAt: creadoEn(),
+  },
+  (t) => [
+    primaryKey({ name: 'avisos_suscripcion_pk', columns: [t.suscripcionId, t.finAt, t.dias] }),
+  ],
 );

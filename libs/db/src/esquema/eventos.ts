@@ -59,6 +59,8 @@ export const eventos = pgTable(
     cierreAvisoAt: timestamp('cierre_aviso_at', { withTimezone: true }),
     cierreAutomaticoAvisoAt: timestamp('cierre_automatico_aviso_at', { withTimezone: true }),
     cierreEstado: text('cierre_estado'),
+    // HU-M512: ya se avisó que no pudo iniciar por el plan. Se borra al cambiar el inicio.
+    avisoSinIniciarAt: timestamp('aviso_sin_iniciar_at', { withTimezone: true }),
     // Reglas con su valor al crear (HU-205 §1); se editan en HU-206 y HU-212.
     nombrePuntos: text('nombre_puntos').notNull().default('puntos'),
     modoRegistro: text('modo_registro').notNull().default('lista'),

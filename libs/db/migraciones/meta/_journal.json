@@ -547,6 +547,13 @@
       "when": 1798700000000,
       "tag": "0077_limites_de_la_suscripcion",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0078_extras_avisos_y_pagos",
+      "breakpoints": true
     }
   ]
 }
