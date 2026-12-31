@@ -1,5 +1,10 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { DatosReporte, RetoReporte } from '@pasitos/dominio';
+import {
+  SECCIONES_REPORTE,
+  type DatosReporte,
+  type RetoReporte,
+  type SeccionReporte,
+} from '@pasitos/dominio';
 import {
   buildPruebasFicha,
   type DetalleLotes,
@@ -18,6 +23,11 @@ export interface OpcionesManifiesto {
   readonly puntos: DatosReporte['puntos'] | null;
   /** De qué sponsor es el reporte. `null`: el del evento completo. */
   readonly sponsorId: string | null;
+  /**
+   * Qué secciones muestra ese reporte (HU-M513 §4.1): de las otras no se entrega nada. `null`: todas,
+   * o el de un sponsor.
+   */
+  readonly secciones?: readonly SeccionReporte[] | null;
 }
 
 /**
@@ -27,7 +37,7 @@ export interface OpcionesManifiesto {
 export async function buildManifiesto(
   tx: ConsultaReporte,
   eventoId: string,
-  { red, retos, puntos, sponsorId }: OpcionesManifiesto,
+  { red, retos, puntos, sponsorId, secciones = null }: OpcionesManifiesto,
 ): Promise<ManifiestoVerificacion | null> {
   const query = async <T extends Record<string, unknown>>(consulta: SQL) =>
     (await tx.execute<T>(consulta)).rows as T[];
@@ -70,7 +80,7 @@ export async function buildManifiesto(
     zona: evento.zona,
     // `null` en los eventos piloto: se comprueban con los siete pasos de siempre (D61).
     ficha: await getFichaManifiesto(tx, eventoId, new Set(mostrados.keys())),
-    sellado: await getSelladoManifiesto(tx, eventoId, sponsorId),
+    ...(await getSelladoManifiesto(tx, eventoId, sponsorId, secciones)),
     contrato: evento.contrato_id,
     idHash: evento.id_hash,
     txCierre: stellar.cierre?.txHash ?? null,
@@ -211,20 +221,23 @@ async function getFichaManifiesto(
 
 /**
  * El reporte sellado al cerrar (T-M417). `corregidoAt`: si el que se muestra se volvió a armar después, a
- * mano o por un formato más nuevo.
+ * mano o por un formato más nuevo. El del evento va con las partes que se muestran, y ninguna otra
+ * (HU-M513 §4.1). Uno de antes se selló en una sola pieza: si se oculta algo, no se entrega.
  */
 export async function getSelladoManifiesto(
   tx: ConsultaReporte,
   eventoId: string,
   sponsorId: string | null,
-): Promise<SelladoManifiesto | null> {
+  secciones: readonly SeccionReporte[] | null = null,
+): Promise<{ sellado: SelladoManifiesto | null; selladoEnUnaPieza?: boolean }> {
   const { rows } = await tx.execute<{
+    seccion: 'simple' | SeccionReporte | null;
     datos: unknown;
     sal: string;
     prueba: SelladoManifiesto['prueba'];
     corregido_at: string | null;
   }>(sql`
-    select s.datos, s.sal, s.prueba,
+    select s.seccion, s.datos, s.sal, s.prueba,
            (select max(x.cuando)
               from (select max(b.created_at) as cuando from bitacora b
                      where b.evento_id = s.evento_id and b.accion = 'reporte.regenerar'
@@ -235,17 +248,30 @@ export async function getSelladoManifiesto(
                        and r.version > e.version) x) as corregido_at
       from reportes_sellados s
       join lateral (select (datos ->> 'version')::int as version from reportes_sellados
-                     where evento_id = s.evento_id and sponsor_id is null and raiz = s.raiz) e on true
+                     where evento_id = s.evento_id and sponsor_id is null and raiz = s.raiz
+                       and coalesce(seccion, 'simple') = 'simple') e on true
      where s.evento_id = ${eventoId} and s.sponsor_id is not distinct from ${sponsorId}::uuid
-     order by s.created_at desc, s.id desc
-     limit 1`);
-  const [fila] = rows;
-  return fila
-    ? {
-        datos: fila.datos,
-        sal: fila.sal,
-        prueba: fila.prueba,
-        corregidoAt: fila.corregido_at ? new Date(fila.corregido_at).toISOString() : null,
-      }
-    : null;
+       and s.raiz = (select u.raiz from reportes_sellados u where u.evento_id = s.evento_id
+                      order by u.created_at desc, u.id desc limit 1)`);
+  const completo = secciones === null || SECCIONES_REPORTE.every((s) => secciones.includes(s));
+  const base = rows.find((f) => f.seccion === null || f.seccion === 'simple');
+  if (!base) return { sellado: null };
+  if (sponsorId === null && base.seccion === null && !completo) {
+    return { sellado: null, selladoEnUnaPieza: true };
+  }
+  const partes = SECCIONES_REPORTE.flatMap((seccion) => {
+    const fila = rows.find((f) => f.seccion === seccion);
+    return fila && (completo || secciones.includes(seccion))
+      ? [{ datos: fila.datos, sal: fila.sal, prueba: fila.prueba }]
+      : [];
+  });
+  return {
+    sellado: {
+      datos: base.datos,
+      sal: base.sal,
+      prueba: base.prueba,
+      corregidoAt: base.corregido_at ? new Date(base.corregido_at).toISOString() : null,
+      ...(partes.length > 0 ? { partes } : {}),
+    },
+  };
 }

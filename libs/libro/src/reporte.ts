@@ -124,6 +124,40 @@ async function countActivos(tx: ConsultaReporte, eventoId: string, desde: string
   return n(fila?.total);
 }
 
+/**
+ * Quiénes hicieron un reto o un canje desde que empezó la última actividad de la agenda (HU-M513
+ * §1.1). El check-in, los ajustes y los puntos vencidos no prueban que la persona seguía ahí.
+ */
+async function getRetencionFinal(
+  tx: ConsultaReporte,
+  eventoId: string,
+): Promise<DatosReporte['asistencia']['retencionFinal'] | null> {
+  const [fila] = await filas<{
+    titulo: string;
+    personas: number;
+    con_reto: number | null;
+  }>(
+    tx,
+    sql`select u.titulo,
+               (select count(distinct m.asistente_id)::int from movimientos m
+                 where m.evento_id = ${eventoId} and m.tipo in ('reto', 'canje') and ${noAnulado}
+                       and m.created_at >= u.inicio_at) as personas,
+               case when u.reto_id is null then null else
+                 (select count(distinct m.asistente_id)::int from movimientos m
+                   where m.evento_id = ${eventoId} and m.reto_id = u.reto_id and m.tipo = 'reto'
+                         and ${noAnulado}) end as con_reto
+          from (select titulo, reto_id, inicio_at from actividades where evento_id = ${eventoId}
+                 order by inicio_at desc, reto_id nulls last, titulo limit 1) u`,
+  );
+  return fila
+    ? {
+        actividad: fila.titulo,
+        personas: n(fila.personas),
+        conRetoDeCierre: fila.con_reto === null ? null : n(fila.con_reto),
+      }
+    : null;
+}
+
 export async function buildDatosReporte(
   tx: ConsultaReporte,
   eventoId: string,
@@ -185,6 +219,7 @@ export async function buildDatosReporte(
   let porRegistrador: DatosReporte['asistencia']['porRegistrador'] = null;
   let franjas: DatosReporte['asistencia']['franjas'] = null;
   let retencion: DatosReporte['asistencia']['retencion'] = null;
+  const retencionFinal = tramo || pequeno ? null : await getRetencionFinal(tx, eventoId);
   if (!soloTotales) {
     const registros = await filas<{ nombre: string | null; total: number }>(
       tx,
@@ -583,6 +618,7 @@ export async function buildDatosReporte(
       porRegistrador,
       franjas,
       retencion,
+      ...(retencionFinal ? { retencionFinal } : {}),
     },
     participacion: {
       participaciones: porReto.reduce((s, r) => s + r.participaciones, 0),
@@ -630,6 +666,7 @@ export async function getStellarReporte(
   const [evento] = await filas<{
     contrato_id: string | null;
     reporte_sellado: boolean;
+    por_partes: boolean;
     cierre_estado: string | null;
     cerrado_at: string | null;
     en_red_hasta: string | null;
@@ -637,7 +674,9 @@ export async function getStellarReporte(
   }>(
     tx,
     sql`select contrato_id, cierre_estado, cerrado_at, en_red_hasta, evidencia_sha256,
-               exists (select 1 from reportes_sellados s where s.evento_id = eventos.id) as reporte_sellado
+               exists (select 1 from reportes_sellados s where s.evento_id = eventos.id) as reporte_sellado,
+               exists (select 1 from reportes_sellados s
+                        where s.evento_id = eventos.id and s.seccion = 'simple') as por_partes
           from eventos where id = ${eventoId}`,
   );
   const lotes = await filas<{
@@ -674,6 +713,7 @@ export async function getStellarReporte(
     red,
     contratoId,
     reporteSellado: evento?.reporte_sellado ?? false,
+    selladoPorPartes: evento?.por_partes ?? false,
     enlaceContrato: contratoId ? enlace(`contract/${contratoId}`) : null,
     estado: evento?.cierre_estado === 'listo' ? 'registrado' : 'pendiente',
     lotes: lotes.map((l) => ({

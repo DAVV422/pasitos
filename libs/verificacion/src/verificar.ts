@@ -243,7 +243,13 @@ export async function verifyReporte(
         9,
         manifiesto.sellado && cierre?.reporte
           ? await checkReporteSellado(manifiesto, manifiesto.sellado, cierre.reporte, datos)
-          : null,
+          : manifiesto.selladoEnUnaPieza
+            ? {
+                estado: 'no_disponible',
+                detalle:
+                  'El reporte completo se selló en una sola pieza y aquí se muestra solo una parte: se comprobaron los totales y los sellos',
+              }
+            : null,
       ],
     ];
     for (const [numero, resultado] of resultados) {

@@ -1,5 +1,13 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { toReportePublico, toReporteSponsorPublico, type DatosReporte } from '@pasitos/dominio';
+import {
+  getParteSeccion,
+  SECCIONES_REPORTE,
+  toReporteConSecciones,
+  toReportePublico,
+  toReporteSponsorPublico,
+  type DatosReporte,
+  type SeccionReporte,
+} from '@pasitos/dominio';
 import { getHojasReportes, sealReportes, toDatosSellados } from '@pasitos/verificacion';
 import type { PasoPrueba } from '@pasitos/firmas';
 import { buildDatosReporte, type ConsultaReporte } from './reporte';
@@ -8,6 +16,8 @@ import { buildDatosSponsor } from './reporte-sponsor';
 export interface ReporteParaSellar {
   /** `null`: el del evento completo. */
   readonly sponsorId: string | null;
+  /** Qué parte del reporte del evento es (HU-M513 §4.1). `null` en el de un sponsor. */
+  readonly seccion: 'simple' | SeccionReporte | null;
   readonly datos: unknown;
   readonly sal: string;
   readonly prueba: readonly PasoPrueba[];
@@ -23,7 +33,8 @@ export interface ReportesParaSellar {
 
 /**
  * El reporte del evento y el de cada sponsor, en su versión pública (T-M417 §1): la que ve quien
- * verifica. Las sales salen de la del evento, que es secreta: con los mismos datos, la raíz es la misma y
+ * verifica. El del evento va por partes, una hoja del simple y una de cada sección: así se comprueba
+ * justo lo que muestra una página, sin entregar lo que no muestra (HU-M513 §4.1). Las sales salen de la del evento, que es secreta: con los mismos datos, la raíz es la misma y
  * un reintento del cierre no la cambia.
  */
 export async function buildReportesSellados(
@@ -38,17 +49,31 @@ export async function buildReportesSellados(
   const deSponsors = await query<{ id: string }>(
     sql`select id from sponsors where evento_id = ${eventoId} order by id`,
   );
-  const publicos: { sponsorId: string | null; datos: unknown }[] = [
-    { sponsorId: null, datos: toDatosSellados(toReportePublico(datosEvento)) },
+  const publico = toReportePublico(datosEvento);
+  const publicos: Pick<ReporteParaSellar, 'sponsorId' | 'seccion' | 'datos'>[] = [
+    {
+      sponsorId: null,
+      seccion: 'simple',
+      datos: toDatosSellados(toReporteConSecciones(publico, [])),
+    },
+    ...SECCIONES_REPORTE.map((seccion) => ({
+      sponsorId: null,
+      seccion,
+      datos: toDatosSellados({ seccion, ...getParteSeccion(publico, seccion) }),
+    })),
   ];
   for (const { id } of deSponsors) {
     const datos = await buildDatosSponsor(tx, eventoId, id, datosEvento);
     if (!datos) throw new Error(`No se pudo armar el reporte de un sponsor: ${id}`);
-    publicos.push({ sponsorId: id, datos: toDatosSellados(toReporteSponsorPublico(datos)) });
+    publicos.push({
+      sponsorId: id,
+      seccion: null,
+      datos: toDatosSellados(toReporteSponsorPublico(datos)),
+    });
   }
   const relleno = getHojasReportes(publicos.length) - publicos.length;
   const etiquetas = [
-    ...publicos.map((p) => `reporte:${p.sponsorId ?? 'evento'}`),
+    ...publicos.map((p) => `reporte:${p.sponsorId ?? `evento:${p.seccion ?? ''}`}`),
     ...Array.from({ length: relleno }, (_, i) => `relleno:${i}`),
   ];
   const sales = await query<{ sal: string }>(
