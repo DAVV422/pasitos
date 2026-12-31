@@ -12,10 +12,11 @@ import {
   type RetoReporte,
   type StellarReporte,
 } from '@pasitos/dominio';
+import { buildPieStellar } from './bloques';
 import { buildBloqueConexiones } from './conexiones';
 import { buildBloqueCuestionarios } from './cuestionarios';
 import { LIENZO_A4 } from './lienzo';
-import { buildPagina, type Bloque, type PiePagina } from './pagina';
+import { buildPagina, type Bloque } from './pagina';
 
 export interface OpcionesPdfSponsor {
   readonly horas?: ModoHorasExportar;
@@ -503,66 +504,6 @@ function buildBloquePremiosYFotosSponsor(datos: DatosSponsor): Bloque | null {
   };
 }
 
-function buildPieSponsor(stellar: StellarReporte, enlace: EnlacePdfSponsor | null): PiePagina {
-  const lado = enlace ? 78 : 0;
-  return {
-    alto: Math.max(lado, 56),
-    dibujar(lienzo) {
-      const partes: string[] = [];
-      const pie = lienzo.margen + Math.max(lado, 56);
-      partes.push(
-        ...lienzo.linea(lienzo.margen, pie + 8, lienzo.ancho - lienzo.margen, pie + 8, 0.5),
-      );
-      const red =
-        stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
-      const lineas: { texto: string; tamano: number }[] = [
-        {
-          texto:
-            stellar.estado === 'registrado'
-              ? `Los números salen del evento sellado en ${red}.`
-              : `Los números salen del evento cuyo cierre en ${red} está pendiente.`,
-          tamano: 8,
-        },
-        ...(stellar.contratoId ? [{ texto: `Contrato: ${stellar.contratoId}`, tamano: 7 }] : []),
-        ...(stellar.huellaFinal
-          ? [
-              {
-                texto: `Huella final: ${stellar.huellaFinal.slice(0, 16)}...${stellar.huellaFinal.slice(-8)}`,
-                tamano: 7,
-              },
-            ]
-          : []),
-        ...(enlace
-          ? [
-              {
-                texto: `${enlace.de === 'sponsor' ? 'Este reporte en línea' : 'Reporte del evento'}: ${enlace.url}`,
-                tamano: 8,
-              },
-            ]
-          : []),
-      ];
-      let yPie = pie - 6;
-      const anchoMax = lienzo.ancho - 2 * lienzo.margen - lado - 10;
-      for (const linea of lineas) {
-        partes.push(
-          lienzo.gris(0.2),
-          lienzo.texto(
-            lienzo.margen,
-            yPie,
-            linea.tamano,
-            lienzo.cortar(linea.texto, linea.tamano, anchoMax),
-          ),
-        );
-        yPie -= 11;
-      }
-      if (enlace) {
-        partes.push(...lienzo.qr(enlace.url, lienzo.ancho - lienzo.margen - lado, pie, lado));
-      }
-      return partes;
-    },
-  };
-}
-
 /** Genera el PDF del reporte de un sponsor (HU-M113 §6). Sin fotos ni datos de otros sponsors. */
 export function renderPdfSponsor(
   datos: DatosSponsor,
@@ -589,7 +530,11 @@ export function renderPdfSponsor(
   const premiosFotos = buildBloquePremiosYFotosSponsor(datos);
   if (premiosFotos) bloques.push(premiosFotos);
 
-  return buildPagina(bloques, buildPieSponsor(stellar, enlace), LIENZO_A4, {
+  const pie = enlace && {
+    etiqueta: enlace.de === 'sponsor' ? 'Este reporte en línea' : 'Reporte del evento',
+    url: enlace.url,
+  };
+  return buildPagina(bloques, buildPieStellar(stellar, pie), LIENZO_A4, {
     nombreEvento: `${datos.sponsor.nombre} en ${datos.evento.nombre}`,
   });
 }

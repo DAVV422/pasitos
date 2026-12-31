@@ -709,9 +709,39 @@ export function buildBloquesReporte(
   return bloques;
 }
 
+/** Lo que dice el pie: primero qué hacer para comprobarlo, y los datos técnicos al final (HU-M521). */
+function getLineasStellar(
+  stellar: StellarReporte,
+  enlace: EnlacePdf | null,
+): readonly { texto: string; tamano: number }[] {
+  const red =
+    stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
+  return [
+    ...(stellar.estado === 'registrado'
+      ? [
+          `Los totales del evento quedaron guardados en ${red}${stellar.red === 'testnet' ? ', que Pasitos no puede editar' : ''}.`,
+          enlace
+            ? 'Para comprobarlo, escanea el QR y toca "Comprobar en Stellar".'
+            : 'Para comprobarlo, pide el enlace del reporte a quien organizó el evento.',
+        ]
+      : [`El cierre en ${red} está pendiente.`]
+    ).map((texto) => ({ texto, tamano: 8 })),
+    ...(enlace ? [{ texto: `${enlace.etiqueta}: ${enlace.url}`, tamano: 8 }] : []),
+    ...(stellar.contratoId
+      ? [{ texto: `Datos técnicos. Contrato: ${stellar.contratoId}`, tamano: 7 }]
+      : []),
+    ...(stellar.huellaFinal ? [{ texto: `Huella final: ${stellar.huellaFinal}`, tamano: 7 }] : []),
+  ];
+}
+
+export interface EnlacePdf {
+  readonly etiqueta: string;
+  readonly url: string;
+}
+
 /** El pie de Stellar, siempre abajo de la página 1 (T-M104 §2, HU-M107 §5). */
-export function buildPieStellar(stellar: StellarReporte, enlacePublico: string | null): PiePagina {
-  const lado = enlacePublico ? 78 : 0;
+export function buildPieStellar(stellar: StellarReporte, enlace: EnlacePdf | null): PiePagina {
+  const lado = enlace ? 78 : 0;
   return {
     alto: Math.max(lado, 56),
     dibujar(lienzo) {
@@ -720,27 +750,7 @@ export function buildPieStellar(stellar: StellarReporte, enlacePublico: string |
       partes.push(
         ...lienzo.linea(lienzo.margen, pie + 8, lienzo.ancho - lienzo.margen, pie + 8, 0.5),
       );
-      const red =
-        stellar.red === 'testnet' ? 'la red de pruebas de Stellar (testnet)' : 'una red local';
-      const lineasPie: { texto: string; tamano: number }[] = [
-        {
-          texto:
-            stellar.estado === 'registrado'
-              ? `Sellado en ${red}.`
-              : `El cierre en ${red} está pendiente.`,
-          tamano: 8,
-        },
-        ...(stellar.contratoId ? [{ texto: `Contrato: ${stellar.contratoId}`, tamano: 7 }] : []),
-        ...(stellar.huellaFinal
-          ? [
-              {
-                texto: `Huella final: ${stellar.huellaFinal.slice(0, 16)}...${stellar.huellaFinal.slice(-8)}`,
-                tamano: 7,
-              },
-            ]
-          : []),
-        ...(enlacePublico ? [{ texto: `Reporte público: ${enlacePublico}`, tamano: 8 }] : []),
-      ];
+      const lineasPie = getLineasStellar(stellar, enlace);
       let yPie = pie - 6;
       const anchoMax = lienzo.ancho - 2 * lienzo.margen - lado - 10;
       for (const linea of lineasPie) {
@@ -755,8 +765,8 @@ export function buildPieStellar(stellar: StellarReporte, enlacePublico: string |
         );
         yPie -= 11;
       }
-      if (enlacePublico) {
-        partes.push(...lienzo.qr(enlacePublico, lienzo.ancho - lienzo.margen - lado, pie, lado));
+      if (enlace) {
+        partes.push(...lienzo.qr(enlace.url, lienzo.ancho - lienzo.margen - lado, pie, lado));
       }
       return partes;
     },

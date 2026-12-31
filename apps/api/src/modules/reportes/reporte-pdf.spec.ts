@@ -106,7 +106,9 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(p2).toContain('Detalle');
     expect(p2).toContain('2 de 2');
     expect(p2).toContain('Camiseta oficial');
-    expect(lineas).toContain('Sellado en la red de pruebas de Stellar (testnet).');
+    expect(lineas).toContain(
+      'Los totales del evento quedaron guardados en la red de pruebas de Stellar (testnet), que Pasitos no puede editar.',
+    );
   });
 
   it('piloto v2 público: <5 en columnas reservadas con nota, alcance y stock', () => {
@@ -240,6 +242,9 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, null);
     const { textos, rectangulos } = readPdf(pdf);
     expect(textos.some((t) => t.texto.startsWith('Reporte público:'))).toBe(false);
+    // HU-M521: dice qué hacer para comprobarlo, y la huella va entera.
+    expect(textos.some((t) => t.texto.includes('pide el enlace del reporte'))).toBe(true);
+    expect(textos.map((t) => t.texto)).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie).toHaveLength(0);
   });
@@ -249,6 +254,10 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     const pdf = renderPdfReporte(datosPilotoV1, stellarPiloto, enlace);
     const { textos, rectangulos } = readPdf(pdf);
     expect(textos.some((t) => t.texto.startsWith('Reporte público: https://'))).toBe(true);
+    const lineas = textos.map((t) => t.texto);
+    expect(lineas).toContain('Para comprobarlo, escanea el QR y toca "Comprobar en Stellar".');
+    expect(lineas).toContain(`Datos técnicos. Contrato: ${stellarPiloto.contratoId}`);
+    expect(lineas).toContain(`Huella final: ${stellarPiloto.huellaFinal}`);
     const rectEnPie = rectangulos.filter((r) => r.y <= MARGEN + 78 && r.x >= ANCHO - MARGEN - 80);
     expect(rectEnPie.length).toBeGreaterThan(20);
   });
@@ -288,5 +297,6 @@ describe('PDF del reporte (T-M101, etapa 3 y HU-M107)', () => {
     expect(textos.map((t) => t.texto)).toContain(
       'El cierre en la red de pruebas de Stellar (testnet) está pendiente.',
     );
+    expect(textos.some((t) => t.texto.includes('comprobarlo'))).toBe(false);
   });
 });

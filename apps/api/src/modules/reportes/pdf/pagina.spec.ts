@@ -42,10 +42,10 @@ describe('pagina del PDF por bloques y reparto (T-M104, HU-M107)', () => {
 
   it('con el piloto completo los 12 retos entran enteros y ningún bloque pisa el pie', () => {
     const bloques = buildBloquesReporte(datosPilotoV2);
-    const pie = buildPieStellar(
-      stellarPiloto,
-      'https://pasitos.example.com/reporte/' + 'a'.repeat(43),
-    );
+    const pie = buildPieStellar(stellarPiloto, {
+      etiqueta: 'Reporte público',
+      url: 'https://pasitos.example.com/reporte/' + 'a'.repeat(43),
+    });
     const reparto = repartirBloques(bloques, pie.alto, LIENZO_A4);
     const posRetos = reparto.posiciones.find((p) => p.clave === 'retos');
     expect(posRetos?.filas).toBe(12);
