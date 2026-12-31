@@ -20,6 +20,7 @@ function suscripcion(
   return {
     estado: datos.estado ?? 'activa',
     plan: 'Comunidad',
+    piloto: false,
     inicioAt: ENERO.desde,
     finAt: FEBRERO.hasta,
     eventosExtra: 0,
@@ -42,6 +43,8 @@ function plan(actual: SuscripcionMiPlan | null, datos: Partial<MiPlan> = {}): Mi
     sinLimites: false,
     actual,
     siguientes: [],
+    franja: null,
+    cuenta: { cargos: [], pagos: [] },
     borradores: 0,
     eventos: [],
     ...datos,
@@ -63,6 +66,9 @@ describe('textos de Mi plan (HU-M508)', () => {
     expect(getMotivoSinCrear(plan(suscripcion([], { estado: 'vencida' })))).toContain(
       'Renuévala para crear',
     );
+    // *Piloto* no se renueva: nunca lee *Renovar*.
+    const terminado = { ...suscripcion([], { estado: 'vencida' }), piloto: true };
+    expect(getMotivoSinCrear(plan(terminado))).toContain('Elige un plan para crear');
     expect(getMotivoSinCrear(plan(suscripcion([1]), { borradores: 1 }))).toContain(
       'hasta 1 borrador a la vez',
     );

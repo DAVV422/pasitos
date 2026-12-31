@@ -12,6 +12,7 @@ import { Router, RouterOutlet, type CanActivateFn } from '@angular/router';
 import { canDo, type AccionEvento } from '@pasitos/dominio';
 import { ContextoEventoService, LayoutComponent, type ItemMenu } from '@pasitos/panel';
 import { AvisoComponent } from '@pasitos/ui';
+import { FranjaSuscripcionComponent } from '../plan/franja-suscripcion.component';
 import { AlertasAbiertasService } from './alertas-api.service';
 import { FotosPendientesService } from './fotos-api.service';
 import { EventosApi, type EventoDetalle } from './eventos-api.service';
@@ -162,7 +163,7 @@ const SOLO_CON_EVENTO_ABIERTO: ReadonlySet<string> = new Set([
 @Component({
   selector: 'adm-evento-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoComponent, LayoutComponent, RouterOutlet],
+  imports: [AvisoComponent, FranjaSuscripcionComponent, LayoutComponent, RouterOutlet],
   template: `
     <pnl-layout
       [contexto]="actual.evento()?.nombre ?? 'Evento'"
@@ -182,6 +183,15 @@ const SOLO_CON_EVENTO_ABIERTO: ReadonlySet<string> = new Set([
         <px-aviso variante="info" data-testid="evento-cerrado"
           >El evento está cerrado: se puede consultar, pero ya no cambia.</px-aviso
         >
+      }
+      @if (actual.evento(); as evento) {
+        @if (evento.suscripcion; as franja) {
+          <adm-franja-suscripcion
+            [franja]="franja"
+            [organizacionId]="evento.organizacionId"
+            [esDueno]="evento.miRol === 'dueno'"
+          />
+        }
       }
       <router-outlet />
     </pnl-layout>

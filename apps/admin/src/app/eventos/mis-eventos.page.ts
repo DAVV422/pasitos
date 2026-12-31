@@ -23,6 +23,7 @@ import {
   getVarianteEstadoEvento,
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
+import { FranjaSuscripcionComponent } from '../plan/franja-suscripcion.component';
 import { PlanApi, type MiPlan } from '../plan/plan-api.service';
 import {
   getDuracionMaxima,
@@ -39,6 +40,7 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
   imports: [
     EncabezadoPaginaComponent,
     DatePipe,
+    FranjaSuscripcionComponent,
     NgTemplateOutlet,
     RouterLink,
     LayoutComponent,
@@ -87,6 +89,14 @@ import { EventosApi, type EventoResumen } from './eventos-api.service';
           </div>
         }
       </px-encabezado-pagina>
+
+      @for (f of franjas(); track f.id) {
+        <adm-franja-suscripcion
+          [franja]="f.franja"
+          [organizacionId]="f.id"
+          [organizacion]="organizaciones().length > 1 ? f.nombre : null"
+        />
+      }
 
       @if (comparando()) {
         <px-tarjeta>
@@ -333,6 +343,13 @@ export class MisEventosPage implements OnInit {
       return texto ? [{ id, texto: varias ? `${nombre}: ${texto}` : texto }] : [];
     });
   });
+  /** HU-M511 §4: de cada organización propia que tiene algo que avisar. */
+  protected readonly franjas = computed(() =>
+    this.organizaciones().flatMap(({ id, nombre }) => {
+      const franja = this.planes().get(id)?.franja;
+      return franja ? [{ id, nombre, franja }] : [];
+    }),
+  );
   protected readonly menu = computed(() => [
     { ruta: '/eventos', texto: 'Mis eventos', exacto: true },
     ...(this.organizaciones().length > 0 ? [{ ruta: '/plan', texto: 'Mi plan' }] : []),

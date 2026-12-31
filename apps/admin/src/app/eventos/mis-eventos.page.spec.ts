@@ -47,6 +47,8 @@ describe('MisEventosPage (HU-M307)', () => {
               siguientes: [],
               borradores: 0,
               eventos: [],
+              franja: null,
+              cuenta: { cargos: [], pagos: [] },
               ...planes[Number(id.slice(4))],
             }),
           },

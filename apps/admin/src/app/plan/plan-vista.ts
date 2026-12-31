@@ -38,7 +38,9 @@ export function getMotivoSinCrear(plan: MiPlan | null | undefined): string | nul
   if (!isSuscripcionActiva(plan.actual.estado)) {
     return plan.actual.estado === 'programada'
       ? `Tu suscripción empieza el ${getTextoDia(plan.actual.inicioAt)}. Desde ese día puedes crear eventos.`
-      : 'Tu suscripción no está activa. Renuévala para crear eventos.';
+      : plan.actual.piloto
+        ? 'Tu acceso piloto terminó. Elige un plan para crear eventos.'
+        : 'Tu suscripción no está activa. Renuévala para crear eventos.';
   }
   const maximo = plan.actual.condiciones.borradores;
   return maximo !== null && plan.borradores >= maximo

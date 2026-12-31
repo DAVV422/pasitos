@@ -1,17 +1,30 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { completeCondiciones, type EstadoSuscripcion } from '@pasitos/dominio';
+import {
+  completeCondiciones,
+  type EstadoSuscripcion,
+  type FranjaSuscripcion,
+} from '@pasitos/dominio';
 import { SesionService } from '@pasitos/panel';
 import { BorrarBorradorComponent } from '../eventos/borrar-borrador.component';
 import { EventoActualService } from '../eventos/evento.layout';
 import { EventosApi } from '../eventos/eventos-api.service';
+import { FranjaSuscripcionComponent } from './franja-suscripcion.component';
 import { LimitePlanComponent } from './limite-plan.component';
 import { MiPlanPage } from './mi-plan.page';
 import { PlanApi, type MiPlan } from './plan-api.service';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const ORG = { id: 'org-1', nombre: 'Comunidad de Prueba', estado: 'activa' };
+
+const POR_VENCER: FranjaSuscripcion = {
+  tipo: 'por_vencer',
+  dias: 3,
+  piloto: false,
+  frenado: false,
+  clave: 's1:2026-12-20:3',
+};
 
 function buildPlan(estado: EstadoSuscripcion | null, datos: Partial<MiPlan> = {}): MiPlan {
   const finAt = new Date(Date.now() + 2.5 * 86_400_000).toISOString();
@@ -21,6 +34,7 @@ function buildPlan(estado: EstadoSuscripcion | null, datos: Partial<MiPlan> = {}
     actual: estado && {
       estado,
       plan: 'Comunidad',
+      piloto: false,
       inicioAt: '2026-12-01T04:00:00.000Z',
       finAt,
       eventosExtra: 1,
@@ -38,6 +52,8 @@ function buildPlan(estado: EstadoSuscripcion | null, datos: Partial<MiPlan> = {}
     siguientes: [],
     borradores: 0,
     eventos: [],
+    franja: estado === 'por_vencer' ? POR_VENCER : null,
+    cuenta: { cargos: [], pagos: [] },
     ...datos,
   };
 }
@@ -93,7 +109,7 @@ describe('Mi plan (HU-M508)', () => {
   });
 
   it.each([
-    ['por_vencer', 'Quedan 3 días'],
+    ['por_vencer', 'Tu suscripción vence en 3 días. Escríbenos para renovarla'],
     ['programada', 'Empieza el 01/12/2026'],
     ['vencida', 'Puedes seguir editando tus borradores'],
     ['suspendida', 'Está suspendida'],
@@ -108,9 +124,9 @@ describe('Mi plan (HU-M508)', () => {
   it('con otra ya cargada, no avisa que vence', async () => {
     const siguiente = buildPlan('programada').actual;
     const { html } = await render(async () =>
-      buildPlan('por_vencer', { siguientes: siguiente ? [siguiente] : [] }),
+      buildPlan('por_vencer', { siguientes: siguiente ? [siguiente] : [], franja: null }),
     );
-    expect(html.textContent).not.toContain('Quedan');
+    expect(html.textContent).not.toContain('vence en');
     expect(html.textContent).toContain('Después: Comunidad');
   });
 
@@ -126,6 +142,68 @@ describe('Mi plan (HU-M508)', () => {
     await con.update();
     expect(con.html.querySelector('[data-testid="plan-estado"]')).not.toBeNull();
   });
+
+  it('muestra lo acordado, lo que falta y los pagos (HU-M509 §4)', async () => {
+    const { html } = await render(async () =>
+      buildPlan('activa', {
+        cuenta: {
+          cargos: [
+            {
+              id: 's1',
+              concepto: 'Plan Comunidad',
+              detalle: 'Del 01/12/2026 al 31/12/2026',
+              precioAcordado: '10.00',
+              moneda: 'BOB',
+              saldo: {
+                pagado: [{ moneda: 'BOB', monto: '4.00' }],
+                pendiente: '6.00',
+                saldado: false,
+              },
+            },
+          ],
+          pagos: [
+            {
+              id: 'g1',
+              concepto: 'Plan Comunidad',
+              tipo: 'devolucion',
+              monto: '1.00',
+              moneda: 'BOB',
+              metodo: 'efectivo',
+              pagadoEl: '2026-12-02',
+              referencia: 'R-1',
+              anulado: true,
+            },
+          ],
+        },
+      }),
+    );
+    const cuenta = html.querySelector('[data-testid="plan-cuenta"]')?.textContent ?? '';
+    for (const texto of [
+      'Pagado Bs 4,00 de Bs 10,00',
+      'Falta Bs 6,00',
+      '02/12/2026',
+      'Efectivo',
+      'Devolución',
+      'Anulado',
+    ]) {
+      expect(cuenta).toContain(texto);
+    }
+  });
+
+  it.each(['por_vencer', 'vencida'] as const)(
+    'Piloto %s nunca habla de renovar',
+    async (estado) => {
+      const plan = buildPlan(estado, { franja: { ...POR_VENCER, piloto: true } });
+      const { html } = await render(async () => ({
+        ...plan,
+        actual: plan.actual && { ...plan.actual, piloto: true },
+      }));
+      const texto = html.querySelector('[data-testid="plan-estado"]')?.textContent ?? '';
+      expect(texto).toMatch(/plan/);
+      expect(texto).not.toMatch(/renu?ev/i);
+      expect(texto).not.toMatch(/renov/i);
+    },
+  );
 
   it('el pedido pide un mensaje y se envía con lo que necesita', async () => {
     const { html, update, sendPedido } = await render(async () => buildPlan('por_vencer'));
@@ -145,6 +223,47 @@ describe('Mi plan (HU-M508)', () => {
       pedido: 'renovar',
       mensaje: 'Quiero renovar por un año más.',
     });
+  });
+});
+
+describe('franja de la suscripción (HU-M511 §4)', () => {
+  function render(franja: FranjaSuscripcion | null, esDueno = true): HTMLElement {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FranjaSuscripcionComponent],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(FranjaSuscripcionComponent);
+    fixture.componentRef.setInput('franja', franja);
+    fixture.componentRef.setInput('organizacionId', 'org-1');
+    fixture.componentRef.setInput('esDueno', esDueno);
+    fixture.autoDetectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  beforeEach(() => window.localStorage.clear());
+
+  it('al dueño lo lleva a Mi plan; al coorganizador, solo le dice con quién hablar', () => {
+    const dueno = render(POR_VENCER);
+    expect(dueno.textContent).toContain('Tu suscripción vence en 3 días.');
+    expect(dueno.querySelector('a')?.getAttribute('href')).toBe('/plan?organizacion=org-1');
+    expect(dueno.querySelector('a')?.textContent).toContain('Renovar');
+    const coorganizador = render({ ...POR_VENCER, clave: null }, false);
+    expect(coorganizador.textContent).toContain('Habla con el dueño.');
+    expect(coorganizador.querySelector('a, button')).toBeNull();
+    expect(render(null).textContent.trim()).toBe('');
+  });
+
+  it('oculta vuelve con el aviso siguiente, y sin clave no se puede ocultar', async () => {
+    const html = render(POR_VENCER);
+    html.querySelector('button')?.click();
+    await settle();
+    expect(html.textContent.trim()).toBe('');
+    expect(render(POR_VENCER).textContent.trim()).toBe('');
+    const siguiente = { ...POR_VENCER, dias: 1, clave: 's1:2026-12-20:1' };
+    expect(render(siguiente).textContent).toContain('vence mañana');
+    const vencida = render({ ...POR_VENCER, tipo: 'vencida', dias: null, clave: null });
+    expect(vencida.querySelector('button')).toBeNull();
   });
 });
 

@@ -10,13 +10,18 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  formatMonto,
   formatUltimoDia,
+  getTextoFranja,
   getTextoHoras,
+  getTextoSaldo,
   isSuscripcionActiva,
+  METODOS_PAGO,
   MODULOS_PLAN,
   NOMBRES_ESTADO_SUSCRIPCION,
   NOMBRES_MODULO_PLAN,
   PEDIDOS_PLAN,
+  toCentavos,
   type EstadoSuscripcion,
   type ModuloPlan,
   type PedidoPlan,
@@ -42,10 +47,8 @@ import {
 } from '@pasitos/ui';
 import { ErrorApi } from '@pasitos/web-core';
 import { EventosApi } from '../eventos/eventos-api.service';
-import { PlanApi, type MiPlan, type SuscripcionMiPlan } from './plan-api.service';
+import { PlanApi, type CargoMiPlan, type MiPlan, type SuscripcionMiPlan } from './plan-api.service';
 import { getTextoDia, getTextoPeriodo, getTextoUsoPeriodo } from './plan-vista';
-
-const DIA_MS = 24 * 3_600_000;
 
 const PARA_QUE_SIRVE: Readonly<Record<ModuloPlan, string>> = {
   estadisticas_avanzadas: 'Más detalle de la asistencia y la participación en el reporte.',
@@ -227,6 +230,62 @@ const POR_EVENTO = [
               </px-estado>
             }
 
+            @if (p.cuenta.cargos.length + p.cuenta.pagos.length > 0) {
+              <px-tarjeta data-testid="plan-cuenta">
+                <h2 class="mb-2 text-seccion font-bold">Precio y pagos</h2>
+                <ul class="flex flex-col divide-y">
+                  @for (c of p.cuenta.cargos; track c.id) {
+                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                      <span>
+                        <b>{{ c.concepto }}</b>
+                        <span class="text-muted block text-secundario">{{ c.detalle }}</span>
+                      </span>
+                      <span>
+                        {{ textoSaldo(c, c.saldo) }}
+                        @if (textoFalta(c); as falta) {
+                          · <b>{{ falta }}</b>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+                @if (p.cuenta.pagos.length > 0) {
+                  <details class="mt-2">
+                    <summary class="min-h-11 cursor-pointer font-bold">
+                      Tus pagos ({{ p.cuenta.pagos.length }})
+                    </summary>
+                    <ul class="flex flex-col divide-y">
+                      @for (pago of p.cuenta.pagos; track pago.id) {
+                        <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                          <span>
+                            {{ fechaPago(pago.pagadoEl) }} ·
+                            {{ textoMonto(pago.monto, pago.moneda) }}
+                            <span class="text-muted block text-secundario">
+                              {{ pago.concepto }}
+                              @if (pago.metodo) {
+                                · {{ metodos[pago.metodo] }}
+                              }
+                              @if (pago.referencia) {
+                                · {{ pago.referencia }}
+                              }
+                            </span>
+                          </span>
+                          <span class="flex gap-2">
+                            @if (pago.tipo === 'devolucion') {
+                              <px-chip variante="violeta">Devolución</px-chip>
+                            }
+                            @if (pago.anulado) {
+                              <px-chip variante="atenuado">Anulado</px-chip>
+                            }
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </details>
+                }
+              </px-tarjeta>
+            }
+
             @if (p.eventos.length > 0) {
               <px-tarjeta data-testid="plan-eventos">
                 <h2 class="mb-2 text-seccion font-bold">Eventos publicados</h2>
@@ -372,6 +431,10 @@ export class MiPlanPage implements OnInit {
   protected readonly textoPeriodo = getTextoPeriodo;
   protected readonly textoUso = getTextoUsoPeriodo;
   protected readonly dia = getTextoDia;
+  protected readonly textoSaldo = getTextoSaldo;
+  protected readonly textoMonto = formatMonto;
+  protected readonly metodos = METODOS_PAGO;
+  protected readonly fechaPago = (dia: string) => dia.split('-').reverse().join('/');
   protected readonly valorDe = valorDe;
 
   ngOnInit(): void {
@@ -398,6 +461,9 @@ export class MiPlanPage implements OnInit {
       case 'programada':
         return `Empieza el ${getTextoDia(s.inicioAt)} y dura hasta el ${hasta}.`;
       case 'vencida':
+        if (s.piloto) {
+          return `Terminó el ${hasta}. Tus eventos cerrados y sus reportes siguen disponibles; para crear o publicar, elige un plan.`;
+        }
         return `Terminó el ${hasta}. Puedes seguir editando tus borradores; para crear o publicar, renuévala.`;
       case 'suspendida':
         return 'Está suspendida: por ahora no se pueden crear ni publicar eventos. Escríbenos para resolverlo.';
@@ -409,10 +475,18 @@ export class MiPlanPage implements OnInit {
   }
 
   protected textoVence(s: SuscripcionMiPlan): string | null {
-    if (s.estado !== 'por_vencer' || (this.plan()?.siguientes.length ?? 0) > 0) return null;
-    const dias = Math.ceil((new Date(s.finAt).getTime() - Date.now()) / DIA_MS);
-    const cuanto = dias <= 1 ? 'Termina hoy' : `Quedan ${String(dias)} días`;
-    return `${cuanto}. Escríbenos para renovarla y no perder fechas.`;
+    const franja = this.plan()?.franja;
+    if (franja?.tipo !== 'por_vencer') return null;
+    const salida = s.piloto
+      ? 'Escríbenos para elegir un plan para tus próximos eventos.'
+      : 'Escríbenos para renovarla y no perder fechas.';
+    return `${getTextoFranja(franja, true)} ${salida}`;
+  }
+
+  protected textoFalta({ saldo, moneda }: CargoMiPlan): string | null {
+    return saldo.pendiente && moneda && toCentavos(saldo.pendiente) > 0
+      ? `Falta ${formatMonto(saldo.pendiente, moneda)}`
+      : null;
   }
 
   protected choose(id: string): void {
@@ -460,7 +534,9 @@ export class MiPlanPage implements OnInit {
 
   protected startPedido(): void {
     const actual = this.plan()?.actual;
-    this.pedido.set(actual?.estado === 'activa' ? 'ampliar' : actual ? 'renovar' : 'otro');
+    this.pedido.set(
+      actual?.estado === 'activa' ? 'ampliar' : actual && !actual.piloto ? 'renovar' : 'otro',
+    );
     this.mensaje.set('');
     this.errorMensaje.set(null);
     this.errorPedido.set(null);

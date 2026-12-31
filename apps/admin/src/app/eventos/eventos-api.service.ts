@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import type {
   ConQuienConectar,
   FormaPuntosConexion,
+  FranjaSuscripcion,
   LimitesEvento,
   UsoEvento,
   EnlaceReto,
@@ -134,6 +135,8 @@ export interface EventoDetalle {
   readonly uso?: UsoEvento | null;
   /** Solo al dueño y en borrador: cuántas personas pierden su enlace si lo borra (HU-M506 §1). */
   readonly personasConInvitacion?: number | null;
+  /** HU-M511 §4: al dueño, siempre; al coorganizador, si este evento queda afectado. */
+  readonly suscripcion?: FranjaSuscripcion | null;
 }
 
 export interface ListaChequeo {

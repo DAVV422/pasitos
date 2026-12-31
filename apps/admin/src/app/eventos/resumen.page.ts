@@ -456,7 +456,7 @@ export class ResumenPage implements OnInit, OnDestroy {
           ? 'Usarás el único evento que queda en el plan para esa fecha. '
           : `Usarás 1 de los ${String(disponibles)} eventos que quedan en el plan para esa fecha. `;
     const termina = suscripcionTerminaAt
-      ? ` Tu suscripción termina el ${formatUltimoDia(new Date(suscripcionTerminaAt))}, antes que el evento: renuévala con tiempo.`
+      ? ` Tu suscripción termina el ${formatUltimoDia(new Date(suscripcionTerminaAt))}, antes que el evento: escríbenos con tiempo para que siga activa.`
       : '';
     return {
       ...pedido,
