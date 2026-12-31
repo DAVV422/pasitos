@@ -5,6 +5,8 @@ import {
   createEmailPrueba,
   createIpPrueba,
   createPersona,
+  expireSuscripcion,
+  seedEventoDelPlan,
   seedPlan,
 } from './apoyo/base';
 
@@ -47,6 +49,17 @@ async function entrar(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizaciones');
 }
 
+/** Con el segundo factor activo (CI) pide crear la passkey; si no, entra directo. */
+async function passSegundoFactor(page: Page): Promise<void> {
+  const passkey = page.getByRole('button', { name: 'Usar una passkey (recomendado)' });
+  const misEventos = page.getByRole('heading', { level: 1, name: 'Mis eventos' });
+  await expect(passkey.or(misEventos)).toBeVisible();
+  if (await passkey.isVisible()) {
+    await passkey.click();
+    await page.getByRole('button', { name: 'Crear la passkey' }).click();
+  }
+}
+
 test('asignar un plan, ajustarlo para un cliente y renovarlo', async ({ page }) => {
   test.setTimeout(90_000);
   const plan = `Plan e2e ${String(Date.now())}`;
@@ -85,12 +98,31 @@ test('asignar un plan, ajustarlo para un cliente y renovarlo', async ({ page }) 
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(tarjeta).toContainText('Asistentes por evento: 500 → 800 · ajustado');
 
+  // Un pago de una parte (HU-M509) y un evento extra (HU-M510).
+  await tarjeta.getByRole('button', { name: 'Registrar pago' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByLabel('Monto')).toHaveValue('10,50');
+  await panel.getByLabel('Monto').fill('4,50');
+  await panel.getByLabel('Método').selectOption('transferencia');
+  await panel.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(tarjeta).toContainText('Pagado Bs 4,50 de Bs 10,50');
+  await expect(tarjeta).toContainText('Falta Bs 6,00');
+  await page.getByRole('button', { name: 'Dar un extra' }).click();
+  await panel.getByLabel('Motivo').fill('Un congreso más este mes');
+  await panel.getByRole('button', { name: 'Dar el extra' }).click();
+  await expect(page.getByTestId('extra')).toContainText('Sin usar: 1');
+
   // Renovar igual no pide motivo y empieza donde termina esta.
   await page.getByRole('button', { name: 'Renovar', exact: true }).click();
   await expect(page.getByText('El último precio acordado fue Bs 10,50.')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Renovar', exact: true }).click();
+  await panel.getByLabel('1 evento sin usar · se pasa').check();
+  await panel.getByRole('button', { name: 'Renovar', exact: true }).click();
   await expect(tarjeta).toHaveCount(2);
   await expect(tarjeta.nth(1)).toContainText('Programada');
+  await expect(page.getByTestId('extra')).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Pagos', exact: true }).click();
+  await expect(page.getByRole('row', { name: organizacion })).toContainText('Bs 4,50');
 
   await page.getByRole('link', { name: 'Suscripciones', exact: true }).click();
   await page.getByLabel('Plan', { exact: true }).selectOption({ label: plan });
@@ -110,8 +142,7 @@ test('una dueña con Comunidad publica su evento y agota el mes', async ({ page 
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.getByRole('button', { name: 'Usar una passkey (recomendado)' }).click();
-  await page.getByRole('button', { name: 'Crear la passkey' }).click();
+  await passSegundoFactor(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mis eventos');
   await expect(page.getByTestId('linea-plan')).toContainText('Te queda 1 evento este mes.');
 
@@ -170,4 +201,51 @@ test('una dueña con Comunidad publica su evento y agota el mes', async ({ page 
   await page.getByLabel('Cuéntanos').fill('Necesito un evento extra para este mes.');
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByText('Recibimos tu mensaje.')).toBeVisible();
+});
+
+/** HU-M511 y HU-M512: vencer no toca un evento en curso, y frena el que iba a empezar. */
+test('con la suscripción vencida lo abierto sigue, y lo publicado abre al renovar', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = createEmailPrueba('duena-vencida');
+  const password = 'una frase larga para lo vencido';
+  await createPersona({ email, password, nombre: 'Dora Dueña', dueno: true });
+  await assignPlanReal(email, 'programa');
+  const enCurso = await seedEventoDelPlan(email, 'Congreso en curso', 'en_curso');
+  const publicado = await seedEventoDelPlan(email, 'Charla de la tarde', 'publicado');
+  await expireSuscripcion(email);
+  await addAutenticador(page);
+  await page.goto('/admin/entrar');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await passSegundoFactor(page);
+  const franja = page.getByTestId('franja-suscripcion');
+  await expect(franja).toContainText('Tu suscripción venció.');
+  await expect(franja.getByRole('link', { name: 'Renovar' })).toBeVisible();
+
+  // En curso: se pausa y se reanuda como siempre.
+  const dialogo = page.getByRole('dialog');
+  await page.goto(`/admin/eventos/${enCurso}`);
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+  await dialogo.getByRole('button', { name: 'Pausar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await dialogo.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeVisible();
+
+  await page.goto(`/admin/eventos/${publicado}`);
+  await expect(franja).toContainText('Este evento no puede iniciar: tu suscripción venció.');
+  const abrir = async () => {
+    await page.getByRole('button', { name: 'Abrir ahora' }).click();
+    await dialogo.getByRole('button', { name: /Abrir/ }).click();
+  };
+  await abrir();
+  await expect(page.getByText(/Renuévala/)).toBeVisible();
+
+  await assignPlanReal(email, 'programa');
+  await page.reload();
+  await expect(franja).toHaveCount(0);
+  await abrir();
+  await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeVisible();
 });

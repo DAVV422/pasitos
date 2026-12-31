@@ -908,6 +908,46 @@ export function assignPlanReal(email: string, codigo: 'comunidad' | 'programa'):
   });
 }
 
+/** La suscripción de esa dueña venció hace un minuto (HU-M512). */
+export function expireSuscripcion(email: string): Promise<void> {
+  return withCliente(async (cliente) => {
+    await cliente.query(
+      `update suscripciones s
+          set inicio_at = now() - interval '20 days', fin_at = now() - interval '1 minute'
+         from miembros_organizacion m join usuarios u on u.id = m.usuario_id
+        where u.email = $1 and s.organizacion_id = m.organizacion_id and s.estado = 'vigente'`,
+      [email],
+    );
+  });
+}
+
+/** Un evento real de esa dueña, con su contrato: empezó hace una hora o empieza en media hora. */
+export function seedEventoDelPlan(
+  email: string,
+  nombre: string,
+  estado: 'publicado' | 'en_curso',
+): Promise<string> {
+  return withCliente(async (cliente) => {
+    const id = uuidv7();
+    await cliente.query(
+      `insert into eventos (id, organizacion_id, slug, nombre, estado, contrato_id, inicio_at, fin_at)
+       select $1, m.organizacion_id, $2, $3, $4, $5,
+              now() + $6::interval, now() + $6::interval + interval '8 hours'
+         from miembros_organizacion m join usuarios u on u.id = m.usuario_id where u.email = $7`,
+      [
+        id,
+        `e2e-${id}`,
+        nombre,
+        estado,
+        `C-${id}`,
+        estado === 'en_curso' ? '-1 hour' : '30 minutes',
+        email,
+      ],
+    );
+    return id;
+  });
+}
+
 /** Un reto otorgado y activo: con eso alcanza para que el evento esté listo para publicar. */
 export function addRetoListo(eventoId: string): Promise<void> {
   return withCliente(async (cliente) => {
