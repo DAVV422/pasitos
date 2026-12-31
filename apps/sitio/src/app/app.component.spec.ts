@@ -25,7 +25,7 @@ describe('sitio', () => {
     const html = fixture.nativeElement as HTMLElement;
     expect(html.textContent).toContain('Testnet');
     const enlaces = [...html.querySelectorAll('footer a')].map((a) => a.getAttribute('href'));
-    expect(enlaces).toEqual(['/terminos', '/privacidad', '/#contacto']);
+    expect(enlaces).toEqual(['/comunidad', '/terminos', '/privacidad', '/#contacto']);
   });
 
   it('una sola barra: la marca lleva al inicio y las secciones están al lado', async () => {
@@ -101,6 +101,16 @@ describe('sitio', () => {
     expect(pagina.querySelector('[id="el-carnet-de-identidad"]')).not.toBeNull();
     expect(pagina.querySelector('[id="las-fotos-de-los-retos"]')).not.toBeNull();
     expect(pagina.querySelector('table')).not.toBeNull();
+  });
+
+  it('la privacidad enlaza su versión anterior, que dice que ya no vale (HU-M515)', async () => {
+    const harness = await RouterTestingHarness.create('/privacidad');
+    const vigente = harness.routeNativeElement as HTMLElement;
+    expect(vigente.querySelector('a[href="/privacidad/beta-1.6"]')).not.toBeNull();
+    await harness.navigateByUrl('/privacidad/beta-1.6');
+    const anterior = harness.routeNativeElement as HTMLElement;
+    expect(anterior.textContent).toContain('Esta versión ya no vale');
+    expect(anterior.querySelector('[data-testid="version"]')?.textContent).toContain('28/12/2026');
   });
 
   it('en el navegador, el texto sale del estado transferido (no del JavaScript)', async () => {

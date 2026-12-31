@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { DocumentoLegal, TipoDocumentoLegal } from '@pasitos/dominio/legal';
+import type { ClaveDocumentoLegal, DocumentoLegal } from '@pasitos/dominio/legal';
 
 /**
  * De dónde sale el texto de los términos y la privacidad. Solo el servidor (el prerender) lo
@@ -8,5 +8,5 @@ import type { DocumentoLegal, TipoDocumentoLegal } from '@pasitos/dominio/legal'
  * web §0: el sitio tiene 80 KB).
  */
 export const FUENTE_LEGAL = new InjectionToken<
-  ((tipo: TipoDocumentoLegal) => DocumentoLegal) | null
+  ((tipo: ClaveDocumentoLegal) => DocumentoLegal) | null
 >('FUENTE_LEGAL', { factory: () => null });

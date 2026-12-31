@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, type OnInit, signal } from '@angular/core';
 import { BotonDirective } from '@pasitos/ui';
-import { ASISTENTES, sendContacto, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from './contacto';
+import { ASISTENTES, submitFormulario, TIPOS_EVENTO, TURNSTILE_LLAVE_SITIO } from './contacto';
 
 /**
  * El formulario de contacto de la landing (HU-410 §2). Liviano a propósito (el sitio tiene 80 KB):
@@ -144,14 +144,10 @@ export class ContactoFormComponent implements OnInit {
     evento.preventDefault();
     const formulario = evento.target as HTMLFormElement;
     if (this.enviando() || !formulario.reportValidity()) return;
-    const datos = Object.fromEntries(new FormData(formulario)) as Record<string, unknown>;
-    datos['aceptaPrivacidad'] = datos['aceptaPrivacidad'] === 'on';
-    if (datos['cf-turnstile-response']) datos['turnstile'] = datos['cf-turnstile-response'];
-    delete datos['cf-turnstile-response'];
     this.enviando.set(true);
     this.error.set(null);
     this.errores.set({});
-    const resultado = await sendContacto(datos);
+    const resultado = await submitFormulario('contacto', formulario);
     this.enviando.set(false);
     if (resultado.ok) {
       this.enviado.set(true);

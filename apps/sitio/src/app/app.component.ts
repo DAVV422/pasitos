@@ -75,6 +75,9 @@ import { TEXTOS_LANDING } from './landing/textos';
     <footer class="border-line text-muted mx-auto max-w-5xl border-t px-5 py-8 text-secundario">
       <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <nav aria-label="Información legal" class="flex flex-wrap gap-x-4 font-medium">
+          <a href="/comunidad" class="hover:text-text inline-flex min-h-11 items-center underline"
+            >Plan Comunidad</a
+          >
           <a href="/terminos" class="hover:text-text inline-flex min-h-11 items-center underline"
             >Términos</a
           >

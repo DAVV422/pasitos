@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import type { DocumentoLegal, TipoDocumentoLegal } from '@pasitos/dominio/legal';
+import type { ClaveDocumentoLegal, DocumentoLegal } from '@pasitos/dominio/legal';
 import { FUENTE_LEGAL } from './fuente-legal';
 
 /**
@@ -31,7 +31,18 @@ import { FUENTE_LEGAL } from './fuente-legal';
         <p class="text-muted" data-testid="version">
           Versión {{ d.version }} · vigente desde el {{ d.vigenteDesde }}
         </p>
+        @if (d.tipo === 'privacidad-beta-1.6') {
+          <p class="font-bold">
+            Esta versión ya no vale. Mira la <a href="/privacidad" class="underline">vigente</a>.
+          </p>
+        }
         <div class="sit-legal__texto" [innerHTML]="html()"></div>
+        @if (d.tipo === 'privacidad') {
+          <p>
+            Versión anterior:
+            <a href="/privacidad/beta-1.6" class="underline">beta 1.6, del 28/12/2026</a>.
+          </p>
+        }
       </article>
     } @else {
       <p>No pudimos mostrar este documento. <a href="" class="underline">Recarga la página</a>.</p>
@@ -119,7 +130,7 @@ import { FUENTE_LEGAL } from './fuente-legal';
 })
 export class DocumentoLegalPage {
   /** Viene de la ruta (`data.tipo`). */
-  private readonly tipo = inject(ActivatedRoute).snapshot.data['tipo'] as TipoDocumentoLegal;
+  private readonly tipo = inject(ActivatedRoute).snapshot.data['tipo'] as ClaveDocumentoLegal;
   private readonly fuente = inject(FUENTE_LEGAL);
   private readonly estado = inject(TransferState);
   /**

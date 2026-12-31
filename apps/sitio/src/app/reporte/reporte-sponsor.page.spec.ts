@@ -8,7 +8,7 @@ import { stellarPiloto } from '@pasitos/dominio/testing';
 import { CARGAR_VERIFICACION } from '@pasitos/ui';
 import { compareConCierre } from '@pasitos/verificacion';
 import { appRoutes } from '../app.routes';
-import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
+import { FUENTE_REPORTE_SPONSOR, type AccesoTerminado } from './fuente-reporte';
 
 const TOKEN = 'b'.repeat(43);
 
@@ -51,7 +51,7 @@ const REPORTE_SPONSOR: ReporteSponsor = {
   stellar: stellarPiloto,
 };
 
-async function render(reporte: ReporteSponsor | null) {
+async function render(reporte: ReporteSponsor | AccesoTerminado | null) {
   const respuesta = { status: 200 } as ResponseInit & { status: number };
   TestBed.configureTestingModule({
     providers: [
@@ -67,6 +67,14 @@ async function render(reporte: ReporteSponsor | null) {
 }
 
 describe('reporte público por sponsor (HU-M114)', () => {
+  it('si terminó el acceso, dice por qué y responde 410 (HU-M513)', async () => {
+    const texto =
+      'El acceso a este reporte terminó el 30/04/2027. Pídele al organizador que lo amplíe.';
+    const { pagina, respuesta } = await render({ terminado: texto });
+    expect(respuesta.status).toBe(410);
+    expect(pagina.querySelector('[data-testid="motivo"]')?.textContent).toContain(texto);
+  });
+
   it('muestra los totales del sponsor, menos de 5, noindex y Open Graph', async () => {
     const { pagina, respuesta } = await render(REPORTE_SPONSOR);
     expect(respuesta.status).toBe(200);

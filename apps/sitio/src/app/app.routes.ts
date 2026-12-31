@@ -21,6 +21,19 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./documento-legal.page').then((m) => m.DocumentoLegalPage),
   },
   {
+    // La que reemplazó la 1.7: las anteriores siguen disponibles (política §12).
+    path: 'privacidad/beta-1.6',
+    title: 'Política de privacidad, versión beta 1.6 · Pasitos',
+    data: { tipo: 'privacidad-beta-1.6' },
+    loadComponent: () => import('./documento-legal.page').then((m) => m.DocumentoLegalPage),
+  },
+  {
+    // HU-M515: el plan Comunidad y su solicitud, aparte del paquete inicial.
+    path: 'comunidad',
+    title: 'Plan Comunidad · Pasitos',
+    loadComponent: () => import('./comunidad/comunidad.page').then((m) => m.ComunidadPage),
+  },
+  {
     // HU-405: aparte del paquete inicial (el sitio tiene 80 KB).
     path: 'eventos',
     title: 'Eventos · Pasitos',

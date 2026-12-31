@@ -199,6 +199,10 @@ const BENEFICIOS_PILOTO = [
             </li>
           }
         </ul>
+        <p class="text-secundario">
+          ¿Tu organización no tiene fines de lucro?
+          <a href="/comunidad" class="font-semibold underline">Conoce el plan Comunidad</a>.
+        </p>
         @if (correo) {
           <p class="text-muted pt-2 text-secundario">
             También puedes escribirnos a

@@ -36,6 +36,8 @@ import { FUENTE_REPORTE_SPONSOR } from './fuente-reporte';
 interface EstadoSponsor {
   readonly reporte: ReporteSponsor | null;
   readonly error: boolean;
+  /** Por qué ya no abre, si terminó el acceso (HU-M513 §7). */
+  readonly terminado?: string;
 }
 
 interface BarraSponsor {
@@ -278,8 +280,8 @@ interface BarraSponsor {
         </section>
       } @else {
         <h1 class="text-titulo font-extrabold tracking-tight">Este reporte no está disponible</h1>
-        <p class="text-muted text-destacado">
-          El enlace no existe o el organizador dejó de compartirlo.
+        <p class="text-muted text-destacado" data-testid="motivo">
+          {{ s.terminado ?? 'El enlace no existe o el organizador dejó de compartirlo.' }}
         </p>
         <div><a pxBoton="secundario" href="/eventos">Ver eventos</a></div>
       }
@@ -423,7 +425,10 @@ export class ReporteSponsorPage {
 
   private async load(): Promise<EstadoSponsor> {
     try {
-      return { reporte: await this.fuente(this.token), error: false };
+      const encontrado = await this.fuente(this.token);
+      return encontrado && 'terminado' in encontrado
+        ? { reporte: null, error: false, terminado: encontrado.terminado }
+        : { reporte: encontrado, error: false };
     } catch {
       return { reporte: null, error: true };
     }
@@ -434,7 +439,7 @@ export class ReporteSponsorPage {
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
     const reporte = estado.reporte;
     if (!reporte) {
-      if (!estado.error && this.respuesta) this.respuesta.status = 404;
+      if (!estado.error && this.respuesta) this.respuesta.status = estado.terminado ? 410 : 404;
       this.titulo.setTitle('Reporte no disponible · Pasitos');
       return;
     }

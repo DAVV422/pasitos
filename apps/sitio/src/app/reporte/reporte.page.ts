@@ -21,6 +21,7 @@ import {
   getDescripcionRetos,
   getEmbudo,
   getFranjasVista,
+  getHastaElFinal,
   getNoSellado,
   getNumerosGrandes,
   getPremiosVista,
@@ -120,6 +121,25 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
           </section>
         }
 
+        @if (hastaElFinal(); as final) {
+          <section
+            class="flex flex-col gap-1"
+            aria-labelledby="hasta-el-final"
+            data-testid="hasta-el-final"
+          >
+            <h2 id="hasta-el-final" class="text-seccion font-extrabold">
+              {{ textos.hastaElFinal }}
+            </h2>
+            <p>
+              <b>{{ final.numero }}</b> {{ final.texto }}
+            </p>
+            @if (final.cierre; as cierre) {
+              <p>{{ cierre }}</p>
+            }
+            <p class="text-muted text-etiqueta">{{ textos.notaHastaElFinal }}</p>
+          </section>
+        }
+
         @if (franjasVista().franjas.length > 0) {
           <section class="flex flex-col gap-3" aria-labelledby="por-hora">
             <h2 id="por-hora" class="text-seccion font-extrabold">Personas activas por hora</h2>
@@ -190,10 +210,15 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
 
         <section class="flex flex-col gap-3" aria-labelledby="retos">
           <h2 id="retos" class="text-seccion font-extrabold">Participaciones por reto</h2>
-          <p class="text-muted text-secundario">
-            {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
-            reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
-          </p>
+          @if (
+            r.datos.participacion.conReto !== undefined &&
+            r.datos.participacion.conCanje !== undefined
+          ) {
+            <p class="text-muted text-secundario">
+              {{ porcentaje(r.datos.participacion.conReto) }} de los presentes completó al menos un
+              reto · {{ porcentaje(r.datos.participacion.conCanje) }} canjeó al menos un premio.
+            </p>
+          }
           <p class="text-muted text-etiqueta">{{ descripcionRetos() }}</p>
           <ul class="flex flex-col gap-3 sm:gap-2">
             @for (b of porReto(); track b.nombre) {
@@ -282,6 +307,31 @@ const formato = (zona: string, opciones: Intl.DateTimeFormatOptions) =>
             @if (porLugar().notaSinAgrupar; as nota) {
               <p class="text-muted text-etiqueta">{{ nota }}</p>
             }
+          </section>
+        }
+
+        @if (porGrupo().length > 0) {
+          <section class="flex flex-col gap-3" aria-labelledby="por-grupo">
+            <h2 id="por-grupo" class="text-seccion font-extrabold">Presentes por grupo</h2>
+            <ul class="flex flex-col gap-3 sm:gap-2">
+              @for (b of porGrupo(); track b.nombre) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-secundario sm:grid-cols-[minmax(0,12rem)_1fr_auto]"
+                >
+                  <span class="sm:truncate" [title]="b.nombre">{{ b.nombre }}</span>
+                  <span
+                    class="bg-track col-span-2 row-start-2 h-3 rounded-full sm:col-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-points-fill block h-3 rounded-full"
+                      [style.width.%]="(b.valor / maximo(porGrupo())) * 100"
+                    ></span>
+                  </span>
+                  <span class="font-semibold tabular-nums sm:font-normal">{{ b.valorTexto }}</span>
+                </li>
+              }
+            </ul>
           </section>
         }
 
@@ -492,6 +542,21 @@ export class ReportePage {
         nombre: e.etiqueta,
         valor: e.valor,
         valorTexto: e.texto,
+      })) ?? [],
+  );
+
+  protected readonly textos = TEXTOS_REPORTE;
+  protected readonly hastaElFinal = computed(() => {
+    const d = this.datos();
+    return d ? getHastaElFinal(d) : null;
+  });
+
+  protected readonly porGrupo = computed<Barra[]>(
+    () =>
+      this.datos()?.participacion.porGrupo?.map((g) => ({
+        nombre: g.nombre,
+        valor: g.presentes,
+        valorTexto: formatMiles(g.presentes),
       })) ?? [],
   );
 
