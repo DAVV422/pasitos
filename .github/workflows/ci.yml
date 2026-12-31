@@ -107,8 +107,12 @@ jobs:
           docker compose -f infra/compose.dev.yml --profile stellar up -d --wait stellar
       - name: Cuentas y WASM en la red local
         run: |
-          stellar keys generate ci-operador --network local --fund
-          stellar keys generate ci-admin --network local --fund
+          # El RPC responde unos segundos antes que Friendbot, que da el saldo: se reintenta hasta que esté.
+          for cuenta in ci-operador ci-admin; do
+            stellar keys generate "$cuenta" --network local
+            curl -sSf -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors \
+              "http://localhost:8000/friendbot?addr=$(stellar keys address "$cuenta")"
+          done
           (cd contracts && stellar contract build)
           hash=$(stellar contract upload --wasm contracts/target/wasm32v1-none/release/pasitos_evento.wasm --source ci-operador --network local)
           stellar keys show ci-operador > "$RUNNER_TEMP/operador.key"
