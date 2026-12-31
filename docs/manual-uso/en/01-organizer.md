@@ -68,6 +68,7 @@ Borrador ──Publicar──▶ Publicado ──start time (or «Abrir ahora»)
 
 **Hablar con Pasitos** (talk to Pasitos) sends a message to renew, raise a limit, ask for an extra event or anything else. We reply by email. You can send up to 3 every 24 hours.
 
+- **Courtesy unlocks:** how many your plan includes, if any. You use them from the report of a closed event, which shows how many you have left ([§7](#the-simple-and-the-full-report)).
 - **Precio y pagos** (price and payments): what you agreed with Pasitos, what you have paid and what is left. Pasitos records the payments, and a late payment doesn't switch anything off by itself. Your team can't see this.
 
 **Before your subscription ends** we let you know by email, usually 7, 3 and 1 day before, and with a notice in the panel. Once it is renewed, you get a confirmation.
@@ -576,12 +577,38 @@ When you **undo** an approved photo, if it earned the person a route, you can al
 
 **Cerrar → Reporte** (appears once the event is closed).
 
-**What it shows:** attendance (people from the list, registrations at the door, how they joined), participation by challenge, place and sponsor (or *by organization*, with its relationship, if not all are sponsors), rewards, points (earned, redeemed, adjusted by hand and expired at closing), results of quizzes and surveys and connection totals (only in the panel; fewer than 5 aren't shown as a number), photos and groups, active people per hour, and the link to the contract on Stellar.
+### The simple and the full report
+
+What you see depends on the plan you published the event with.
+
+| | Simple report (every plan) | Full report |
+|---|---|---|
+| **Attendance** | Guests, people present, how they joined and how many stayed until the end | Also activity per hour, by period, and detailed retention |
+| **Participation** | By challenge and organization, points, rewards and photos | Also the funnel, places with their map, groups, quizzes and connections |
+| **Downloads** | PDF and the check on Stellar | Also the CSV |
+| **Sponsor reports** | No | A page, PDF and link for each one |
+
+- **How many stayed until the end** counts people who completed a challenge or redeemed something during or after the last activity on your agenda. It is a minimum: someone who stayed without using the app isn't seen. Without an agenda, or with fewer than 30 people, it doesn't appear.
+- You can always see a quiz's results on its challenge's screen, with any plan.
+- **All your data is kept.** That is why you can unlock an event after closing it, without losing anything.
+
+**Unlocking an event** (only the owner, once the event is closed). In the locked part of the report:
+
+- **Usar mi cortesía** (use my courtesy unlock): the full report and the sponsor reports for that event open right away. **It isn't given back**, so choose the event carefully.
+- **Pedirlo a Pasitos** (ask Pasitos): sends a request, and we reply by email. It counts towards your 3 messages every 24 hours.
+
+It normally stays open with no time limit. If it has an end date, the panel shows it and we email you a few days before. After that you go back to the simple report and **your sponsors' links stop opening**; nothing is deleted.
+
+**Comparing events** only works with events that include that module. The list tells you which ones don't.
+
+### What it includes and what you can do
+
+**What the full report shows:** attendance (people from the list, registrations at the door, how they joined), participation by challenge, place and sponsor (or *by organization*, with its relationship, if not all are sponsors), rewards, points (earned, redeemed, adjusted by hand and expired at closing), results of quizzes and surveys and connection totals (only in the panel; fewer than 5 aren't shown as a number), photos and groups, active people per hour, and the link to the contract on Stellar.
 
 **What you can do:**
 - **Ver un tramo** (see a period): filter by a range of hours.
 - **Descargar** (download): **PDF** (always the whole event) or **CSV** (what you are looking at).
-- **Compartir** (share; only you): creates a **public link** that shows **only totals**, without people's names or data. You can stop sharing or change the link.
+- **Compartir** (share; only you): creates a **public link** that shows **only totals**, without people's names or data. **You choose what it shows:** only the simple report is selected at first, and you can add activity per hour, the funnel, places or groups. You can change it at any time and keep the same link. You can stop sharing or change the link.
 - **Regenerar** (regenerate): rebuilds the report from the saved data.
 - Invite a **Financiador** (funder) from *Equipo*: they see the report in the panel and can't change anything.
 

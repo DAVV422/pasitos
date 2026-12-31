@@ -252,6 +252,10 @@ El catálogo vive en **`libs/dominio/errores.ts`** y es la única fuente: de ah�
 | `LIMITE_DEL_PLAN` | 409 | Llegaste al límite del plan. |
 | `EVENTO_ANTES_DE_HORA` | 409 | Puedes abrir el evento desde 2 horas antes de que empiece. |
 | `MODULO_NO_INCLUIDO` | 403 | Esta función no está incluida en el plan de este evento. |
+| `CORTESIA_AGOTADA` | 409 | Ya usaste los desbloqueos de cortesía de tu plan. Puedes pedir este evento a Pasitos. |
+| `DESBLOQUEO_NO_DISPONIBLE` | 409 | Este evento ya tiene el reporte completo. |
+| `ACCESO_REPORTE_TERMINADO` | 410 | El acceso a este reporte terminó. Pídele al organizador que lo amplíe. |
+| `SOLICITUD_RESUELTA` | 409 | Otra persona ya resolvió esta solicitud. Actualiza la página para ver cómo quedó. |
 
 De `SUSCRIPCION_REQUERIDA` a `MODULO_NO_INCLUIDO`, el `detail` cambia según quién lo lee: al dueño le dice sus fechas y cómo resolverlo; a los demás, que hablen con el dueño. `meta` nunca lleva precios.
 | `EVENTO_NO_PUBLICABLE` | 422 | Todavía falta completar algo para publicar el evento. |

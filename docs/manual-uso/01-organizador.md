@@ -64,6 +64,7 @@ En **Mis eventos → Mi plan** ves qué incluye tu suscripción, cuánto usaste 
 
 **Hablar con Pasitos** envía un mensaje para renovar, ampliar un límite, pedir un evento extra u otra cosa. Te respondemos a tu correo. Se pueden enviar hasta 3 cada 24 horas.
 
+- **Desbloqueos de cortesía:** cuántos incluye tu plan, si los trae. Se usan desde el reporte de un evento cerrado, que te dice cuántos te quedan ([§7](#el-reporte-simple-y-el-completo)).
 - **Precio y pagos:** lo que acordaste con Pasitos, lo que pagaste y lo que falta. Los pagos los carga Pasitos; tardar en pagar no apaga nada solo. Tu equipo no ve esto.
 
 **Antes de que venza tu suscripción** te avisamos por correo, normalmente 7, 3 y 1 día antes, y con una franja en el panel. Cuando esté renovada, te llega la confirmación.
@@ -568,12 +569,38 @@ Menú **Cerrar → Cerrar el evento**. Solo tú lo ves.
 
 Menú **Cerrar → Reporte** (aparece con el evento cerrado).
 
-**Qué muestra:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
+### El reporte simple y el completo
+
+Lo que ves depende del plan con que publicaste el evento.
+
+| | Reporte simple (todos los planes) | Reporte completo |
+|---|---|---|
+| **Asistencia** | Invitados, presentes, cómo entraron y cuántos siguieron hasta el final | También actividad por hora, por tramos y retención detallada |
+| **Participación** | Por reto y por organización, puntos, premios y fotos | También el embudo, los lugares con su mapa, los grupos, los cuestionarios y las conexiones |
+| **Descargas** | PDF y comprobación en Stellar | También el CSV |
+| **Reportes por sponsor** | No | Página, PDF y enlace de cada uno |
+
+- **¿Hasta el final?** cuenta a quienes hicieron un reto o un canje durante o después de la última actividad de tu agenda. Es un mínimo: quien se quedó sin usar la app no se ve. Sin agenda, o con menos de 30 personas, no aparece.
+- Los resultados de un cuestionario los ves siempre en la pantalla de su reto, con cualquier plan.
+- **Tus datos se guardan completos.** Por eso un evento se puede desbloquear después de cerrado, sin perder nada.
+
+**Desbloquear un evento** (solo el dueño, con el evento cerrado). En la parte bloqueada del reporte:
+
+- **Usar mi cortesía:** el reporte completo y los reportes por sponsor de ese evento se abren en el momento. **No se devuelve**, así que elige bien en cuál usarla.
+- **Pedirlo a Pasitos:** envía un pedido y te respondemos a tu correo. Cuenta para tus 3 mensajes cada 24 horas.
+
+Casi siempre queda abierto sin límite de tiempo. Si tiene una fecha, el panel la muestra y te avisamos por correo unos días antes. Después vuelves al reporte simple y **los enlaces de tus sponsors dejan de abrir**; no se borra nada.
+
+**Comparar eventos** solo admite los que tienen ese módulo. La lista te dice cuáles no.
+
+### Qué trae y qué puedes hacer
+
+**Qué muestra completo:** asistencia (presentes de la lista, registros en la puerta, cómo entraron), participación por reto, por lugar y por sponsor (o *por organización*, con su relación, si no todas son sponsors), premios, puntos (ganados, canjeados, ajustados a mano y vencidos al cierre), los resultados de los cuestionarios y las encuestas y los totales de las conexiones (solo en el panel; menos de 5 no se muestran con número), fotos y grupos, personas activas por hora, y el enlace al contrato en Stellar.
 
 **Qué puedes hacer:**
 - **Ver un tramo:** filtrar por un rango de horas.
 - **Descargar:** **PDF** (siempre del evento completo) o **CSV** (de lo que estás viendo).
-- **Compartir** (solo tú): genera un **enlace público** que muestra **solo totales**, sin nombres ni datos de las personas. Puedes dejar de compartir o cambiar el enlace.
+- **Compartir** (solo tú): genera un **enlace público** que muestra **solo totales**, sin nombres ni datos de las personas. **Tú eliges qué se ve:** viene marcado solo el reporte simple, y puedes sumar la actividad por hora, el embudo, los lugares o los grupos. Lo cambias cuando quieras, con el mismo enlace. Puedes dejar de compartir o cambiar el enlace.
 - **Regenerar:** vuelve a armar el reporte desde los datos guardados.
 - Invitar a un **financiador** desde *Equipo*: ve el reporte en el panel, sin poder cambiar nada.
 

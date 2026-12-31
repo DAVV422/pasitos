@@ -143,14 +143,16 @@ Correo y contraseña, y un **segundo factor obligatorio**: passkey (huella o Fac
 1. Una comunidad llena el formulario del sitio público (P2).
 2. La solicitud entra a la bandeja como **Pendiente**.
 3. El administrador la revisa y elige:
-   - **Aprobar:** se crea la organización y se invita al dueño por correo.
+   - **Aprobar:** se define todo en un paso (duración, anual por defecto; condiciones y extras). Se crea la organización y se invita al dueño por correo, o se le asigna el plan a una que ya existe.
    - **Rechazar:** se envía un correo con el motivo.
    - **Pedir más información:** se envía un correo y la solicitud queda en espera.
-4. La aprobación respeta el **presupuesto mensual** del plan gratuito. Si se agota, las nuevas solicitudes quedan en espera.
+4. La bandeja muestra **cuántas se aprobaron en el mes**, para cuidar el presupuesto del plan gratuito. Se puede configurar un máximo, que avisa al llegar y no impide aprobar.
+5. El equipo de Pasitos se entera **por el aviso en la consola**, sin correo. Lo mismo vale para los mensajes de contacto. Los pedidos de *Mi plan* llegan además por correo.
+6. Las solicitudes **se conservan como historial**. Si la persona lo pide, se borran sus datos personales y queda el resultado.
 
 **Casos borde:**
 - **Solicitud duplicada** (misma comunidad o mismo correo): se marca y se enlaza con la anterior.
-- **El dueño no acepta la invitación:** se reenvía. A los 14 días, la solicitud vuelve a Pendiente.
+- **El dueño no acepta la invitación:** vence a los 7 días. La solicitud lo muestra y permite reenviarla; sigue aprobada.
 
 ### 3.3 Crear una organización directamente
 Para ventas del plan Programa. Se cargan los datos de la organización, el correo del dueño (que recibe la invitación) y su plan.
@@ -166,7 +168,8 @@ Para ventas del plan Programa. Se cargan los datos de la organización, el corre
 - **Todo se configura desde la consola** y se puede ajustar para un cliente.
 - **Planes iniciales:** *Comunidad* (1 evento por mes de hasta 24 horas, 300 asistentes, 5 colaboradores, 10 pantallas y 3 mesas, sin módulos) y *Programa* (1 evento por mes de hasta 5 días, 500 asistentes, 10 colaboradores, 20 pantallas y 5 mesas, con todos los módulos). Aparte, *Prueba*: 14 días y 1 evento de hasta 50 asistentes.
 - **Los planes tienen versiones.** Si se cambia un plan, se crea una versión nueva y las suscripciones existentes conservan la suya.
-- **Los módulos se pueden desbloquear para un evento**, sin límite de tiempo por defecto, por días o hasta una fecha. *Comunidad* trae un desbloqueo de cortesía y el dueño elige en qué evento usarlo.
+- **Los módulos se pueden desbloquear para un evento**, sin límite de tiempo por defecto, por días o hasta una fecha. *Comunidad* trae un desbloqueo de cortesía por suscripción, que Pasitos puede ajustar con cada cliente, y el dueño elige en qué evento usarlo.
+- **Al compartir el reporte, el dueño elige qué muestra el enlace.** Por defecto, solo el reporte simple.
 
 ### 3.5 Suscripciones y cobros
 - **Suscripción:** organización + versión del plan + vigencia, con los ajustes propios de ese cliente.
