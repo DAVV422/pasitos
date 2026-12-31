@@ -103,16 +103,6 @@ describe('sitio', () => {
     expect(pagina.querySelector('table')).not.toBeNull();
   });
 
-  it('la privacidad enlaza su versión anterior, que dice que ya no vale (HU-M515)', async () => {
-    const harness = await RouterTestingHarness.create('/privacidad');
-    const vigente = harness.routeNativeElement as HTMLElement;
-    expect(vigente.querySelector('a[href="/privacidad/beta-1.6"]')).not.toBeNull();
-    await harness.navigateByUrl('/privacidad/beta-1.6');
-    const anterior = harness.routeNativeElement as HTMLElement;
-    expect(anterior.textContent).toContain('Esta versión ya no vale');
-    expect(anterior.querySelector('[data-testid="version"]')?.textContent).toContain('28/12/2026');
-  });
-
   it('en el navegador, el texto sale del estado transferido (no del JavaScript)', async () => {
     TestBed.overrideProvider(FUENTE_LEGAL, { useValue: null });
     TestBed.inject(TransferState).set(

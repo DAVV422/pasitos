@@ -1,12 +1,10 @@
 import { CONFIG_LEGAL, type ConfigLegal } from './config';
-import { DOCUMENTOS_ANTERIORES, DOCUMENTOS_LEGALES } from './documentos.generado';
+import { DOCUMENTOS_LEGALES } from './documentos.generado';
 
 export type TipoDocumentoLegal = keyof typeof DOCUMENTOS_LEGALES;
-/** Una versión reemplazada: `privacidad-beta-1.6`. */
-export type ClaveDocumentoLegal = TipoDocumentoLegal | keyof typeof DOCUMENTOS_ANTERIORES;
 
 export interface DocumentoLegal {
-  readonly tipo: ClaveDocumentoLegal;
+  readonly tipo: TipoDocumentoLegal;
   readonly titulo: string;
   readonly version: string;
   /** `19/11/2026`. */
@@ -41,19 +39,11 @@ export function formatFechaLegal(iso: string): string {
  * salen como enlace `mailto:`; uno vacío, como *"(correo por publicar)"*.
  */
 export function getDocumentoLegal(
-  tipo: ClaveDocumentoLegal,
+  tipo: TipoDocumentoLegal,
   config: ConfigLegal = CONFIG_LEGAL,
 ): DocumentoLegal {
-  const { documento, vigenteDesde } =
-    tipo === 'terminos' || tipo === 'privacidad'
-      ? {
-          documento: DOCUMENTOS_LEGALES[tipo],
-          vigenteDesde: formatFechaLegal(config.vigenteDesde[tipo]),
-        }
-      : {
-          documento: DOCUMENTOS_ANTERIORES[tipo],
-          vigenteDesde: DOCUMENTOS_ANTERIORES[tipo].vigenteDesde,
-        };
+  const documento = DOCUMENTOS_LEGALES[tipo];
+  const vigenteDesde = formatFechaLegal(config.vigenteDesde[tipo]);
   const sitio = config.sitio.trim().replace(/\/$/, '');
   const valores: Readonly<Record<string, string>> = {
     correoContacto: toCorreo(config.correoContacto),

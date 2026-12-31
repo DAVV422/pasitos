@@ -4,7 +4,6 @@ export {
   CORREO_POR_PUBLICAR,
   formatFechaLegal,
   getDocumentoLegal,
-  type ClaveDocumentoLegal,
   type DocumentoLegal,
   type TipoDocumentoLegal,
 } from './documentos';

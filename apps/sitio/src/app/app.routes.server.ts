@@ -5,7 +5,6 @@ export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Prerender },
   { path: 'terminos', renderMode: RenderMode.Prerender },
   { path: 'privacidad', renderMode: RenderMode.Prerender },
-  { path: 'privacidad/beta-1.6', renderMode: RenderMode.Prerender },
   { path: 'comunidad', renderMode: RenderMode.Prerender },
   // HU-405: se arma en cada pedido con los datos del API; Cloudflare la guarda un minuto.
   {

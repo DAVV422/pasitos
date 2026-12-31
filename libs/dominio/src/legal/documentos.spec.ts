@@ -32,11 +32,7 @@ describe('términos y privacidad (HU-407)', () => {
     }
   });
 
-  it('la versión anterior sigue disponible, con su fecha (HU-M515)', () => {
-    const anterior = getDocumentoLegal('privacidad-beta-1.6', CONFIG);
-    expect(anterior).toMatchObject({ version: 'beta 1.6', vigenteDesde: '28/12/2026' });
-    expect(anterior.html).not.toContain('plan Comunidad');
-    expect(anterior.html).toContain('href="/terminos#');
+  it('la privacidad tiene su propia fecha y explica las solicitudes de Comunidad (HU-M515)', () => {
     const vigente = getDocumentoLegal('privacidad', CONFIG);
     expect(vigente.vigenteDesde).toBe('31/12/2026');
     expect(vigente.html).toContain('id="si-solicitas-el-plan-comunidad-para-tu-organización"');
