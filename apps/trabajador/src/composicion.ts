@@ -17,6 +17,7 @@ import { PurgaArchivosService } from './archivos/purga.service';
 import { AperturaEventosService } from './eventos/outbox.service';
 import { CierresEventosService } from './eventos/cierres.service';
 import { AsistentesDelPlanService } from './eventos/asistentes-del-plan.service';
+import { AvisosAccesoService } from './eventos/avisos-acceso.service';
 import { AvisosSuscripcionService } from './eventos/avisos-suscripcion.service';
 import { EvaluarRutasService } from './eventos/rutas.service';
 import { VencerConexionesService } from './eventos/vencer-conexiones.service';
@@ -45,6 +46,7 @@ export interface Composicion {
   readonly cierres: CierresEventosService;
   readonly asistentesDelPlan: AsistentesDelPlanService;
   readonly avisosSuscripcion: AvisosSuscripcionService;
+  readonly avisosAcceso: AvisosAccesoService;
   readonly rutas: EvaluarRutasService;
   readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
@@ -178,6 +180,7 @@ export function buildComposicion(
       config.PUBLIC_URL,
     ),
     avisosSuscripcion: new AvisosSuscripcionService(conexion.db, reloj, cupo, config.PUBLIC_URL),
+    avisosAcceso: new AvisosAccesoService(conexion.db, reloj, cupo, config.PUBLIC_URL),
     rutas: new EvaluarRutasService(conexion.db, reloj),
     cuposEncuesta: new CuposEncuestaService(conexion.db),
     borrado: new BorradoDispositivosService(conexion.db, reloj),

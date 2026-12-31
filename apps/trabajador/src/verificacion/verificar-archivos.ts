@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { reportes, type Db } from '@pasitos/db';
-import { toReportePublico, type DatosReporte } from '@pasitos/dominio';
+import {
+  SECCIONES_REPORTE,
+  toReporteConSecciones,
+  toReportePublico,
+  type DatosReporte,
+} from '@pasitos/dominio';
 import { buildDatosReporte, buildManifiesto } from '@pasitos/libro';
 import {
   createFuenteArchivos,
@@ -38,6 +43,7 @@ export async function verifyArchivos(
     .select({ datos: reportes.datos })
     .from(reportes)
     .where(eq(reportes.eventoId, evento.id));
+  const publico = toReportePublico((guardado?.datos as DatosReporte | undefined) ?? datos);
   const carpeta = join(opciones.archivosDir, 'publicos', evento.organizacionId, evento.id);
   const archivos = createFuenteArchivos(
     (nombre) =>
@@ -50,7 +56,7 @@ export async function verifyArchivos(
   return verifyReporte({
     archivos,
     contrato: opciones.contrato,
-    // El que está guardado, que es el que se comparte.
-    datos: toReportePublico((guardado?.datos as DatosReporte | undefined) ?? datos),
+    // El que está guardado, con todo lo que se puede compartir (HU-M513 §4.1).
+    datos: manifiesto.sellado?.partes ? toReporteConSecciones(publico, SECCIONES_REPORTE) : publico,
   });
 }

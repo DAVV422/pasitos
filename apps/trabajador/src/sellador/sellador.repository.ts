@@ -182,11 +182,12 @@ export class SelladorRepository {
       await tx
         .insert(reportesSellados)
         .values(
-          filas.map(({ sponsorId, datos, sal, prueba }) => ({
+          filas.map(({ sponsorId, seccion, datos, sal, prueba }) => ({
             id: uuidv7(),
             organizacionId,
             eventoId,
             sponsorId,
+            seccion,
             datos,
             sal,
             prueba,

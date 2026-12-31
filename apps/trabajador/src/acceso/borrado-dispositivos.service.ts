@@ -2,6 +2,9 @@ import { and, isNotNull, lt, or } from 'drizzle-orm';
 import { dispositivos, mensajesContacto, registrosTecnicos, type Db } from '@pasitos/db';
 import type { Reloj } from '../comun/reloj';
 
+/** Cuánto vive el código de la IP de un mensaje de contacto (HU-M515 §4). */
+const IP_CONTACTO_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * Trabajo `borrar-dispositivos` (HU-307 §7), cada día a las 03:00 de Bolivia: lo técnico vive
  * 30 días después del cierre. Borra los registros técnicos vencidos y deja a los dispositivos
@@ -34,6 +37,16 @@ export class BorradoDispositivosService {
       .delete(mensajesContacto)
       .where(lt(mensajesContacto.borrarAt, ahora))
       .returning({ id: mensajesContacto.id });
+    // Y el código de su IP, a los 30 días: el mensaje sigue.
+    await this.db
+      .update(mensajesContacto)
+      .set({ ipHash: null })
+      .where(
+        and(
+          isNotNull(mensajesContacto.ipHash),
+          lt(mensajesContacto.createdAt, new Date(ahora.getTime() - IP_CONTACTO_MS)),
+        ),
+      );
     return {
       registros: registros.length,
       dispositivos: limpiados.length,

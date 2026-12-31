@@ -11,6 +11,7 @@ import type { BorradoDispositivosService } from '../acceso/borrado-dispositivos.
 import type { EnviosCorreoService } from '../correos/envios.service';
 import { OutboxService, type AperturaEventosService } from '../eventos/outbox.service';
 import type { AsistentesDelPlanService } from '../eventos/asistentes-del-plan.service';
+import type { AvisosAccesoService } from '../eventos/avisos-acceso.service';
 import type { AvisosSuscripcionService } from '../eventos/avisos-suscripcion.service';
 import type { EvaluarRutasService } from '../eventos/rutas.service';
 import type { VencerConexionesService } from '../eventos/vencer-conexiones.service';
@@ -121,6 +122,7 @@ export interface DependenciasColas {
   readonly cierres: CierresEventosService;
   readonly asistentesDelPlan: AsistentesDelPlanService;
   readonly avisosSuscripcion: AvisosSuscripcionService;
+  readonly avisosAcceso: AvisosAccesoService;
   readonly rutas: EvaluarRutasService;
   readonly cuposEncuesta: CuposEncuestaService;
   readonly purga: PurgaArchivosService;
@@ -145,6 +147,7 @@ export async function startColas({
   cierres,
   asistentesDelPlan,
   avisosSuscripcion,
+  avisosAcceso,
   rutas,
   cuposEncuesta,
   purga,
@@ -237,6 +240,11 @@ export async function startColas({
     const vuelta = await withCandado(pool, 'avisar-suscripciones', () => avisosSuscripcion.run());
     if (vuelta && vuelta.avisos.length > 0) {
       logger.log(vuelta, 'Avisos de vencimiento encolados');
+    }
+    // HU-M513 §7: el acceso a los módulos de un evento.
+    const accesos = await withCandado(pool, 'avisar-accesos', () => avisosAcceso.run());
+    if (accesos && accesos.avisos.length > 0) {
+      logger.log(accesos, 'Avisos de fin de acceso encolados');
     }
   });
 

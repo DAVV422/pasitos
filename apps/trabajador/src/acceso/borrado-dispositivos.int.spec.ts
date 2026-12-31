@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { dispositivos, eventos, registrosTecnicos } from '@pasitos/db';
+import { dispositivos, eventos, mensajesContacto, registrosTecnicos } from '@pasitos/db';
 import { startBaseDePrueba, type BaseDePrueba } from '@pasitos/db/pruebas';
 import { seedMovimientosPrueba } from '@pasitos/libro';
 import { uuidv7 } from 'uuidv7';
@@ -81,5 +81,33 @@ describe('borrar-dispositivos', () => {
       dispositivos: 0,
       contactos: 0,
     });
+  });
+
+  it('el código de la IP de un contacto se borra a los 30 días, y el mensaje sigue (HU-M515)', async () => {
+    const reloj = createReloj();
+    const hace = (dias: number) => new Date(reloj.now().getTime() - dias * 86_400_000);
+    const ids = { viejo: uuidv7(), nuevo: uuidv7() };
+    for (const [id, dias] of [
+      [ids.viejo, 31],
+      [ids.nuevo, 29],
+    ] as const) {
+      await base.sistema.db.insert(mensajesContacto).values({
+        id,
+        nombre: 'Carla',
+        email: 'carla@example.com',
+        mensaje: 'Queremos usar Pasitos.',
+        versionPrivacidad: 'beta',
+        ipHash: randomBytes(32),
+        createdAt: hace(dias),
+        borrarAt: hace(dias - 365),
+      });
+    }
+    await new BorradoDispositivosService(base.sistema.db, reloj).deleteVencidos();
+    const filas = await base.sistema.db.select().from(mensajesContacto);
+    expect(filas.find((f) => f.id === ids.viejo)).toMatchObject({
+      ipHash: null,
+      mensaje: 'Queremos usar Pasitos.',
+    });
+    expect(filas.find((f) => f.id === ids.nuevo)?.ipHash).not.toBeNull();
   });
 });
