@@ -33,7 +33,10 @@ export interface ExcedenteAsistentes {
 export function buildExcedente(eventoId: SQL): SQL<ExcedenteAsistentes | null> {
   return sql<ExcedenteAsistentes | null>`(
     select json_build_object('presentes', p.total, 'maximo', c.maximo)
-      from (select (ec.condiciones ->> 'asistentesPorEvento')::int as maximo
+      from (select (ec.condiciones ->> 'asistentesPorEvento')::int
+                   + coalesce((select sum(x.cantidad)::int from suscripcion_extras x
+                        where x.evento_id = ${eventoId} and x.tipo = 'limite'
+                          and x.condicion = 'asistentesPorEvento' and x.anulado_at is null), 0) as maximo
               from evento_condiciones ec where ec.evento_id = ${eventoId}) c
       cross join lateral (select count(*)::int as total from asistentes a
               where a.evento_id = ${eventoId} and c.maximo is not null

@@ -1,16 +1,20 @@
-import { and, asc, desc, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import {
   eventoCondiciones,
+  getDiasAviso,
   organizaciones,
+  pagosSuscripcion,
   planes,
   planVersiones,
   suscripciones,
   type Db,
   type Tx,
+  suscripcionExtras,
 } from '@pasitos/db';
 import {
   AppError,
   applyAjustes,
+  applyExtras,
   completeCondiciones,
   getAjustes,
   getCambiosCondiciones,
@@ -26,6 +30,7 @@ import {
   type ClaveCondicion,
   type Condiciones,
   type EstadoSuscripcion,
+  type ExtraPlan,
   type OpcionPlan,
 } from '@pasitos/dominio';
 import type {
@@ -39,7 +44,10 @@ import { uuidv7 } from 'uuidv7';
 import type { z } from 'zod';
 import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, diff, type ActorBitacora } from '../bitacora/bitacora.service';
-import { lockSuscripcion } from '../planes/candado';
+import { getPagosDe, getSaldoDe, listPagos } from '../planes/pagos.repository';
+import type { AvisosVencimientoService } from './avisos-vencimiento.service';
+import type { ExtrasService } from './extras.service';
+import { lockOrganizacion, type OrganizacionBloqueada } from './organizacion-bloqueada';
 import { describeCondiciones } from './planes.service';
 import { SuscripcionesRepository } from './suscripciones.repository';
 
@@ -47,7 +55,7 @@ type Actor = ActorBitacora & { tipo: 'usuario' };
 type Suscripcion = typeof suscripciones.$inferSelect;
 type Version = typeof planVersiones.$inferSelect;
 type Plan = typeof planes.$inferSelect;
-type Organizacion = Pick<typeof organizaciones.$inferSelect, 'id' | 'nombre' | 'esDemo'>;
+type Organizacion = OrganizacionBloqueada;
 export type DatosAsignar = z.infer<typeof esquemaAsignarSuscripcion>;
 export type DatosContinuar = z.infer<typeof esquemaContinuarSuscripcion>;
 
@@ -78,11 +86,17 @@ export class SuscripcionesService {
   constructor(
     private readonly sistema: Db,
     private readonly repositorio: SuscripcionesRepository,
+    private readonly extras: ExtrasService,
+    private readonly avisos: AvisosVencimientoService,
     private readonly reloj: Reloj,
   ) {}
 
   async list(filtros: z.infer<typeof esquemaListarSuscripciones>) {
-    const filas = await this.repositorio.list(filtros, this.reloj.now());
+    const filas = await this.repositorio.list(
+      filtros,
+      this.reloj.now(),
+      Math.max(...(await getDiasAviso(this.sistema))),
+    );
     return {
       items: filas.slice(0, filtros.limit),
       pagination: {
@@ -100,7 +114,7 @@ export class SuscripcionesService {
       throw new AppError('NO_ENCONTRADO');
     }
     const ahora = this.reloj.now();
-    const [filas, usos] = await Promise.all([
+    const [filas, usos, extras, pagos, diasAviso] = await Promise.all([
       this.sistema
         .select({ suscripcion: suscripciones, version: planVersiones, plan: planes })
         .from(suscripciones)
@@ -118,20 +132,42 @@ export class SuscripcionesService {
         .where(eq(eventoCondiciones.organizacionId, organizacionId))
         .groupBy(eventoCondiciones.suscripcionId, eventoCondiciones.periodoInicio)
         .orderBy(asc(eventoCondiciones.periodoInicio)),
+      this.sistema
+        .select()
+        .from(suscripcionExtras)
+        .where(
+          and(
+            eq(suscripcionExtras.organizacionId, organizacionId),
+            isNull(suscripcionExtras.anuladoAt),
+          ),
+        ),
+      listPagos(this.sistema, eq(pagosSuscripcion.organizacionId, organizacionId)),
+      getDiasAviso(this.sistema),
     ]);
-    const items = filas.map((fila) => ({
-      ...this.toSuscripcion(fila, ahora),
-      uso: getUso(
-        fila,
-        usos.filter((u) => u.suscripcionId === fila.suscripcion.id),
-        ahora,
-      ),
-    }));
+    const items = filas.map((fila) => {
+      const { id } = fila.suscripcion;
+      const susPagos = getPagosDe(pagos, { suscripcionId: id });
+      return {
+        ...this.toSuscripcion(fila, ahora, diasAviso),
+        uso: getUso(
+          fila,
+          usos.filter((u) => u.suscripcionId === id),
+          ahora,
+        ),
+        pagos: susPagos,
+        saldo: getSaldoDe(fila.suscripcion, susPagos),
+      };
+    });
     const actual = items.find((s) => isSuscripcionActiva(s.estado) || s.estado === 'suspendida');
     return {
       items,
       tuvoPrueba: items.some((s) => s.esPrueba),
-      excesos: actual ? await this.listExcesos(organizacionId, actual.condiciones) : [],
+      excesos: actual
+        ? await this.listExcesos(organizacionId, actual.condiciones, {
+            suscripcion: extras.filter((e) => e.suscripcionId === actual.id && !e.eventoId),
+            eventos: extras.filter((e) => e.eventoId),
+          })
+        : [],
       pagination: { nextCursor: null },
     };
   }
@@ -156,7 +192,21 @@ export class SuscripcionesService {
     if (datos.inicio && getFinHasta(datos.inicio) <= ahora) {
       throw errorCampo('inicio', 'El inicio no puede quedar en el pasado.');
     }
-    return this.insert(tx, actor, 'suscripcion.create', organizacion, datos, inicioAt, null);
+    // Con una anterior ya terminada, para el dueño es su renovación (HU-M511 §2).
+    const anteriores = await tx.$count(
+      suscripciones,
+      eq(suscripciones.organizacionId, organizacion.id),
+    );
+    return this.insert(
+      tx,
+      actor,
+      'suscripcion.create',
+      organizacion,
+      { ...datos, extras: [] },
+      inicioAt,
+      null,
+      anteriores > 0,
+    );
   }
 
   /** Ajustar las condiciones, cambiar las fechas o el precio. Lo publicado no cambia. */
@@ -241,6 +291,12 @@ export class SuscripcionesService {
       const estado = getEstadoSuscripcion(actual.suscripcion, ahora);
       // Una suspendida se reactiva antes.
       checkEstado(estado !== 'cancelada' && estado !== 'suspendida', estado);
+      // *Piloto* no se renueva: se le asigna otro plan.
+      if (actual.plan.interno) {
+        throw new AppError('PLAN_NO_DISPONIBLE', {
+          detail: 'Piloto no se renueva: asígnale otro plan.',
+        });
+      }
       const { finAt } = actual.suscripcion;
       return this.insert(
         tx,
@@ -250,6 +306,7 @@ export class SuscripcionesService {
         datos,
         finAt > ahora ? finAt : ahora,
         actual,
+        true,
       );
     });
   }
@@ -268,7 +325,16 @@ export class SuscripcionesService {
         .set({ finAt: ahora, updatedAt: ahora })
         .where(eq(suscripciones.id, id));
       await this.cancelProgramadas(tx, organizacion.id, ahora);
-      return this.insert(tx, actor, 'suscripcion.change_plan', organizacion, datos, ahora, actual);
+      return this.insert(
+        tx,
+        actor,
+        'suscripcion.change_plan',
+        organizacion,
+        datos,
+        ahora,
+        actual,
+        true,
+      );
     });
   }
 
@@ -287,7 +353,7 @@ export class SuscripcionesService {
     id: string,
     datos: z.infer<typeof esquemaCancelarSuscripcion>,
   ): Promise<void> {
-    await this.writeSuscripcion(id, async (tx, organizacion, { suscripcion }) => {
+    await this.writeSuscripcion(id, async (tx, organizacion, { suscripcion, plan }) => {
       const ahora = this.reloj.now();
       const estado = getEstadoSuscripcion(suscripcion, ahora);
       checkEstado(estado !== 'cancelada' && estado !== 'vencida', estado);
@@ -314,6 +380,15 @@ export class SuscripcionesService {
           motivo: datos.motivo,
         },
       );
+      await this.avisos.notifyTerminada(
+        tx,
+        'suscripcion_cancelada',
+        organizacion,
+        plan.nombre,
+        id,
+        // Se canceló una renovación: la actual sigue como estaba.
+        estado === 'programada',
+      );
     });
   }
 
@@ -324,7 +399,7 @@ export class SuscripcionesService {
     nuevo: 'vigente' | 'suspendida',
     puede: (estado: EstadoSuscripcion) => boolean,
   ): Promise<void> {
-    await this.writeSuscripcion(id, async (tx, organizacion, { suscripcion }) => {
+    await this.writeSuscripcion(id, async (tx, organizacion, { suscripcion, plan }) => {
       const ahora = this.reloj.now();
       const estado = getEstadoSuscripcion(suscripcion, ahora);
       checkEstado(puede(estado), estado);
@@ -341,6 +416,18 @@ export class SuscripcionesService {
         { estado },
         { estado: getEstadoSuscripcion({ ...suscripcion, estado: nuevo }, ahora), motivo },
       );
+      if (nuevo === 'suspendida') {
+        await this.avisos.notifyTerminada(
+          tx,
+          'suscripcion_suspendida',
+          organizacion,
+          plan.nombre,
+          id,
+          false,
+        );
+      } else {
+        await this.avisos.notifyRenovada(tx, organizacion, plan.nombre, suscripcion);
+      }
     });
   }
 
@@ -367,6 +454,7 @@ export class SuscripcionesService {
     datos: DatosContinuar,
     inicioAt: Date,
     anterior: ConPlan | null,
+    avisar: boolean,
   ): Promise<{ id: string }> {
     if (organizacion.esDemo) {
       throw errorCampo('planVersionId', 'La organización demo no necesita una suscripción.');
@@ -434,6 +522,19 @@ export class SuscripcionesService {
         ...(datos.motivo ? { motivo: datos.motivo } : {}),
       },
     );
+    if (anterior) {
+      await this.extras.carryEnTx(
+        tx,
+        actor,
+        organizacion,
+        datos.extras,
+        anterior.suscripcion.id,
+        suscripcion.id,
+      );
+    }
+    if (avisar) {
+      await this.avisos.notifyRenovada(tx, organizacion, elegida.plan.nombre, suscripcion);
+    }
     return { id: suscripcion.id };
   }
 
@@ -468,30 +569,21 @@ export class SuscripcionesService {
     trabajo: (tx: Tx, organizacion: Organizacion) => Promise<T>,
   ): Promise<T> {
     try {
-      return await this.sistema.transaction(async (tx) => {
-        // Antes que la fila de la organización: el mismo orden que al publicar (T-M503 §2).
-        await lockSuscripcion(tx, organizacionId);
-        const [organizacion] = await tx
-          .select({
-            id: organizaciones.id,
-            nombre: organizaciones.nombre,
-            esDemo: organizaciones.esDemo,
-          })
-          .from(organizaciones)
-          .where(eq(organizaciones.id, organizacionId))
-          .for('update');
-        if (!organizacion) {
-          throw new AppError('NO_ENCONTRADO');
-        }
-        return trabajo(tx, organizacion);
-      });
+      return await this.sistema.transaction(async (tx) =>
+        trabajo(tx, await lockOrganizacion(tx, organizacionId)),
+      );
     } catch (error) {
       throw isSuperpuesta(error) ? new AppError('SUSCRIPCION_SUPERPUESTA') : error;
     }
   }
 
   /** Lo que ya pasa de las condiciones de hoy: se avisa, no se borra nada (HU-M505 §4). */
-  private async listExcesos(organizacionId: string, condiciones: Condiciones) {
+  private async listExcesos(
+    organizacionId: string,
+    base: Condiciones,
+    extras: Record<'suscripcion' | 'eventos', (typeof suscripcionExtras.$inferSelect)[]>,
+  ) {
+    const condiciones = applyExtras(base, extras.suscripcion as ExtraPlan[]);
     const borradores = await this.repositorio.listUsoDeBorradores(organizacionId);
     const excesos: {
       condicion: ClaveCondicion;
@@ -508,8 +600,12 @@ export class SuscripcionesService {
       });
     }
     for (const { id, nombre, ...uso } of borradores) {
+      const suyas = applyExtras(
+        condiciones,
+        extras.eventos.filter((e) => e.eventoId === id) as ExtraPlan[],
+      );
       for (const condicion of Object.keys(uso) as (keyof typeof uso)[]) {
-        const maximo = condiciones[condicion];
+        const maximo = suyas[condicion];
         if (maximo !== null && uso[condicion] > maximo) {
           excesos.push({ condicion, evento: { id, nombre }, actual: uso[condicion], maximo });
         }
@@ -518,13 +614,17 @@ export class SuscripcionesService {
     return excesos;
   }
 
-  private toSuscripcion({ suscripcion, version, plan }: ConPlan, ahora: Date) {
+  private toSuscripcion(
+    { suscripcion, version, plan }: ConPlan,
+    ahora: Date,
+    diasAviso: readonly number[],
+  ) {
     const delPlan = toCondiciones(version);
     const ajustes = suscripcion.ajustes as AjustesCondiciones;
     const opcion = (version.opciones as OpcionPlan[]).find((o) => o.codigo === suscripcion.opcion);
     return {
       id: suscripcion.id,
-      estado: getEstadoSuscripcion(suscripcion, ahora),
+      estado: getEstadoSuscripcion(suscripcion, ahora, diasAviso),
       plan: { id: plan.id, nombre: plan.nombre, interno: plan.interno, estado: plan.estado },
       version: { id: version.id, numero: version.numero, estado: version.estado },
       inicioAt: suscripcion.inicioAt,

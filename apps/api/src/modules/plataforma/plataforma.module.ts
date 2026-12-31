@@ -36,6 +36,14 @@ import { FotosPlataformaController } from './fotos-plataforma.controller';
 import { PlataformaController } from './plataforma.controller';
 import { PlanesController, SuscripcionesController } from './planes.controller';
 import { PlanesService } from './planes.service';
+import { AvisosVencimientoService } from './avisos-vencimiento.service';
+import {
+  AvisosVencimientoController,
+  ExtrasController,
+  PagosController,
+} from './extras-y-pagos.controller';
+import { ExtrasService } from './extras.service';
+import { PagosService } from './pagos.service';
 import { SuscripcionesRepository } from './suscripciones.repository';
 import { SuscripcionesService } from './suscripciones.service';
 import { InvitadosModule } from '../invitados/invitados.module';
@@ -56,6 +64,9 @@ import { InvitadosModule } from '../invitados/invitados.module';
     ContactosPlataformaController,
     PlanesController,
     SuscripcionesController,
+    ExtrasController,
+    PagosController,
+    AvisosVencimientoController,
   ],
   providers: [
     {
@@ -81,9 +92,45 @@ import { InvitadosModule } from '../invitados/invitados.module';
     },
     {
       provide: SuscripcionesService,
+      inject: [DbSistemaService, ExtrasService, AvisosVencimientoService, RELOJ],
+      useFactory: (
+        sistema: DbSistemaService,
+        extras: ExtrasService,
+        avisos: AvisosVencimientoService,
+        reloj: Reloj,
+      ) =>
+        new SuscripcionesService(
+          sistema.db,
+          new SuscripcionesRepository(sistema.db),
+          extras,
+          avisos,
+          reloj,
+        ),
+    },
+    {
+      provide: ExtrasService,
+      inject: [DbSistemaService, CorreosService, RELOJ, APP_CONFIG],
+      useFactory: (
+        sistema: DbSistemaService,
+        correos: CorreosService,
+        reloj: Reloj,
+        config: AppConfig,
+      ) => new ExtrasService(sistema.db, correos, reloj, config.PUBLIC_URL),
+    },
+    {
+      provide: AvisosVencimientoService,
+      inject: [DbSistemaService, CorreosService, RELOJ, APP_CONFIG],
+      useFactory: (
+        sistema: DbSistemaService,
+        correos: CorreosService,
+        reloj: Reloj,
+        config: AppConfig,
+      ) => new AvisosVencimientoService(sistema.db, correos, reloj, config.PUBLIC_URL),
+    },
+    {
+      provide: PagosService,
       inject: [DbSistemaService, RELOJ],
-      useFactory: (sistema: DbSistemaService, reloj: Reloj) =>
-        new SuscripcionesService(sistema.db, new SuscripcionesRepository(sistema.db), reloj),
+      useFactory: (sistema: DbSistemaService, reloj: Reloj) => new PagosService(sistema.db, reloj),
     },
     {
       provide: OrganizacionesPlataformaService,
@@ -188,8 +235,9 @@ import { InvitadosModule } from '../invitados/invitados.module';
     },
     {
       provide: EventosPlataformaService,
-      inject: [DbSistemaService],
-      useFactory: (sistema: DbSistemaService) => new EventosPlataformaService(sistema.db),
+      inject: [DbSistemaService, RELOJ],
+      useFactory: (sistema: DbSistemaService, reloj: Reloj) =>
+        new EventosPlataformaService(sistema.db, reloj),
     },
     {
       provide: PersonasPlataformaService,

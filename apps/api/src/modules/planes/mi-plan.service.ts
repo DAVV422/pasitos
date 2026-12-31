@@ -1,24 +1,32 @@
-import { and, asc, count, eq, gt, isNotNull, min } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, min } from 'drizzle-orm';
 import {
   eventoCondiciones,
   eventos,
   mensajesContacto,
   miembrosOrganizacion,
   organizaciones,
+  pagosSuscripcion,
   pedidosPlan,
+  suscripcionExtras,
   usuarios,
   withOrganizacion,
   type Db,
   type Tx,
+  lockSuscripcion,
 } from '@pasitos/db';
 import type { CorreosService } from '@pasitos/correos';
 import {
   AppError,
+  formatDia,
+  formatUltimoDia,
   getPeriodo,
+  getSituacion,
+  getTextoExtra,
   isSuscripcionActiva,
   PEDIDOS_PLAN,
   PEDIDOS_PLAN_POR_DIA,
   VERSION_TERMINOS,
+  type ExtraPlan,
   type PedidoPlan,
 } from '@pasitos/dominio';
 import { MESES_CONTACTO } from '@pasitos/dominio/esquemas';
@@ -26,7 +34,7 @@ import { uuidv7 } from 'uuidv7';
 import { formatFechaHora } from '../auth/auth.service';
 import type { ContextoSesion, Reloj } from '../auth/sesiones.service';
 import { BitacoraService } from '../bitacora/bitacora.service';
-import { lockSuscripcion } from './candado';
+import { getPagosDe, getSaldoDe, listPagos } from './pagos.repository';
 import { CondicionesService, getCupo, type SuscripcionResuelta } from './condiciones.service';
 
 const DIA_MS = 24 * 3_600_000;
@@ -69,11 +77,15 @@ export class MiPlanService {
         .innerJoin(eventos, eq(eventos.id, eventoCondiciones.eventoId))
         .where(eq(eventoCondiciones.organizacionId, organizacionId))
         .orderBy(asc(eventos.inicioAt));
+      const { suscripcion: ultima } = getSituacion(
+        lista.map((s) => s.suscripcion),
+        this.reloj.now(),
+      );
       // La de ahora; si no hay, la próxima; si tampoco, la última que tuvo.
       const actual =
         lista.find((s) => isSuscripcionActiva(s.estado) || s.estado === 'suspendida') ??
         lista.find((s) => s.estado === 'programada') ??
-        lista.findLast((s) => s.estado === 'vencida') ??
+        lista.find((s) => s.suscripcion === ultima) ??
         lista.at(-1);
       const siguientes = lista.filter((s) => s !== actual && s.estado === 'programada');
       const borradores = await tx.$count(
@@ -91,6 +103,8 @@ export class MiPlanService {
         actual: actual ? this.toSuscripcion(actual, consumidos) : null,
         siguientes: siguientes.map((s) => this.toSuscripcion(s, consumidos)),
         borradores,
+        franja: await this.condiciones.getFranja(tx, organizacionId),
+        cuenta: await this.getCuenta(tx, organizacionId, lista),
         eventos: publicados.map((e) => {
           const suya = lista.find((s) => s.suscripcion.id === e.suscripcionId);
           const periodo =
@@ -107,6 +121,63 @@ export class MiPlanService {
         }),
       };
     });
+  }
+
+  /**
+   * El precio acordado, lo que falta y los pagos, de cada suscripción y de cada extra (HU-M509 §4).
+   * Sin las notas ni los motivos: son internos.
+   */
+  private async getCuenta(tx: Tx, organizacionId: string, lista: readonly SuscripcionResuelta[]) {
+    const pagos = await listPagos(tx, eq(pagosSuscripcion.organizacionId, organizacionId));
+    const extras = await tx
+      .select({ extra: suscripcionExtras, evento: eventos.nombre })
+      .from(suscripcionExtras)
+      .leftJoin(eventos, eq(eventos.id, suscripcionExtras.eventoId))
+      .where(eq(suscripcionExtras.organizacionId, organizacionId))
+      .orderBy(desc(suscripcionExtras.createdAt), desc(suscripcionExtras.id));
+    const cargos = [
+      ...lista.toReversed().map(({ suscripcion, plan, estado }) => ({
+        id: suscripcion.id,
+        concepto: `Plan ${plan.nombre}`,
+        detalle: `Del ${formatDia(suscripcion.inicioAt)} al ${formatUltimoDia(suscripcion.finAt)}`,
+        vigente: estado !== 'cancelada',
+        precioAcordado: suscripcion.precioAcordado,
+        moneda: suscripcion.moneda,
+        suyos: getPagosDe(pagos, { suscripcionId: suscripcion.id }),
+      })),
+      ...extras.map(({ extra, evento }) => ({
+        id: extra.id,
+        concepto: getTextoExtra(extra as ExtraPlan),
+        detalle: extra.eventoId ? `Para ${evento ?? 'un borrador que borraste'}` : 'Para tu plan',
+        vigente: extra.anuladoAt === null,
+        precioAcordado: extra.precioAcordado,
+        moneda: extra.moneda,
+        suyos: getPagosDe(pagos, { extraId: extra.id }),
+      })),
+    ];
+    return {
+      cargos: cargos
+        // Lo que ya no vale se muestra solo si tuvo pagos.
+        .filter((c) => (c.vigente && c.precioAcordado !== null) || c.suyos.length > 0)
+        .map(({ suyos, vigente, ...cargo }) => ({
+          ...cargo,
+          saldo: getSaldoDe(vigente ? cargo : { precioAcordado: null, moneda: null }, suyos),
+        })),
+      pagos: pagos
+        // *Marcar como pagada* es un arreglo interno: se ve en el saldo.
+        .filter((p) => p.tipo !== 'saldado')
+        .map((p) => ({
+          id: p.id,
+          concepto: p.concepto,
+          tipo: p.tipo,
+          monto: p.monto,
+          moneda: p.moneda,
+          metodo: p.metodo,
+          pagadoEl: p.pagadoEl,
+          referencia: p.referencia,
+          anulado: p.anulado !== null,
+        })),
+    };
   }
 
   private toSuscripcion(
@@ -132,6 +203,8 @@ export class MiPlanService {
     return {
       estado,
       plan: plan.nombre,
+      /** No se renueva: se elige otro plan. */
+      piloto: plan.interno,
       inicioAt: suscripcion.inicioAt,
       finAt: suscripcion.finAt,
       condiciones,

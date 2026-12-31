@@ -27,7 +27,6 @@ import {
   type EventoDePrueba,
   type PersonaDePrueba,
 } from '../../pruebas/equipo-de-prueba';
-import { SuscripcionesRepository } from '../plataforma/suscripciones.repository';
 import { SuscripcionesService } from '../plataforma/suscripciones.service';
 
 const HORA = 3_600_000;
@@ -337,11 +336,7 @@ describe('Límites según la suscripción', () => {
     it('publicar y cambiar la suscripción a la vez no se traban', async () => {
       const org = await createOrganizacion();
       const suscripcion = await addPlan(org, 'programa', '2026-11-15', '2027-11-15');
-      const consola = new SuscripcionesService(
-        base.sistema.db,
-        new SuscripcionesRepository(base.sistema.db),
-        api.reloj,
-      );
+      const consola = api.app.get(SuscripcionesService, { strict: false });
       const ids = await Promise.all(
         ['2026-12-05', '2027-01-05', '2027-02-05', '2027-03-05'].map((d) =>
           createBorrador(org, new Date(`${d}T14:00:00Z`)),
@@ -653,7 +648,12 @@ describe('Límites según la suscripción', () => {
       expect(cuerpo.eventos).toMatchObject([
         { id: evento, periodo: { desde: '2026-12-15T04:00:00.000Z' } },
       ]);
-      expect(texto).not.toMatch(/Descuento interno|10\.00|BOB|ajustes|motivo/);
+      // HU-M509: el dueño ve lo que se acordó y lo que falta; el motivo es de Pasitos.
+      expect(cuerpo.cuenta).toMatchObject({
+        cargos: [{ precioAcordado: '10.00', moneda: 'BOB', saldo: { pendiente: '10.00' } }],
+        pagos: [],
+      });
+      expect(texto).not.toMatch(/Descuento interno|ajustes|motivo|nota/);
       expect(
         (await pedir('GET', `/organizaciones/${org}/plan`, undefined, coorganizador)).status,
       ).toBe(404);

@@ -31,7 +31,7 @@ import { SuscripcionesService } from './suscripciones.service';
 
 const Id = () => Param('id', new ParseUUIDPipe());
 
-function toActor(sesion: ContextoSesion): ActorBitacora & { tipo: 'usuario' } {
+export function toActor(sesion: ContextoSesion): ActorBitacora & { tipo: 'usuario' } {
   return toActorPlataforma(sesion) as ActorBitacora & { tipo: 'usuario' };
 }
 

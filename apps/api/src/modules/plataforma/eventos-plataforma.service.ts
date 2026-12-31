@@ -6,6 +6,7 @@ import {
   type IntervaloAnclajeMin,
 } from '@pasitos/dominio';
 import { eventos, organizaciones, transaccionesStellar, type Db } from '@pasitos/db';
+import type { Reloj } from '../auth/sesiones.service';
 import { BitacoraService, toActorBitacora } from '../bitacora/bitacora.service';
 import { buildExcedente } from './eventos-cliente.repository';
 
@@ -23,7 +24,10 @@ export interface ActorPlataforma {
  * HU-202 la expone en PATCH /plataforma/eventos/:id; hasta entonces la usa `pnpm plataforma`.
  */
 export class EventosPlataformaService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly reloj: Reloj = { now: () => new Date() },
+  ) {}
 
   /**
    * Cambia cada cuánto se ancla un evento (HU-105 §1). `null` vuelve al valor de la plataforma
@@ -101,6 +105,7 @@ export class EventosPlataformaService {
     if (filtros.estado) condiciones.push(eq(eventos.estado, filtros.estado));
     if (filtros.tipo) condiciones.push(eq(eventos.tipo, filtros.tipo));
     if (filtros.cursor) condiciones.push(lt(eventos.id, filtros.cursor));
+    const ahora = sql`${this.reloj.now().toISOString()}::timestamptz`;
     const filas = await this.db
       .select({
         id: eventos.id,
@@ -117,6 +122,12 @@ export class EventosPlataformaService {
         ultimoLoteConfirmadoAt: sql<Date | null>`(select max(l.confirmado_at) from lotes l
           where l.evento_id = "eventos"."id")`,
         excedente: buildExcedente(sql`"eventos"."id"`),
+        // HU-M512 §2: ya es su hora y la organización no tiene una suscripción activa.
+        sinIniciar: sql<boolean>`("eventos"."estado" = 'publicado' and "eventos"."tipo" = 'real'
+          and "eventos"."inicio_at" <= ${ahora} and not exists (
+            select 1 from suscripciones s
+             where s.organizacion_id = "eventos"."organizacion_id" and s.estado = 'vigente'
+               and s.inicio_at <= ${ahora} and s.fin_at > ${ahora}))`,
       })
       .from(eventos)
       .innerJoin(organizaciones, eq(organizaciones.id, eventos.organizacionId))

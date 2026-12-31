@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CorreosService } from '@pasitos/correos';
 import { APP_CONFIG, type AppConfig } from '../../config/app.config';
 import { DbService } from '../../infra/db/db.module';
 import { ArchivosModule } from '../archivos/archivos.module';
@@ -17,9 +18,15 @@ import { EventosService } from './eventos.service';
   providers: [
     {
       provide: EventosService,
-      inject: [DbService, RELOJ, APP_CONFIG, ArchivosService],
-      useFactory: (db: DbService, reloj: Reloj, config: AppConfig, archivos: ArchivosService) =>
-        new EventosService(db.db, reloj, config.STELLAR_RED, archivos),
+      inject: [DbService, RELOJ, APP_CONFIG, ArchivosService, CorreosService],
+      useFactory: (
+        db: DbService,
+        reloj: Reloj,
+        config: AppConfig,
+        archivos: ArchivosService,
+        correos: CorreosService,
+      ) =>
+        new EventosService(db.db, reloj, config.STELLAR_RED, archivos, correos, config.PUBLIC_URL),
     },
     {
       provide: CierreService,

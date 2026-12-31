@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { eventos, type Db } from '@pasitos/db';
-import { DIAS_AVISO_VENCIMIENTO, type EstadoSuscripcion } from '@pasitos/dominio';
+import type { EstadoSuscripcion } from '@pasitos/dominio';
 
 export interface FilaSuscripcion {
   readonly organizacion: { readonly id: string; readonly nombre: string; readonly estado: string };
@@ -17,6 +17,32 @@ export interface FilaSuscripcion {
   } | null;
 }
 
+/**
+ * Le falta pagar algo: una suscripción no cancelada, o un extra vigente de una de ellas. Es la regla
+ * de `getSaldo`, en la moneda acordada (lo comprueba la prueba de integración).
+ */
+const CON_SALDO = sql`exists (
+  select 1 from (
+    select s.id as suscripcion_id, null::uuid as extra_id, s.precio_acordado, s.moneda
+      from suscripciones s
+     where s.organizacion_id = actuales.organizacion_id and s.estado <> 'cancelada'
+    union all
+    select x.suscripcion_id, x.id, x.precio_acordado, x.moneda
+      from suscripcion_extras x join suscripciones s on s.id = x.suscripcion_id
+     where x.organizacion_id = actuales.organizacion_id and s.estado <> 'cancelada'
+       and x.anulado_at is null) cobro
+  cross join lateral (
+    select coalesce(sum(case p.tipo when 'pago' then p.monto when 'devolucion' then -p.monto end)
+                      filter (where p.moneda = cobro.moneda), 0) as pagado,
+           coalesce(bool_or(p.tipo = 'saldado'), false) as saldado
+      from pagos_suscripcion p
+     where p.tipo <> 'anulacion'
+       and case when cobro.extra_id is null
+                then p.suscripcion_id = cobro.suscripcion_id and p.extra_id is null
+                else p.extra_id = cobro.extra_id end
+       and not exists (select 1 from pagos_suscripcion a where a.anula_a = p.id)) suma
+   where cobro.precio_acordado > suma.pagado and not suma.saldado)`;
+
 /** Consultas de las suscripciones en la consola (HU-M505), con la conexión de sistema. */
 export class SuscripcionesRepository {
   constructor(private readonly sistema: Db) {}
@@ -30,10 +56,12 @@ export class SuscripcionesRepository {
     filtros: {
       estado?: EstadoSuscripcion | 'sin_suscripcion' | undefined;
       planId?: string | undefined;
+      conSaldo?: 'true' | undefined;
       cursor: number;
       limit: number;
     },
     ahora: Date,
+    diasAviso: number,
   ): Promise<FilaSuscripcion[]> {
     const t = sql`${ahora.toISOString()}::timestamptz`;
     const resultado = await this.sistema.execute<{ fila: FilaSuscripcion }>(sql`
@@ -45,7 +73,9 @@ export class SuscripcionesRepository {
                     when s.fin_at <= ${t} then 'vencida'
                     when s.estado = 'suspendida' then 'suspendida'
                     when s.inicio_at > ${t} then 'programada'
-                    when s.fin_at - ${t} <= make_interval(days => ${DIAS_AVISO_VENCIMIENTO}) then 'por_vencer'
+                    -- getMomentoAviso: a las 9:00, contando desde el último día incluido.
+                    when ${t} >= (((s.fin_at - interval '1 microsecond') at time zone 'America/La_Paz')::date
+                      - ${diasAviso}::int + time '09:00') at time zone 'America/La_Paz' then 'por_vencer'
                     else 'activa' end as situacion
           from organizaciones o
           left join lateral (
@@ -74,6 +104,7 @@ export class SuscripcionesRepository {
         from actuales
        where (${filtros.estado ?? null}::text is null or situacion = ${filtros.estado ?? null})
          and (${filtros.planId ?? null}::uuid is null or plan_id = ${filtros.planId ?? null})
+         and (${filtros.conSaldo ?? null}::text is null or ${CON_SALDO})
        order by array_position(array['sin_suscripcion', 'por_vencer', 'vencida', 'activa', 'suspendida', 'programada', 'cancelada'], situacion),
                 fin_at, organizacion_id
        limit ${filtros.limit + 1} offset ${filtros.cursor}`);

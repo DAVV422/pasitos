@@ -7,10 +7,12 @@ import {
   pantallas,
   planes,
   planVersiones,
+  getDiasAviso,
   retos,
   suscripcionExtras,
   suscripciones,
   type Tx,
+  lockSuscripcion,
 } from '@pasitos/db';
 import {
   AppError,
@@ -19,29 +21,36 @@ import {
   completeCondiciones,
   formatDia,
   formatUltimoDia,
+  getAvisoQueToca,
+  getDiasRestantes,
   getDuracionHoras,
   getEstadoSuscripcion,
   getEventosDisponibles,
+  getExtrasVigentes,
   getPeriodo,
+  getSituacion,
   getTextoDuracionMaxima,
   getTextoLimite,
+  getUltimoDia,
+  hasContinuacion,
+  isEventoAfectado,
   isSuscripcionActiva,
   type AjustesCondiciones,
   type ClaveCondicion,
   type Condiciones,
   type EstadoSuscripcion,
   type ExtraPlan,
+  type FranjaSuscripcion,
   type LimiteEvento,
   type ModuloPlan,
   type PeriodoSuscripcion,
   type UsoEvento,
 } from '@pasitos/dominio';
 import type { Reloj } from '../auth/sesiones.service';
-import { lockSuscripcion } from './candado';
 
 type Evento = Pick<
   typeof eventos.$inferSelect,
-  'id' | 'organizacionId' | 'tipo' | 'inicioAt' | 'finAt' | 'iniciadoAt' | 'estado'
+  'id' | 'organizacionId' | 'tipo' | 'inicioAt' | 'finAt' | 'iniciadoAt' | 'cerradoAt' | 'estado'
 >;
 type Suscripcion = typeof suscripciones.$inferSelect;
 type Consumido = Pick<
@@ -114,6 +123,7 @@ export class CondicionesService {
 
   async listSuscripciones(tx: Tx, organizacionId: string): Promise<SuscripcionResuelta[]> {
     const ahora = this.reloj.now();
+    const diasAviso = await getDiasAviso(tx);
     const [filas, extras] = [
       await tx
         .select({
@@ -142,7 +152,7 @@ export class CondicionesService {
       return {
         suscripcion,
         plan,
-        estado: getEstadoSuscripcion(suscripcion, ahora),
+        estado: getEstadoSuscripcion(suscripcion, ahora, diasAviso),
         condiciones: applyExtras(
           applyAjustes(
             completeCondiciones(condiciones as AjustesCondiciones),
@@ -170,18 +180,113 @@ export class CondicionesService {
     }
     const programada = lista.find((s) => s.estado === 'programada');
     const suspendida = lista.some((s) => s.estado === 'suspendida');
+    // *Piloto* no se renueva: se elige un plan (HU-M511 §3).
+    const piloto = this.isUltimaPiloto(lista);
     throw errorPlan('SUSCRIPCION_NO_ACTIVA', esDueno, {
       dueno: suspendida
         ? 'Tu suscripción está suspendida. Escríbenos para reactivarla.'
         : programada
           ? `Tu suscripción empieza el ${formatDia(programada.suscripcion.inicioAt)}.`
-          : 'Tu suscripción no está activa. Renuévala para continuar.',
+          : piloto
+            ? 'Tu acceso piloto terminó. Elige un plan para continuar.'
+            : 'Tu suscripción no está activa. Renuévala para continuar.',
       otro: 'El plan de la organización no está activo.',
     });
   }
 
+  /** La que explica cómo está hoy es *Piloto*. */
+  private isUltimaPiloto(lista: readonly SuscripcionResuelta[]): boolean {
+    const { suscripcion } = getSituacion(
+      lista.map((s) => s.suscripcion),
+      this.reloj.now(),
+    );
+    return lista.find((s) => s.suscripcion === suscripcion)?.plan.interno ?? false;
+  }
+
   async checkSuscripcionActiva(tx: Tx, organizacionId: string, esDueno: boolean): Promise<void> {
     this.checkActiva(await this.listSuscripciones(tx, organizacionId), esDueno);
+  }
+
+  /**
+   * Abrir un evento, a mano (HU-M512 §1): cuenta la suscripción de hoy, no la que lo publicó. La
+   * apertura automática aplica la misma regla en el trabajador.
+   */
+  async checkApertura(tx: Tx, evento: Evento, esDueno: boolean): Promise<void> {
+    if (evento.tipo !== 'real') return;
+    await lockSuscripcion(tx, evento.organizacionId);
+    await this.checkSuscripcionActiva(tx, evento.organizacionId, esDueno);
+  }
+
+  /** Lo que hay que avisar del vencimiento en el panel (HU-M511 §4), para el dueño. */
+  async getFranja(
+    tx: Tx,
+    organizacionId: string,
+    evento: Evento | null = null,
+  ): Promise<FranjaSuscripcion | null> {
+    const lista = await this.listSuscripciones(tx, organizacionId);
+    return this.buildFranja(tx, organizacionId, lista, evento);
+  }
+
+  /**
+   * En un evento: al dueño, siempre; al coorganizador, solo si el evento queda afectado, y sin nada
+   * que lo lleve a *Mi plan*.
+   */
+  async getFranjaDeEvento(
+    tx: Tx,
+    evento: Evento,
+    esDueno: boolean,
+  ): Promise<FranjaSuscripcion | null> {
+    if (evento.tipo !== 'real' || evento.estado === 'cerrado') return null;
+    const lista = await this.listSuscripciones(tx, evento.organizacionId);
+    const franja = await this.buildFranja(tx, evento.organizacionId, lista, evento);
+    if (!franja || esDueno) return franja;
+    const suyas = lista.map((s) => s.suscripcion);
+    return isEventoAfectado(evento, suyas, this.reloj.now())
+      ? { ...franja, piloto: false, clave: null }
+      : null;
+  }
+
+  private async buildFranja(
+    tx: Tx,
+    organizacionId: string,
+    lista: readonly SuscripcionResuelta[],
+    evento: Evento | null,
+  ): Promise<FranjaSuscripcion | null> {
+    const ahora = this.reloj.now();
+    const todas = lista.map((s) => s.suscripcion);
+    const { situacion, suscripcion } = getSituacion(todas, ahora);
+    if (!suscripcion || situacion === 'sin_plan' || situacion === 'programada') return null;
+    const resuelta = lista.find((s) => s.suscripcion === suscripcion);
+    const piloto = resuelta?.plan.interno ?? false;
+    const { id, finAt } = suscripcion;
+    if (situacion === 'activa') {
+      if (resuelta?.estado !== 'por_vencer' || hasContinuacion(suscripcion, todas)) return null;
+      const dias = getDiasRestantes(finAt, ahora);
+      const aviso = getAvisoQueToca(finAt, await getDiasAviso(tx), ahora);
+      return {
+        tipo: 'por_vencer',
+        dias,
+        piloto,
+        frenado: false,
+        // El último día no se oculta.
+        clave: dias === 0 ? null : `${id}:${getUltimoDia(finAt)}:${String(aviso)}`,
+      };
+    }
+    const abiertos = await tx.$count(
+      eventos,
+      and(
+        eq(eventos.organizacionId, organizacionId),
+        eq(eventos.tipo, 'real'),
+        ne(eventos.estado, 'cerrado'),
+      ),
+    );
+    return {
+      tipo: situacion,
+      dias: null,
+      piloto,
+      frenado: evento?.estado === 'publicado',
+      clave: abiertos > 0 ? null : `${id}:${situacion}`,
+    };
   }
 
   // ── Lo que vale para un evento ────────────────────────────────────────────
@@ -198,7 +303,7 @@ export class CondicionesService {
         await this.listSuscripciones(tx, evento.organizacionId),
         evento.inicioAt,
         esDueno,
-      );
+      ).condiciones;
     } else {
       const [guardadas] = await tx
         .select({ condiciones: eventoCondiciones.condiciones })
@@ -207,15 +312,30 @@ export class CondicionesService {
       if (!guardadas) return null;
       condiciones = completeCondiciones(guardadas.condiciones as AjustesCondiciones);
     }
+    return this.addExtrasDeEvento(tx, evento, condiciones);
+  }
+
+  /**
+   * Suma lo que se le dio solo a este evento (HU-M510). Va siempre al leer y nunca en la copia de
+   * `evento_condiciones`: así no cuenta dos veces, y vale enseguida con el evento en curso.
+   */
+  private async addExtrasDeEvento(
+    tx: Tx,
+    evento: Evento,
+    condiciones: Condiciones,
+  ): Promise<Condiciones> {
     const extras = await tx
-      .select({
-        tipo: suscripcionExtras.tipo,
-        condicion: suscripcionExtras.condicion,
-        cantidad: suscripcionExtras.cantidad,
-      })
+      .select()
       .from(suscripcionExtras)
       .where(and(eq(suscripcionExtras.eventoId, evento.id), isNull(suscripcionExtras.anuladoAt)));
-    return applyExtras(condiciones, extras as ExtraPlan[]);
+    return applyExtras(
+      condiciones,
+      getExtrasVigentes(
+        extras.map((e) => ({ ...e, tipo: e.tipo as ExtraPlan['tipo'] })),
+        evento.cerradoAt,
+        this.reloj.now(),
+      ),
+    );
   }
 
   /** Como `getDeEvento`, para mostrarlas: sin ningún plan, `null` en lugar de un error. */
@@ -229,11 +349,11 @@ export class CondicionesService {
   }
 
   /** Qué plan limita a un borrador que empieza en esa fecha (T-M503 §1.1). */
-  private getDeFecha(
+  getDeFecha(
     lista: readonly SuscripcionResuelta[],
     fecha: Date,
     esDueno: boolean,
-  ): Condiciones {
+  ): SuscripcionResuelta {
     const ahora = this.reloj.now();
     const cubre = (s: SuscripcionResuelta, instante: Date) =>
       s.estado !== 'cancelada' &&
@@ -245,7 +365,7 @@ export class CondicionesService {
       lista.findLast((s) => s.suscripcion.inicioAt <= ahora) ??
       lista.at(-1);
     // Nunca tuvo una: lanza `SUSCRIPCION_REQUERIDA`.
-    return (elegida ?? this.checkActiva(lista, esDueno)).condiciones;
+    return elegida ?? this.checkActiva(lista, esDueno);
   }
 
   async checkModulo(tx: Tx, evento: Evento, modulo: ModuloPlan, esDueno: boolean): Promise<void> {
@@ -359,7 +479,8 @@ export class CondicionesService {
         throw errorLimite('borradores', maximo, actual, true);
       }
     }
-    checkDuracion(this.getDeFecha(lista, fechas.inicioAt, true), fechas, null, null, true);
+    const { condiciones } = this.getDeFecha(lista, fechas.inicioAt, true);
+    checkDuracion(condiciones, fechas, null, null, true);
   }
 
   /**
@@ -387,7 +508,7 @@ export class CondicionesService {
     if (!consumo.hayCupo) {
       problemas.push({ condicion: 'eventos', error: errorSinCupo(consumo, esDueno) });
     }
-    const { condiciones } = consumo.resuelta;
+    const condiciones = await this.addExtrasDeEvento(tx, evento, consumo.resuelta.condiciones);
     try {
       checkDuracion(condiciones, evento, evento.iniciadoAt, null, esDueno);
     } catch (error) {
@@ -453,8 +574,9 @@ export class CondicionesService {
       const lista = await this.listSuscripciones(tx, evento.organizacionId);
       // Sin ningún plan se sigue armando; publicarlo ya lo pide.
       if (lista.length === 0) return;
+      const { condiciones } = this.getDeFecha(lista, nuevas.inicioAt, esDueno);
       checkDuracion(
-        this.getDeFecha(lista, nuevas.inicioAt, esDueno),
+        await this.addExtrasDeEvento(tx, evento, condiciones),
         nuevas,
         null,
         evento,
@@ -538,7 +660,7 @@ export class CondicionesService {
     throw errorPlan('SUSCRIPCION_NO_ACTIVA', esDueno, {
       dueno:
         evento.inicioAt.getTime() >= fin
-          ? `Tu suscripción termina el ${formatUltimoDia(new Date(fin))} y este evento empieza el ${formatDia(evento.inicioAt)}. Renuévala para publicarlo.`
+          ? `Tu suscripción termina el ${formatUltimoDia(new Date(fin))} y este evento empieza el ${formatDia(evento.inicioAt)}. ${this.isUltimaPiloto(lista) ? 'Elige un plan' : 'Renuévala'} para publicarlo.`
           : `Tu suscripción no cubre el ${formatDia(evento.inicioAt)}. Elige otra fecha o escríbenos.`,
       otro: 'El plan de la organización no cubre esta fecha.',
     });

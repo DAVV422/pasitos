@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ne, and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { ne, and, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
   archivos,
   asistentes,
@@ -14,6 +14,7 @@ import {
   premios,
   retoResponsables,
   retos,
+  suscripcionExtras,
   withOrganizacion,
   type Db,
   type Tx,
@@ -26,7 +27,9 @@ import {
   canDo,
   getAperturaDesde,
   getInicioMaximo,
+  getTextoExtra,
   LIMITES_EVENTO,
+  type ExtraPlan,
   type LimitesEvento,
   type RolContexto,
   type UsoEvento,
@@ -47,6 +50,7 @@ import { formatFechaHora } from '../auth/auth.service';
 import type { ContextoSesion, Reloj } from '../auth/sesiones.service';
 import { toActor } from '../bitacora/actores';
 import { BitacoraService, diff } from '../bitacora/bitacora.service';
+import { listAdministradores, type CorreosService } from '@pasitos/correos';
 import type { ArchivosService } from '../archivos/archivos.service';
 import { CondicionesService } from '../planes/condiciones.service';
 import { toSlug } from '../plataforma/slug';
@@ -112,6 +116,8 @@ export class EventosService {
     private readonly reloj: Reloj,
     private readonly red: 'local' | 'testnet',
     private readonly archivos: ArchivosService,
+    private readonly correos: CorreosService,
+    private readonly publicUrl: string,
   ) {
     this.condiciones = new CondicionesService(reloj);
   }
@@ -186,7 +192,7 @@ export class EventosService {
   /** Los límites y lo usado, para el dueño y el coorganizador: sin fechas ni montos (HU-M508 §4). */
   private async getPlan(tx: Tx, evento: typeof eventos.$inferSelect, contexto: ContextoEvento) {
     if (!canDo(contexto.rol, 'evento.update')) {
-      return { limites: null, uso: null, personasConInvitacion: null };
+      return { limites: null, uso: null, personasConInvitacion: null, suscripcion: null };
     }
     const condiciones = await this.condiciones.findDeEvento(tx, evento);
     const limites = Object.fromEntries(
@@ -209,6 +215,8 @@ export class EventosService {
     return {
       limites,
       uso,
+      // La franja del vencimiento (HU-M511 §4).
+      suscripcion: await this.condiciones.getFranjaDeEvento(tx, evento, contexto.rol === 'dueno'),
       personasConInvitacion:
         contexto.rol === 'dueno' && evento.estado === 'borrador'
           ? await this.countConInvitacion(tx, evento.id)
@@ -254,10 +262,44 @@ export class EventosService {
         objeto: { tipo: 'evento', id: evento.id, nombre: evento.nombre },
         antes: { inicioAt: evento.inicioAt, finAt: evento.finAt },
       });
+      await this.notifyExtrasCobrados(tx, evento);
       await tx.execute(sql`select borrar_borrador(${evento.id})`);
       return suyos.map((a) => a.id);
     });
     await this.archivos.deleteCarpeta(contexto, pendientes);
+  }
+
+  /** Los extras del borrador se anulan con él. Si uno se cobró, Pasitos lo reasigna o lo devuelve. */
+  private async notifyExtrasCobrados(tx: Tx, evento: typeof eventos.$inferSelect): Promise<void> {
+    const cobrados = await tx
+      .select()
+      .from(suscripcionExtras)
+      .where(
+        and(
+          eq(suscripcionExtras.eventoId, evento.id),
+          isNull(suscripcionExtras.anuladoAt),
+          gt(suscripcionExtras.precioAcordado, '0'),
+        ),
+      );
+    if (cobrados.length === 0) return;
+    const [organizacion] = await tx
+      .select({ nombre: organizaciones.nombre })
+      .from(organizaciones)
+      .where(eq(organizaciones.id, evento.organizacionId));
+    const extra = cobrados.map((e) => getTextoExtra(e as ExtraPlan)).join(', ');
+    for (const { email } of await listAdministradores(tx)) {
+      await this.correos.enqueue(tx, {
+        tipo: 'extra_de_borrador_borrado',
+        destinatario: email,
+        refId: evento.organizacionId,
+        datos: {
+          organizacion: organizacion?.nombre ?? '',
+          evento: evento.nombre,
+          extra,
+          enlace: `${this.publicUrl}/plataforma/organizaciones/${evento.organizacionId}`,
+        },
+      });
+    }
   }
 
   /** Cuántas personas ya recibieron su correo: si se borra, su enlace deja de servir. */
@@ -362,11 +404,13 @@ export class EventosService {
         ...(datos.inicioAt ? { inicioAt: inicio } : {}),
         ...(datos.finAt ? { finAt: fin } : {}),
       };
+      // HU-M512 §2: con otro inicio, vuelve a avisar si no puede iniciar.
+      const avisoSinIniciar = movioElInicio ? { avisoSinIniciarAt: null } : {};
       try {
         await tx.transaction((sub) =>
           sub
             .update(eventos)
-            .set({ ...cambios, updatedAt: this.reloj.now() })
+            .set({ ...cambios, ...avisoSinIniciar, updatedAt: this.reloj.now() })
             .where(eq(eventos.id, actual.id)),
         );
       } catch (error) {
@@ -514,6 +558,7 @@ export class EventosService {
             meta: { desde: desde.toISOString() },
           });
         }
+        await this.condiciones.checkApertura(tx, evento, contexto.rol === 'dueno');
         cambios.iniciadoAt = evento.iniciadoAt ?? ahora;
       }
       await tx.update(eventos).set(cambios).where(eq(eventos.id, evento.id));

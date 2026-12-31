@@ -7,10 +7,10 @@ import {
   planVersiones,
   suscripciones,
   type Db,
+  lockSuscripcion,
 } from '@pasitos/db';
 import { getFinHasta } from '@pasitos/dominio';
 import { uuidv7 } from 'uuidv7';
-import { lockSuscripcion } from '../planes/candado';
 import { ACTOR_SISTEMA, BitacoraService } from '../bitacora/bitacora.service';
 
 const ABIERTOS = ['publicado', 'en_curso', 'pausado'];
