@@ -158,7 +158,7 @@ Correo y contraseña, y un **segundo factor obligatorio**: passkey (huella o Fac
 Para ventas del plan Programa. Se cargan los datos de la organización, el correo del dueño (que recibe la invitación) y su plan.
 
 ### 3.4 Planes
-> Las secciones 3.2 a 3.5 están especificadas en la fase M5 (30/12/2026) y **todavía no están construidas**. La 3.8 ya está construida.
+> Las secciones 3.2 a 3.5 y la 3.8 **ya están construidas** (fase M5, 31/12/2026).
 
 - Cada plan tiene:
   - **Nombre.**

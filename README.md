@@ -180,9 +180,11 @@ El programa abierto [`pasitos-verificar`](tools/pasitos-verificar/README.md) hac
 
 | Plan | Para quién | Qué incluye |
 |---|---|---|
-| **Comunidad** | Meetups, GDG y comunidades aprobadas | **Gratis.** App, retos, puntos, canje y reporte simple verificable. Estadísticas avanzadas opcionales |
-| **Programa** | Ecosistemas, fundaciones y empresas que financian eventos | Todo lo anterior, más retos a medida, métricas de impacto, reporte con marca y soporte el día del evento |
+| **Comunidad** | Meetups, GDG y comunidades aprobadas | **Gratis.** 1 evento por mes, de hasta 24 horas y 300 asistentes. App, retos, puntos, canje y reporte simple verificable. Incluye un desbloqueo del reporte completo. Se pide [en el sitio](https://pasitos.com.bo/comunidad) |
+| **Programa** | Ecosistemas, fundaciones y empresas que financian eventos | Pago. 1 evento por mes, de hasta 5 días y 500 asistentes. Reporte completo, reporte para cada sponsor y comparación entre eventos |
 | **Feria** | Ferias y eventos con venta | Pagos en dólares digitales en los stands y reembolso del saldo que sobra (después de la v1) |
+
+Los límites se pueden ajustar para cada cliente. **Nunca se frena a nadie en la puerta** por pasar el límite de asistentes. Por ahora los pagos se registran a mano: todavía no hay pago en línea.
 
 ---
 
@@ -192,7 +194,7 @@ El programa abierto [`pasitos-verificar`](tools/pasitos-verificar/README.md) hac
 |---|---|---|
 | Hackathon Stellar Elite Bolivia (octubre de 2026) | MVP en testnet, pitch y video de demo | ✅ Hecho |
 | Primeros pilotos (21 de noviembre al 12 de diciembre de 2026) | Tres eventos reales en Bolivia: Expo Fitness, INJ3CTCON y CriptoConferencia | ✅ Hecho |
-| Stellar Hacks: Full Orbit (14 al 29 de diciembre de 2026) | Retos nuevos, reporte que se comprueba con un botón y versión 2 del contrato. Todo lo hecho está [después del commit `34603ab`](https://github.com/DAVV422/pasitos/compare/34603ab...main) | ✅ Hecho |
+| Stellar Hacks: Full Orbit (14 de diciembre de 2026 al 1 de enero de 2027) | Retos nuevos, reporte que se comprueba con un botón, versión 2 del contrato, y planes y suscripciones. Todo lo hecho está [después del commit `34603ab`](https://github.com/DAVV422/pasitos/compare/34603ab...main) | ✅ Hecho |
 | Próximos 3 meses | Primeros eventos oficiales con un plan pago. Ya conversamos con organizadores y buscamos entrar a los eventos y ferias de los pabellones de la Expocruz, donde ya funcionaron Expo Fitness y CriptoConferencia | 🔄 En curso |
 | Próximos 6 meses | Más eventos y ferias con plan pago, y postulación al Stellar Community Fund | ⏳ Pendiente |
 

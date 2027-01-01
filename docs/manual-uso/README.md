@@ -3,7 +3,7 @@
 **Español** · [English](en/README.md)
 
 > **Para quién:** el equipo que trabaja en un evento con Pasitos. Cada rol tiene su propia guía, que se puede leer sola.
-> **Última revisión:** 2026-12-29 · Versión del piloto.
+> **Última revisión:** 2026-12-31.
 
 ## Qué es Pasitos, en un minuto
 
@@ -42,6 +42,7 @@ Los asistentes **no instalan nada ni crean contraseña**: su celular queda vincu
 | Ver la bitácora y las alertas | ✅ | ✅ | — | — | — |
 | Descargar listas para sorteos | ✅ | ✅ | — | — | — |
 | Ver el reporte y comprobarlo en Stellar | ✅ | ✅ | — | — | — |
+| **Crear eventos y ver el plan** | ✅ | — | — | — | — |
 | **Cerrar el evento** | ✅ | — | — | — | — |
 | **Compartir el reporte con un enlace público** | ✅ | — | — | — | — |
 

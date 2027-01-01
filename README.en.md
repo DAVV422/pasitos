@@ -321,8 +321,22 @@ Pasitos existed before the hackathon. Work from before December 14, 2026 ends at
 - **A new contract version:** it also seals what each challenge is and the full report, and rejects closing totals that don't match the sealed batches.
 - **Stronger evidence:** sealed batches now include the signature of the screen that issued each QR code. Earlier batches left it out by mistake.
 - **A clearer product:** a live summary for organizers, a tablet layout and a new landing page.
+- **Plans and subscriptions:** limits for each plan, usage shown to the organizer, extras, renewal notices and payments recorded by hand.
+- **Community plan requests:** an [online application](https://pasitos.com.bo/comunidad) for non-profit communities.
+- **A clearer report check:** it says how many numbers it compared, and [explains how to find them without our page](https://pasitos.com.bo/como-comprobar).
+- **Reports by section:** the organizer chooses what the public link shows.
+- **Read-only support:** the Pasitos team can view a client's event, or pause or close it with a stated reason, but can't change its data or points.
 
 See [all the changes](https://github.com/DAVV422/pasitos/compare/34603ab...main).
+
+## Plans
+
+| Plan | For | What it includes |
+|---|---|---|
+| **Comunidad** | Approved non-profit communities | **Free.** One event a month of up to 24 hours and 300 attendees, with a simple report that can be checked on Stellar. One event can be unlocked with the full report |
+| **Programa** | Ecosystems, foundations and companies that fund events | Paid. One event a month of up to 5 days and 500 attendees, with the full report, a report for each sponsor and comparison between events |
+
+Limits can be adjusted for each client. Going over the attendee limit never stops anyone at the door.
 
 ## Current limits
 
@@ -330,6 +344,7 @@ See [all the changes](https://github.com/DAVV422/pasitos/compare/34603ab...main)
 - On the live site, the button compares a report's totals with Stellar. The record-by-record check is built, but stays off there until we finish a legal review of publishing the sealed data. You can see it working with [option D](#d-check-a-report-then-tamper-with-it).
 - The events held before the hackathon used the first contract version. It seals their check-ins, challenges and points, but not the full report.
 - The new challenge types and the new contract version have automated tests, but have not been used at a live event yet.
+- Plan payments are recorded by hand. There is no online payment yet.
 
 ## What comes next
 
