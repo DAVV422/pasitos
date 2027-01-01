@@ -3,7 +3,7 @@
 [Español](../README.md) · **English**
 
 > **Who these are for:** the team working at an event with Pasitos. Each role has its own guide, which can be read on its own.
-> **Last reviewed:** 2026-12-29 · Pilot version.
+> **Last reviewed:** 2026-12-31.
 
 **About the language:** the app is in Spanish. These guides show each button or screen name as it appears, in bold or italics, with its meaning in English.
 
@@ -44,6 +44,7 @@ Attendees **don't install anything or create a password**. Their phone is linked
 | See the activity log and the alerts | ✅ | ✅ | — | — | — |
 | Download raffle lists | ✅ | ✅ | — | — | — |
 | See the report and check it on Stellar | ✅ | ✅ | — | — | — |
+| **Create events and see the plan** | ✅ | — | — | — | — |
 | **Close the event** | ✅ | — | — | — | — |
 | **Share the report with a public link** | ✅ | — | — | — | — |
 
